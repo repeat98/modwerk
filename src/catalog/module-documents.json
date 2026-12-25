@@ -4453,7 +4453,7 @@
       "id": "midiverb",
       "key": "MIDIVERB",
       "name": "Midiverb I/II",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "category": "effects",
       "access": {
         "location": "Audio track FX2 SETUP: MIDIVRB I/II in the effect chooser.",
@@ -4650,7 +4650,8 @@
         "limitations": [
           "FX2 only: each instance uses the first 15,870 words of its track's 16K-word FX2 buffer and leaves the last 514 to Sidechain Compressor's key window on T3 and T7.",
           "Patches one stock site of its own (0x4000d568), where each frame's parameters are final; Euclid's patch six bytes before returns into it, so both install together.",
-          "Up to 331 executed DSP instructions a sample in the emulator, about 1.05 times stock SPRING REV at its worst (314); the Midiverb II's chorus and flange programs, with their LFOs, are the dearest.",
+          "Up to 400 executed DSP instructions a sample in the emulator, about 1.27 times stock SPRING REV at its worst (314); the Midiverb II's chorus and flange programs, with their LFOs, are the dearest.",
+          "After a Part change the base can give its FX2 memory to another reverb and move Midiverb to a new place: the reverb then drops out, about 0.1 s in the emulator, and starts again without its tail; the dry signal keeps playing.",
           "Unlike the original: 22.05 kHz instead of about 23.4 kHz (reverb times and delays about 6 % longer), no model of its analog filters and noise, some long delays up to 4.5 % shorter, and a mono input from the average of left and right. The Midiverb II's chorus and flange LFOs step once every 8 samples, a pace not read from the original, and its three triggered flanges (50, 53, 57) sweep on their own, with no trigger.",
           "On base 0.8.1, the first NO after picking it on FX2 SETUP only closes the memory box: press FX2 for its page instead. Base 0.8.2 fixes it.",
           "With Scale Quantizer or FM Synth installed, the program and bank names do not show and, on base 0.8.1, slow PROG and BANK turns after a pick need an FX2 re-entry: their adapters take the knob store first."
@@ -4660,20 +4661,20 @@
         "recorded": "2026-11-27",
         "storage": {
           "label": "DSP program / state",
-          "display": "929 words / 32-word state",
+          "display": "969 words / 32-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package: 645 program words on each DSP core it runs on (one copy a core, however many of its tracks run it), 32 words of state per instance, the first 15,870 words of the track's own 16K FX2 buffer in Y memory (the last 514 stay Sidechain Compressor's key window on T3 and T7), and 49,188 bytes of ColdFire code and data holding the 174 programs, their names and the stream; no bss.",
+          "conditions": "The USB package: 969 program words on each DSP core it runs on (one copy a core, however many of its tracks run it), 32 words of state per instance, the first 15,870 words of the track's own 16K FX2 buffer in Y memory (the last 514 stay Sidechain Compressor's key window on T3 and T7), and 59,568 bytes of ColdFire code and data holding the 225 programs, their names and the stream; no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "330 instructions/sample per instance",
+          "display": "400 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record: worst 397.1 executed instructions a sample (static floor 395.5), against DARK REV 242.38 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 17.8 points with it on T1 FX2.",
+          "conditions": "perf:audit record: worst 399.5 executed instructions a sample, against DARK REV 242.38 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles: on the owner's MKII the dearest program reads 653 chip cycles a sample (0.2.0: 613), which the package declares as 654.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -4681,145 +4682,59 @@
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "On the unit the frame interrupt rose 1.1 points with it on T1 FX2 and 0.8 installed and used nowhere; the instance curve read first 0.5, each 0.",
+            "rationale": "On the unit the frame interrupt rose 1.9 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 2.9, each 1.4.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "high",
             "basis": "measured-comparison",
-            "rationale": "397.1 executed instructions a sample worst case, 1.64 times DARK REV (242.38) and 1.20 times the dearest stock effect (330.94); on the unit one instance took about 17.8 points of a DSP core.",
+            "rationale": "399.5 executed instructions a sample worst case, 1.65 times DARK REV (242.38) and 1.21 times the dearest stock effect (330.94); on the unit one instance takes 10.3 points of the DSP that T1–T4 share.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "One instance takes its track's whole FX2 buffer (15,870 words), 32 state words, and 645 program words a core; the ColdFire half holds the programs (49,188 bytes).",
+            "rationale": "One instance takes its track's whole FX2 buffer (15,870 words), 32 state words, and 969 program words a core; the ColdFire half holds the programs (59,568 bytes).",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 2.3,
+          "value": 1.9,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-27",
-          "conditions": "Dev17 bank C: C04 Part 2 (working = saved), picks on the empty C02, the curve on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7), transport stopped; twin ed5474c6 of base 0.8.3 (main 80ea1e584); base development twin ed5474c6 of base 0.8.3 (main 80ea1e584), the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 36.6 % before, 36.6 % installed and used nowhere, 38.9 % on T1 FX2; CPU meter 56.7 % before, 56.7 % at rest, 58.7 % in use.",
+          "date": "2026-12-25",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.2 % installed and used nowhere, 41.1 % on T1 FX2; CPU meter 68.6 % before, 68.6 % at rest, 69.8 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "npm run test:procedure on the owner's MKII (2026-11-25, base 0.8.1 twin): every unit step passed; perf:audit worst 397.1 instructions a sample, the stress run four a core with no clobber; the owner tried it and approved it.",
+        "summary": "0.2.1 ran on the owner's MKII in unsaved trials (25 December 2026): 200 Part changes that move its buffer ran without a stop, and its recording matches 0.2.0's. In the emulator all 225 programs are bit-exact, a program overwritten mid-play goes silent and comes back, a buffer the base moves is followed and the old one left alone, the stress run four a core with no clobber. The full test procedure ran with 0.2.0; its record is below.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "8bfd17721bd568f30d07003d208abfa71772dc0d",
+        "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Quick tutorial",
-              "steps": [
-                "Load a drum loop on track 1, press FX2, then FUNC + FX2, scroll to MIDIVRB I/II with LEVEL, press YES, then FX2: the page shows PROG, LEVL, BANK and MIX.",
-                "Play the pattern and turn A slowly: the message box names each program, from short bright rooms to 20-second halls. Turn D to MV2 for the Midiverb II's programs (its flanges and choruses, 50 to 69 on the original, are the last twenty), or FEX for the Midifex's.",
-                "Turn F (MIX) up to hear more of the reverb. Turn it to 0, or press STOP three times, to get the dry loop back."
-              ]
-            },
-            "screenshots": [
-              "media/midiverb-chooser.png",
-              "media/midiverb-page.png",
-              "media/midiverb-prog.png",
-              "media/midiverb-bank.png",
-              "media/midiverb-mix.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Load a drum loop on track 1, press FX2, then FUNC + FX2, scroll to MIDIVRB I/II with LEVEL, press YES, then FX2: the page shows PROG, LEVL, BANK and MIX.",
+              "Play the pattern and turn A slowly: the message box names each program, from short bright rooms to 20-second halls. Turn D to MV2 for the Midiverb II's programs (its flanges and choruses, 50 to 69 on the original, are the last twenty), or FEX for the Midifex's.",
+              "Turn F (MIX) up to hear more of the reverb. Turn it to 0, or press STOP three times, to get the dry loop back."
+            ]
           },
-          "moduleVersion": "0.2.0-experimental",
-          "sourceSha256": "e99088735178ccf0dda468efbaf31e89b3a8d9f555d7c59e776fdb42863f5ec4",
-          "imageSha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 326,
-              "maxConfiguration": 1304,
-              "maxInstances": 8,
-              "budget": 3120,
-              "unit": "cycles/sample",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "Every one of the 225 programs streamed by its index at LEVL 127 and MIX 127, unsplit and split at frames 1 and 7, in dsp_host (verify.py --all): the worst block 330.4 executed instructions a sample (Midiverb II #69, an LFO program), with the per-call stream loader and the ring clear; static.py's longest path over each program's units, every conditional add taken: 325.1. On the owner's MKII (27 November 2026) the dearest program, #69, read 613.3 chip cycles a sample on core 1 and 593.0 on core 0 against a NONE baseline, so the package declares 632 hardware cycles (the highest reading, rounded up; the cap is 726).",
-                "parameterModulation": "stress.py: three LFOs an instance (LEVL sine, MIX triangle, slot E square) and all twelve slots new every sixteenth; LFOs, locks, scenes and CC reach the engine only as the slot values in its parameter block, which the engine reads each call. Program and bank changes arrive as the ColdFire half's stream; the Midiverb II's chorus and flange programs run their own LFO sweeps inside the engine.",
-                "modeSwitching": "A program change fades the wet out, clears the ring and loads the next program from its stream; STOP's tail kill silences the reverb and clears the ring. verify.py checks both bit for bit; stress.py switches programs every sixteenth and holds the tail kill. On the unit device:test switched Parts 12 of 12 with their own effects, and the 120 s soak changed scenes and the crossfader with it installed.",
-                "maxLoad": "Four instances a core, eight on both: 4 x 326 = 1,304 executed instructions of the 3,120 a core can spend a sample (stress.py runs four a core on eight tracks). On the unit, admission charges the declared 632 cycles: device:test placed three on each core at once on Dev17 C04 (core peaks 632 and 714 per mille) and refused the fourth on each.",
-                "inputConditions": "Full-scale noise bursts (0.98) and silence on the left, tones on the right, in stress.py; verify.py adds bursts of 0.45 and 0.3 with silence before and after. The input passes the original's 12-bit converter (LEVL 127 is about +12 dB), so it clips there as the original did."
-              },
-              "report": "evidence/performance.json"
-            }
+          "screenshots": [
+            "media/midiverb-chooser.png",
+            "media/midiverb-page.png",
+            "media/midiverb-prog.png",
+            "media/midiverb-bank.png",
+            "media/midiverb-mix.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "DSP program, the package's effect on each core it runs on",
-                "space": "dsp-p",
-                "words": 929,
-                "wordBits": 24,
-                "bytes": 2787,
-                "scope": "shared"
-              },
-              {
-                "name": "DSP state per instance, the package's state words",
-                "space": "dsp-x",
-                "words": 32,
-                "wordBits": 24,
-                "bytes": 96,
-                "scope": "instance"
-              },
-              {
-                "name": "ColdFire code and data of the USB package",
-                "space": "cpu-ram",
-                "words": 59656,
-                "wordBits": 8,
-                "bytes": 59656,
-                "scope": "shared"
-              },
-              {
-                "name": "FX2 delay buffer: the first 15,870 words of the track's own 16K (the ring and the program area)",
-                "space": "dsp-y",
-                "words": 15870,
-                "wordBits": 24,
-                "bytes": 47610,
-                "scope": "instance"
-              }
-            ],
-            "perInstanceBytes": 47706,
-            "sharedBytes": 62443,
-            "maxInstances": 8,
-            "totalBytes": 444091,
-            "conditions": "From the header of the USB package d554753c (ABI 8), plus the FX2 buffer it reads: stock's own 16K Y buffer for the slot (Y:$4000 and $8000, and $30000/$34000 on core 0, $38000/$3c000 on core 1, as stock's allocator gives them), of which it uses 15,870 words. No stock block is reused beyond that buffer; no scratch outside its state and buffer (dsp_host's guard counted no stray write).",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-11-27",
-            "tester": "repeat98",
-            "sourceRevision": "8bfd17721bd568f30d07003d208abfa71772dc0d",
-            "imageSha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9",
-            "summary": "On the owner's Octatrack MKII, 27 November 2026, development twin ed5474c6 of base 0.8.3: npm run test:procedure ran on package d554753c (the shipped package, built from source by the isolated build): software checks, compatibility beside 48 modules, the DSP cost model, device:test (self-test; T1 and T5 admitted in about 116 ms; three a core at once; Part switches 12 of 12), the 120 s soak and the put-back passed. The CPU price is 2.3 % of a frame in use and 0 at rest; the instance curve on Dev17 C04 reads first 2, each 2, admitted alone on the empty and the medium pattern with nothing dropped. By hand, 32 of 32 PROG and BANK cases passed: 0.1.0's PROG values keep their programs on all three banks, MV2 PROG 83-102 play the Midiverb II's 50-69, and PROG stops at each bank's last program (63, 102, 63). The owner played it in a trial of this exact package and called the PROG knob great (reported).",
-            "limitations": [
-              "Not run: an emulator rehearsal (the adapted ot_emu runs no DSP with a USB package).",
-              "Screens by hand: PROG and BANK message boxes only; the other pages are 0.1.0's captures, unchanged in 0.2.0.",
-              "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
-              "How it sounds: the owner listened in a RAM trial of d554753c (reported, not item by item); the chorus and flange speeds follow an assumed pace.",
-              "Not done: MIDI and recording with it, beside the other modules of a large set on a unit (modules:compat checks the declarations), project save and reload, a Keep and a power cycle.",
-              "The procedure ran from a checkout whose only uncommitted changes were the two test-procedure scripts of the step-1 Fix (module source committed as 8bfd1772).",
-              "MKI not tested."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
@@ -4840,9 +4755,9 @@
             "page": "FX2 SETUP (effect chooser)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
-            "imageSha256": "358d5e161e63614e655fdfc525a74f27cae4921e12df121664cb33533133dae5",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ed5474c6 of Modwerk base 0.8.3 (main 80ea1e584; imageSha256 is that twin's MAIN image). The module ran as a RAM trial of the package named here, the shipped USB package built from the source revision named here, the build the test procedure ran. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session in the owner's Dev17 bank C pattern 4, Part 2 (pick:T2:FX2:DELAY; FUNC+FX2; LEVEL to MIDIVRB I/II; YES; FX2; then A, D and F turned)."
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Midiverb I/II on FX2: the chooser with LEVEL turned to Midiverb before YES, the page with FX2, then PROG, BANK and MIX turned. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4857,9 +4772,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
-            "imageSha256": "358d5e161e63614e655fdfc525a74f27cae4921e12df121664cb33533133dae5",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ed5474c6 of Modwerk base 0.8.3 (main 80ea1e584; imageSha256 is that twin's MAIN image). The module ran as a RAM trial of the package named here, the shipped USB package built from the source revision named here, the build the test procedure ran. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session in the owner's Dev17 bank C pattern 4, Part 2 (pick:T2:FX2:DELAY; FUNC+FX2; LEVEL to MIDIVRB I/II; YES; FX2; then A, D and F turned)."
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Midiverb I/II on FX2: the chooser with LEVEL turned to Midiverb before YES, the page with FX2, then PROG, BANK and MIX turned. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4874,9 +4789,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
-            "imageSha256": "358d5e161e63614e655fdfc525a74f27cae4921e12df121664cb33533133dae5",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ed5474c6 of Modwerk base 0.8.3 (main 80ea1e584; imageSha256 is that twin's MAIN image). The module ran as a RAM trial of the package named here, the shipped USB package built from the source revision named here, the build the test procedure ran. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session in the owner's Dev17 bank C pattern 4, Part 2 (pick:T2:FX2:DELAY; FUNC+FX2; LEVEL to MIDIVRB I/II; YES; FX2; then A, D and F turned)."
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Midiverb I/II on FX2: the chooser with LEVEL turned to Midiverb before YES, the page with FX2, then PROG, BANK and MIX turned. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4891,9 +4806,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
-            "imageSha256": "358d5e161e63614e655fdfc525a74f27cae4921e12df121664cb33533133dae5",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ed5474c6 of Modwerk base 0.8.3 (main 80ea1e584; imageSha256 is that twin's MAIN image). The module ran as a RAM trial of the package named here, the shipped USB package built from the source revision named here, the build the test procedure ran. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session in the owner's Dev17 bank C pattern 4, Part 2 (pick:T2:FX2:DELAY; FUNC+FX2; LEVEL to MIDIVRB I/II; YES; FX2; then A, D and F turned)."
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Midiverb I/II on FX2: the chooser with LEVEL turned to Midiverb before YES, the page with FX2, then PROG, BANK and MIX turned. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4908,9 +4823,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.0-experimental",
-            "imageSha256": "358d5e161e63614e655fdfc525a74f27cae4921e12df121664cb33533133dae5",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ed5474c6 of Modwerk base 0.8.3 (main 80ea1e584; imageSha256 is that twin's MAIN image). The module ran as a RAM trial of the package named here, the shipped USB package built from the source revision named here, the build the test procedure ran. Each picture is the unit's own LCD, read over USB by the development session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones. The panel steps were sent by the session in the owner's Dev17 bank C pattern 4, Part 2 (pick:T2:FX2:DELAY; FUNC+FX2; LEVEL to MIDIVRB I/II; YES; FX2; then A, D and F turned)."
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Midiverb I/II on FX2: the chooser with LEVEL turned to Midiverb before YES, the page with FX2, then PROG, BANK and MIX turned. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
