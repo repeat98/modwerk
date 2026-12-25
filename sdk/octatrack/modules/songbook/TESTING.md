@@ -651,6 +651,13 @@ By hand, reported by the developer: MKII, 24 December 2026, base 80cbb6d4 in RAM
 1 to 2 as fast as the next switches; RIGHT right after the list opens is followed after a short pause; PLAY right after
 it plays on; a setlist starts; back in book 1 the arrangements and names are there. No times were taken.
 
+**Kept on the author's MKII, 25 December 2026.** Package `23bd88a6` beside ten other modules, on the flashed local base
+cf0e6ea6 (0.8.11 with later base fixes). Read over USB after a cold start: 11 of 11 modules, none missing, no new crash
+record. Reported by the author, project ScRATCH: book 1 to 2 with RIGHT and back works, and book 1 has its arrangements
+and names. After a Kit edit, a book change at once, SYNC TO CARD and a power cycle, the unit came back in book 2 with
+its arrangement, and the edit was kept. In the emulator the same kind of restart opened book 1. Not reported: how fast
+the first switch after this cold start was. Not run: `test:procedure`, the CPU price.
+
 ## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
 
 What changed, after the developer lost book 1 on their MKII (20 December 2026): a start with no set ran while book 2 was
