@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "resonator",
+  "version": "0.1.2-experimental",
+  "sourceSha256": "400b767c6fb640132e6a039fbd9a5d6eb22a626a87c5711cdb3b6b90ca5b3eb5",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-25",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "draft",
+  "reason": "draft"
+}

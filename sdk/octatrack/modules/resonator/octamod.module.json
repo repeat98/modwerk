@@ -293,8 +293,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-19",
-      "conditions": "C01, Part 1, stopped; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 39.8 % before, 39.8 % installed and used nowhere, 39.8 % on T1 FX2; CPU meter 55.5 % before, 55.4 % at rest, 55.6 % in use.",
+      "date": "2026-12-25",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.1 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.5 % before, 68.5 % at rest, 68.8 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -423,6 +423,23 @@
         ],
         "screenshotStyle": "black-and-white"
       }
+    },
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put RESONATOR on FX1 of a drum loop: hold FUNC, press FX1, turn LEVEL to RESONATOR and press YES. The defaults ring a major triad of string voices on A under every hit.",
+          "Press FX1 for the main page. Turn DCAY for a longer ring and MIX to bring the ring in; TONE darkens or brightens what sets it off.",
+          "Hold FUNC and press FX1 for the setup page: turn TYPE to BELL or BAR for metal, DRUM for skins, VOIC for more or fewer voices, SCALE to keep chords in a key.",
+          "Lock CHRD on a few trigs for chord changes, or turn the NOTE switch to COLUN and lock PTCH (now DEG) on trigs: each hit rings at its own Colundi frequency."
+        ]
+      },
+      "screenshots": [
+        "media/resonator-chooser.png",
+        "media/resonator-main.png",
+        "media/resonator-setup.png"
+      ],
+      "screenshotStyle": "black-and-white"
     }
   },
   "license": {
@@ -443,9 +460,9 @@
         "page": "FX1 SETUP (effect chooser)",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
@@ -460,9 +477,9 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
@@ -477,9 +494,9 @@
         "page": "FX1 SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     }
   ],

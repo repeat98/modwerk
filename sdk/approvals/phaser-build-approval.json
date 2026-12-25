@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "phaser",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "84f6ea5eab3d0d04599900c367b2ec2b49feff623cf09018b1e79ac43dd93065",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-25",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "draft",
+  "reason": "draft"
+}

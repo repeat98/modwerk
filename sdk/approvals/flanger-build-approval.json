@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "flanger",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "80df43871c9e017fe45a2fe7935f87c0aaa0a51387363644c03a4c227f7e5299",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-25",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "draft",
+  "reason": "draft"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "mackity",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "fbc1e025a2fbe34b31d7beed1f3bfbe009dc40aefff79690f92f727d67808687",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-25",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "draft",
+  "reason": "draft"
+}

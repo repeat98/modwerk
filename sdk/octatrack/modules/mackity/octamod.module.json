@@ -79,12 +79,12 @@
       "source": "TESTING.md"
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-25",
-      "conditions": "Project on the owner's development unit, bank C, Part 1 reloaded in RAM to its saved copy; picks on the empty C02, readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7) at the project tempo; transport played by the tool; base development twin 8fd6d456 of base 0.8.1 (eb6679620d0c9ed7), the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.2 % installed and used nowhere, 32.3 % on T1 FX2; CPU meter 55.7 % before, 55.7 % at rest, 55.7 % in use.",
+      "date": "2026-12-25",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.2 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.9 % before, 68.5 % at rest, 68.7 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -217,6 +217,21 @@
         ],
         "screenshotStyle": "black-and-white"
       }
+    },
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put MACKITY on FX1 of a drum loop's track: hold FUNC, press FX1, turn LEVEL to Mackity and press YES. At TRIM 13 and PAD 127 the loop keeps its level and gains the desk's colour.",
+          "Turn TRIM to 40 on the FX1 page. The loop thickens and its peaks flatten into the clip; turn PAD to about 90 to bring the level back down.",
+          "Set TRIM 13 and PAD 127 to return to the clean desk, or select NONE in the FX1 chooser to remove it."
+        ]
+      },
+      "screenshots": [
+        "media/mackity-chooser.png",
+        "media/mackity-main.png"
+      ],
+      "screenshotStyle": "black-and-white"
     }
   },
   "source": {
@@ -242,9 +257,9 @@
         "page": "FX1 SETUP (effect chooser)",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 25 November 2026, during a RAM trial of this version's package 5a58d4cc, built by module:dev from source ccbb96b6c. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Mackity on FX1: SETUP with FUNC + FX1, then the page with FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
@@ -259,9 +274,9 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-        "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 25 November 2026, during a RAM trial of this version's package 5a58d4cc, built by module:dev from source ccbb96b6c. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Mackity on FX1: SETUP with FUNC + FX1, then the page with FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     }
   ],
