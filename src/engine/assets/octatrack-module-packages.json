@@ -987,17 +987,17 @@
     {
       "id": "smart-reload",
       "octabam": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/smart-reload/0.1.0-experimental.mwrm",
-      "abi": 7,
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/smart-reload/0.2.0-experimental.mwrm",
+      "abi": 8,
       "features": 1,
-      "sites": 1,
+      "sites": 3,
       "copies": 0,
       "fills": 0,
       "name": "Smart Reload",
       "module": "35c9a4f1",
-      "bytes": 1062,
-      "sha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def"
+      "bytes": 1586,
+      "sha256": "1fcd881ca7590ac20568850b2a9895679a07f61d09786ff939d5840109994c80"
     },
     {
       "id": "void",
