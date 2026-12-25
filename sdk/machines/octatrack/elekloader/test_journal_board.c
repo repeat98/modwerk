@@ -105,7 +105,7 @@ static struct runtime_journal_view prepare(int code)
     memset(owner_page, 0, sizeof owner_page); memset(owner_pinned, 0, sizeof owner_pinned); memset(owner_cycles, 0, sizeof owner_cycles); memset(owner_measured, 0, sizeof owner_measured);
     memset(dl_codes, 0, sizeof dl_codes); memset(serves, 0, sizeof serves); memset(checked_recipe, 0, sizeof checked_recipe); memset(wide, 0, sizeof wide);
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) dl_catalog[k] = (struct dl_package)STOCK;
-    memset(&modwerk_test_map, 0, sizeof modwerk_test_map); seeded(); rows(); nudge = rebinding = checked_preflight_ready = 0; (void)rebind_tick;
+    memset(&modwerk_test_map, 0, sizeof modwerk_test_map); (void)valid(); rows(); nudge = rebinding = checked_preflight_ready = 0; (void)rebind_tick;
     memset(&board, 0, sizeof board); code_skew = 0; receipt_required = code ? 3 : 0; step_result = 1;
     struct runtime_module *before = make_module(0, 1, code), *after = make_module(1, 2, code); static const struct runtime_dsp empty;
     modwerk_machine_dsp_switch(&empty, &before->dsp); nudge = 0; live_module = before;

@@ -159,6 +159,8 @@ uint32_t modwerk_fxmap_named(unsigned id);
 int modwerk_fxmap_guessed(unsigned id);               /* fxmap.c: the catalogue's module, not the project's */
 void modwerk_fxmap_unknown(unsigned id, char *out);   /* fxmap.c: "UNKNOWN FX 6" */
 int modwerk_fxmap_loading(void);
+int modwerk_fxmap_writing(void);
+uint32_t modwerk_fxmap_assign_at(uint32_t generation, unsigned id, uint32_t module, unsigned layout, const char *name);
 extern volatile uint32_t modwerk_fxmap_read, modwerk_fxmap_written;
 extern volatile uint32_t modwerk_modset_generation, modwerk_modset_count, modwerk_modset_result; /* modset.c */
 int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned slots); /* fxpage.c */
@@ -611,8 +613,10 @@ static unsigned moving_count;
 static uint32_t mapped; /* the map generation the handles follow */
 static int rebind_tick(void) /* 1: the handles follow the map's current generation */
 {
+    uint32_t generation;
+    if (modwerk_fxmap_writing()) return 0; /* a project load half way: its map names nothing yet */
     if (!rebinding) {
-        uint32_t generation = modwerk_fxmap_generation();
+        generation = modwerk_fxmap_generation();
         if (generation == mapped) return 1;
         if (!dl_publication_idle()) return 0;
         mapped = generation;
@@ -624,7 +628,7 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
             uint32_t named = modwerk_fxmap_module(k);
             if (want == (int)k) continue;
             if (want < 0 && (!named || named == owner[k] || !fx_in(used, k))) { /* it stays: named, so a save keeps it (#1720) */
-                modwerk_fxmap_assign(k, owner[k], owner_layout[k], owner_name[k]);
+                if (!(generation = modwerk_fxmap_assign_at(generation, k, owner[k], owner_layout[k], owner_name[k]))) break; /* a newer map */
                 continue;
             }
             moving[moving_count].package = dl_catalog[k];
@@ -640,10 +644,11 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
             release(k);
         }
         if (moving_count) rebinding = 1, nudge = 1;
-        return !moving_count;
+        return !moving_count && generation;
     }
     if (++rebinding < 4u || !dl_publication_idle()) return 0; /* the manager has retired what let go */
-    int fresh = modwerk_fxmap_generation() == mapped; /* else a newer map came meanwhile: the next tick follows it */
+    generation = modwerk_fxmap_generation();
+    int fresh = generation == mapped; /* else a newer map came meanwhile: the next tick follows it */
     for (unsigned i = 0; i < moving_count; ++i) {
         int id = choose(moving[i].module, moving[i].pinned ? moving[i].from : MODWERK_FX_IDS, moving[i].pinned); /* pinned: its own or none */
         if (id < 0) continue;
@@ -655,11 +660,11 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
         owner_cycles[id] = moving[i].cycles, owner_measured[id] = moving[i].measured;
         for (unsigned c = 0; c < 16u; ++c) owner_name[id][c] = moving[i].name[c];
         list((unsigned)id, moving[i].page, moving[i].page_bytes);
-        if (modwerk_fxmap_handle(moving[i].module) != id) modwerk_fxmap_assign((unsigned)id, moving[i].module, moving[i].layout, moving[i].name);
+        if (modwerk_fxmap_handle(moving[i].module) != id) generation = modwerk_fxmap_assign_at(generation, (unsigned)id, moving[i].module, moving[i].layout, moving[i].name);
     }
-    if (fresh) mapped = modwerk_fxmap_generation();
+    if (fresh && generation) mapped = generation; /* 0: a load came in the middle, and the next tick follows it */
     rebinding = 0, nudge = 1;
-    return fresh;
+    return fresh && generation;
 }
 /* The module effects the current bank names: what each track runs, and its four Parts, working and saved.
  * Other banks stay on the card. A bit per effect id, for an update to warn before removing one. */
