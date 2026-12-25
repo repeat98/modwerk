@@ -236,7 +236,7 @@ neither build renders. The changed rig passes on 0.1.7's engine too.
 ### Test procedure, 25 December 2026
 
 `npm run test:procedure -- synth --package public/octatrack-modules/synth/0.1.8-experimental.mwrm --no-unit --no-emulator`
-on revision `42f42c201`, package `8fc84028`: step 1 (software checks), step 2 (beside every other module: 88 modules,
+on revision `5a68f7f72`, package `2c3c51bf`: step 1 (software checks), step 2 (beside every other module: 88 modules,
 3,828 pairs), step 3 (the build named) and step 4 (DSP cost model) passed. Steps 6 to 12 need a unit and were not run.
 Step 1 passed in a scratch copy with a stand-in for the owner's approval and with 0.1.7's cost curve relabelled, neither
 of which is in this release: it stops without them, and both are still to come.
