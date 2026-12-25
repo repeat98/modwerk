@@ -166,6 +166,14 @@ two new (the Part menu's RELOAD; another caller). Package `86454243`, the develo
 
 ## Performance
 
-`evidence/performance.json` (`npm run perf:audit -- check`): the dearest press timed on the unit, at most 75 ms of a
-100 ms target including the USB round trip (five `do 'FUNC+CUE screen'` calls 366-377 ms against five `do 'NO screen'`
-calls 302-310 ms), and the 20-press stress above. CPU price 0 % of a frame (`evidence/cpu-price.json`).
+**0.2.0, ot_emu, 26 December 2026 (not hardware).** With sound, MKII panel, the development build of a local base 0.8.11
+(8d7eda73), package 1fcd881c alone. FUNC + CUE on a row with scenes, from stock's reload to its message: 24,288 to 42,033
+ColdFire instructions over 27 presses, against a target of 26,600,000 cycles; pattern mode 20,223 (one press). 20 cycles of
+PLAY, FUNC + CUE, STOP and a Part change: ROW SCENES RELOADED 20 times out of 20, no stall, crash or loader error.
+One quick press in the very moment the pattern changed never reached stock's reload in the slow emulator, so nothing was
+reloaded; the same press held worked. Just before that change, with the next row already counted but the old Part still
+playing, stock's PART n RELOADED shows and the module writes nothing: as designed.
+Not measured: a row far down a long arrangement, the CPU price of 0.2.0 on a unit.
+
+**0.1.0, the developer's MKI:** the dearest press took at most 75 ms, USB round trip included, and 20 presses while playing
+passed. CPU price 0 % of a frame (`evidence/cpu-price.json`, 0.1.0).
