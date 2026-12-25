@@ -44,8 +44,9 @@ SETUP A uses the first previously unused slot. Check that it reads MIX when
 loading an older Part. Locks, LFOs and scenes targeting F now follow the
 selected mode. Project recall on hardware still needs testing.
 
-On the tested MKII it runs on up to six tracks at once, three of T1 to T4 and
-three of T5 to T8. A fourth is refused with NO ROOM.
+On the tested MKII, on base 0.8.10, it ran on up to six tracks at once, three of
+T1 to T4 and three of T5 to T8; a fourth was refused with NO ROOM. Base 0.8.12
+has delay memory for all four. That is not yet tried on a unit.
 
 **Upgrading from 0.1.x** requires moving MIX from C to F. Back up the project,
 copy the old MIX value to F in each Part, move its locks, scene assignments
