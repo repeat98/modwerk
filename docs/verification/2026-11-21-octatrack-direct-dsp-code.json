@@ -70,7 +70,7 @@
       "module": "recorder-loop-fix",
       "version": "0.1.0-experimental",
       "source": "sdk/octatrack/modules/recorder-loop-fix/manifest.py",
-      "packageSha256": "fa9ed9d8d9f3ac52e7e865c59a18a03112406820ca0ea89f93b561de4f655753",
+      "packageSha256": "effbae009e0ab8cc1cdd7cd8a460a758935adc08427fcb3a5f9522f4ce888a6f",
       "moduleDspWords": 0
     },
     {

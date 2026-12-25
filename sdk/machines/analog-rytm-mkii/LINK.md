@@ -143,7 +143,8 @@ later one count as a person's.
 ## Loading modules
 
 Every base carries the Octatrack's runtime loader ([`sdk/runtime/loader`](../../runtime/loader/README.md)) and
-upload controller ([`sdk/runtime/upload`](../../runtime/upload/README.md), wire version 1), shared as on the
+upload controller ([`sdk/runtime/upload`](../../runtime/upload/README.md), wire version 1), at the
+[revision it shipped with](../../runtime/releases/5fef402d9/README.md), shared as on the
 Model:Cycles, with the Rytm's glue in [`runtime.c`](elekloader/base/runtime.c) and the Model:Cycles' link transport
 unchanged in [`modules.c`](elekloader/base/modules.c): `up_part` writes up to 96 bytes of an upload frame, `up_run`
 runs it on the UI task, `mods` lists the pool and the live modules. Hardware checks run in RAM and

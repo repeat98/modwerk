@@ -4,6 +4,8 @@
     python3 -B perf.py              (the tools verify.py finds; a few minutes)
     python3 -B perf.py --stress     (the stress run only)
 
+static    the instructions the loops over the block execute a frame, counted from the assembled symbols: the
+          control's loops once (the glide loop twice), the channel's loop twice (set-up once a block not counted).
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting and a moving pattern (every knob swept by a triangle and jumped
           every 37 blocks), each unsplit and with a trig split at every position 1-15.
@@ -30,6 +32,17 @@ G, R = V.G, V.R
 Q = G.Q
 BLOCKS = 4096
 SECONDS = 2
+
+
+def static(asm):
+    """The instructions of every loop over the block, a frame: control, and one channel's audio."""
+    listing, body = G.listing(asm), {}
+    for end in ("zgl_end", "zph_end", "zsin_end", "zpos_end", "zhm_end", "zch_end"):
+        do = next(a for a, line in listing.items() if line.mnemonic.lower() == "do"
+                  and line.operands.endswith(f"${asm.syms[end]:x}"))
+        body[end] = sum(1 for a in listing if do < a < asm.syms[end])
+    control = sum(body.values()) - body["zch_end"] + body["zgl_end"]
+    return control + 2 * body["zch_end"], control, body["zch_end"]
 
 
 def moving(blocks, seed=1, every_slot=False):
@@ -71,6 +84,8 @@ def main():
         img_a = asm.image(x={0x256: 0x4000, 0x258: 0x8000, 0x25a: 0x30000, 0x25c: 0x34000})
         img_b = asm.image(x={0x256: 0x4000, 0x258: 0x8000, 0x25a: 0x38000, 0x25c: 0x3c000})
         if "--stress" not in sys.argv:
+            total, control, channel = static(asm)
+            print(f"static: {total} instructions/sample in the loops ({control} control + 2 x {channel} a channel)")
             sig = G.noise(16 * BLOCKS, 0.7, 5)
             cases = {"defaults": dict(knobs=V.knobs12(R.DEFAULTS)), "dearest": dict(knobs=V.knobs12(R.DEAREST)),
                      "moving": dict(rows=moving(BLOCKS))}

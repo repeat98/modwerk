@@ -238,11 +238,9 @@ sequencer sticks on its first step and USB audio has nothing to send. Read
 the loader report (`npm run device -- report`): frames, job state, eDMA
 `ES`, the TCD CSRs, stalls and drained words show where it stopped.
 
-**A watchdog on the tick runs but cannot revive a dead frame chain.** Its
-heartbeat kept climbing after every freeze, it detected the stall and
-drained the frame words, but frames never resumed: a corrupted DSP needs
-both cores stopped, parked and re-uploaded, as RAM boot does. Prevent the
-collision instead of relying on the watchdog.
+**The tick's watchdog revives some stops, not all.** Five stalls ran on
+after 0.5 s ([record](verification/2026-10-27-engines-play-after-boot.md)).
+After a held late frame they never did ([stall kinds](verification/2026-12-23-octatrack-held-frames.md)).
 
 **Never hold off the frame interrupt for more than about 200 µs.** The DSP frame interrupt is level 5 and the eDMA
 frame transfer level 6 (Octabam's KERNEL.md).
@@ -250,14 +248,15 @@ frame transfer level 6 (Octabam's KERNEL.md).
 Measured on the owner's MKII, 11 October 2026 (development request 20):
 - **Up to 200 µs:** masking every interrupt for 100, 150 and 200 µs, 25 times each while playing, left frames running.
 - **300 µs:** frames stopped within the first few masks.
-- **What dies:** core 0 stops for good and does not wait for the host (its HSR's RXDF is clear). That fits its audio
-  DMA dying when the bank word is taken past a ring half (16 samples, 363 µs).
+- **What dies:** core 0 stops for good and does not wait for the host (its HSR's RXDF is clear).
+
+Read in stock's DSP code and emulated, not measured: a mask this long makes the DSP miss an edge, repeat its bank
+number and get a half-built buffer. That this crashes core 1 is inferred. One mask cannot stop core 0's audio DMA: each
+frame re-arms it, its interrupt twice more. After about 2 ms without a frame it stays off.
 
 How it hit the loader:
-- **The masked work.** The loader masked everything for a module switch and a reclaim: stack scans, the DSP switch,
-  the chooser page. That lasted up to about 760 µs on an install and 70–200 µs on a removal.
-- **The stalls.** About one install or removal in ten stalled the DSPs (Euclid at cycles 7, 7 and 10; E-Verb at
-  about 12).
+- **The stalls.** It masked everything for a module switch and a reclaim (stack scans, DSP switch, chooser page),
+  up to about 760 µs on an install. About one install or removal in ten stalled the DSPs.
 - **The fix.** It now locks at level 4: no task switch, no USB, no storage, but frames run. Only the stock-code bytes
   are written fully masked; the longest such span measured 3,219 timer counts (24 µs).
 - **The result.** 20 Euclid and 20 E-Verb install/remove cycles while playing, no stall.
@@ -322,7 +321,7 @@ transfer or a job (a meter PEEK, a pick) is in flight, so the record is taken at
 frames stopped.
 
 **A RAM boot does not rescue a stalled DSP; it hangs at the logo.** The soft reset parks both DSP cores first, and a
-hung core does not park. After a DSP stall only a power cycle helps.
+hung core does not park. Power-cycle if the watchdog did not revive it.
 
 **After a crash restart, power-cycle before the next RAM boot** (rule from 12 October 2026, until disproved). A crash
 restart (`crash.c`, or `crashtest`) lands on the flashed base without a power cycle, and its DSPs may be left as the
@@ -688,8 +687,8 @@ upgrade while the loader may still have a job open, so the next boot logs a `sta
 owner's MKII flashing `a0dd21c4` (20 October 2026) and in every tester stall of the 16-20 October pull. Until the start
 record carries the base id, read a stall followed by a start on another base as an upgrade.
 
-*A module's edit can cost milliseconds on the UI task.* Installed module code and data run uncached (the cached
-alias is `--cached-modules`, a prototype), so a loop over a pattern record costs far more than in the base. On the owner's
+*A module's edit can cost milliseconds on the UI task.* Module code, its data and the pattern banks are cached on current bases,
+battery RAM (`0x100b....`) never: do not scan it in the frame interrupt. On the owner's
 MKII (21 October 2026, development twin `c2f6b65e`), VECTOR's 64-step MIDI rewrite took 3.9 ms a knob turn: about 3 ms
 in stock's lock-index rebuild `0x400339d8`, which rescans all 16 tracks' 64 x 32 lock bytes, and 0.8 ms copying the
 2,224-byte track record in and out. Setting only its own track's bit of the per-step lock index (MIDI `0x46c7d2e4`,

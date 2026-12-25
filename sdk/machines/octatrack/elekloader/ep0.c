@@ -49,6 +49,7 @@ void modwerk_cost_stamp(unsigned k); /* diag.c: the development profile of the b
 #endif
 
 #define UNCACHED(p) ((void *)((uintptr_t)(p) + 0x08000000u))
+#define STOCK_POOL ((volatile uint32_t *)0x4ec95000u) /* usb_stock_sends.h */
 #define REG(a) (*(volatile uint32_t *)(a))
 /* The stock copy of the SETUP packet being handled, in USB byte order. */
 #define SETUP ((const uint8_t *)0x46c8ce08u)
@@ -58,6 +59,7 @@ void modwerk_cost_stamp(unsigned k); /* diag.c: the development profile of the b
 #define ENDPTFLUSH REG(0xfc0b01b4u)
 #define ENDPTCOMPLETE REG(0xfc0b01bcu)
 #define ENDPTCTRL0 REG(0xfc0b01c0u)
+#define ENDPTCTRL1 REG(0xfc0b01c4u)
 #define USBCMD REG(0xfc0b0140u)  /* bit 0 RS: the pull-up */
 #define PORTSC1 REG(0xfc0b0184u)
 #define OTGSC REG(0xfc0b01a4u)
@@ -597,10 +599,15 @@ uint32_t modwerk_ep0_dispatch(void)
     return r.length;
 }
 
+/* Stock's own test before a card command (0x4001e09c): with DISK MODE closed, or no card, it refuses each one. */
+static int disk_refuses(void) { return !(REG(0x460bb426u) & REG(0x460bb422u)); }
+
+void modwerk_usb_retire_replies(void);
 /* Start of the transfer path, before stock reads a new SETUP. */
 void modwerk_ep0_poll(void);
 void modwerk_ep0_poll(void)
 {
+    if (disk_refuses() && usb_stock_sends_full(STOCK_POOL, REG(0x400b986eu))) modwerk_usb_retire_replies();
 #ifdef MODWERK_USB_FUNCTIONS
     modwerk_usb_function_isr(); /* ev_usb_isr: a module's USB function retires its endpoint before stock's loop */
 #endif
@@ -647,10 +654,23 @@ void modwerk_ep0_poll(void)
 
 /* Selecting the same USB configuration again need not pass through a bus reset.
  * Discard only the old disk replies here. A full reset also ends the trial. */
-void modwerk_usb_retire_replies(void);
 void modwerk_usb_retire_replies(void)
 {
-    usb_stock_sends_retire((volatile uint32_t *)0x4ec95000u, &ENDPTFLUSH);
+    usb_stock_sends_retire(STOCK_POOL, &ENDPTFLUSH);
+    if (disk_refuses()) REG(0x4ec948ccu) = 0; /* EP1 IN's queue head keeps a flushed reply's ACTIVE bit; stock's sender never clears it */
+}
+
+/* CLEAR_FEATURE(halt) on the disk's endpoints, before stock answers it: the host gave a command up. Stock queues a status for
+ * each such request, owed or not, and drops nothing. Outside DISK MODE each refused WRITE leaves one behind, and with all
+ * twelve slots waiting stock's interrupt spins for good (PC 0x4001d078).
+ * While DISK MODE is open nothing changes: without its old replies the host goes on while the card still works on the command
+ * it gave up, and the emulator then put blocks in the wrong place. Stock freezes there, which is the lesser harm. */
+void modwerk_ep1_clear_halt(void);
+void modwerk_ep1_clear_halt(void)
+{
+    if (!disk_refuses()) return;
+    modwerk_usb_retire_replies();
+    if (!(ENDPTCTRL1 & 0x00010000u)) REG(0x460bb37au) = 1; /* IN was not halted: no status owed, by stock's own flag */
 }
 
 /* Bus reset or session end: the controller's disconnect, on the engine. */

@@ -45,6 +45,31 @@ static void check_removal_extent(void)
     put32(package + 32, 1);
     CHECK(!runtime_set_removes(package, sizeof package));
 }
+/* A refusal names the package it is about, by its place in the set, until the next one is prepared. */
+static void refused_places(const struct runtime_module *old0,const struct runtime_module *old1)
+{
+    const struct mu_backend *s=&modwerk_runtime_set_backend,*b=&modwerk_runtime_backend;
+    #define REFUSED(why,place) (modwerk_runtime_refusal()==(why) && modwerk_runtime_refused_place()==(place))
+    set_start();set_offer[7]=2;id=117;begin(64,0,0,0,0,1,0x77);site(STOCK+192,6);set_append();
+    id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);set_append(); /* the second meets live 112's site */
+    CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes) && REFUSED(RUNTIME_CONFLICT,2u));
+    CHECK(s->discard(0) && s->leave(0) && REFUSED(RUNTIME_CONFLICT,2u)); /* the host reads it after its cancel */
+    /* The next prepare clears it: a set that passes, one refused as a whole, a package on its own. */
+    set_make();CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && REFUSED(RUNTIME_OK,0u) && s->discard(0));
+    modwerk_runtime_refused(RUNTIME_FULL,9u);CHECK(REFUSED(RUNTIME_FULL,9u)); /* the machine's own check, before the loader's */
+    set_offer[48]^=1;CHECK(!s->prepare(0,set_offer,set_bytes) && REFUSED(RUNTIME_STOCK,0u) && s->discard(0) && s->leave(0));
+    modwerk_runtime_refused(RUNTIME_FULL,9u);id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);
+    CHECK(b->enter(0) && !b->prepare(0,p,n) && REFUSED(RUNTIME_CONFLICT,0u) && b->discard(0) && b->leave(0));
+    /* A row that cannot switch says which and why. The machine's reason stands; without one it is busy. */
+    set_make();CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && s->publish(0)==MU_PUBLISHING_MORE && REFUSED(RUNTIME_OK,0u));
+    dsp_why=RUNTIME_CYCLES;CHECK(s->publish(0)==MU_PUBLISHING_MORE && change_set.published==1 && REFUSED(RUNTIME_CYCLES,2u));
+    CHECK(modwerk_runtime_refused_check()==RUNTIME_CHECK_DSP);
+    dsp_why=0;stopped=0;CHECK(s->publish(0)==MU_PUBLISHING_MORE && change_set.published==1 && REFUSED(RUNTIME_BUSY,2u));
+    CHECK(modwerk_runtime_refused_check()==RUNTIME_CHECK_NONE);
+    stopped=1;CHECK(s->publish(0)==MU_PUBLISHING_MORE && change_set.published==2 && REFUSED(RUNTIME_OK,0u));
+    CHECK(!s->restore(0) && s->restore(0) && s->leave(0) && live[0]==old0 && live[1]==old1);
+    #undef REFUSED
+}
 static void set_checks(void)
 {
     check_removal_extent();
@@ -81,7 +106,7 @@ static void set_checks(void)
     id=117;begin(64,0,0,0,0,1,0x77);site(STOCK+192,6);set_append();
     base_features=0;
     CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes));
-    CHECK(modwerk_runtime_refusal()==RUNTIME_CONFLICT && s->discard(0));
+    CHECK(modwerk_runtime_refusal()==RUNTIME_CONFLICT && modwerk_runtime_refused_place()==1u && s->discard(0));
     CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1);
     base_features=8;
     CHECK(s->prepare(0,set_offer,set_bytes) && change_set.row[0].after->dsp.requires==8);
@@ -97,6 +122,7 @@ static void set_checks(void)
     id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
     CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes) && modwerk_runtime_refusal()==RUNTIME_CONFLICT && s->discard(0) && s->leave(0));
     CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1 && !memcmp(stock,before,sizeof stock));
+    refused_places(old0,old1);
     /* Bad framing, a repeated module and a stale baseline allocate nothing. */
     set_make();CHECK(s->enter(0));set_offer[48]^=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));
     set_make();set_offer[set_bytes-1]=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));

@@ -1,0 +1,1 @@
+Fix: when BBD Delay or Euclid can’t be added because another effect has the only effect number it works with, the site now names that effect and says what to sync first. Before, it said to remove any module, which didn’t help.
