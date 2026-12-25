@@ -24665,7 +24665,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026. Package ccc7ce15 on the developer's MKII (OS 1.40C), development base cf0e6ea6 (0.8.11 with personal changes): STOP, PLAY and a second STOP heard on 25 December on base 80cbb6d4; on 26 December 24 Part changes while playing with a frozen echo, no fault, and npm run test:procedure steps 1-4 and 6-10 passed, 268 pattern changes in the soak. An earlier build of 0.2.0 (4228d174) was recorded there at 65, 120 and 180 BPM on 22 December. 0.1.0 was tested on an MKI with base 0.8.2.",
+        "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026. Package ccc7ce15 on the developer's MKII (OS 1.40C), development base cf0e6ea6 (0.8.11 with personal changes): STOP, PLAY and a second STOP heard on 25 December on base 80cbb6d4; on 26 December 24 Part changes while playing with a frozen echo, no fault, and npm run test:procedure steps 1-4 and 6-10 passed, 268 pattern changes in the soak. An earlier build of 0.2.0 (4228d174) was recorded there at 65, 120 and 180 BPM on 22 December. 0.1.0 was tested on an MKI with base 0.8.2. ccc7ce15 is kept on the MKII beside ten other modules since 25 December; all eleven came back after a power cycle.",
         "hardwareStatus": "reported",
         "evidenceRevision": "e79e6a5c96e22444a85c1ee0b8b4f751a062d8cd",
         "gates": [
@@ -24744,7 +24744,7 @@
             "limitations": [
               "The emulator rehearsal of the procedure was not run on this base; the module's own ten emulator takes ran on base 0.8.10.",
               "With this build not heard on the unit: a Part chosen by hand, a note on the last step before the change, a track muted in MUTE MODE OTFX. All three passed in the emulator with sound.",
-              "Not tested on the unit with this build: beside the other modules, kept through a power cycle, arranger mode, MIDI control of FX2, scenes on the crossfader, recording.",
+              "Not tested on the unit with this build: arranger mode, MIDI control of FX2, scenes on the crossfader, recording.",
               "The cost at rest was read on a silent pattern.",
               "With AMP HOLD near 0 a note right after a Part change can rarely be missed; its echo then fades.",
               "Removed or replaced during a hold, it can leave FB low until the knob is turned down and back.",

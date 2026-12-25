@@ -5,7 +5,7 @@ Run over USB on the author's own units, OS 1.40C: an earlier build of 0.2.0 on a
 
 ## 0.2.0-experimental: current code, 24 December 2026 (emulator only)
 
-Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit so far, one trial by ear only (below); the Part changes by hand and with a muted track, the Keep are still to do there; the stress run and the procedure passed on 26 December 2026 (below).
+Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit: one trial by ear, the stress run and the procedure passed (below). A Part chosen by hand, a note on the last step before the change and a track muted in OTFX were not run there with this build.
 
 **Heard on the MKII, 25 December 2026** (trial of up to 900 s, base `80cbb6d4` booted to RAM, nothing kept), T1 with FX2 DELAY at FB 127. The developer answered yes to both:
 
@@ -66,8 +66,8 @@ Development base `cf0e6ea6` in RAM, no other module installed, on the MKII. The 
 | Part change while playing, a trig on step 1 | unit: 12 of 12, FB stays 127 |
 | STOP, PLAY, a second STOP | heard on the unit, 25 December |
 | A Part by hand; a note on the last step before the change; a track muted in OTFX | emulator with sound; not heard on the unit |
-| Beside the other modules | emulator; on the unit not run with this package kept |
-| Saving, power cycle | Defrost saves nothing; not run with this package |
+| Beside ten other modules, power cycle | kept on the MKII's flashed base `cf0e6ea6` since 25 December; all eleven came back after a cold start. The sound beside them was not judged there |
+| Saving a project | Defrost saves nothing; not run with this package |
 
 ## 0.2.0-experimental: earlier build, recorded on an MKII, 22 December 2026
 
