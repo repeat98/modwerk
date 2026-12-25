@@ -1,0 +1,5 @@
+- Ships with the next base: updating several effects that your tracks use no longer ends in "busy" on every try.
+- If the Octatrack fails to read its card once when it starts, it tries again instead of starting without your modules or with an older set.
+- When a synced set is not saved yet, the Octatrack tells you what it waits for: STOP TO SAVE MODULES or STOP ALL TRACKS TO SAVE. If the card refuses, it shows MODULES NOT SAVED.
+- After PLAY interrupts a save, the set is saved half a second after you press STOP, not ten.
+- If the sound stops with DSP STOPPED, the log you send us now says more about why.

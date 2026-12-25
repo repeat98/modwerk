@@ -12,7 +12,7 @@ Running the live Modwerk site is the owner's work: the complete issue-fix and re
 
 Every base release provides its hosted files before it merges, so the site never asks anyone for their own OS file: from the release branch (`base/<machine>-next`), `npm run base:publish -- --stock <your OS 1.40C file>` uploads the new base and its step base. Add `--os <file>` only for another machine's OS file the bucket lacks, which `npm run hosted-bases:check` names; it takes that machine's `.syx`, never the Octatrack's, whose `.bin` `--stock` already gives ([hosted bases](HOSTED_BASES.md#publish)). The pull request's `Hosted bases` check stays red until they are up; `npm run hosted-bases:check` shows what is missing.
 
-An Octatrack base version's UTC release day goes in `sdk/machines/octatrack/base-releases.json`, which the admin Stability charts mark; a test refuses a version in `base-versions.json` without it. `npm run octatrack:base -- --write` adds the build's day for a version `main` lacks: correct it to the merge day when you ship.
+An Octatrack base version's UTC release day goes in `sdk/machines/octatrack/base-releases.json`, which the admin Stability charts mark; a test refuses a version in `base-versions.json` without it. `npm run octatrack:base -- --write` sets the build's day for a version `main` lacks, again on every rebuild: correct it to the merge day if you ship on a later one.
 
 ## Email sendouts
 

@@ -53,10 +53,11 @@ function deviceCrash(v: unknown) {
     && words(v.d, 8) && words(v.a, 7) && words(v.stack, 8) && words(v.code, 8) && words(v.memory, 8)
 }
 function deviceStall(v: unknown) {
-  return object(v) && fields(v, ['count','reason','report','ticks','frames','packets','host']) && uint(v.count) && uint(v.reason) && uint(v.ticks) && Array.isArray(v.report) && v.report.length <= 96 && v.report.every(uint)
+  return object(v) && fields(v, ['count','reason','report','ticks','frames','packets','host','live']) && uint(v.count) && uint(v.reason) && uint(v.ticks) && Array.isArray(v.report) && v.report.length <= 96 && v.report.every(uint)
     && (!('frames' in v) || Array.isArray(v.frames) && v.frames.length <= 256 && v.frames.length % 2 === 0 && v.frames.every(us => upTo(us, 0xffff))) // diag.h's trace: 128 frames, two times each
     && (!('packets' in v) || Array.isArray(v.packets) && v.packets.length === 2 && v.packets.every(header => Array.isArray(header) && header.length === 8 && header.every(word => upTo(word, 0xffff)))) // each core's last packet header
     && (!('host' in v) || Array.isArray(v.host) && v.host.length === 2 && v.host.every(word => upTo(word, 0xffff))) // the host port's status words
+    && (!('live' in v) || bytes(v.live, 16)) // the effect id each slot ran, as an incident's fx; older sites send none
 }
 function deviceLog(v: unknown) {
   return object(v) && fields(v, ['loads','incidents','crash','stall']) && Array.isArray(v.loads) && Array.isArray(v.incidents)
@@ -109,7 +110,9 @@ export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
     return value as unknown as OctatrackDiagnostic
   }
   const readingKeys = ['state','failed','modules','dsp','intact','ran','cpu','tracks1to4','tracks5to8','frameGap','saved','savedCount','live','culprit','refusal']
-  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','frames','client','failure','reconnect','machine','set'])
+  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','cardWrite','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','frames','client','failure','reconnect','machine','set'])
+    && (!('cardWrite' in value) || value.event === 'sync_failed' && value.error === 'device' && value.refusal === 5
+      && (value.result === 'rejected' || value.result === 'backend') && ['pending', 'failed', 'idle', 'unknown'].some(state => state === value.cardWrite))
     // Another machine's log names it, carries its set identity instead of the Octatrack's hashes, and nothing else.
     && (!('machine' in value) || value.event === 'device_log' && value.phase === 'ready' && DIAGNOSTIC_LOG_MACHINES.some(machine => machine === value.machine) && ['base','active','error','result','refusal','busy','frames'].every(key => !(key in value)))
     && (!('set' in value) || 'machine' in value && object(value.set) && exactly(value.set, 'bytes,crc') && uint(value.set.crc) && uint(value.set.bytes))

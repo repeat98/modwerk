@@ -1,5 +1,5 @@
-# Improved AMP (0.1.0-experimental): FILTER ATK, DEC and REL read as times on the same curves: 5.0ms at
-# 25, DEC and REL 45.0s at 127.
+# Improved AMP (0.2.0-experimental): FILTER ATK, DEC and REL read as times on the shared curve: ATK 2.9ms,
+# DEC and REL 3.8ms at 25; DEC and REL 10.0s at 127.
 # Screens only: what the envelopes, the overdrive and the pre-fade sound like is in the sound cases.
 # The case sets what its references show: the BD track, every value of the page by CC on the auto channel
 # and, where a number depends on it, the tempo. The title bar (kit name, tempo, record state) and the status

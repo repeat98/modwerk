@@ -1,5 +1,4 @@
 import { DeviceArt } from './DeviceArt'
-import { assetUrl } from '../hosting'
 import { MACHINE_PHOTOS } from './photos'
 import { DEVICES, type DeviceProfile } from './registry'
 
@@ -7,7 +6,7 @@ import { DEVICES, type DeviceProfile } from './registry'
 export function DeviceImage({ device, eager = false }: { device: DeviceProfile; eager?: boolean }) {
   const photo = MACHINE_PHOTOS[device.id]
   if (!photo) return <DeviceArt art={device.art} />
-  return <img className={'device-photo' + (photo.cutout ? ' is-cutout' : '')} src={assetUrl(photo.src)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" title={'Photo: ' + photo.author + ' · ' + photo.license} />
+  return <img className={'device-photo' + (photo.cutout ? ' is-cutout' : '')} src={import.meta.env.BASE_URL + photo.src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" title={'Photo: ' + photo.author + ' · ' + photo.license} />
 }
 
 export function PhotoCredit({ device }: { device: DeviceProfile }) {

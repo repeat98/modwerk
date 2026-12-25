@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "euclid",
-  "version": "0.1.6-experimental",
-  "sourceSha256": "50b4ed7284b4c9e25cfe628e3106e06f1d31aba51fa743960ba25414569bfab1",
+  "version": "0.1.7-experimental",
+  "sourceSha256": "a0de95c4ea3efe56a44fa76d382028a1939deaf1215635717d9ab28d9ef73073",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 182,
     "measured": 187.75,
     "instancesPerCore": 4,
-    "method": "static: tools/build/cycle_count.py's measure and verify (the marker is a no-op) on filter.asm, the per-sample loop to eu_loopend with its per-sample call of eu_denominator (straight-line, 43 words; the file declares CYCLES_FORWARD_BRANCHES), the worse of the two mode loops: 182 cycles/sample (AMP's loop 25). The per-block setup is outside the loop and not in this floor. measured: modules/euclid/perf.py bench, benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance per core at positions 0 and 4, audio at X:0, 4,096 blocks of 16 frames, the null stub's peak subtracted) on a private native image built from this source by build_bus (Euclid in the space of SPRING REV and PLATE REV; image 0c23ac7d...), through the stock effects' cases (fixed, the moving-knob pattern, a trig split at every position 1-15) plus RATE 1/32 with every split, every TYPE with every OUT at RATE 1/32, and MIX 0: 54 cases. Worst 187.75 executed instructions/sample (the moving pattern with a split at frame 1; 179.94 unsplit); no case clipped. Executed instructions in dsp_host, not chip cycles. The cycle scan models 223.38 chip cycles a sample at RATE 1/32, stalls included (sdk/cycle-scan/records/euclid.json), and the owner's MKII read +3.1 points of the T1-4 DSP meter in use with a +5.9 peak, about 267 cycles a sample at the peak (development twin cd450fed of base 0.8.2, 25 November 2026, evidence/cpu-price.json). Only the DSP filter runs here: the ColdFire engine that publishes the modulated cutoff as FREQ is replaced by the knob rows."
+    "method": "tools/build/cycle_count.py measured the filter loop at 182 and verified its markers. modules/euclid/perf.py bench ran the private image 257cb9981a6f with dsp_host at X:0 on both cores, one instance each. The 54 Euclid cases cover fixed and moving controls, splits at samples 1 through 15, every TYPE and OUT at RATE 1/32 and MIX zero. The 4,096-block runs peaked at 179.94 instructions per sample unsplit and 187.75 with moving controls and a split at sample one after subtracting the null stub. No Euclid samples clipped. This measures the DSP alone. See TESTING.md for the ColdFire comparison."
   },
   "stock": {
     "comparator": "FILTER",
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "modules/euclid/perf.py stress, after modules/bbd/perf.py's: stress_project.py needs an Octatrack template project, so the same load is driven straight into dsp_host on the private native image (0c23ac7d...): Euclid on FX2 of all eight tracks (four per core) behind CHORUS on every FX1; per block three LFOs (sine, triangle, square) on Euclid's FREQ, DEPTH and DECAY and CHORUS's first three slots, and a new random value on every named slot of both effects each sixteenth at 120 BPM: 20 slots changed per step (Euclid's twelve, CHORUS's eight), TYPE, OUT and RATE included so the modes switch under load; trig splits of 1, 3, 7, 8, 12 and 15 frames on six tracks; eight different stems (drums, a full-level chord, noise bursts, a 20 Hz-20 kHz sweep, a full-scale square, impulses, DC steps, plucks) for 2 s plus a 2 s tail; dsp_host -guard 0x4000 -guard-shared -dirty 0x5a. Result: host exit 0, no hang; Euclid's eight instances 0 stray writes and 0 clobbers (the stock CHORUSes write their own scratch, 0 clobbers); 16 guarded instances; per-core peak 1907.8 and 1906.8 executed instructions/sample with all sixteen effects. It exercises the DSP side only: the firmware's LFO and lock delivery, Euclid's ColdFire engine, Part switches and the ColdFire side are not in it."
+    "method": "modules/euclid/perf.py stress ran dsp_host on private image 257cb9981a6f with -guard 0x4000 -guard-shared -dirty 0x5a. All eight tracks used CHORUS followed by Euclid, with three LFOs per track and new values in 20 slots every sixteenth at 120 BPM. Six tracks split at samples 1, 3, 7, 8, 12 and 15. Eight distinct signals ran for two seconds followed by a two-second tail. All 16 instances were guarded. No hangs or clobbers. Combined peaks on the two cores reached 1907.8 and 1906.8 executed instructions per sample. This exercises DSP state and writes. The ColdFire scheduler and instrument's lock delivery are outside this run."
   }
 }

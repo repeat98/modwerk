@@ -16,7 +16,7 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from '
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { DIAGNOSTIC_USB_EVENTS, DSP_REPORT_NAMES, DT2_BASE_GUIDE_STEPS, describeBrake, describeDetail, describeSaveFailure as saveFailure, describeStallFrames, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DIAGNOSTIC_USB_EVENTS, DSP_REPORT_NAMES, DT2_BASE_GUIDE_STEPS, describeBrake, describeDetail, describeSaveFailure as saveFailure, describeStallFrames, describeUsbGone, pickName, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
 import { USB_AUDIO_MODULE } from '../src/config/usb-audio.ts'
 import { crashNames, namesFor, withName } from '../src/dev/address-names.ts'
 // The pipeline may not import the maintenance bot's policy.mjs (npm run licenses:check), so it names the owner itself.
@@ -132,12 +132,14 @@ const logBase = (incidents, epoch) => {
 /** Stock code a frozen processor sat in (OS 1.40C, MAIN loaded at 0x40000400): the flash routines, which write the flash
  * with the UI stopped (0xaaaa/0x5554 unlock, then a busy poll per erase or word), so only an OS upgrade or a reflash; and
  * the USB DISK reply senders, which spin on a send slot until it is no longer ACTIVE (elekloader/usb_stock_sends.h: a
- * bus reset retires those slots from base 0.8.3). A busy USB DISK copy waits there too, so that name alone proves no hang.
+ * bus reset retires those slots from base 0.8.3), with the flush wait of stock's bus reset. A busy USB DISK copy waits
+ * there too, in the disk task with interrupts masked (level 7), so that name alone proves no hang.
  * On 5 December 2026 an MKI's reflash (FUNC + 0x30 opens its PROJECT menu: no PROJ key) was counted as a hang. */
 const STOCK_FLASH = [0x400205e4, 0x4002086e]
-const STOCK_USB_DISK = [[0x4001c8e6, 0x4001c8ee], [0x4001cc2c, 0x4001cc34], [0x4001cee6, 0x4001cef4], [0x4001d06e, 0x4001d07c]]
+const STOCK_USB_DISK = [[0x4001c8b0, 0x4001d0e4], [0x4001d6d8, 0x4001d6e0]]
+const USB_DISK_WAIT = 'stock’s USB DISK reply wait'
 const flashing = pc => pc >= STOCK_FLASH[0] && pc < STOCK_FLASH[1]
-const stockLoop = pc => flashing(pc) ? 'stock’s flash routines' : STOCK_USB_DISK.some(([from, to]) => pc >= from && pc < to) ? 'stock’s USB DISK reply wait' : ''
+const stockLoop = pc => flashing(pc) ? 'stock’s flash routines' : STOCK_USB_DISK.some(([from, to]) => pc >= from && pc < to) ? USB_DISK_WAIT : ''
 const PROJ = 0x1c, DOWN = 0x20, RIGHT = 0x21, YES = 0x31, UP = 0x33 // stock key codes (scripts/device.mjs)
 /** RIGHT then YES on the same row: a DOWN and an UP between them cancel, any other key or a net move breaks it. */
 const rightYes = keys => {
@@ -186,12 +188,15 @@ function hangNotes(all) {
     const keys = r.keys.filter(k => k !== 255)
     return r.kind === 'freeze' && !r.a && !r.playing && base.has(at(r)) && base.get(at(r)) === base.get(at(r, r.boot + 1)) && keys.includes(PROJ) && keys.at(-1) === YES && keys.at(-2) === YES
   }
-  // The freeze's own FREEZE_PC (diag.h, the record after it): every sample in stock's flash routines is a flash being written.
-  const flashed = r => {
+  const sampled = (r, test) => {
     const pcs = r.kind === 'freeze' && !r.a ? all.find(p => p.epoch === r.epoch && p.seq === r.seq + 1 && p.kind === 'freeze_pc') : undefined
     const samples = pcs ? freezeSamples(pcs) : []
-    return samples.length > 0 && samples.every(s => flashing(s.pc))
+    return samples.length > 0 && samples.every(test)
   }
+  // The freeze's own FREEZE_PC (diag.h, the record after it): every sample in stock's flash routines is a flash being written.
+  const flashed = r => sampled(r, s => flashing(s.pc))
+  // Every sample in a USB DISK reply wait inside the USB interrupt (level 4): a hang, whatever the keys before it say.
+  const usbWait = r => sampled(r, s => s.level === 4 && stockLoop(s.pc) === USB_DISK_WAIT)
   const system = r => {
     if (r.kind !== 'stall') return false
     const last = all.findLast(p => at(p) === at(r, r.boot - 1) && !STATELESS.includes(p.kind))
@@ -204,7 +209,7 @@ function hangNotes(all) {
     const keys = r.keys.filter(k => k !== 255), from = keys.lastIndexOf(PROJ)
     return rightYes(from >= 0 ? keys.slice(from) : keys.length === 16 ? keys : [])
   }
-  return { at, base, note: r => upgrade(r) ? ' (an OS upgrade: this start runs another base; not a hang)' : upgraded(r) ? ' (an OS upgrade: the next start runs another base; not a hang)' : reflashed(r) ? ' (likely an OS upgrade of the same base: PROJ … YES YES before it; not a hang)' : flashed(r) ? ' (an OS upgrade or reflash: the processor sat in stock’s flash routines; not a hang)' : system(r) ? ' (likely an OS upgrade or USB disk mode, beta finding 72: the session before ended stopped at 95 %+ CPU after PROJ … RIGHT YES, no module installed)'
+  return { at, base, note: r => usbWait(r) ? '' : upgrade(r) ? ' (an OS upgrade: this start runs another base; not a hang)' : upgraded(r) ? ' (an OS upgrade: the next start runs another base; not a hang)' : reflashed(r) ? ' (likely an OS upgrade of the same base: PROJ … YES YES before it; not a hang)' : flashed(r) ? ' (an OS upgrade or reflash: the processor sat in stock’s flash routines; not a hang)' : system(r) ? ' (likely an OS upgrade or USB disk mode, beta finding 72: the session before ended stopped at 95 %+ CPU after PROJ … RIGHT YES, no module installed)'
     : diskMode(r) ? ' (likely USB disk mode or an upgrade prompt, beta finding 72: PROJ … RIGHT YES before it; not a hang)' : '' }
 }
 
@@ -262,12 +267,21 @@ export function stabilityLines(found, events, versions = new Map(), owner = OWNE
 
 /** Each module machine's skipped renders in the field beside what admission books for it (frame-costs.json), most first
  * (owner, 26 November 2026: nothing put the two side by side). A start's count (the guard's skips since the start, hushed renders included) goes to every
- * machine on a track it shed; `several`: starts with two or more of its tracks in one Part. The owner's unit is left out. */
+ * machine on a track it shed; `several`: starts with two or more of its tracks in one Part. `named`: the units and starts
+ * whose log shows it on a track at all, from records that carry a track list (a start's is written before the project
+ * may have loaded, so it does not count). The owner's unit is left out. */
 export function shedLines(found, costs = {}, sigs = new Map(), owner = OWNER) {
-  const rows = new Map()
+  const rows = new Map(), blank = () => ({ named: new Set(), namedStarts: 0, units: new Set(), starts: 0, skipped: 0, several: 0 })
+  const row = sig => rows.get(sig) ?? rows.set(sig, blank()).get(sig)
+  const signature = ({ machines: m = [] }, t) => m[3 * t] <= 1 && m[3 * t + 1] ? String.fromCharCode(m[3 * t + 1], m[3 * t + 2]) : ''
   for (const [name, member] of found) {
     if (name === owner) continue
     for (const records of Map.groupBy([...member.incidents?.values() ?? []], r => r.epoch + '/' + r.boot).values()) {
+      const shown = records.filter(r => r.kind !== 'start' && !STATELESS.includes(r.kind))
+      for (const sig of new Set(shown.flatMap(r => [...Array(8).keys()].map(t => signature(r, t)).filter(Boolean)))) {
+        row(sig).named.add(name)
+        row(sig).namedStarts++
+      }
       const sheds = records.filter(r => r.kind === 'shed')
       if (!sheds.length) continue
       const skipped = Math.max(...sheds.map(r => r.a & 0xffffff)), most = new Map()
@@ -276,25 +290,43 @@ export function shedLines(found, costs = {}, sigs = new Map(), owner = OWNER) {
       for (const r of sheds) {
         const count = new Map()
         for (let t = 0; t < 8; t++) {
-          const m = r.machines ?? [], sig = m[3 * t] <= 1 && m[3 * t + 1] ? String.fromCharCode(m[3 * t + 1], m[3 * t + 2]) : ''
+          const sig = signature(r, t)
           if (sig && (r.a >>> 24) >> t & 1) count.set(sig, (count.get(sig) ?? 0) + 1)
         }
         for (const [sig, n] of count) most.set(sig, Math.max(n, most.get(sig) ?? 0))
       }
       for (const [sig, n] of most) {
-        const row = rows.get(sig) ?? rows.set(sig, { units: new Set(), starts: 0, skipped: 0, several: 0 }).get(sig)
-        row.units.add(name)
-        row.starts++
-        row.skipped += skipped
-        if (n > 1) row.several++
+        const dropped = row(sig)
+        dropped.units.add(name)
+        dropped.starts++
+        dropped.skipped += skipped
+        if (n > 1) dropped.several++
       }
     }
   }
   return [...rows].sort((a, b) => b[1].skipped - a[1].skipped).map(([sig, r]) => {
     const id = sigs.get(sig), cost = costs[id]
-    return `  ${id ?? 'unknown'} (${sig}): ${r.units.size} unit${r.units.size > 1 ? 's' : ''}, ${r.starts} start${r.starts > 1 ? 's' : ''}, ${r.skipped.toLocaleString('en-US')} renders skipped` +
+    return `  ${id ?? 'unknown'} (${sig}): dropped on ${r.units.size} of ${r.named.size} unit${r.named.size > 1 ? 's' : ''} whose log names it, ${r.starts} of ${r.namedStarts} start${r.namedStarts > 1 ? 's' : ''}, ${r.skipped.toLocaleString('en-US')} renders skipped` +
       (r.several ? `, ${r.several} of those starts with two or more of its tracks` : '') + (cost ? `; booked first ${cost.first}, each ${cost.each}` : '; not booked')
   })
+}
+/** What the units' last refused picks were (DETAIL): each names only the last one, so these are not refusal counts. The
+ * same refusal can be logged again beside a LATE record, without its figures: the count of refusals since the start tells. */
+export function refusedLines(found, owner = OWNER) {
+  const seen = new Map(), rows = new Map()
+  for (const [unit, member] of found) if (unit !== owner) for (const r of member.incidents?.values() ?? []) {
+    if (r.kind !== 'detail' || !r.a) continue
+    const key = [unit, r.epoch, r.boot, r.a].join('/')
+    seen.set(key, { unit, pick: `${pickName(r) || 'unnamed'} (${r.tempo24 >>> 16 & 1 ? 'machine' : 'effect'})`, stopped: (r.machines[10] & 1) === 1 || !!seen.get(key)?.stopped })
+  }
+  for (const { unit, pick, stopped } of seen.values()) {
+    const row = rows.get(pick) ?? rows.set(pick, { units: new Set(), count: 0, stopped: 0 }).get(pick)
+    row.units.add(unit)
+    row.count++
+    if (stopped) row.stopped++
+  }
+  return [...rows].sort((a, b) => b[1].count - a[1].count).map(([pick, r]) =>
+    `  ${pick}: last refused pick ${r.count} time${r.count > 1 ? 's' : ''} on ${r.units.size} unit${r.units.size > 1 ? 's' : ''}, ${r.stopped} while stopped`)
 }
 /** Each machine's Part signature (two letters) to its module id: the module's own descriptor in its C source, or its port. */
 export function machineSignatures(root) {
@@ -601,6 +633,7 @@ export function summary({ events, counts, steps = [] }, { base = '', layouts = {
     '', `Stability per base (without @${OWNER}'s development unit; OS upgrades and reflashes left out; hours from the units' load logs):`,
     ...stabilityLines(found, events, versions),
     ...(found => found.length ? ['', `Skipped renders by machine (the last 30 days, older bases included, without @${OWNER}'s unit; a start with several machines counts for each), beside what admission books for it now (frame-costs.json):`, ...found] : [])(shedLines(found, costs, sigs)),
+    ...(found => found.length ? ['', `Last refused picks for CPU (by the first four letters of the name; each log record keeps only the last one, so not a count of refusals; "while stopped" from base 0.8.5):`, ...found] : [])(refusedLines(found)),
     ...setup.length ? ['', 'Digitakt II setup (anonymous step counts): ' + setup.join(', ')] : [],
     '', 'Daily USB sync counts (everyone, sharing or not):',
     ...[...days].map(([day, rows]) => '  ' + day + '  ' + rows.map(row => row.event.replace('usb_sync_', '') + ' ' + row.count).join(', ')),

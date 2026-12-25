@@ -89,5 +89,5 @@ export async function sharedStability(request: Request, db: Database, at = Date.
   const touched = new Date(at - HOUR).toISOString()
   if (!row.last_viewed_at || row.last_viewed_at <= touched)
     await db.prepare('UPDATE stability_shares SET last_viewed_at=? WHERE id=? AND (last_viewed_at IS NULL OR last_viewed_at<=?)').bind(now, row.id, touched).run()
-  return new Response(await readStability(db, at), { headers: { 'Content-Type': 'application/json', ...VIEW_HEADERS } })
+  return new Response(await readStability(db, at, new URL(request.url).searchParams.get('machine')), { headers: { 'Content-Type': 'application/json', ...VIEW_HEADERS } })
 }

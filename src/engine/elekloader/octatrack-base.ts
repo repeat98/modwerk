@@ -7,7 +7,7 @@
 import { BASE_FIRMWARE } from '../base.ts'
 import { usbAudioPostCurve } from '../usb-audio-curve.ts'
 import { recoverStockDsp, type StockDspCore } from '../stock-dsp.ts'
-import { packRun, RUN_UNPACK } from './run-pack.ts'
+import { packMain, packRun, RUN_UNPACK } from './run-pack.ts'
 import { sha } from '../elektron/bytes.ts'
 import * as formats from '../elektron/firmware-formats.ts'
 import { build } from '../elektron/firmware-build.ts'
@@ -84,8 +84,9 @@ export async function buildBase(stock: Uint8Array, packageText: string, fills: r
   if (!outputs?.bin) throw new Error('The builder did not write a .bin.')
   if (!manifest._map?.has(RUN_UNPACK)) return { bin: outputs.bin, sha256: sha(outputs.bin), base }
   // Its boot decodes .run packed (run-pack.ts): MAIN again with it packed, repacked and verified as build() does.
-  const main = packRun(formats.mainImage(formats.parse(outputs.bin, device), device), manifest.link.layout, device.mainLoad)
-  const packed = formats.write(parsed, formats.packMain(main, device), device, name)
+  const main = packRun(formats.mainImage(formats.parse(outputs.bin, device), device), manifest.link.layout, device.mainLoad,
+    manifest._map.has('mw_run_cost') ? 'cost' : manifest._map.has('mw_run_lazy'))
+  const packed = formats.write(parsed, packMain(main, manifest._map), device, name)
   formats.verify(packed, parsed, main, device, name)
   if (!packed.bin) throw new Error('The builder did not write a .bin.')
   return { bin: packed.bin, sha256: sha(packed.bin), base }

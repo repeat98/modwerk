@@ -1,0 +1,1 @@
+Fix: the site security test passes in every time zone. It wrote a session's age without a zone, so on a computer west of UTC the old session counted as new and `npm run check` failed. The site itself was right.

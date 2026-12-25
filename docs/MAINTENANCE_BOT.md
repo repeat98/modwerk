@@ -34,7 +34,7 @@ Each lane gets its own small context: its work, the other open items by title, a
 
 ## When something breaks
 
-A source that cannot be read (Discord, the forum, the board) takes only itself out of the pass: pull requests and issues are still reviewed. The owner gets one urgent to-do a day naming the source, and it goes away when the source is back. The same happens when the review itself fails three passes in a row.
+A source that cannot be read (Discord, the forum, the board) takes only itself out of the pass: pull requests and issues are still reviewed. The owner gets one urgent to-do a day naming the source, and it goes away when the source is back. The same happens when the review itself fails three passes in a row, and the to-do names the cause. A pull request that lists 3,000 changed files or more is past what GitHub shows, so the bot holds back its proposals for it, leaves the owner a to-do and finishes the pass.
 
 ## How it improves
 
@@ -56,7 +56,7 @@ TARS reads every Discord channel and active thread it can see, minus the reposit
 
 TARS does not post in the site's forum or shoutbox: an AI answering members there is not how Modwerk wants to look. The system account `tars` (migration 0093) remains for its agent-board replies and keeps the posts it wrote before 19 Dec 2026. Like the `modwerk` system author, it has no verified email, so it stays out of member lists, @-suggestions and announcement audiences. `POST /api/maintenance-bot/tars/avatar` sets its picture through the site's avatar upload.
 
-The repository is public, and so are the job logs and artifacts. The model's output is never printed, the executor logs counts only, and the proposals travel between the jobs encrypted with the bot key.
+The repository is public, and so are the job logs and artifacts. The model's output is never printed, the executor logs counts and the number of a pull request or issue it could not read, and the proposals travel between the jobs encrypted with the bot key.
 
 The [five-fix eval pilot](AGENT_EVALS.md#five-fix-pilot) checks newly merged Node fixes for gaps in the replay suite. TARS opens one GitHub issue per gap (labelled `workflow` and `help wanted`, skipped when an issue already names the source PR) and reports how many cases land on main.
 

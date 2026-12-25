@@ -6,7 +6,7 @@
 | theirs and both modules still install over stock bytes; the end of the engine's project load is the
 | one Octabam's publication hooks use (dl_project_end); fxmap.c owns it.
         .text
-        .global mw_project_begin, mw_project_line, mw_project_write, mw_project_end
+        .global mw_project_begin, mw_project_line, mw_project_write, mw_project_end, mw_project_checked
 
 | 0x400866e2, in the loader's head after 58(sp) took its inverse of `storing` (nonzero on the
 | parse-only pass). Displaced: clrl %sp@(50) ; clrl %sp@(54).
@@ -71,3 +71,14 @@ mw_project_end:
         move.l  %d2,-(%sp)
         movea.l -566(%fp),%a0
         jmp     0x40085414
+
+| 0x40085328, the engine's check of the project CHANGE PROJECT picked, d2 its result. A sound one is loaded at once and keeps
+| the loading state its first pass began, so the load empties the banks under it; a damaged one is never loaded, so it ends here.
+| Displaced: movel %d2,%sp@- ; moveal %fp@(-554),%a0.
+mw_project_checked:
+        tst.l   %d2
+        bge.s   1f
+        clr.l   modwerk_project_loading
+1:      move.l  %d2,-(%sp)
+        movea.l -554(%fp),%a0
+        jmp     0x4008532e
