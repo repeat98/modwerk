@@ -22,7 +22,7 @@ So most of the load is stock's audio editor. A scan adds about 5 points in 0.1.4
 - CREATE, on an Amen loop with no slices, transport stopped, THR 10 GAP 400: CREATE 6 SLICE, stock's CREATE SLICES? question, then the markers. The project was saved afterwards.
 - The loader's refusal count is not this module's: without it installed, the same base and 31 modules gave 43 refusals in 170 s, about one every 4 s, which matches the device session's 4 s ping.
 
-Not confirmed: the slices after a Part reload, a project reload and a power cycle.
+Afterwards, with the module rolled back, the 6 saved slices were still there after a Part reload, a project reload and a power cycle (tester's report; not captured).
 
 0.1.3-experimental: only the popup's lettering and the count beside a one-hit EMPTY change; the scan is the same as 0.1.1. The popup font gains + and %, so CH reads L+R and the scan reads `53%`, not `L R` and `53`. A single hit now reads EMPTY 0 SLICE, never EMPTY 1 SLICE. Host checks pass (`verify.py`, `sdk.tests.test_threshold_slices`, `module:doctor --draft`: the experimental lines green), and the package builds (module `4f049e73`, sha256 `43e8c1b3…`). Not on a unit yet: the two new characters on the screen.
 
@@ -88,7 +88,7 @@ The 0.1.4 USB package `a3e8ec0d`: 6416 bytes of ColdFire code and data and 2620 
 
 ## Hardware
 
-See "Hardware and audio quality". Not yet run: a project reload and power cycle with slices written, and an audio capture.
+See "Hardware and audio quality". Not yet run: a worst-case cycle measurement while the page scans, a run on the MKI, and an audio capture.
 
 ### Test procedure: 0.1.2-experimental, 19 December 2026
 

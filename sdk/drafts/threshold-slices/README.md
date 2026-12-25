@@ -42,7 +42,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - A start on a rise can still click. Nothing is saved on its own.
 - On a MKII the CPU meter reads about 92 % during a scan while a pattern plays. Stock's audio editor alone reads about 87 % with the same sample and pattern, so a heavy project has little room to spare during a scan. No fault was logged.
-- Tried by hand on a MKII only, never kept: not on the MKI, nor after a project save and a power cycle.
+- Tried by hand on a MKII only, never kept, and not on the MKI. Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements
 
