@@ -21,7 +21,7 @@
     {
       "path": "upstream/synth/poly.s",
       "previousSha256": "5f6e39e55c813cd351538d00e0b02eb56cc253f803f95ca9450e140442064d60",
-      "draftSha256": "06a3c07220d73a2c821016364eaf7db48093947b2468cd13f7782ad3d388377a"
+      "draftSha256": "d0963ab7f25d8681a85d18d16d47398020d6b7d917a43b8778ead138830e4004"
     },
     {
       "path": "upstream/quantizer/manifest.py",

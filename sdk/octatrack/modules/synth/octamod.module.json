@@ -267,7 +267,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.8 has not run on a unit. Its five fixes pass the module's ColdFire tests, which fail on 0.1.7, and were measured in ot_emu on base 0.8.10. Of 0.1.7, build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
+    "summary": "0.1.8 has not run on a unit. Its five fixes pass the module's ColdFire tests, which fail on 0.1.7, and were measured in ot_emu on bases 0.8.10 and 0.8.11. Of 0.1.7, build 843bae95 ran on the owner's Octatrack MKII in timed RAM trials on base 0.8.8 twin 0710d272. HOLD and REL at INF returned to idle after one STOP in mono and four voices. TESTING.md records the MAIN attack comparison, stale live SRC controls on first pick, USB stream muting and unqualified cases. No developer sign-off.",
     "hardwareStatus": "untested",
     "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
     "gates": [

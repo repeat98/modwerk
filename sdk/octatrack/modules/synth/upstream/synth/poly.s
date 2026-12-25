@@ -5842,7 +5842,7 @@ fm_is_native:
         .set    FR_REBASE, 11            | nonzero: fm_in_use woke it, po_pass drops the clock's next step
         .set    FR_TRANSPORT, 12         | long: last stock transport state, in the unused end of fm_fr
 | Base 0.8.11's CPU guard no longer loses a START it has no time for: the START comes again with the track's next render
-| (0.1.8, fm_over). Nothing below is read in any other frame.
+| (0.1.8). fm_frame has not seen it in that frame, so these two say what happened since it did. Read at a START only.
         .set    FR_STOPPED, 16           | bit t: the transport stopped since track t's last START came
         .set    FR_LETGO, 17             | bit t: ... its last key or MIDI note was let go since then
         .global fm_fr                    | registration.c fm_in_use writes FR_IDLE and FR_REBASE
