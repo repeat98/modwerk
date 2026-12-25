@@ -556,6 +556,7 @@ static void asleep_refresh(void) /* masked: the loader just changed the rows or 
     for (uintptr_t volatile *row = modwerk_runtime_event_row[MACHINES]; *row && asleep_n < ROWS - 5u; ++row)
         if (modwerk_runtime_resting_at(*row)) asleep_who[asleep_n++] = (const Machine *)*row;
 }
+unsigned modwerk_machine_asleep(void) { return asleep_n; } /* status.c: how many machines rest */
 /* Effect modules rest the same way (owner, 20 November 2026): a module with a DSP effect and no ev_in_use of its own is
  * in use while a slot of the project names its effect id (fxmap.c's modwerk_fxmap_used: every bank's Parts, working
  * and saved, and what runs) or a live slot runs it (checked at every ask, so a paste or a load wakes it within a tick).

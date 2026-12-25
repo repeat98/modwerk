@@ -162,6 +162,8 @@ unsigned modwerk_machine_trigging(void) { return test_trigging; }
 static uint32_t test_rest; /* machine_registry.c's installed modules at rest */
 
 uint32_t modwerk_machine_rest_booked(void) { return test_rest; }
+static unsigned test_asleep;
+unsigned modwerk_machine_asleep(void) { return test_asleep; }
 uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net) { (void)skip; (void)net; return test_machines_booked; }
 /* ... with a hushed track left out (test_silent: machine_registry.c's braked tracks, bit 8 the brake): T2's machine */
 static unsigned test_silent;
@@ -1094,6 +1096,20 @@ int main(void)
       CHECK(switch_readings == 7u && frame_played == 800u && measured_load(0) == 800u); /* kept from this pattern's seven */
       READ(780u), READ(780u);
       CHECK(switch_readings == 8u && frame_played == 780u && played_pattern == 41u && measured_load(0) == 800u); /* the 80 since the switch stays */
+      /* A machine's module that rests takes its readings along, playing and stopped; one that wakes drops nothing. */
+      READ(1060u), test_asleep = 1u, READ(1050u);                        /* the reading it went to rest in still holds it */
+      CHECK(measured_load(0) == 0u);
+      READ(850u);
+      CHECK(measured_load(0) == 850u);
+      test_asleep = 0, READ(840u);
+      CHECK(measured_load(0) == 850u && switch_readings == 2u);
+      for (unsigned r = 0; r < 8u; ++r) READ(1060u);
+      transport_stopped = 1, READ(320u);
+      CHECK(frame_played == 1060u && measured_load(0) == 1060u);
+      test_asleep = 1u, READ(320u);
+      CHECK(measured_load(0) == 320u);
+      transport_stopped = 0, test_asleep = 0;
+      for (unsigned r = 0; r < 9u; ++r) READ(780u);
       /* A chain switching faster than one reading has nothing cleaner than its own frames: two readings across in a row. */
       test_pattern = 42u, READ(900u);
       CHECK(measured_load(0) == 0u);

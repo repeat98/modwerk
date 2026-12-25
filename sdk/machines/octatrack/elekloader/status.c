@@ -167,20 +167,30 @@ static void epoch_check(void) /* each reading, and before a pick or an exit coun
     uint32_t epoch = modwerk_runtime_owner_epoch();
     if (epoch != admit_epoch) admit_epoch = epoch, frame_adjust = 0, adjust_readings = 0, play_readings = 0, played_since = 0;
 }
+/* A machine's module costs the frame until it rests, some seconds after its last track left. Readings with it awake say
+ * nothing of what plays without it: the account starts afresh as on another pattern, and the reserve decides until it has
+ * played again (FM Synth awake on no track: 19 points; it was refused at 125 % on the track it had just left, where the
+ * reserve said 105 and it had played at 106; owner's MKII, 25 December 2026). shortcut: while another Part keeps such a
+ * machine awake, the reserve of a pattern that never played lacks those points; book them if the field shows gaps there. */
+unsigned modwerk_machine_asleep(void); /* machine_registry.c */
 static void cpu_note_played(void)
 {
     epoch_check(), played_check();
+    static unsigned asleep_seen;
+    unsigned asleep = modwerk_machine_asleep(), slept = asleep > asleep_seen;
+    asleep_seen = asleep;
+    if (slept) frame_played = 0, frame_adjust = 0;
     uint32_t booked = modwerk_machine_frame_booked(8u, 0) + effects_booked(16u);
     uint32_t shape = shape_of(modwerk_machine_pattern()); unsigned retrigged = shape != reading_shape;
     reading_shape = shape;
-    if (booked != booked_seen || retrigged) played_since = 0; /* the modules (a pick, a rollback, a Part reload) or the trigs moved: what plays now */
+    if (booked != booked_seen || retrigged || slept) played_since = 0; /* the modules (a pick, a rollback, a Part reload) or the trigs moved: what plays now */
     if (modwerk_machine_stopped()) {
         play_readings = adjust_readings = 0;
         int32_t played = (int32_t)frame_played + (int32_t)booked - (int32_t)booked_seen;
         if (!booked_moved && booked != booked_seen) frame_played = played > 0 ? (uint32_t)played : 0u;
     } else {
         unsigned now = modwerk_machine_pattern();
-        unsigned across = now != reading_pattern; /* this reading holds the pattern before's frames too */
+        unsigned across = now != reading_pattern || slept; /* this reading holds the pattern before's frames too, or the module's */
         if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0, ++across_run; /* four seconds of this pattern first */
         else { across_run = 0; if (switch_readings < 8u) ++switch_readings; }
         uint32_t g = stream_factor();
