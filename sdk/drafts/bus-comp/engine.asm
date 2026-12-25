@@ -54,6 +54,7 @@
 ;   $30 SAT's make-up / 2, L and $31 R (start at 1/2: unity)
 ;   $32 L lo, $33 R lo (SAT's 150 Hz split)  $34 L y, $35 R y (scratch)  $36 the block's peak |h|, L and $37 R
 ;   $38 blocks since el was last within 12 dB of av (stops at 2 s)
+;   $39 the tempo word's offset from r6 ($19 on FX1, $13 on FX2; init)
 ; The meter: gr32 ($25) >> 7 goes out every call through the stream (the slot record's word 2).
 ;
 ; Every mpy and mac is x0,y1 / x1,y0 / y1,y0 / x0,x0 (the signed encodings).
@@ -73,6 +74,27 @@ bc_zeroend:
         move    #>$400000,x0            ; SAT's make-up starts at unity
         move    x0,x:(r7+$30)
         move    x0,x:(r7+$31)
+; Which slot: state blocks are $6100 + $100 (3 position + slot), FX1 first (as Phaser).
+        move    r7,a
+        move    #>$6100,x0
+        sub     x0,a
+        asr     #8,a,a
+        move    #>3,x0
+        do      #8,>bc_md
+        cmp     x0,a
+        blt     bc_mn
+        sub     x0,a
+bc_mn:
+        nop
+bc_md:
+        nop
+        move    #>$19,x0
+        move    #>1,y0
+        cmp     y0,a
+        bne     bc_f1
+        move    #>$13,x0
+bc_f1:
+        move    x0,x:(r7+$39)
         rts
 
 proc:
@@ -114,7 +136,10 @@ proc:
         nop
         move    p:(r5),x1               ; the note's factor, or AUTO's coefficient
 ; tempo24, clean: none or under 30 BPM is 120, over 300 is 300
-        move    x:(r6+$13),b
+        move    r6,r5
+        move    x:(r7+$39),n5
+        nop
+        move    x:(r5+n5),b
         asr     #$8,b,b
         move    b1,x0
         move    x0,b
@@ -176,16 +201,19 @@ proc:
         move    x0,x:(r7+$16)
         move    p:(r5),x0
         move    x0,x:(r7+$15)
-; ---- THRS, slot 0: thr32 = (i - 40) dBFS = i/128 * 128/192.66 - 40/192.66 -----
+; ---- THRS, slot 0: thr32 = (i - 40) dBFS = i/128 * 128/192.66 - 40/192.66, at most 40 (0 dB);
+; the fraction (bits 8-15) of an LFO or a scene is kept, here and in MKUP; a knob at rest has none
         move    x:(r6+$0),a
-        and     #>$7f0000,a
+        and     #>$7fff00,a
+        move    #>$280000,x0
+        cmp     x0,a
+        tgt     x0,a
         move    a1,x0
         move    #>$550a97,y1
         mpy     x0,y1,a
         add     #>$e56cb1,a
         move    a,x:(r7+$29)
-; ---- MKUP, slot 1: mk32 - 3/32, at most 20 (+15 dB): an LFO or a scene sends more, and
-; a fraction in bits 8-15: kept, so the gain glides; a knob at rest has none ------------
+; ---- MKUP, slot 1: mk32 - 3/32, at most 20 (+15 dB): an LFO or a scene sends more --
         move    x:(r6+$1),a
         and     #>$7fff00,a
         move    #>$140000,x0

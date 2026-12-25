@@ -114,20 +114,20 @@ def dsp_host_render():
     mems = {}
     for seed in (None, 0x5a17c3, 0x93e04b):
         junk = b""
-        if seed is not None:  # garbage in the r7 block (X:1): init must clear what proc reads first
+        if seed is not None:  # garbage in the state blocks (FX1 $6100, FX2 $6200): init must clear what proc reads first
             v, ws = seed, []
             for _ in range(0x40):
                 v ^= (v << 13) & 0xffffff
                 v ^= v >> 17
                 v ^= (v << 5) & 0xffffff
                 ws.append(v & 0xffffff)
-            junk = rec(1, 1, ws)
+            junk = rec(1, 0x6100, ws) + rec(1, 0x6200, ws)
         mems[seed] = work / f"b{seed or 0:x}.mem"
         mems[seed].write_bytes(body + junk + struct.pack("<BII", 0xff, 0, 0))
     print(f"assembled {len(words)} words, table {len(MOD.dsp.ptable)}; "
           f"init P:{syms['init']:04x} proc P:{syms['proc']:04x}")
 
-    def render(L, R, kn, split=0, pfrac=0, seed=None, tempo=None, fracs=("THRS", "ATK", "REL")):
+    def render(L, R, kn, split=0, pfrac=0, seed=None, tempo=None, fracs=("ATK", "REL"), slot=2, words=()):
         n = len(L) - len(L) % FRAMES
         src, out = work / "in.raw", work / "out.raw"
         inter = np.empty(2 * n, dtype="<i4")
@@ -137,16 +137,18 @@ def dsp_host_render():
         for name, v in kn.items():
             pv[K[name]] = v
         cmd = [str(host), "-mem", str(mems[seed]), "-init", f"{syms['init']:x}", "-proc", f"{syms['proc']:x}",
-               "-ctx", "40,41,42", "-inst", "1", "-r7", "1", "-alloc", "0", "-inmask", "1", "-stereo",
+               "-ctx", "40,41,42", "-inst", "1", "-r7", str(slot), "-alloc", "0", "-inmask", "1", "-stereo",
                "-frames", str(FRAMES), "-blocks", str(n // FRAMES),
                "-in", str(src), "-out", str(out), "-params", ",".join(str(v) for v in pv)]
         if split:
             cmd += ["-split", str(split)]
         if tempo:
             cmd += ["-tempo", str(tempo)]
+        pw = [f"0:{o:x}={w:x}" for o, w in words]   # raw words at r6 + o
         if pfrac:
-            cmd += ["-pword", ",".join(f"0:{K[nm]:x}={((kn[nm] & 0x7f) << 16) | (pfrac << 8):x}"
-                                       for nm in fracs)]
+            pw += [f"0:{K[nm]:x}={((kn[nm] & 0x7f) << 16) | (pfrac << 8):x}" for nm in fracs]
+        if pw:
+            cmd += ["-pword", ",".join(pw)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit(f"dsp_host failed for {kn}:\n{r.stdout}\n{r.stderr}")
@@ -443,7 +445,7 @@ def main():
     kn = knobs(THRS=10, RAT=3, ATK=2, REL=2)
     clean = render(x, x, kn)
     dirty = render(x, x, kn, pfrac=0x5a)
-    check("THRS, ATK and REL words with a dirty low byte render the same", all(np.array_equal(a, b) for a, b in zip(clean, dirty)))
+    check("ATK and REL words with a dirty low byte render the same", all(np.array_equal(a, b) for a, b in zip(clean, dirty)))
     sp = render(x, x, kn, split=15)
     d = abs(db(peak(clean[0])) - db(peak(sp[0])))
     check("a 15 + 1 frame split compresses the same", d <= 0.2, f"{d:.3f} dB")
@@ -461,6 +463,29 @@ def main():
         check(f"MKUP {v - 5:+d} dB and a fraction: the gain follows it within 0.02 dB", e <= 0.02, f"{e:.4f} dB off")
     check("MKUP's last value with a fraction stays at +15 dB",
           all(np.array_equal(ref[0], mk(v, f)) for v, f in ((20, 1), (20, 0xff), (127, 0xff))))
+
+    # THRS the same way: between two whole dB the reduction lies between theirs, and 40 (0 dB) is its end.
+    th = lambda v, f=0: db(peak(render(x, x, knobs(THRS=v, RAT=3, ATK=0, REL=0), pfrac=f, fracs=("THRS",))[0]))
+    for v in (0, 10):
+        a, b = th(v), th(v + 1); e = max(abs(th(v, f) - (a + (b - a) * f / 256)) for f in (0x01, 0x40, 0x80, 0xc0, 0xff))
+        check(f"THRS {v - 40} dB and a fraction: the gain follows it within 0.02 dB", e <= 0.02 and b - a > 0.5, f"{e:.4f} dB off")
+    y = q23(tone(-0.1, FS // 4)); ref = render(y, y, knobs(THRS=40, RAT=3))
+    check("THRS past its last value stays at 0 dB", all(np.array_equal(ref[0], render(
+        y, y, knobs(THRS=v, RAT=3), pfrac=f, fracs=("THRS",))[0]) for v, f in ((40, 0xff), (41, 0), (127, 0xff))))
+
+    print("the project tempo, in both slots:")
+    burst = q23(tone(-6, 4 * FS) * np.where(np.arange(4 * FS) < FS, 1, 0.1))
+    t24 = lambda bpm: int(bpm * 24) << 8
+    for rel in (0, 3, 5):
+        kn = knobs(THRS=10, RAT=3, ATK=0, REL=rel)
+        for bpm in (60, 137, 240):
+            two = render(burst, burst, kn, slot=2, tempo=bpm)
+            # FX1: its tempo word, and at FX2's place another track value that must not matter
+            for pos in (1, 4, 10):
+                one = render(burst, burst, kn, slot=pos, words=((0x19, t24(bpm)), (0x13, 0x7f4000)))
+                check(f"REL {rel} at {bpm} BPM: FX1 (block {pos}) is FX2 exactly", all(np.array_equal(a, b) for a, b in zip(one, two)))
+        a, b = (render(burst, burst, kn, slot=2, tempo=v)[0] for v in (60, 240))
+        check(f"REL {rel}: 60 and 240 BPM differ", not np.array_equal(a, b))
 
     if FAILS:
         sys.exit(f"[FAIL] bus-comp verify: {len(FAILS)} gate(s) failed")

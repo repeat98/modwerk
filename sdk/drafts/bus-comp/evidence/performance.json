@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "bus-comp",
   "version": "0.1.0-experimental",
-  "sourceSha256": "feb1419e50d5d872f53e4584e714fc644d4755018743e4b3885ce8cd96773050",
+  "sourceSha256": "4b1d22f5b9e986f63ba6e6faa2ba9f47f805d9e504fa0aee1f4c326a1db5e214",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 174,
-    "measured": 244.75,
+    "measured": 245.5,
     "instancesPerCore": 4,
-    "method": "static: cycle_count.py _measure_loop() on the draft's engine.asm: the per-sample loop (do n7,>bc_end) 174 cycles, no inner loops, parallel moves throughout; the per-block work (detector, gain computer, SAT's make-up once a channel, LCMP's follower) runs once a block and adds about 33 a sample. measured: dsp_host -meter on the draft's own assembled image (verify.py's dsp_host_render), one instance, 65,536 frames of 0.7-RMS noise, 32 renders: 207.38 a sample with the defaults and with the dearest settings (THRS -40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON), 244.75 worst with a trig split (dearest, split 1). Every block runs the same path whatever the knobs. 23 December 2026: a make-up for each channel and LCMP's slow level search added 12 a sample unsplit, 19 worst, over the loop of 20 December (195, 225). 24 December: the limit on MKUP adds under 0.4. The release package declares 250 executed cycles."
+    "method": "static: cycle_count.py _measure_loop() on the draft's engine.asm: the per-sample loop (do n7,>bc_end) 174 cycles, no inner loops, parallel moves throughout; the per-block work (detector, gain computer, SAT's make-up once a channel, LCMP's follower) runs once a block and adds about 33 a sample. measured: dsp_host -meter on the draft's own assembled image (verify.py's dsp_host_render), one instance, 65,536 frames of 0.7-RMS noise, 32 renders: 207.75 a sample with the defaults and with the dearest settings (THRS -40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON), 245.5 worst with a trig split (dearest, split 1). Every block runs the same path whatever the knobs. 23 December 2026: a make-up for each channel and LCMP's slow level search added 12 a sample unsplit, 19 worst, over the loop of 20 December (195, 225). 24 December: the limit on MKUP adds under 0.4. The release package declares 250 executed cycles."
   },
   "stock": {
     "comparator": "COMPRESSOR",
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "dsp_host on the draft's own assembled image, both cores: eight instances, four a core, each track its own stem (decaying kicks, a full-level chord with the sides inverted, noise bursts and silence, a full-scale square) and trig split (0, 3, 8, 15, 1, 7, 12, 0); all twelve slots (the nine knobs and the three empty ones) locked to random values each sixteenth at 120 BPM plus three LFOs (sine on THRS, triangle on MIX, square on SAT); -guard 0x4000 -guard-shared -dirty 0x5a, 2 s and a 2 s tail (11,025 blocks): exit 0, 0 stray write regions, 0 clobbers, 0 hangs, per-core peaks 941.6 and 941.6 instructions a sample."
+    "method": "dsp_host on the draft's own assembled image, both cores: eight instances, four a core, each track its own stem (decaying kicks, a full-level chord with the sides inverted, noise bursts and silence, a full-scale square) and trig split (0, 3, 8, 15, 1, 7, 12, 0); all twelve slots (the nine knobs and the three empty ones) locked to random values each sixteenth at 120 BPM plus three LFOs (sine on THRS, triangle on MIX, square on SAT); -guard 0x4000 -guard-shared -dirty 0x5a, 2 s and a 2 s tail (11,025 blocks): exit 0, 0 stray write regions, 0 clobbers, 0 hangs, per-core peaks 944.2 and 944.2 instructions a sample."
   }
 }
