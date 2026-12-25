@@ -130,6 +130,7 @@ static unsigned block_of(unsigned c, unsigned k, uint32_t base)
     for (unsigned n = 0; n < 4; ++n) if (dl_buffers_base(c, k, n) == base) return n;
     return 4;
 }
+static unsigned lost; /* the frame before was late, so this one brings its starts too */
 static void frame(const uint8_t *ids)
 {
     for (unsigned c = 0; c < 2; ++c) if (job[c].busy && job[c].due && !--job[c].due) {
@@ -138,8 +139,10 @@ static void frame(const uint8_t *ids)
         else if (op == DL_BASE) dsp_table[c][job[c].id] = job[c].value;
         else if (op != 0xffu) dsp_bound[c][job[c].id] = op == DL_BIND;
     }
+    unsigned began[2] = {0};
     for (unsigned i = 0; i < 16; ++i) {
         unsigned p = ids[i], c = dl_buffers_core(i), k = i >> 3, runs = p && (dl_catalog[p].resident || dsp_bound[c][p]);
+        if (p != dsp[i].id && runs && p >= ECHO && began[c]++ > lost) fault("two module effects of a core start in one frame", i, p);
         if (p != dsp[i].id) dsp[i].id = (uint8_t)p, dsp[i].ready = 1, dsp[i].base = dsp_table[c][dl_buffers_entry(i)];
         else if (runs && !dsp[i].ready) fault("its code runs without its init", i, p);
         if (!runs) { dsp[i].ready = 0; continue; }
@@ -180,6 +183,7 @@ static void interrupt(void)
     memcpy(sent, page, 16);
     for (unsigned i = 0; i < 16; ++i) page[i] = LIVE[i];
     if (!late) frame(paged ? sent : page), dl_frames += !early;
+    lost = late;
     inside = 0;
 }
 static void at(void) { if (!masked && !inside && (++reached == fire || (often && !rnd(often)))) interrupt(); }
@@ -213,7 +217,7 @@ int modwerk_runtime_owner_snapshot(const uint8_t *a, struct runtime_owner *o) { 
 static void boot(unsigned controllers)
 {
     memset(low, 0, sizeof low), memset(ram, 0, sizeof ram), memset(job, 0, sizeof job), memset(dsp, 0, sizeof dsp);
-    memset(dsp_bound, 0, sizeof dsp_bound), memset(page, 0, sizeof page), memset(due, 0, sizeof due), memset((void *)gated, 0, sizeof gated);
+    memset(dsp_bound, 0, sizeof dsp_bound), memset(page, 0, sizeof page), memset(due, 0, sizeof due), memset((void *)gated, 0, sizeof gated), queued = 0;
     for (unsigned i = 0; i < 2; ++i) dl_pool_base[i] = dl_pool_words[i] = 0;
     dl_allocator_init(&allocator, dl_catalog, 0, 0, MODWERK_DSP_ALLOWANCE0, MODWERK_DSP_ALLOWANCE1);
     dl_buffers_init(&buffers, 0);
@@ -370,6 +374,27 @@ static void no_tick(void)
         }
         settle_down();
     }
+}
+/* A Part whose 16 slots all get a module effect in place of a stock one, code and delay memory in place: they start one a frame on
+ * each core, in the order the DSP runs them, the last 8 frames (2.9 ms) after the first. No tick is needed. A stock effect never
+ * waits. */
+static void one_by_one(void)
+{
+    static const uint8_t order[8] = {0, 8, 1, 9, 2, 10, 3, 11};
+    boot(0), paged = 1;
+    for (unsigned i = 0; i < 16; ++i) PART(0)[i] = FILTER, PART(1)[i] = i & 1u ? ECHO : VERB, PART(2)[i] = (i & 11u) == 11u ? PLATE : ECHO;
+    change(1, 1, 0), settle_down(), change(0, 1, 0), settle_down(), change(1, 1, 0);
+    for (unsigned f = 0; f < 9; ++f) {
+        interrupt();
+        for (unsigned n = 1; n < 8; ++n) for (unsigned c = 0; c < 8; c += 4) if (LIVE[order[n] + c] && !LIVE[order[n - 1] + c]) fault("out of the DSP's order", order[n] + c, f);
+    }
+    for (unsigned i = 0; i < 16; ++i) if (LIVE[i] != PART(1)[i]) fault("still waits after 9 frames", i, LIVE[i]);
+    settle_down(), change(0, 1, 0), settle_down(), change(1, 1, 0), interrupt(), interrupt();
+    PART(1)[15] = LIVE[15] = NONE, settle_down(); /* NONE picked while the slot still waits */
+    if (LIVE[15]) fault("a waiting effect starts in a slot set to NONE", 15, LIVE[15]);
+    change(0, 1, 0), settle_down(), change(2, 1, 0), interrupt();
+    if (LIVE[11] != PLATE || LIVE[15] != PLATE) fault("a stock effect waits", 11, LIVE[11]);
+    settle_down();
 }
 /* A write the DSP never gets to see, another one came first: T1's VERB plays on in its block though its entry names the next
  * one by now. A pick of DELAY, then in the same frame the VERB of another Part, at its first trig (0) or without one (1), or
@@ -722,6 +747,7 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "back")) back_again();
     else if (!strcmp(mode, "unseen")) unseen();
     else if (!strcmp(mode, "no_tick")) no_tick();
+    else if (!strcmp(mode, "one")) one_by_one();
     else if (!strcmp(mode, "parts")) parts_of_a_bank(argc > 2 ? (unsigned)atoi(argv[2]) : 400);
     else if (!strcmp(mode, "storm")) storm(argc > 2 ? (unsigned)atoi(argv[2]) : 4000);
     else if (!strcmp(mode, "races")) races();
@@ -844,6 +870,9 @@ class EffectStartCheck(unittest.TestCase):
 
     def test_an_effect_is_back_after_none_without_a_tick(self):
         self.run_mode('no_tick')
+
+    def test_module_effects_start_one_a_frame(self):
+        self.run_mode('one')
 
     def test_a_trig_at_every_point_of_the_tick(self):
         self.run_mode('races')

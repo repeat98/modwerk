@@ -63,6 +63,27 @@ words from the block's start are as before on both cores, and E-Verb rendered th
 effects on T3 and T7 risk too when core B runs late: core A copies core B's mailbox (`$9b`-`$a2`) before it waits for core B
 (`$a3`), so it can take 16 words of the buffer for the metronome's, and core B can read core A's staging after the restore.
 
+## Module effects start one a frame
+
+An effect's init runs in the 16-sample frame its id reaches the slot, and one that clears its delay memory there is dear. Up to
+base 0.8.11 `dl_start_gate` let every slot that was ready start at once, so a Part change could bring eight inits on one core in
+one frame. It now lets one module effect a core start in a frame; the rest wait in `queued` and are judged again when their turn
+comes, in the DSP's order. Stock's effects neither wait nor count. The last of eight starts 8 frames (2.9 ms) after the first; its
+track plays without that effect until then. No DSP word changes.
+
+Percent of a frame (72,520 cycles), the most copies the base admits, all in the dearest trig-split block, stock's own work
+included. Cycle model of 25 December 2026, raised by an effect's unit reading where there is one; not tested on a unit:
+
+| | T5-T8 at once | T5-T8 one a frame | T1-T4 at once | T1-T4 one a frame |
+|---|---|---|---|---|
+| Vibrato 0.1.0, 8 | 101 | 77 | 98 | 74 |
+| TZ Flanger 0.1.1, 8 | 68 | 47 | 65 | 44 |
+| Tuned Comb 0.1.0, 5 / 6 | 119 | 77 | 135 | 84 |
+| Cassettebox 0.1.0, 6 / 7 | 102 | 91 | 113 | 100 |
+
+Cassettebox takes 89 and 98 % there with nothing starting: its price is too low, not its start too dear. After a late frame, which
+never reaches the DSP, two starts can share the next one.
+
 ## Played like a player
 
 Owner's steer: test with patterns, banks, Part switches and FX switches and listen for artifacts, not long churn runs. Same 80 s session on development twins of this branch and of `origin/main` (project LIVE/PROJECT 2610192 reloaded to its saved state, BBD, Tape Echo, E-Verb and Air Chorus synced; PLAY, picks of DARK REV, LO-FI, Air Chorus, SPRING and PLATE REV and E-Verb, Part 2 and back, bank B and back), 20 USB channels recorded: MAIN 0 dropouts and 0 clicks on both builds, the largest second difference within 400 ms of each action within 2 % between them, 0 rejected packets and 0 rollbacks. A 2.2 ms run of exact zeros on T4 about 1.3 s after DARK REV was picked there appears on both builds (not this change; cause not looked at). The combined base `6541d7e9` (with fix/base-oct28 and the firmware codec) RAM-booted, passed its self-test and synced Sidechain, Analog BD, E-Verb and BBD with a passing self-test; its twin `54180e46` played the same session as `origin/main`.
