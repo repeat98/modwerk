@@ -161,12 +161,12 @@
       "sites": 14,
       "copies": 0,
       "fills": 0,
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "name": "Repitch",
       "module": "5c49f0f0",
-      "bytes": 1428,
-      "sha256": "4b9278462747c87b0d25040a759773c1fff0425804d3f940ced69a475c2a70c9",
-      "path": "octatrack-modules/repitch/0.2.1-experimental.mwrm"
+      "bytes": 1872,
+      "sha256": "e3c37df63692c4a91675f0e8741d47837929ea6256fecb03d082d059c94b02b7",
+      "path": "octatrack-modules/repitch/0.2.2-experimental.mwrm"
     },
     {
       "id": "poly8",
@@ -773,12 +773,12 @@
     {
       "id": "resonator",
       "slots": "both",
-      "cycles": 256,
+      "cycles": 197,
       "cyclesKind": "executed",
       "state": 91,
       "buffer": 0,
-      "version": "0.1.1-experimental",
-      "path": "octatrack-modules/resonator/0.1.1-experimental.mwrm",
+      "version": "0.1.2-experimental",
+      "path": "octatrack-modules/resonator/0.1.2-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -786,18 +786,18 @@
       "fills": 0,
       "name": "Resonator",
       "module": "5bdf8162",
-      "bytes": 8460,
-      "sha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6"
+      "bytes": 8220,
+      "sha256": "327926b4d03186b47462a69470732e831c0adf5d97e2fb6b3288707628f074d0"
     },
     {
       "id": "mackity",
       "slots": "both",
-      "cycles": 226,
+      "cycles": 127,
       "cyclesKind": "executed",
-      "state": 32,
+      "state": 128,
       "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/mackity/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/mackity/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -805,8 +805,8 @@
       "fills": 0,
       "name": "Mackity",
       "module": "f265b22c",
-      "bytes": 1376,
-      "sha256": "5a58d4cc9ce2e5c2878ddafab9fa4437d4ded051066e1d0788307693330b39ac"
+      "bytes": 1678,
+      "sha256": "cf8e088da857373a1d74669276b55a427522000d9d4ba7c7902bb7b9a4d29452"
     },
     {
       "id": "butter-fingers",
@@ -895,12 +895,12 @@
     {
       "id": "midiverb",
       "slots": "fx2",
-      "cycles": 632,
+      "cycles": 654,
       "cyclesKind": "hardware",
       "state": 32,
       "buffer": 15870,
-      "version": "0.2.0-experimental",
-      "path": "octatrack-modules/midiverb/0.2.0-experimental.mwrm",
+      "version": "0.2.1-experimental",
+      "path": "octatrack-modules/midiverb/0.2.1-experimental.mwrm",
       "octabam": true,
       "abi": 8,
       "features": 129,
@@ -909,8 +909,8 @@
       "fills": 0,
       "name": "Midiverb I/II",
       "module": "e7e04dd9",
-      "bytes": 63748,
-      "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
+      "bytes": 63814,
+      "sha256": "414757198d109d29197a2cdbcdbaece31290466e4841cb6fa5cd524eaa6a53e7"
     },
     {
       "id": "fuzzbox",
@@ -1277,12 +1277,12 @@
     {
       "id": "flanger",
       "slots": "both",
-      "cycles": 190,
+      "cycles": 114,
       "cyclesKind": "executed",
       "state": 132,
       "buffer": 2048,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/flanger/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/flanger/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -1290,18 +1290,18 @@
       "fills": 0,
       "name": "TZ Flanger",
       "module": "ce1abb85",
-      "bytes": 2372,
-      "sha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f"
+      "bytes": 2532,
+      "sha256": "91b197e53e12f296091a826bf37ec07859ead85c0f245782178c20d7edd76fd8"
     },
     {
       "id": "phaser",
       "slots": "both",
-      "cycles": 285,
+      "cycles": 184,
       "cyclesKind": "executed",
       "state": 132,
       "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/phaser/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/phaser/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -1309,8 +1309,8 @@
       "fills": 0,
       "name": "Phaser",
       "module": "c0c714ee",
-      "bytes": 2288,
-      "sha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e"
+      "bytes": 2524,
+      "sha256": "7a0e257b056f44c66594fb1ff9053f4106523d0fe534ee504db998c933badf5b"
     },
     {
       "id": "tuned-comb",

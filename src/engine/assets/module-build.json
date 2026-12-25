@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "ee1160732fece9ae4966a843b3131ba7a0be701e",
+  "sourceCommit": "09f2746346b0d71b9a53d489399df8d027703359",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "798ca52e11e0bfe9bb6466a854b0bb9b254b4a1861c71bb9b7d02c7cab9f6702",
+  "sourceTreeSha256": "41cf804ec93730c8ec496eaea236e49c27e0e9879c393032377ff30332d89ef2",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
     "tapeecho": "0.2.1-experimental",
     "euclid": "0.1.7-experimental",
-    "repitch": "0.2.1-experimental",
+    "repitch": "0.2.2-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.3-experimental",
     "everb": "0.1.2-experimental",
@@ -17,9 +17,9 @@
     "lofi2": "0.1.1-experimental",
     "ring-sc": "0.2.1-experimental",
     "vibrato": "0.1.0-experimental",
-    "resonator": "0.1.1-experimental",
-    "mackity": "0.1.0-experimental",
-    "midiverb": "0.2.0-experimental",
+    "resonator": "0.1.2-experimental",
+    "mackity": "0.1.1-experimental",
+    "midiverb": "0.2.1-experimental",
     "ringbank": "0.1.0-experimental",
     "void": "0.1.1-experimental",
     "fuzzbox": "0.2.1-experimental",
@@ -34,8 +34,8 @@
     "fet76": "0.1.0-experimental",
     "vca160": "0.1.0-experimental",
     "verberation": "0.1.0-experimental",
-    "flanger": "0.1.0-experimental",
-    "phaser": "0.1.0-experimental",
+    "flanger": "0.1.1-experimental",
+    "phaser": "0.1.1-experimental",
     "tuned-comb": "0.1.0-experimental",
     "echohall": "0.1.0",
     "dub-johnson": "0.1.0-experimental",
@@ -75,8 +75,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 262297,
-      "sha256": "6d1226d8786a97e8dc62a6c8707e681e367f6f8e0b84c061b386e4fb0c5c59d5"
+      "bytes": 263387,
+      "sha256": "9034a222e1eb986e0219154d81df5332ceb9dcac0b56adeb8e9c7a839d5546a9"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -88,7 +88,7 @@
     },
     "rom-packages.json": {
       "bytes": 28500,
-      "sha256": "b6416b88c84641208db2f6005de348f0adda13cd460c4b6413423ffe5781e7bb"
+      "sha256": "3c28f4c7607e79525a0613dbe59bcafb9716d657e7bdbccf3779c3513e5881ec"
     },
     "bootstrap-package.json": {
       "bytes": 2607,
@@ -108,7 +108,7 @@
     },
     "requested-packages.json": {
       "bytes": 1787469,
-      "sha256": "977da7ee2c1a903bf81959f790d603ce2f4f50207dc7faf47fb261bccee083a2"
+      "sha256": "7b16da1b90180c0d1ccf5c142125a174b789b041eb2461b8e34e2ad1ecefb7a0"
     },
     "utility-packages.json": {
       "bytes": 11735,

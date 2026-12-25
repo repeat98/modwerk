@@ -2,6 +2,54 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.1.1: fewer DSP cycles, the same sound (24 December 2026)
+
+Its last part ran on a unit; the rest comes from the emulator and the chip's cycle model on a Mac. Everything after this section is
+0.1.0's.
+
+`engine.asm` now takes a block (at most 16 frames) one stage at a time, the control first and then one channel after the other, instead of
+one sample at a time. The delay lines are walked with modulo pointers instead of masked addresses: every buffer the base hands out starts on
+a multiple of 1,024, an FX1 slot's $1c00 included (0.1.0's notes below call that one unaligned; it is not).
+
+| A sample | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Executed instructions, defaults | 177.1 | 97.1 |
+| Executed instructions, dearest | 177.9 | 97.9 |
+| Worst case with a trig split, and what the package books | 183.8, 190 | 113.8, 114 |
+| Cycles in the chip model, defaults and dearest | 292 and 294 | 110 and 112 |
+| Program words on each core | 366 | 403 |
+
+Compared bit for bit with 0.1.0:
+
+- 200 random renders in `dsp_host`, audio and state after every block: random knobs and knob moves, blocks of 16, 15, 8, 5 and 1 frames,
+  trig splits, both cores, FX1 and FX2 state blocks, garbage before `init`, LFO fraction bits, 20 to 320 BPM and five kinds of input. None
+  differs, and nothing above X:(r7+$83) is written.
+- `sdk/cycle-scan/verify_ident.py` on the composed image: 40 of 40 settings identical on both DSP cores' payloads.
+- The comparison notices small faults. Planted on purpose, one step of the tap's start and one unit in the DC blocker's constant each showed in every render.
+- `verify.py` passes all 31 gates against the unchanged [reference.py](reference.py), and `perf.py`'s stress run ends with no clobber and no
+  hang (455.0 and 423.2 instructions a sample a core, four instances each).
+- **Instruction forms.** Address-register numbers aside, every operation, every parallel move and every other instruction also occurs
+  in the original OS's DSP code or in a released module that has run on a unit. Only code reached from an entry point counts; a table
+  read as code proves nothing. Taken whole, 21 different instructions are new to the chip, and the emulator cannot prove them; the recordings
+  below are their test on the chip.
+
+`engine.asm` is `835d3fa1279a972f…` (SHA-256).
+
+### On a unit, 25 December 2026
+
+The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` of base 0.8.11. The release package (`91b197e53e12`) ran in unsaved trials with every track muted. None of them left a crash or stall record.
+
+- **DSP load.** One TZ Flanger on T1 FX2, beside a sample on every track, took 2.4 points of the DSP that T1–T4 share. 0.1.0 took 6.9 (8 December 2026, an older base). Three readings of 8 s each ([record](evidence/cpu-price.json)).
+- **CPU.** Installed and unused, or in use on one track, it added no measurable time to the audio frame. The longest frame with one to four instances read -1.0, -0.9, -0.7, -1.4 points, which is the scatter of single readings ([record](evidence/frame-cost.json)).
+- **Part changes.** 150 Part changes with this release and the new Phaser, Mackity, TZ Flanger, Resonator, Midiverb and Repitch on different tracks: no stop, no skipped frame, longest frame 101.7 %.
+- **Sound.** 0.1.0 and 0.1.1 were recorded over USB one after the other, the sweep held still (DEP 0) at three settings and time-stretch off. The best-matching bars differ by -42 to -63 dB; two bars of 0.1.0 differ by -51 to -63 dB. A moving sweep starts somewhere else at every take, so it was compared in the DSP emulator only, where it is bit-identical.
+
+Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
+
+### Test procedure: flanger 0.1.1-experimental, 25 December 2026, software steps
+
+Build: revision `de24494ae`, package SHA-256 `91b197e53e12f296091a826bf37ec07859ead85c0f245782178c20d7edd76fd8`. `npm run test:procedure -- flanger --package public/octatrack-modules/flanger/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
 ## On the unit
 
 Steps 6 to 10 of the test procedure ran on the owner's unit (development twin 17abd3e0 of base 0.8.5 (RAM boot, nothing flashed), MKII, OS 1.40C), step 11 by hand in timed trials; the owner's own stage (listening, the Keep, a power cycle) has not run yet.

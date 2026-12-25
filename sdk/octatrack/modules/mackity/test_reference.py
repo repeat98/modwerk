@@ -42,13 +42,17 @@ def error_db(fixed, ref, skip=4410):
 
 class Mackity(unittest.TestCase):
     def test_constants_match_upstream_formulas(self):
-        """The words in mackity.asm are upstream's coefficients, halved, in Q23."""
+        """The words in mackity.asm are upstream's coefficients, halved, in Q23; a biquad's b2 is its b0."""
         asm = (HERE / "mackity.asm").read_text()
-        chan = asm.split("\nmack_chan:")[1]
-        words = [int(w, 16) for w in re.findall(r"#>\$([0-9a-f]{6}),y1", chan)]
-        bq = [w & 0xffffff for w in (*R.BQ_A, *R.BQ_B)]
-        expect = [R.K1, *bq[:5], R.KQ, *bq[5:], R.K2]
-        self.assertEqual(words, expect)
+        words = lambda text: [int(w, 16) for w in re.findall(r"#>\$([0-9a-f]{6}),[xy]", text)]  # noqa: E731
+        a, b = ([w & 0xffffff for w in bq] for bq in (R.BQ_A, R.BQ_B))
+        self.assertEqual((a[2], b[2]), (a[0], b[0]))
+        init, proc = asm.split("\nproc:")
+        self.assertEqual(words(init)[-5:], [*a[3:], *b[3:], 0xe00000])  # and -1/4
+        curve, front, back = (proc.split(f"\n{at}:")[1] for at in ("mack_seeded", "mack_front", "mack_back"))
+        self.assertEqual(words(curve.split("\nmack_front:")[0]), [R.KQ])
+        self.assertEqual(words(front.split("\nmack_back:")[0]), [R.K1, *a[:2]])
+        self.assertEqual(words(back), [*b[:2], R.K2])
         self.assertIn(f"#>${R.TRIMC:06x},y1", asm)
 
     def test_matches_the_original(self):
