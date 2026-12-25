@@ -120,7 +120,7 @@ runs, once 2.9. Records scanned 23 November 2026:
 | resonator 0.1.2 | 5 = 227 (T1 FX2) | 5 = 227 | COLUN=NOTE/def | 226 | 239 | 1.00 | 0.95 | within 10 % |
 | ring-sc 0.2.1 | 7.5 = 340 (T1 FX2) | – | DUCK/def | 5 + 43 keybus | 122 + 43 keybus | – | – | not comparable: the reading does not say what its key bus carried, the scan's was silent; the unit read on d3d71297, the keybus charge (43) was timed on 856cbbcf |
 | shatter 0.1.0 | 14.1 = 639 (T1 FX2) | 13.9 = 630 | HARD/def | 207 | 398 | 3.08 | 1.58 | **outlier**; **peak above the dearest model** |
-| sidechain-compressor 0.2.2 | 5.5 = 249 (T5 FX1) | – | MON=OFF/def | 107 | 107 | – | – | not comparable: the unit measured package 9f22861f, not the published 0.2.2-experimental (ce7a39ff); the reading does not say what its key bus carried, the scan's was silent |
+| sidechain-compressor 0.2.2 | 5.5 = 249 (T5 FX1) | – | MON=OFF/def | 107 | 107 | – | – | not comparable: the unit measured package 9f22861f, not the published 0.2.2-experimental (be3d94cf); the reading does not say what its key bus carried, the scan's was silent |
 | tapehead 0.1.2 | 9.3 = 421 (T1 FX2) | – | COLOR=NORM/def | 425 | 426 | 0.99 | – | within 10 % |
 | vibrato 0.1.0 | – | – | SHP=SINE/def | 204 | 207 | – | – | no in-use reading on the unit |
 <!-- end of the generated table -->
