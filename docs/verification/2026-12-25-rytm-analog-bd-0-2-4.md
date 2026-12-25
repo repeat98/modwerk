@@ -1,0 +1,11 @@
+# Analog Rytm MKII: BD ANALOG 0.2.4-experimental package — 25 December 2026
+
+BD ANALOG (`analog-bd`) 0.2.4, by sn1c with npp1993's go-ahead in #3177, makes LOW and HIGH glide. Each voice keeps its desk weights where its last block ended and moves them toward the knobs' over about 5 ms, stepping every sample. So turning either while a hit sounds no longer clicks at a 32-sample block edge. A hit opens on the knobs, so untouched knobs and locks play bit for bit as 0.2.3. Its source-only OS 1.74 package is pinned in `sdk/imports/elekloader-analog-bd-2026-12-25.json` (commit `30d3a6ba9`) and recorded in `sdk/imports/analog-bd-0.2.4-2026-12-25.json`, replacing 0.2.3's pin.
+
+- **Build:** `scripts/build-elemod-packages.mjs` with the local m68k toolchain (Node 26, macOS), not yet in `modwerk-source-tools`: Docker was not running. Exported with `package-elemod-recipe.mjs`; a rebuild with another `--source-commit` passes `--check`. CI's `elemod-source` job is the isolated rebuild.
+- **Package:** `analog-bd-0.2.4-experimental-os1.74.elemod` `1f2dcf5f…5e26`. The same bytes are in `sdk/imports/packages/analog-bd/` and in the vendored catalogue (downloaded by `elekloader:update --overlay` from the pinned commit).
+- **Image:** the published voices base 10094e43 with this source links to BA25 `45ea7f38…5c3d`. The three media plans in `media/capture.json` replay on BA25, in rytm-emu `2ac0f1f`, to the committed captures byte for byte, the same frames as 0.2.3's.
+- **Host:** renders, energy above 2 kHz of (turned − untouched): 808 LOW one step −74.9 → −116.4 dBFS, 8 steps −56.1 → −97.7; 909 LOW one step −68.5 → −102.0, 8 steps −49.7 → −83.2. `tools/compare.py`: identical to 0.2.3. `tools/asm_check.py`, now turning LOW and HIGH while each model plays: 0 differences.
+- **Emulator:** rytm-emu cold boots with LOW turned early in a hit: the loudest 5 ms above 2 kHz went from −80.5 to −102.4 dBFS (808) and from −67.3 to −102.0 (909); HIGH about −103 dBFS; untouched hits sample for sample 0.2.3's.
+- **Checks:** `module:doctor` and `pr:ready` are green. `test:procedure` was not run.
+- **On a unit:** sn1c's MKII ran TSM8 (`3a6c1703…`) on 22 December 2026, played by hand. TSM8 is this source under a private version label, beside 10 other modules on core 0.7.1. The LOW click was gone. This package has not run on a unit.

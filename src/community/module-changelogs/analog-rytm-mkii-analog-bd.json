@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.4-experimental",
+    "date": "2026-12-25",
+    "changes": [
+      "Turning LOW or HIGH while a hit sounds no longer clicks: the bands glide to the new setting over about 5 ms instead of jumping at the next 32-sample block.",
+      "A hit still starts on the knobs as set, so untouched knobs and locks sound exactly as in 0.2.3."
+    ]
+  },
+  {
     "version": "0.2.3-experimental",
     "date": "2026-12-04",
     "changes": [
