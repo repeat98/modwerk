@@ -2,6 +2,23 @@
 
 0.1.4-experimental: only how the popup reaches the screen changes; the scan and what the popup shows are the same as 0.1.3. 0.1.3 drew the whole popup for every composed frame, about 2,100 single-pixel writes. 0.1.4 draws it into its own copy when something shown changes and otherwise copies 122 columns, two words each. Host check (`test_popup.c`, run by `sdk.tests.test_threshold_slices`): over 200,000 random state changes the copied popup equals the drawn one, with the rest of the screen untouched, and leaving any of six tested fields out of the change check fails it. The package builds (module `768a69b3`, sha256 `a3e8ec0d…`, 6416 bytes of code and data, 2620 of bss).
 
+0.1.4 timing run, the owner's MKII, 25 December 2026: package `a3e8ec0d…` on a RAM-booted development twin `e9794944` of base 0.8.11 (built from `86515a3e5` with `--dev --sample-editor`), no other module installed, two 1500 s `device test` runs, both rolled back. "Beat warp" (16.5 MB, Flex), pattern A01 playing, audio editor on the SLICE page, THR 100 GAP 400. The stream is about 1,000 USB MIDI messages a second (900 crossfader, unmapped CC and active sensing, 100 clock, which is 250 BPM). The meter is `stats` read once a second; every run is 30 or 40 readings.
+
+| State | CPU meter, mean (each run) | With the stream | Longest frame interrupt, quiet / stream |
+| --- | --- | --- | --- |
+| SLICE page, module not installed | 77 % (88, 63, 74, 85) | 88 % | 55.8 / 56.6 % |
+| SLICE page, module installed, popup closed | 73 % (61, 82, 75, 59, 84, 77) | 78 % | 57.0 / 57.5 % |
+| Popup scanning | 89 % (87, 95, 87, 87) | 97 % (96, 98) | 57.2 / 56.4 % |
+| Popup open, scan finished | 73 % | 84 % | 56.9 / 57.4 % |
+
+- A scan adds about 12 to 16 points to the meter, and 9 to 18 under the stream. The meter swings by more than 10 points between equal runs, so no single pair is a measurement. The finished popup costs nothing that shows above that.
+- `profile` puts the module runtime's part of the UI tick at 1.8 to 2.3 ms a tick during a scan (means over 5 or 10 s), against about 0.01 to 0.07 ms with the popup closed: 11 to 14 % of a 16.5 ms tick. That agrees with the meter. Under the stream it fell to about 0.4 ms. The dearest single tick was not measured, so there are no worst-case cycles.
+- The audio side does not change: the longest frame interrupt stays at 53 to 58 % of a frame in every state, 0 renders skipped, no entry later than 11 µs, no new crash or stall record.
+- The release audit refuses a module that takes more than 10 points of idle time from stock under the same stream (`perf:audit`, `idleFail`). This scan is at or over that, so `evidence/performance.json` is not written yet. Reading fewer peaks a tick (`READS_PER_TICK`) should lower it, for a longer scan.
+- The same scan took about four and a half minutes here, once, with the stream running for part of it.
+- PLAY pressed with the popup open: the popup was closed when next looked at. Whether PLAY closes it was not tested on its own.
+- The Part's working and saved copies were byte-identical before and after. Notes and lost messages were not counted.
+
 0.1.4 on the owner's MKII, 25 December 2026: the same flashed base 0.8.10 (`0541c8f4`) and 31 modules, that package, a 900 s `device test`, rolled back, the same 31 modules read back: no crash, stall, freeze or skipped render. A long Flex sample at THR 100 GAP 400 scanned to EMPTY in about five and a half minutes with the pattern playing. The unit's log keeps five-minute CPU averages; matched to the popup's state in the two trial logs and solved for each state, with the same sample, pattern and screen reads:
 
 | State | CPU meter, 0.1.3 | CPU meter, 0.1.4 |
@@ -11,7 +28,7 @@
 | Stock audio editor, no popup, pattern playing | not measured | about 87 % |
 | Stock audio editor, module rolled back, transport stopped | not measured | about 76 % |
 
-So most of the load is stock's audio editor. A scan adds about 5 points in 0.1.4, against about 9 in 0.1.3, and in 0.1.3 the finished popup left open cost about the same as the editor without it. These are one trial of each version and are derived from averages, not read directly.
+These are one trial of each version and are derived from averages, not read directly. The timing run below replaces the conclusion first drawn from them, that a scan adds only about 5 points: the editor's own load differs by page and swings from run to run, and a direct comparison on one page gives 12 to 16.
 
 0.1.3 on the owner's MKII, 25 December 2026: flashed base 0.8.10 (`0541c8f4`), 31 modules, package sha256 `0f4d5cec…` (the source of the `43e8c1b3…` build below; the output file's name is part of the package, so its checksum differs). A 2400 s `device test`, rolled back, the same 31 modules read back: no crash, stall, freeze or skipped render. The screen was read over USB every 3 to 4 seconds while the tester drove; the captures are not committed.
 
@@ -80,7 +97,7 @@ Not tested. The menu row is added in the creation group under DELETE ALL SLICES 
 
 ## Performance
 
-CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:price` within the test procedure, 3 readings of 8 s, package `78d89ec0`): +0 points of the frame interrupt and +0 of the CPU meter at rest, with the page closed. The cost while the page scans was not measured: worst-case cycles are not recorded. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
+CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:price` within the test procedure, 3 readings of 8 s, package `78d89ec0`): +0 points of the frame interrupt and +0 of the CPU meter at rest, with the page closed. The cost while the page scans is in the 0.1.4 timing run above; worst-case cycles are not recorded. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
 
 ## Resources
 
@@ -88,7 +105,7 @@ The 0.1.4 USB package `a3e8ec0d`: 6416 bytes of ColdFire code and data and 2620 
 
 ## Hardware
 
-See "Hardware and audio quality". Not yet run: a worst-case cycle measurement while the page scans, a run on the MKI, and an audio capture.
+See "Hardware and audio quality". Not yet run: the dearest single tick while the page scans, a run on the MKI, and an audio capture.
 
 ### Test procedure: 0.1.2-experimental, 19 December 2026
 

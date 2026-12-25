@@ -4,7 +4,7 @@
     "date": "2026-12-25",
     "changes": [
       "Changed: the popup is drawn only when something on it changes, then copied to the screen. 0.1.3 drew the whole popup pixel by pixel for every frame.",
-      "Measured on a MKII with base 0.8.10 while a pattern played (PR #1285): a scan runs at about 92 % on the CPU meter, against about 96 % in 0.1.3. Stock's audio editor alone runs at about 87 % with the same sample and pattern, so most of the load is the editor's own. One trial of each version, worked out from five-minute averages. The scan itself is unchanged.",
+      "Measured on a MKII while a pattern played (PR #1285): a scan takes the CPU meter from about 75 % on the same editor page to about 89 %, and to about 97 % under heavy MIDI. The longest audio interrupt did not grow. Scanning still costs too much for a first release. The scan itself is unchanged.",
       "Documentation: the README says a long sample can take about six minutes to scan."
     ]
   },

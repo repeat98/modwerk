@@ -41,12 +41,12 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - Replacing slices can change the slice numbers parameter locks point at, on every track that uses the sample.
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - A start on a rise can still click. Nothing is saved on its own.
-- On a MKII the CPU meter reads about 92 % during a scan while a pattern plays. Stock's audio editor alone reads about 87 % with the same sample and pattern, so a heavy project has little room to spare during a scan. No fault was logged.
+- A scan is not free. On a MKII with a pattern playing, the CPU meter averages about 89 % during a scan, against about 75 % on the same editor page with the popup closed, so a heavy project has little room to spare. The panel can lag; the audio interrupt did not get longer and no fault was logged.
 - Tried by hand on a MKII only, never kept, and not on the MKI. Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements
 
-Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. Hand trials on a MKII are in [TESTING.md](TESTING.md). No cycle measurement yet.
+Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. Hand trials on a MKII are in [TESTING.md](TESTING.md). They include a timing run of the scan; no worst single tick was measured.
 
 ## Authorship and licences
 
