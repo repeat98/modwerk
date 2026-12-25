@@ -173,13 +173,19 @@
         .set    CV_HOLD, 13              | flat slot 13 = AMP page slot 1 (HOLD): a sequencer note's gate
         .set    CK_TICKS, 0              | po_clock: ticks seen (monotonic, no pattern wrap)
         .set    CK_TPS, 4                | ticks a step (the largest tick value seen + 1; 0 = not yet)
-        .set    CK_FPS, 8                | frames a step (measured between step changes; 345 until then)
+        .set    CK_FPS, 8                | frames a step, measured between step changes (0: not yet in this PLAY; read it with po_fps)
         .set    CK_FRAMES, 12            | frames seen
         .set    CK_LAST, 16              | the last (step << 8 | tick)
         .set    CK_PING, 20              | (unused)
         .set    CK_STEP, 24              | the last step
         .set    CK_FSTEP, 28             | frames at the last step change
-        .set    FPS_DEFAULT, 345         | 120 BPM, 1x: 60 / 120 / 4 s * 44100 / 16
+        .set    TEMPO24, 0x80001814      | stock's tempo, BPM * 24: the TEMPO page's, a pattern's own, or the MIDI clock's
+        .set    ACT_BANK, 0x800065bd     | the sequencer's bank and pattern (bytes) ...
+        .set    ACT_PAT, 0x800065be
+        .set    PAT_SCALES, 0x400eb034   | ... bank 0, pattern 0: its scale; +1: PER TRACK, where the master's is at -2
+        .set    BANK_STRIDE, 635712
+        .set    SCALE_TICKS, 0x400aba50  | [scale] -> sequencer ticks a step (longs), 2X to 1/8X; 1X is 2
+        .set    TICK_FRAMES, 165375      | a tick is this / TEMPO24 audio frames (six a 1X step: 344.5 at 120 BPM)
         .set    SCALE_AT, 0x400d2ca8     | modules/quantizer/scale.s: `jmp qz_scale_mask` -- d0 := the scale's pitch-class mask, 0 = OFF
         .set    CURVALS, 0x80000810      | the frame builder's per-track current values, 72 B a track, locks applied
         .set    CV_STRIDE, 72
@@ -544,8 +550,7 @@ sy_cold:                                 | a synth starts -- THE START RULE (pla
         beq     sy_cold_nohold           | arms the mono HOLD timer: 127 = INF (none), else po_hold128 steps
         lea     po_hold128(%pc),%a0      | in 1/128 x frames a step (the DSP's own timer runs from the START at that
         mvz.w   (%a0,%d1.l*2),%d1        | length, stage 1: HOLD 32 = 282 ms at 120 BPM, a key held or not), and its
-        lea     po_clock(%pc),%a0        | end starts the release (po_mono_env). (S_HOLD / S_KEYED went with BUILD 38: S_ISTEP has +126.)
-        move.l  CK_FPS(%a0),%d0
+        bsr     po_fps                   | end starts the release (po_mono_env). (S_HOLD / S_KEYED went with BUILD 38: S_ISTEP has +126.)
         mulu.l  %d0,%d1
         lsr.l   #7,%d1
         addq.l  #1,%d1
@@ -1155,9 +1160,9 @@ sy_done:
 | -- a monotonic tick count the live-record note-length hooks read through
 | qz_clock (the pattern's step word wraps, this does not); ticks a step = the
 | largest tick value seen + 1; frames a step measured at each step change
-| (the HOLD gate's unit). 0.1.8 (#710): not across a stop or pause -- the first
-| step change of a PLAY spanned the stopped time, and the trig on it took its
-| HOLD from that. Clobbers d1, d3, a0; d0 untouched.
+| (the HOLD gate's unit, po_fps). 0.1.8 (#710): not across a stop or pause -- the
+| first step change of a PLAY spanned the stopped time, and the trig on it took
+| its HOLD from that. Clobbers d1, d3, a0; d0 untouched.
 po_tick:
         lea     po_clock(%pc),%a0
         move.l  %a0,CLOCK_AT             | published for the quantizer
@@ -1196,15 +1201,51 @@ po_tk_done:
 
 | ---- po_rebase: the frame after a rest (this site held stock's bytes, po_tick missed frames), and every frame the
 | sequencer does not run (po_tick): the step change it would measure across them is dropped (negative: po_tick's
-| plausibility test) and the next whole step measured.
+| plausibility test) and the next whole step measured. Until then po_fps asks stock's tempo.
 | Clobbers d1, a0.
 po_rebase:
         clr.b   (fm_fr+FR_REBASE).l
         lea     po_clock(%pc),%a0
+        clr.l   CK_FPS(%a0)
         move.l  CK_FRAMES(%a0),%d1
         addi.l  #0x40000000,%d1
         move.l  %d1,CK_FSTEP(%a0)
         rts
+
+| ---- po_fps (0.1.8, #710): d0 = frames a step, the HOLD gate's unit -----------------------------------------------
+| As po_tick measured it in this PLAY. Before the first whole step, and while the sequencer does not run, from stock's
+| tempo and the pattern's scale, read as the sequencer's step function 0x4009da20 reads it: the first note after PLAY
+| follows a tempo, pattern or scale changed while stopped, and so do keys and MIDI notes. Clobbers a0.
+po_fps:
+        move.l  po_clock+CK_FPS(%pc),%d0
+        bne.s   9f
+        move.l  %d1,-(%sp)
+        move.l  #BANK_STRIDE,%d1
+        mvs.b   ACT_BANK,%d0
+        muls.l  %d1,%d0
+        lea     PAT_SCALES,%a0
+        adda.l  %d0,%a0
+        move.l  #PAT_STRIDE,%d1
+        mvs.b   ACT_PAT,%d0
+        muls.l  %d1,%d0
+        adda.l  %d0,%a0
+        tst.b   1(%a0)
+        beq.s   1f
+        subq.l  #2,%a0
+1:      mvz.b   (%a0),%d1
+        cmpi.l  #6,%d1
+        bls.s   1f
+        moveq   #2,%d1                   | no scale of stock's: 1X
+1:      lea     SCALE_TICKS,%a0
+        move.l  (%a0,%d1.l*4),%d0
+        move.l  #TICK_FRAMES,%d1
+        mulu.l  %d1,%d0
+        move.l  TEMPO24,%d1
+        bgt.s   1f
+        move.l  #120*24,%d1              | never divide by 0
+1:      divu.l  %d1,%d0
+        move.l  (%sp)+,%d1
+9:      rts
 
 | ---- po_rate: d0 := C4_INC * rate, the rate as the stock renderer computes it ----
 | (0x4000409e..0x40004104): d6 = the PTCH word (raw << 8, 0x0400..0x7c00), d5 =
@@ -2040,9 +2081,9 @@ po_st_1a:
         lsr.l   #2,%d0
         bne     po_st_go                 | a shape: chord memory decides
         bsr     po_voices_of             | a6 = the voices, a2 = their end (clobbers d0)
-        lea     po_clock(%pc),%a0
-        move.l  CK_FRAMES(%a0),%d3       | now
-        move.l  CK_FPS(%a0),%d4
+        move.l  po_clock+CK_FRAMES(%pc),%d3 | now
+        bsr     po_fps
+        move.l  %d0,%d4
         lsr.l   #1,%d4                   | half a step
         tst.l   %d7
         beq     po_st_dseq
@@ -2229,11 +2270,12 @@ po_st_env:
         beq     po_st_hinf
         lea     po_hold128(%pc),%a4
         mvz.w   (%a4,%d1.l*2),%d1        | 1/128 steps
-        lea     po_clock(%pc),%a4
-        move.l  CK_FPS(%a4),%d4
-        mulu.l  %d4,%d1
+        movea.l %a0,%a4
+        bsr     po_fps
+        mulu.l  %d0,%d1
         lsr.l   #7,%d1
         addq.l  #1,%d1
+        movea.l %a4,%a0
         move.l  %d1,V_HOLD(%a0)
 po_st_hinf:
         move.l  FP_PTR,%a4               | (a4 = the parameter record again)
@@ -5711,7 +5753,7 @@ po_mhead:                                | the ring's head (the engine's) ...
 po_mtail:                                | ... and tail (the note-on's), per track
         .fill   8, 1, 0
 po_clock:                                | the sequencer clock (po_tick), read by the quantizer through qz_clock
-        .long   0, 0, FPS_DEFAULT, 0, -1, -1, -1, 0
+        .long   0, 0, 0, 0, -1, -1, -1, 0
 fm_rates:                                | exact pitch word and its Q32 increment
         .rept   32
         .long   0x7fffffff, 0            | impossible note, including octave folds

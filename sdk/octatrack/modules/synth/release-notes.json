@@ -3,10 +3,10 @@
   "date": "2026-12-24",
   "changes": [
     "#590: the frame's masks (fm_frame) and the clock (po_tick) run on the LFO pass's first call, track 8's LFO 3. They ran on track 1's, the last track of the pass, so the first START of tracks 2-8 after a load or a machine pick still read CHRD as LFO 3's depth. On PTCH, where an unused LFO 3 points, that moved the note the chord was put on the scale from.",
-    "#710: po_tick measures no step across a stop or pause (po_rebase, every frame the transport does not run). The first step change of a PLAY spanned the stopped time and set the unit of the HOLD gate for the trig on it.",
+    "#710: po_tick measures no step across a stop or pause (po_rebase, every frame the transport does not run). The first step change of a PLAY spanned the stopped time and set the unit of the HOLD gate for the trig on it. Until a PLAY's first whole step, and while stopped, po_fps takes that unit from stock's tempo word and the pattern's scale, so a tempo, scale or pattern changed while stopped counts at once.",
     "#883, after Jan Kolkmeier's report and #884: sy_ison keeps AMP ATK, HOLD and REL from the DSP voice record (po_amp) before it overrides them, and every envelope reader uses those; the live lane has the trig locks only. VOIC and CHRD are read from the packer's record, rounded, at a START and a legato hand-over.",
     "#883: LFO 1 and 2 on PTCH get a fifth of their depth on an FM track (po_lfo_ptch), at both of stock's depth reads. Full DEP counts as 0x8000 first, as stock corrects it.",
     "#777: a START asks the base's ev_trig_muted (fm_muted) and starts nothing on a track whose trigs a mute module drops. The keys and MIDI notes posted for it are consumed. A muted track whose last note has ended leaves the render route although the mute module drops its voice kill.",
-    "No new stock address, hook subscription, control or saved byte. Requires base 0.8.6 or later."
+    "No new hook site, subscription, control or saved byte. Five stock addresses are read that 0.1.7 did not read: the tempo, the sequencer's bank and pattern, the pattern's scale and the table of ticks a step. Requires base 0.8.6 or later."
   ]
 }

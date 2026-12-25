@@ -14,6 +14,9 @@ from test_silence import BANK, BUF, REC, T, build
 OTHER, MUTED, SCALE = 0x80008200, 0x8000a000, 0x8000a010  # another track's record; what the stubs answer
 PTCH, HOLD_SLOT, REL_SLOT = 0, 13, 14
 LYDIAN, MI72 = 0x0AD5, 5 << 2 | 2
+# Stock's tempo (BPM x 24), its table of ticks a step, and pattern A01's scale; +1 of the last: PER TRACK, -2: the master's
+TEMPO24, SCALE_TICKS, PATTERN = 0x80001814, 0x400aba50, 0x400eb034
+TICKS = {2: 6, 4: 12}  # 1X and 1/2X
 NOTES = "C C# D D# E F F# G G# A A# B".split()
 
 
@@ -22,7 +25,9 @@ class Track(Voice):
         super().__init__(compiled, voices, **knobs)
         self.u.mem_write(self.lane + self.sym["CV_CHRD"], bytes([chord]))
         self.pmtr, self.wave = [0, 0, 0], [0.0, 0.0, 0.0]  # LFO 1, 2, 3; DEP 1-3 are slots 9-11, so CHRD's byte is DEP3
-        self.step = 0
+        for scale, ticks in TICKS.items():
+            self.u.mem_write(SCALE_TICKS + 4 * scale, struct.pack(">I", ticks))
+        self.step_length(64)
         # The scale accessor and the base's ev_trig_muted: `move.l <answer>,%d0; rts`.
         for at, answer in ((0x40001000, SCALE), (0x40001010, MUTED)):
             self.u.mem_write(at, bytes.fromhex("2039") + struct.pack(">I", answer) + bytes.fromhex("4e75"))
@@ -32,6 +37,11 @@ class Track(Voice):
 
     def answer(self, at, value):
         self.u.mem_write(at, struct.pack(">I", value))
+
+    def step_length(self, frames, scale=2, per_track=False):
+        """The tempo at which a step at this scale is `frames` audio frames long."""
+        self.answer(TEMPO24, TICKS[scale] * 165375 // frames)
+        self.u.mem_write(PATTERN - 2, bytes([scale if per_track else 4, 16, 4 if per_track else scale, per_track]))
 
     def depth_read(self, track, lfo, pmtr, depth=None, entry="po_lfo3b"):
         """One depth read: d0 as the stock code that follows gets it. depth None: as the record holds it."""
@@ -103,10 +113,7 @@ class Issues(unittest.TestCase):
 
     def test_710_the_first_trig_after_play_keeps_its_hold(self):
         """HOLD counts in steps, and a step's length is measured between step changes: not across the time stopped."""
-        def steps(m, count, first=0):
-            for step in range(first, first + count):
-                for _ in range(64):
-                    m.play(step)
+        steps = self.steps
         for voices in (1, 4):
             m = Track(self.engine, voices, attack=0, hold=20, release=0)
             m.transport(1)
@@ -114,7 +121,7 @@ class Issues(unittest.TestCase):
             steps(m, 4)
             m.play(4, 0)
             length = m.sounding(300)
-            self.assertLess(length, 130)  # 1.2 steps of 64 frames and a short fade
+            self.assertLess(length, 130)  # 1.375 steps of 64 frames and a short fade
             for state in (0, 2):  # STOP; pause or a MIDI stop
                 m.transport(state)
                 for _ in range(1500):
@@ -123,6 +130,41 @@ class Issues(unittest.TestCase):
                 m.play(1, 0)
                 self.assertEqual(m.sounding(300), length)
                 steps(m, 4, 2)
+
+    @staticmethod
+    def steps(m, count, first=0, frames=64):
+        for step in range(first, first + count):
+            for _ in range(frames):
+                m.play(step)
+
+    def test_710_the_first_note_follows_a_tempo_or_scale_changed_while_stopped(self):
+        """Until a step has been measured its length comes from stock's tempo and the pattern's scale: at once after a
+        power-on, and after either changed between STOP and PLAY. Keys while stopped take it too."""
+        for voices in (1, 4):
+            m = Track(self.engine, voices, attack=0, hold=20, release=0)
+            changes = ((64, 2, False), (96, 2, False), (40, 2, False), (80, 4, False), (120, 4, True), (64, 2, True))
+            for change, (frames, scale, per_track) in enumerate(changes):  # the first: a power-on
+                m.transport(0)
+                m.step_length(frames, scale, per_track)
+                for _ in range(200 if change else 0):
+                    m.play(0)
+                lengths = []
+                m.play(0, 0)  # a key while stopped
+                lengths.append(m.sounding(500))
+                m.transport(1)
+                m.play(1, 0)
+                lengths.append(m.sounding(500))
+                self.steps(m, 4, 2, frames)
+                m.play(6, 0)
+                lengths.append(m.sounding(500))
+                self.assertLessEqual(max(lengths) - min(lengths), 2, (voices, frames, scale, per_track, lengths))
+                self.assertTrue(1.375 * frames <= min(lengths) <= max(lengths) <= 1.375 * frames + 30, (voices, frames, lengths))
+            # a tempo word stock never writes and a scale byte it can leave behind: 120 BPM, 1X, no division by 0
+            m.transport(0)
+            m.answer(TEMPO24, 0)
+            m.u.mem_write(PATTERN, b"\xff")
+            m.render()
+            self.assertEqual(m.call("po_fps"), 344)
 
     def test_777_a_dropped_trig_starts_nothing_and_leaves_what_sounds(self):
         for voices, chord in ((1, 0), (4, 0), (4, MI72)):
@@ -167,7 +209,6 @@ class Issues(unittest.TestCase):
         for voices in (1, 4):
             def length(effective=(), wave=0.0, pmtr=0, depth=0):
                 m = Track(self.engine, voices, attack=0, hold=8, release=20)
-                m.u.mem_write(m.sym["po_clock"] + m.sym["CK_FPS"], struct.pack(">I", 64))
                 m.effective.update(effective)
                 m.pmtr[0], m.effective[9], m.wave[0] = pmtr, depth, wave
                 m.render(0)
