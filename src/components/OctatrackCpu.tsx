@@ -1,6 +1,6 @@
 import { moduleCaution } from '../catalog/module-cautions'
 import { MODULES } from '../catalog/modules'
-import { firstMachinesThatFit } from '../catalog/octatrack-resource-measurements'
+import { tracksBesideFirst } from '../catalog/octatrack-resource-measurements'
 import { USB_AUDIO_MODULE } from '../config/usb-audio'
 import { Icon } from './Icon'
 
@@ -13,11 +13,13 @@ export function CpuLabel({ id }: { id: string }) {
 const nameOf = (id: string) => MODULES.find(module => module.id === id)?.name ?? id
 
 /** What fits, before the sync. Every track in use trigs on the same step here: the case with the least room. */
-function SynthAdvice({ synths, running }: { synths: readonly string[]; running: readonly string[] }) {
-  const fit = (tracks: number) => new Intl.ListFormat('en', { type: 'disjunction' }).format(firstMachinesThatFit(synths, running, tracks).map(nameOf))
-  const four = fit(4), eight = fit(8)
-  return <p>{synths.length > 1 && 'Plan on one of these synths per Part. '}
-    With four tracks in use, {four ? `${four} fits; with eight, ${eight ? eight + ' fits' : synths.length > 1 ? 'often none' : 'often not'}` : 'often none fits'}.</p>
+function SynthAdvice({ synths }: { synths: readonly string[] }) {
+  const fits = synths.filter(id => tracksBesideFirst(id) === 8), tight = synths.filter(id => !fits.includes(id))
+  return <p>
+    {fits.length > 0 && `${new Intl.ListFormat('en', { type: 'disjunction' }).format(fits.map(nameOf))} fits on a Part even with samples on the other seven tracks. `}
+    {tight.map(id => `${nameOf(id)} fits only with ${Math.max(0, tracksBesideFirst(id))} tracks in use or fewer. `)}
+    {synths.length > 1 ? 'Effects take room too, and the Octatrack may block a second synth.' : 'Effects take room too.'}
+  </p>
 }
 
 type Props = { ids: readonly string[]; off: readonly string[]; onEdit?: () => void; synced?: boolean }
@@ -25,10 +27,9 @@ type Props = { ids: readonly string[]; off: readonly string[]; onEdit?: () => vo
 /** The whole target set matters, including modules already installed. An installed module may be switched off. */
 export function SetCpuNotice({ ids, off, onEdit, synced }: Props) {
   if (!ids.length) return null
-  const usb = ids.includes(USB_AUDIO_MODULE)
+  const usb = ids.includes(USB_AUDIO_MODULE) && !off.includes(USB_AUDIO_MODULE)
   const mixed = usb && ids.length > 1
-  // Only the flagged modules reach this notice; no other one costs anything at rest in the shipped table.
-  const running = ids.filter(id => !off.includes(id)), synths = running.filter(id => MODULES.find(module => module.id === id)?.category === 'machines')
+  const synths = ids.filter(id => !off.includes(id) && MODULES.find(module => module.id === id)?.category === 'machines')
   const heavy = ids.some(id => moduleCaution(id)?.tier === 'heavy')
   const heading = mixed ? 'These modules may not run together'
     : usb ? 'USB Audio uses CPU while streaming'
@@ -44,7 +45,7 @@ export function SetCpuNotice({ ids, off, onEdit, synced }: Props) {
     </div>
     <div className="set-cpu-body">
       <ul>{ids.map(id => <li key={id}>{nameOf(id)}<CpuLabel id={id}/>{off.includes(id) && <span>Off</span>}</li>)}</ul>
-      {!synced && !usb && synths.length > 0 ? <SynthAdvice synths={synths} running={running} />
+      {!synced && !usb && synths.length > 0 ? <SynthAdvice synths={synths} />
         : (!synced || usb) && <p>{!synced && synths.length > 1 && 'Plan on one of these synths per Part. '}{advice}</p>}
       {synced && <p>
         {!usb && <>{ids.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. </>}

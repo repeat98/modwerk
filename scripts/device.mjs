@@ -507,6 +507,7 @@ async function streamRead(op) {
  * adopt / adopt:off (development bases: from the next start, restore the card's set another base wrote, writing none),
  * reload (the current Part from its saved copy, through the Part menu), savepart (SAVE there), gap (the longest time between frames since the last gap),
  * late, late:off, late:on (development bases: the late-entry wait's counts since the last read; switch it),
+ * stretch:US[:1|2[:TIMES]] (development bases: makes 1 or 2 frame entries in a row US late, TIMES about a second apart),
  * stream, stream:on, stream:off, stream:dsp (stream probe twins, build_core.py --stream-probe N through
  *   module-adapters/stream_probe.py: the block times since the last `stream`; start; stop; the core-0 checker's counts),
  * streamb, streamb:on, streamb:off, streamb:zero (stream probe B twins, --stream-read N: the reads' counts, the ColdFire's
@@ -594,6 +595,27 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       const b = Buffer.from(await devIn(42, m[1] === 'off' ? 1 : m[1] === 'on' ? 2 : 0, 20)), us = n => `${(n / 132).toFixed(1)} us`
       const [latest, hits, waits, longest, on] = [0, 4, 8, 12, 16].map(at => b.readUInt32BE(at))
       console.log(`late-entry wait ${on ? 'on' : 'off'}: latest entry ${us(latest)} late, ${hits} in the window (80-190 us), ${waits} waited, longest wait ${us(longest)}`)
+    }
+    else if ((m = /^stretch:(\d+)(?::([12]))?(?::(\d+))?$/.exec(step))) { // STRETCH TEST (dev request 49): US late, 1 or 2 entries in a row, TIMES about a second apart
+      const us = Number(m[1]), times = Number(m[3] ?? 1)
+      if (us < 81 || us > 185) throw new Error('stretch: 81 to 185 us late, inside the late-entry window')
+      let held = 0, latest = 0
+      const frames = async () => { // since the last call; both reads restart their window
+        const late = Buffer.from(await devIn(42, 0, 20))
+        latest = Math.max(latest, late.readUInt32BE(0))
+        held += late.readUInt32BE(8)
+        return Buffer.from(await devIn(29, 0, 28)).readUInt32BE(12)
+      }
+      await frames()
+      held = latest = 0
+      for (let n = 1; n <= times; n++) {
+        await devIn(49, us | Number(m[2] ?? 1) << 8, 1)
+        await wait(920) // with the check below, not a whole number of steps, so it walks over the pattern
+        await frames()
+        await wait(50)
+        if (!await frames()) throw new Error(`the frames stopped at stretch ${n} of ${times} (${us} us, ${held} entries held): read \`stall\` and save the memory before a restart`)
+      }
+      console.log(`stretch ${us} us x${m[2] ?? 1}, ${times} times: ${held} entries held, the latest ${(latest / 132).toFixed(1)} us late, frames still running`)
     }
     else if (step === 'cpu' || step.startsWith('cpu:')) { // CPU (dev request 30): cpu:PERCENT sets the CPU budget's allowance
       const b = Buffer.from(await devIn(30, Number(step.slice(4)) || 0, 76)), pc = n => (n / 478.91).toFixed(1)

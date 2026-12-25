@@ -334,6 +334,10 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     expect(costs['analog-bassdrum']).toEqual({ first: 19.7, each: 19.7 }) // the base's own entry stays
     expect(costs.verb).toBeUndefined() // a curve for an older version is not this release's
     expect(JSON.parse(text).about).toMatch(/^GENERATED/)
+    // the base's owner read the same version later, on a newer base: that reading stays, until the module has a new version or a later one
+    const reread = (version, measuredAt) => JSON.parse(generateFrameCosts(fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', costs: { echo: { version, measuredAt, first: 5, each: 1 } } },
+      ...manifest('echo', '0.2.0'), ...curve('echo', '0.2.0', 13, 3.7, 1.5) }))).costs.echo.first
+    expect([reread('0.2.0', '2099-01-01T00:00:00Z'), reread('0.2.0', '2000-01-01T00:00:00Z'), reread('0.1.0', '2099-01-01T00:00:00Z')]).toEqual([5, 13, 13])
     const stocked = fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', stock: { reserve: 105.6, trackStock: 7.2 }, costs: {} } })
     expect(JSON.parse(generateFrameCosts(stocked)).stock).toEqual({ reserve: 105.6, trackStock: 7.2 }) // the base's stock room travels too
     expect(text.split('\n').filter(line => line.startsWith('    "'))).toHaveLength(2)

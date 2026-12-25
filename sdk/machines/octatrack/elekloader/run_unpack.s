@@ -13,6 +13,11 @@
 
         .section .boot, "ax"
         .globl  mw_run_unpack
+| Identical decoder. These aliases tell the browser which match policy packed .run, and MAIN itself.
+        .globl  mw_run_cost
+        .globl  mw_main_cost
+mw_run_cost:
+mw_main_cost:
 mw_run_unpack:
         lea     -40(%sp), %sp
         movem.l %d0-%d3/%a0-%a5, (%sp)

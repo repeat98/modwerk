@@ -1,9 +1,22 @@
 # Stock OS fixes in the base
 
-Four fixes to stock Octatrack OS 1.40C behaviour that every Modwerk base carries. None adds anything to play, pick or
-set, so they are base work, not modules ([why](../../../../../docs/module-guides/README.md#choose-the-category)).
-`build_core.py` links the sources below into every base, whatever its flags, and patches the six stock sites in
-[`stock_fixes.py`](stock_fixes.py), each checked against the owner's OS file by its SHA-256.
+Every base links the stock fixes here. The first six sites below cover the original four fixes.
+The [stability trials](../../../../../docs/verification/2026-12-22-octatrack-stability.md) cover the arranger limit,
+Part handoff, soft timers, late MIDI clock, LFO reload, browser paths and the paste checks on bases with both registries.
+The [frame comparisons](../../../../../docs/verification/2026-12-22-octatrack-stability.md#frame-work-and-flash-space)
+cover the shorter copies of stock's frame loops: 1× sample advance, slides, parameter and scene locks, a voice's copies
+and counts, 16-bit stereo, smoothing, LFOs at zero depth and what a track's first trig takes out of a new Part. Most jump
+over a stretch of stock code, where a hook would not run. `sdk/tests/test_stock_fixes.py` holds these stretches and refuses
+a new hook in one until the loop looks for it on every call, as the Part copy does for POLY8's two. A module that takes the
+depth site (FM Synth, CX OSC) is not called for a resting LFO, except track 1's LFO 3, where FM Synth counts its clock.
+EXP, iEXP, RND, module waves, HOLD and destinations of 30 and up never rest. The LFO shortcut leaves the
+destination hook intact and resumes after its jump.
+The three sample browser builders reject a path over 259 bytes. This keeps the loading flag and
+current folder intact and avoids opening a different file with a shorter name.
+When a MIDI clock stops, stock counts seven 60 Hz ticks and pauses playback. The count now ends only if no clock byte
+has come for 92 ms, so a busy unit that counts late keeps playing while the clock runs.
+Each site in [stock_fixes.py](stock_fixes.py) is checked against the owner's OS 1.40C by SHA-256.
+The new assembly and tests credit Sam Banks under [Octabam's MIT licence](LICENSE.octabam).
 
 Three of the fixes are Zac-Kyoti's code, MIT ([`LICENSE.kyoti`](LICENSE.kyoti)), from
 [Zac-Kyoti/octatrack-kyoti-fw](https://github.com/Zac-Kyoti/octatrack-kyoti-fw) at `2cd3109` (his octabam modules

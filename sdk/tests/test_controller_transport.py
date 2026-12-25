@@ -151,6 +151,18 @@ int main(int argc,char **argv) {
         dl_frame();dl_abort();assert(mw_controller_transport_poll(&t,&incoming,0)==MW_CTL_PENDING);
         assert(r.slots[at].state==MW_CTL_QUARANTINED && r.slots[next].state==MW_CTL_QUARANTINED);
         assert(mw_controller_holds(&r,&b) && mw_controller_holds(&r,&incoming) && owned_closed[0]);
+    } else if(mode==5) {
+        /* The load meter's PEEKs wrap the 16-bit wire sequence while the controller stays active (owner's MKII,
+         * 22 Dec 2026: enabled at 0xf833, every DISABLE from 0xa5d3 on refused, so no rollback). */
+        while(r.slots[at].state!=MW_CTL_READY) finish(&t,&b,MW_CTL_RESET);
+        sequence[0]=0xf832u;finish(&t,&b,MW_CTL_ENABLE);assert(t.jobs[0].wire_sequence==0xf833u);
+        unsigned old=modwerk_machine_lock();assert(mw_controller_publish(&r,&b)==MW_CTL_OK);modwerk_machine_unlock(old);
+        sequence[0]=UINT16_MAX;
+        assert(mw_controller_transport_begin(&t,&b,0,MW_CTL_DISABLE)==MW_CTL_CLOSED && !t.closed[0]); /* no job spans it */
+        assert(dl_command_start(0,DL_PEEK,0,4096,1));dl_frame();answer(0,0);dl_job_release(0);
+        assert(sequence[0]==1u);
+        sequence[0]=0xa5d2u;finish(&t,&b,MW_CTL_DISABLE);assert(t.jobs[0].wire_sequence==0xa5d3u);
+        assert(r.slots[at].state==MW_CTL_RETIRING && !masks[0]);
     } else assert(0);
     assert(sr==0);return 0;
 }
@@ -192,7 +204,7 @@ class ControllerTransport(unittest.TestCase):
                 str(work / 'fixture.c'), str(POLICY / 'controller_transport.c'), str(POLICY / 'controller_association.c'),
                 '-o', str(executable)], capture_output=True, text=True)
             self.assertEqual(compile_result.returncode, 0, compile_result.stderr)
-            for mode in range(5):
+            for mode in range(6):
                 with self.subTest(mode=mode):
                     result = subprocess.run([str(executable), str(mode)], capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
