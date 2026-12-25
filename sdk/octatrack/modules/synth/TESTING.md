@@ -107,6 +107,8 @@ tail was still fading when the recording ended.
 - **Live recording with PREROLL 1**: a key held 1.2 s through the count-in sounds until it is let go, STOP under a held key in the count-in ends it (stock's voice kill, about 0.75 s
   after the key press, as with any key held while stopped), and a key held 1.3 s while recording sounds through the clicks.
 
+The 76 STOP steps and the LEG OFF cases of notes played while muted, below, ran on `9353fba9`, a build without the LEG POLY change. Its sixteen
+runs with the metronome on are this package's, sample for sample.
 
 ### The other readings, 0.1.7 beside 0.1.8
 
