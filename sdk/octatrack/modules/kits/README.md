@@ -62,7 +62,7 @@ The base can show **MODULES LOADED** while Kits is still starting. PART (MKI FUN
 
 - **KITS WAITING** means the base has yet to offer sample memory. Stop playback and let startup finish.
 - **KITS LOADING** means Kits is reading the project. Give it a moment, then press the same keys again. There is no menu to close with NO.
-- **KITS NO RAM** means the sample pool could not lend 331 pages. Stock Parts are available. Free sample memory before the next start.
+- **KITS NO RAM** means the sample pool could not lend 331 pages. Stock Parts are available. On base 0.8.11 or newer, switch the unit off and on: the base sets the memory aside at power-up, before the project's samples load. On an older base, free sample memory first.
 - **KITS FILE ERROR** means Kits refused `kits.work`. The project plays its stock Parts. Back up the entire project folder before saving, reloading or syncing. Check the library on a copy or restore a known good backup.
 
 ## Quick tutorial
