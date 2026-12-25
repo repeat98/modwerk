@@ -1,11 +1,18 @@
 # FM Synth 0.1.8 experimental
 
-## Four fixes, 24 December 2026
+## Five fixes, 24 and 25 December 2026
 
 **Not run on a unit.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
-computer. Package `f7d26dce644ef75440119f333f028a54444d753f0af6026b146b0dd2124c314c` (32,600 bytes), Modwerk base
+computer. Package `8fc84028edcbe7c0e3aaa82ba329a971b1e1ae437d4618e7b2158ae9bb9db74e` (32,544 bytes), Modwerk base
 0.8.10 built from this repository (identity `0541c8f4`), OS 1.40C, MKII panel. The package was installed over the
 emulated USB link, the machine picked on the panel, and the eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
+
+The first four fixes were read on `f7d26dce`, a build of the same day that still had the metronome fault. `8fc84028`
+differs from it in two places: the metronome's hook is gone with the code that served it, and a LEG POLY hand-over needs a
+key that is still held. Read again
+on this package: the note lengths after a tempo, scale or pattern change (every length the same), the muted trigs (the
+stems of `f7d26dce`, to 1 LSB on at most 38 samples a take), and three FM tracks with locks, a scale, GLIDE and an LFO
+beside a FLEX track (all eight stems, main and cue the same, sample for sample).
 
 ### What was wrong, and what changed in `upstream/synth/poly.s`
 
@@ -15,6 +22,8 @@ emulated USB link, the machine picked on the panel, and the eight track stems re
 | #710, first trig after PLAY holds | HOLD counts in steps, and a step's length is measured between step changes. The first change of a PLAY spanned the time the sequencer had been stopped, and STOP itself measured part of a step. | No step is measured across a stop or pause. Until a PLAY's first whole step, and while stopped, a step comes from stock's tempo word (`0x80001814`) and the pattern's scale. |
 | #883, LFOs and scenes | The engine read ATK, HOLD, REL, VOIC and CHRD from the live lane, which has the trig locks but neither the scene morph nor the LFOs. A PTCH LFO's depth went through the synth's own semitone scale. | It reads the values the frame builder made for the renderer and the DSP. LFO 1 and 2 on PTCH get a fifth of their depth. |
 | #777, muted trigs | The engine starts its note in its renderer, before stock reaches the voice bind where Mute Modes drops a muted trig. | A START asks the base's `ev_trig_muted` first. |
+| #3213, the metronome cuts notes | `po_stop` sat on `0x4000b2c8` (the base's `ev_fm_transport_stop`), taken for the place where stock handles a STOP. The word cleared there, `0x46c80350`, is the metronome's click: with the metronome on, stock writes 3 on a bar's first beat and 1 on the others, and every beat dropped every gate. | The hook, the subscription and `po_stop` are gone. |
+| A key let go takes a later note, found while testing #777, older than 0.1.8 | With LEG at POLY a key pressed over a held one posts no START, only a hand-over for the sounding chord. With no chord sounding, because a mute dropped the first note or its HOLD had ended, the hand-over stayed behind and took the next note: a panel key's rang on, a MIDI note's ended at once. | The frame drops a hand-over whose key is no longer held. |
 
 The report in #590 names its notes: SCALE C LYDIAN, a G chord on MI72, F# A# C D# on the first pass and G A C D on the
 later ones. The ColdFire test gives exactly those four notes on 0.1.7's engine with LFO 3 six semitones off at the
@@ -57,6 +66,46 @@ HOLD locks that are too short (14 and 14 instead of 22 and 25 for two 200 ms key
 
 In the last case nothing on the unit knows the new tempo when START arrives, so the first note takes the one the Octatrack
 still shows. A sender that keeps its clock running while stopped avoids it.
+
+### The metronome and every kind of stop
+
+**Why no stop needs the hook.** OS 1.40C has five instructions that write a value other than 0 to `0x46c80350`, all in the
+sequencer's PLAY and beat code and all behind a test of the METRONOME switch (`0x80000060`). None is on a STOP path. So with
+the metronome off the hook never ran at all: the word was cleared 0 times in sixteen runs with the metronome off, and once a beat with it on.
+STOP, a pause and a MIDI STOP end the notes where they have since 0.1.7, at the change of stock's transport word
+(`fm_frame`), and stock's own voice kill follows.
+
+How long a note sounds, in milliseconds, T1 (VOIC 1) and T3 (VOIC 4 with a chord), ATK 0, 120 BPM. METRONOME was switched on in
+PROJECT > CONTROL. "Before" is `f7d26dce`; 0.1.7 has the same hook and cuts the first two notes at 510 and 260 ms as well. The runs make the same key presses at the same emulated times.
+
+| Case | Before, metronome on | Now, metronome on | Before, metronome off |
+| --- | --- | --- | --- |
+| One trig on step 1, HOLD INF, REL 64, STOP after 1.9 s | 510 and 505 | 1,910 and 1,910 | 1,910 and 1,910 |
+| One trig on step 3, HOLD 32, REL 64 | 260 and 260 | 430 and 445 | 430 and 445 |
+| One trig on step 1, HOLD and REL INF, STOP after 1.9 s | 510 and 505 | 1,910 and 1,910 | 1,910 and 1,910 |
+| HOLD INF, REL 100: STOP twice after 0.8 s | 510 and 505 | 810 and 810 | 810 and 810 |
+| PLAY again after 0.8 s, a pause | 510 and 505 | 810 and 810 | 810 and 810 |
+| The same, then PLAY and STOP | 510 and 505 | 810 and 810 | 810 and 810 |
+| STOP and PLAY at once, STOP 0.75 s later: the second note | 505 and 505 | 745 and 745 | 745 and 745 |
+| Into an empty pattern while playing, STOP after 3.2 s | 510 and 505 | 3,175 and 3,175 | 3,175 and 3,175 |
+| A CHROMATIC key on T3 held 1.6 s over the clicks, let go, STOP | 265 | 2,255 | 2,255 |
+| A key held over a STOP | 265 | 730 | 730 |
+| A key held while stopped, then PLAY and STOP under it | 525 | 1,770 | 1,770 |
+| REL INF: a key held 0.3 s, let go, STOP 0.9 s later | 265 | 1,250 | 1,250 |
+| A key held while stopped, STOP under it | 1,275 | 1,275 | 1,275 |
+
+In all sixteen runs both stems of this package with the metronome on are those of `f7d26dce` with it off, sample for sample. Every run ends with no voice
+on and no track in the render route, but for a key let go while stopped: its REL 100
+tail was still fading when the recording ended.
+
+- **From a MIDI clock**, metronome on: MIDI START then STOP, STOP then CONTINUE, a second START while playing, the STOP key, and MIDI STOP then the STOP key.
+  HOLD INF notes sound through every beat and end at the stop.
+- **STOP beside a trig and beside a beat**: trigs on every step at 300 BPM and 2X (69 frames a step), metronome on, STOP one
+  frame later each time, 76 frames in a row and then 20 around a trig on a beat. The STOP came either before the trig, which
+  then did not play, or a frame or more after it. The notes were silent within 7 ms of the key press each time.
+- **Live recording with PREROLL 1**: a key held 1.2 s through the count-in sounds until it is let go, STOP under a held key in the count-in ends it (stock's voice kill, about 0.75 s
+  after the key press, as with any key held while stopped), and a key held 1.3 s while recording sounds through the clicks.
+
 
 ### The other readings, 0.1.7 beside 0.1.8
 
@@ -122,8 +171,8 @@ calls stubbed (`test_issues.py`'s model).
 | The same, LFO 1 on PTCH on seven sample tracks | 243 | 349 |
 | VOIC 1 sounding | 1,257 | 1,305 |
 | VOIC 4, a chord sounding | 3,760 | 3,808 |
-| VOIC 4, a chord, HOLD 20, the frame of a trig | 5,295 | 5,403 |
-| The same, the first trig after PLAY | 5,283 | 5,506 |
+| VOIC 4, a chord, HOLD 20, the frame of a trig | 5,295 | 5,401 |
+| The same, the first trig after PLAY | 5,283 | 5,504 |
 
 An estimate, at 266 MHz and two to three clocks an instruction: under half a microsecond more in a 363 µs frame, about
 1 µs in the second row, and up to 3 µs once, in the last. No unit has timed it: the CPU price (12), the curve in `evidence/frame-cost.json` and
@@ -132,8 +181,9 @@ An estimate, at 266 MHz and two to three clocks an instruction: under half a mic
 ### Tests
 
 From the module folder, with Unicorn 2.1.4 and m68k-elf binutils: `python3 -B -m unittest test_issues test_envelope
-test_silence test_in_use`. The nine tests in `test_issues.py` put stock's LFO pass and the scene and LFO sums around the
-engine. All nine fail on 0.1.7's `poly.s`. The rig in `test_silence.py` now writes the packer's record and the DSP voice
+test_silence test_in_use`. The thirteen tests in `test_issues.py` put stock's LFO pass and the scene and LFO sums around the
+engine. Twelve fail on 0.1.7; the last plays a LEG POLY hand-over, which must not change. Two also fail on `f7d26dce`: the metronome's (#3213), which calls
+whatever the port subscribes to `ev_fm_transport_stop` on each beat and compares the samples with a run without beats, and the one for a hand-over left behind. `test_envelope.py`'s STOP cases now go through the transport word and the voice kill, not the hook. The rig in `test_silence.py` now writes the packer's record and the DSP voice
 record as the frame builder does, because the engine reads them, and its comparison no longer stops on a call that
 neither build renders. The changed rig passes on 0.1.7's engine too.
 
@@ -156,8 +206,13 @@ of which is in this release: it stops without them, and both are still to come.
 | A muted trig on a sounding, a releasing and a silent track; STOP while muted | A dropped START must leave the note alone | ot_emu with Mute Modes 0.2.5, ColdFire tests | pass |
 | MIDI notes and CHROMATIC keys on a muted track, LEG OFF, MONO and POLY, held into the mute and over the unmute | Both reach the engine another way than a trig | ot_emu with Mute Modes 0.2.5 | pass |
 | No mute module installed | The base's entry answers 0 | every other run above | pass |
-| Update with the machine in use, project save, restart | New code under a live voice and a saved Part | ot_emu | pass |
-| Removal while a Part names the machine; the module pool nearly full | Not changed here, the package grew by 332 bytes | not run | not run: nothing in this change touches them |
+| Update with the machine in use, project save, restart | New code under a live voice and a saved Part | ot_emu | pass; also from 0.1.7 with the metronome on, and back |
+| STOP once and twice, a pause, PLAY again, a pattern change, MIDI STOP, CONTINUE and a second START, PREROLL, with the metronome on | A stop could have needed the hook | ot_emu, ColdFire tests | pass, table above |
+| STOP a frame before and after a trig, and a trig on a beat | The hook used to end such a note too | ot_emu, STOP moved one frame at a time over a whole step; ColdFire tests | pass |
+| Keys and MIDI notes played while muted, then the first trig after the unmute | The dropped notes could have waited for it | ot_emu with Mute Modes 0.2.5, ColdFire tests | pass: 81 cases, one voice, four and a chord, LEG OFF, MONO and POLY, notes let go before the unmute or held over it: the first trig that plays has its own pitch. While a key of the track is down stock plays none of its trigs, on FLEX too |
+| A LEG POLY hand-over whose key is up, down, or on a chord that still sounds | It is now dropped when the key is up | ColdFire tests, ot_emu | pass |
+| CX OSC beside it, which has the same hook | The base calls each subscriber of the event | ot_emu | pass: FM Synth's note lasts to STOP. CX OSC 0.1.0's own notes still end on the beat |
+| Removal while a Part names the machine; the module pool nearly full | Not changed here, the package grew by 276 bytes | not run | not run: nothing in this change touches them |
 
 ### Not tested
 
@@ -544,7 +599,7 @@ released-silence and after-STOP paths did not lower the cost.
 | 0x40003ca4 `po_lfo3` | the LFO routine's depth read | LFO 3 is muted only on an FM track |
 | 0x4000c634 `po_retrig` | the command byte copy, every track, a frame | acts on a sounding FM voice only |
 | 0x4000d514 `fm_source_dispatch` | the renderer slot copy, every track, a frame | rests with the STATIC entry, below |
-| 0x4000b51a `po_rel`, 0x4000b2c8 `po_stop`, 0x4000685c `po_kill` | release, STOP and voice kill consumers | end engine voices only |
+| 0x4000b51a `po_rel`, 0x4000b2c8 `po_stop` (until 0.1.7), 0x4000685c `po_kill` | release, STOP (in fact the metronome, #3213) and voice kill consumers | end engine voices only |
 | 0x400d6434 (data) | the STATIC renderer entry, `sy_render` | a STATIC track bound while it rests gets stock's renderer; resting puts every slot holding `sy_render` back to stock's |
 | 0x400d6458 (data) | the FLEX start entry, `fm_start` | stock's start for every FLEX track |
 
