@@ -899,8 +899,8 @@
       "cyclesKind": "hardware",
       "state": 32,
       "buffer": 15870,
-      "version": "0.2.0-experimental",
-      "path": "octatrack-modules/midiverb/0.2.0-experimental.mwrm",
+      "version": "0.2.1-experimental",
+      "path": "octatrack-modules/midiverb/0.2.1-experimental.mwrm",
       "octabam": true,
       "abi": 8,
       "features": 129,
@@ -909,8 +909,8 @@
       "fills": 0,
       "name": "Midiverb I/II",
       "module": "e7e04dd9",
-      "bytes": 63748,
-      "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
+      "bytes": 63814,
+      "sha256": "5a7524ea8adf0d734f3da6f47959d46568bed06cf10f45c2940a007cbe895bd8"
     },
     {
       "id": "fuzzbox",
