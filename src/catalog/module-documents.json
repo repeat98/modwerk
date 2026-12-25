@@ -3672,7 +3672,7 @@
       "id": "resonator",
       "key": "RESONATOR",
       "name": "Resonator",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "category": "effects",
       "access": {
         "location": "FUNC + FX1 or FUNC + FX2 SETUP on an audio track: the effect chooser. PTCH, CHRD, DCAY, TONE, GAIN and MIX are on the FX main page; COLUN, TYPE, VOIC and SCALE on its SETUP page.",
@@ -3945,50 +3945,50 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026). 0.1.2, the same sound for less DSP time, ran on the owner's MKII in unsaved trials (25 Dec 2026).",
+          "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026). 0.1.2, the same sound for less DSP time, ran on the owner's MKII in unsaved trials (25 Dec 2026). 0.1.3, the same sound from a shorter program, has not run on a unit yet.",
           "A pitch, chord or type change settles within eight DSP blocks (2.9 ms): one partial retunes per block.",
           "Pitches assume 44.1 kHz. The input is summed to mono; the ring is spread across the stereo field.",
           "A sustained tone on a mode's pitch with long DCAY and high GAIN soft-clips; lower GAIN or DCAY for a clean ring."
         ]
       },
       "resources": {
-        "recorded": "2026-12-24",
+        "recorded": "2026-12-25",
         "storage": {
           "label": "DSP program / state",
-          "display": "1480 words / 91-word state",
+          "display": "973 words / 91-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "1,480 assembled program words on each DSP core (813 code, 667 table), placed in the space of SPRING REV and PLATE REV with 177 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
+          "conditions": "973 assembled program words on each DSP core (501 code, 472 table), placed in the space of SPRING REV and PLATE REV with 684 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "195 instructions/sample per instance",
+          "display": "196 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same moving and split cases: worst of 249 cases 194.8 with a trig split (193.1 unsplit), against 314.2 for SPRING REV. Static loop count 166 cycles/sample. Executed instructions, not chip cycles.",
+          "conditions": "The dearest block with a trig split executes 195.4 (193.7 unsplit): PTCH in a key, COLUN off. Compared with stock by benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, what the empty effect NONE runs subtracted), the stock effects run through the same moving and split cases: worst of 249 cases 191.3 with a trig split (189.5 unsplit), against 314.2 for SPRING REV. Static loop count 168 words/sample. Executed instructions, not chip cycles.",
           "source": "TESTING.md"
         },
         "impact": {
-          "conditions": "One active instance at its dearest settings (four BELL or STRNG voices, Colundi or a key on, DCAY 127) with moving controls and trig splits; no buffer; on the unit, the frame-interrupt price on a medium pattern.",
+          "conditions": "One active instance at its dearest settings (COLUN off, a key on, TONE 64 or more) with moving controls and trig splits; no buffer; on the unit, the frame-interrupt price on a medium pattern.",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire audio code: the stock FX pages publish the knobs. On the owner's MKII (0.1.1, 19 December 2026) the frame interrupt read 39.8 % before, installed and unused, and on T1 FX2 alike; the instance curve read first 4, each 0, from steps in the longest frame (-2.4, +4, -2.3, -1.5) while that figure scattered by up to 5.4 points between readings.",
-            "source": "TESTING.md"
+            "rationale": "No ColdFire audio code: the stock FX pages publish the knobs. On the owner's MKII (26 December 2026) the frame interrupt read 38.3 % before, installed and unused, and on T1 FX2 alike; the longest frame did not grow with one to four copies.",
+            "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "194.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.62 of SPRING REV (0.1.1: 0.81). The static bound for four per core is 18,496 of 49,920 modeled cycles per 16-frame block. No unit has timed 0.1.2: the 8.0 points one instance raised its core's DSP meter by are 0.1.1's, at the test pattern's settings; chip timing at the dearest setting is unmeasured.",
+            "rationale": "195.4 executed instructions/sample worst case with trig splits. Counted above the empty effect, as stock is: 191.3 against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases, 0.61 of SPRING REV (0.1.2: 0.62). The static bound for four per core is 17,192 of 49,920 modeled cycles per 16-frame block. On the unit one instance raised its core's DSP meter by 4.9 points at the default settings, and eight a core with four voices in a key peaked at 53.2 and 62.4 % of the frame, stock included.",
             "source": "TESTING.md"
           },
           "memory": {
             "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "1,480 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 6,644 bytes shared for the USB package (10,820 in the native card build).",
+            "rationale": "973 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 5,123 bytes shared for the USB package (7,790 in the native card build).",
             "source": "TESTING.md"
           }
         },
@@ -3998,14 +3998,14 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-25",
-          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.1 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.5 % before, 68.5 % at rest, 68.8 % in use.",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 09e5b12b (base 0.8.12 development twin of 583540c7b); 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.3 % installed and used nowhere, 38.3 % on T1 FX2; CPU meter 64.8 % before, 64.5 % at rest, 64.7 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.62 of SPRING REV's worst. 0.1.2 plays and keeps its state bit for bit as the released 0.1.1 package in the DSP emulator, over random and moving settings, trig splits and both cores. On the owner's MKII its recording matches 0.1.1's, in unsaved trials (25 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
-        "hardwareStatus": "reported",
+        "summary": "verify.py passes in dsp_host (49 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state, dearest block); perf:audit passes at 0.61 of SPRING REV's worst. 0.1.3 plays and keeps its state bit for bit as the released 0.1.2 package in the DSP emulator, over random and moving settings, trig splits and both cores. On the owner's MKII it ran in unsaved trials with 16 copies at once and through 150 Part changes, and its recordings match 0.1.2's (26 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
+        "hardwareStatus": "historical",
         "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
@@ -4048,16 +4048,16 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 09e5b12b of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/resonator-main.png",
           "captureType": "hardware",
           "caption": "Press FX1 and play a drum loop: DCAY sets how long each hit rings, MIX how much of it you hear.",
-          "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 134.0, pattern C04 and the status line FX1>Resonator.",
+          "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 135.0, pattern D01 and the status line FX1>Resonator.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -4065,9 +4065,9 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 09e5b12b of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4082,9 +4082,9 @@
             "page": "FX1 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 09e5b12b of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -11475,21 +11475,21 @@
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "The highest host reading, 171.4, came from a quiet SHFT hit in DICE with a split at sample one. Not read on a unit.",
+          "conditions": "The highest host reading, 171.4, came from a quiet SHFT hit in DICE with a split at sample one. One copy on the unit added 2 points to its core at the default settings.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "0.1.1 on an Octatrack MKII, 1.40C, development base d324c269b61c1a20. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving, on this version.",
+          "conditions": "Octatrack MKII, 1.40C, development twin 09e5b12b of base 0.8.12. One instance on T1 FX2, samples on all eight tracks. The DSP peak comes from the host with all controls moving.",
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "Read with 0.1.1. The ColdFire code is unchanged. One instance on T1 FX2 added 0.7 points to the mean frame interrupt. The CPU meter read 1 point lower. With no active instance the changes were 0 and +0.2 respectively.",
+            "rationale": "One instance on T1 FX2 added 0.7 points to the mean frame interrupt and 2.4 to the CPU meter. With no active instance the changes were 0.1 and 0.3.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "The peak was 171.4 executed instructions per sample in DICE, about 55% of the recorded SPRING REV reference. The chip model gives 270.7 cycles, 444.1 for 0.1.1. Not read on a unit.",
+            "rationale": "The peak was 171.4 executed instructions per sample in DICE, about 55% of the recorded SPRING REV reference. The chip model gives 270.7 cycles, 444.1 for 0.1.1. Eight copies in DICE brought T1–T4 to a peak of 50.4% on the unit, and T5–T8 to 58.8%.",
             "source": "evidence/performance.json"
           },
           "memory": {
@@ -11504,14 +11504,14 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-20",
-          "conditions": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2; base d324c269b61c1a20; 3 readings of 8 s a state. Frame interrupt 49.6 % before, 49.6 % installed and used nowhere, 50.3 % on T1 FX2; CPU meter 68.1 % before, 68.3 % at rest, 67.1 % in use.",
+          "date": "2026-12-25",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 09e5b12b (base 0.8.12 development twin of 583540c7b); 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.4 % installed and used nowhere, 39 % on T1 FX2; CPU meter 64.7 % before, 65 % at rest, 67.1 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.2 has not run on a unit. In the emulator VOWL and DECI equal 0.1.1 bit for bit, and SHFT and FM differ by about 80 dB below all but near-silent hits. The unit results in TESTING.md belong to 0.1.1.",
+        "summary": "0.1.2 ran on the owner's MKII in unsaved trials (25 and 26 December 2026): every TYPE on both cores, eight copies on four tracks, 40 Part changes, no stop and no skipped frame. Recordings of SHFT and FM match 0.1.1 to about 85 dB below the signal. In the emulator VOWL and DECI equal 0.1.1 bit for bit. Not tested: listening by ear, a saved project from 0.1.1, a power cycle, an MKI.",
         "hardwareStatus": "historical",
         "evidenceRevision": "e2896d1b53a1eceb7215887ea50b77f94085d494",
         "gates": [
@@ -11558,7 +11558,7 @@
           "path": "media/ot-setup.png",
           "captureType": "hardware",
           "caption": "Choose JOHNSON X2 in FX1 and turn ENV left for a faster decay on each vowel.",
-          "alt": "T2 FX1 setup with JOHNSON X2 selected, VOWL, negative ENV and STPS 15.",
+          "alt": "T2 FX1 setup with JOHNSON X2 selected, TYPE on VOWL and ENV turned left.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -11566,9 +11566,9 @@
             "page": "FX1 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-            "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
           }
         },
         {
@@ -11583,16 +11583,16 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-            "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
           }
         },
         {
           "path": "media/ot-setup2.png",
           "captureType": "hardware",
           "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE for a different effect on each hit.",
-          "alt": "T2 FX2 setup with JOHNSON X2 selected, DICE and STPS 64.",
+          "alt": "T2 FX2 setup with JOHNSON X2 selected and TYPE on DICE.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -11600,9 +11600,9 @@
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-            "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
           }
         },
         {
@@ -11617,9 +11617,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-            "setup": "Octatrack MKII on OS 1.40C, RAM development base d324c269b61c1a20. T2 on C02, Part 1 during the timed trial of 038341ce. LCD read over USB at 2×."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+            "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
           }
         }
       ]

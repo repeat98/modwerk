@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "163e606eb3d9427b03487fd873d6477dc238b164",
+  "sourceCommit": "d74dbe3f240533d8b5bd385228be7047388c78ce",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "3bad83092740ae296dbf077eb44f6fc7ddf76810096b4b72e0e53388a230367a",
+  "sourceTreeSha256": "74207841982078c1b9aa3d2f0133329be637807f1c20352f405a677288dfd64f",
   "compilerSha256": "015c7b4f8c2ba266bb65a6a10473234d2c089ecc96e0846ef2f969d3eaf9a74d",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
@@ -17,7 +17,7 @@
     "lofi2": "0.1.1-experimental",
     "ring-sc": "0.2.1-experimental",
     "vibrato": "0.1.0-experimental",
-    "resonator": "0.1.2-experimental",
+    "resonator": "0.1.3-experimental",
     "mackity": "0.1.1-experimental",
     "midiverb": "0.2.1-experimental",
     "ringbank": "0.1.0-experimental",
@@ -75,8 +75,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 259496,
-      "sha256": "a4ffc57a45c5e0702053279e6ea881605bdcf6dabb3135556b645f9a7f98883a"
+      "bytes": 256477,
+      "sha256": "2da1b39838729e60d45ca77ca76f510169d0fd92e1fcbc80bc4cc580a9eaacae"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -100,7 +100,7 @@
     },
     "descriptor-recipes.json": {
       "bytes": 236373,
-      "sha256": "24f75030df6cff8848ccd7b668efda768e6f6c2050dc063c053d428c3f29c090"
+      "sha256": "be84eafadb9e26b67020d0fc380a61a1b87d800855594fecce267b459afb3e64"
     },
     "platform-writes.json": {
       "bytes": 14883,
