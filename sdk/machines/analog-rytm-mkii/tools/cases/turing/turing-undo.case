@@ -1,0 +1,73 @@
+# Turing 0.1.0: on BD's TURING page (LFO pressed twice), a DST is taken from the list, three cells flipped
+# with FUNC + trig keys, then YES bakes and NO right after undoes it. Reads BD's step locks (pattern A01's
+# lock block at 0x407e0774, the first 1024 bytes: steps 1 to 11) before, after YES, after NO, after a second
+# YES (the same bake again: DST came back) and after a bake with another loop over it and NO (the first bake
+# back). Ends with the second bake kept in BD's locks, DST OFF, on the LFO page (the LFO view's page back on
+# LFO, so the next case's two LFO presses open TURING again). Needs the unit on pattern A01, transport stopped,
+# BD's DEP not 0.
+name: turing-undo
+state: changes
+start: home
+target: any
+hold TRK
+key BD
+release TRK
+key LFO
+wait 700
+key LFO
+wait 1500
+enc A +1
+wait 500
+enc A +1 x4
+wait 700
+key YES
+wait 800
+hold FUNC
+wait 300
+key T1
+key T2
+key T5
+release FUNC
+wait 500
+mem m0 0x407e0774 1024
+key YES
+wait 1200
+mem m1 0x407e0774 1024
+expect m1 != m0
+screen baked
+key NO
+wait 1200
+screen undone
+mem m2 0x407e0774 1024
+expect m2 == m0
+key YES
+wait 1000
+screen rebaked
+mem m3 0x407e0774 1024
+expect m3 == m1
+key LFO
+wait 1500
+key LFO
+wait 1500
+enc A +1
+wait 500
+enc A +1 x4
+wait 700
+key YES
+wait 800
+hold FUNC
+wait 300
+key T3
+key T4
+release FUNC
+wait 500
+key YES
+wait 1200
+mem m4 0x407e0774 1024
+expect m4 != m3
+key NO
+wait 1200
+mem m5 0x407e0774 1024
+expect m5 == m3
+key LFO
+wait 1000

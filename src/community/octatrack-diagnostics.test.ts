@@ -309,11 +309,14 @@ describe('private consented Octatrack diagnostics',()=>{
     const most=0xffffffff, v2={seq:most,boot:most,minute:most,cpu:[0xffff,0xffff],dsp1to4:[0xffff,0xffff],dsp5to8:[0xffff,0xffff],samples:0xffff,playing:0xffff,frameGap:0xffff,tickGap:0xffff}
     const crash={count:3,vector:4,sr:0x2704,pc:0x40d2b000,sp:0x2003fff0,d:Array(8).fill(most),a:Array(7).fill(most),stack:Array(8).fill(most),code:Array(8).fill(most),memory:Array(8).fill(most)}
     const stall={count:2,reason:1,ticks:most,report:Array(96).fill(most)}
+    // Each field a newer site adds is optional: units and sites that do not send it are accepted above.
+    const fullStall={...stall,frames:Array(256).fill(0xffff),packets:Array(2).fill(Array(8).fill(0xffff)),host:[0xffff,0xffff],live:Array(16).fill(255)}
     const fresh=<T extends object>(value:T)=>({...value,id:crypto.randomUUID()})
     for(const value of [{...ids,event:'load',live},{...ids,event:'unresponsive',reason:'ui',live},{...ids,event:'unresponsive',reason:'usb'},
       {...ids,event:'device_log',log:{loads:[load],incidents:[]}},{...ids,event:'device_log',log:{loads:[],incidents:[incident]}},
       {...ids,event:'device_log',log:{loads:Array(40).fill(v2),incidents:[]}},{...ids,event:'device_log',log:{loads:[],incidents:Array(10).fill(incident)}},
-      {...ids,event:'device_log',log:{loads:[],incidents:[],crash}},{...ids,event:'device_log',log:{loads:[],incidents:[],stall}},{...ids,event:'device_log',log:{loads:[],incidents:[],crash,stall}}])
+      {...ids,event:'device_log',log:{loads:[],incidents:[],crash}},{...ids,event:'device_log',log:{loads:[],incidents:[],stall}},{...ids,event:'device_log',log:{loads:[],incidents:[],crash,stall}},
+      {...ids,event:'device_log',log:{loads:[],incidents:[],crash,stall:fullStall}}])
       expect((await send(fresh(value),token)).status).toBe(200)
     const cases=[{...ids,event:'load'},{...ids,event:'load',live:{...live,cpu:[400,1001]}},{...ids,event:'load',live:{...live,note:'x'}},{...ids,event:'load',live,reason:'ui'},
       {...ids,event:'unresponsive',reason:'other'},{...ids,event:'health',live},{...ids,event:'device_log',log:{loads:[],incidents:[]}},
@@ -323,7 +326,9 @@ describe('private consented Octatrack diagnostics',()=>{
       {...ids,event:'device_log',log:{loads:[],incidents:Array(11).fill(incident)}},{...ids,event:'sync_failed',log:{loads:[load],incidents:[]}},
       {...ids,event:'device_log',log:{loads:[{...load,frameGap:1}],incidents:[]}},{...ids,event:'device_log',log:{loads:[{...v2,tickGap:0x10000}],incidents:[]}},
       {...ids,event:'device_log',log:{loads:[],incidents:[],crash:{...crash,code:Array(9).fill(0)}}},{...ids,event:'device_log',log:{loads:[],incidents:[],crash:{...crash,note:'x'}}},
-      {...ids,event:'device_log',log:{loads:[],incidents:[],stall:{...stall,report:Array(97).fill(0)}}},{...ids,event:'device_log',log:{loads:[],incidents:[],dump:[1]}}]
+      {...ids,event:'device_log',log:{loads:[],incidents:[],stall:{...stall,report:Array(97).fill(0)}}},
+      ...[Array(15).fill(1),Array(17).fill(1),Array(16).fill(256),22].map(bad=>({...ids,event:'device_log',log:{loads:[],incidents:[],stall:{...stall,live:bad}}})),
+      {...ids,event:'device_log',log:{loads:[],incidents:[],dump:[1]}}]
     for(const value of cases)expect((await send(fresh(value),token)).status).toBe(400)
   })
   it('accepts only fixed reconnect outcomes from a disconnected trial', async () => {
