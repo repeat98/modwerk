@@ -58,7 +58,7 @@ class SourceTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('m68k-elf-as'), 'native binutils required')
 class LinkTests(unittest.TestCase):
-    def test_composed_callbacks_link_with_glue_and_replace_the_detours(self):
+    def test_composed_callbacks_link_with_glue_and_replace_all_three_detours(self):
         import machine_ports
         firmware_codec.use_elekloader(UPSTREAM)
         from elekloader.sdk.octabam import Octabam
