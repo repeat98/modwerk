@@ -1,10 +1,10 @@
 {
   "module": "midiverb",
-  "version": "0.2.0-experimental",
-  "base": "development twin ed5474c6 of base 0.8.3 (main 80ea1e584), the owner's MKII, OS 1.40C",
-  "scene": "Dev17 bank C: C04 Part 2 (working = saved), picks on the empty C02, the curve on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7), transport stopped; twin ed5474c6 of base 0.8.3 (main 80ea1e584)",
+  "version": "0.2.1-experimental",
+  "base": "ca3f8750 (base 0.8.11 development twin of d0b6445a5)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-11-27T16:20:59.219Z",
+  "measuredAt": "2026-12-25T11:09:00.336Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 2,
-  "each": 2,
+  "first": 2.9,
+  "each": 1.4,
   "points": [
-    88,
-    88.9,
-    88.2,
-    90.2,
-    89
+    79.9,
+    82.8,
+    81.2,
+    81.1,
+    82.5
   ],
   "adds": [
-    0.9,
-    0.2,
-    2.2,
-    1
+    2.9,
+    1.3,
+    1.2,
+    2.6
   ],
   "admission": [
     {
@@ -34,19 +34,19 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 37.8,
-      "frame": 28.8,
+      "frameMax": 33.1,
+      "frame": 22.7,
       "dropped": 0,
       "stalls": 0
     },
     {
       "pattern": "medium",
-      "number": 4,
+      "number": 1,
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 88.7,
-      "frame": 38.9,
+      "frameMax": 79.9,
+      "frame": 41.1,
       "dropped": 0,
       "stalls": 0
     }
