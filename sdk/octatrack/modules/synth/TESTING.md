@@ -23,7 +23,7 @@ beside a FLEX track (all eight stems, main and cue the same, sample for sample).
 | #883, LFOs and scenes | The engine read ATK, HOLD, REL, VOIC and CHRD from the live lane, which has the trig locks but neither the scene morph nor the LFOs. A PTCH LFO's depth went through the synth's own semitone scale. | It reads the values the frame builder made for the renderer and the DSP. LFO 1 and 2 on PTCH get a fifth of their depth. |
 | #777, muted trigs | The engine starts its note in its renderer, before stock reaches the voice bind where Mute Modes drops a muted trig. | A START asks the base's `ev_trig_muted` first. |
 | #3213, the metronome cuts notes | `po_stop` sat on `0x4000b2c8` (the base's `ev_fm_transport_stop`), taken for the place where stock handles a STOP. The word cleared there, `0x46c80350`, is the metronome's click: with the metronome on, stock writes 3 on a bar's first beat and 1 on the others, and every beat dropped every gate. | The hook, the subscription and `po_stop` are gone. |
-| A key let go takes a later note, found while testing #777, older than 0.1.8 | With LEG at POLY a key pressed over a held one posts no START, only a hand-over for the sounding chord. With no chord sounding, because a mute dropped the first note or its HOLD had ended, the hand-over stayed behind and took the next note: a panel key's rang on, a MIDI note's ended at once. | The frame drops a hand-over whose key is no longer held. |
+| A key let go takes a later note, found while testing #777, older than 0.1.8 | With LEG at POLY a key pressed over a held one posts no START, only a hand-over for the sounding chord. With no chord sounding, because a mute dropped the first note or its HOLD had ended, the hand-over stayed behind and took the next note if that had the pitch of the last one: a panel key's rang on, a MIDI note's ended at once. | The frame drops a hand-over whose key is no longer held. |
 
 The report in #590 names its notes: SCALE C LYDIAN, a G chord on MI72, F# A# C D# on the first pass and G A C D on the
 later ones. The ColdFire test gives exactly those four notes on 0.1.7's engine with LFO 3 six semitones off at the
@@ -98,8 +98,9 @@ In all sixteen runs both stems of this package with the metronome on are those o
 on and no track in the render route, but for a key let go while stopped: its REL 100
 tail was still fading when the recording ended.
 
-- **From a MIDI clock**, metronome on: MIDI START then STOP, STOP then CONTINUE, a second START while playing, the STOP key, and MIDI STOP then the STOP key.
-  HOLD INF notes sound through every beat and end at the stop.
+- **From a MIDI clock**: MIDI START then STOP, STOP then CONTINUE, a second START while playing, the STOP key, and MIDI STOP
+  then the STOP key.
+  HOLD INF notes sound through every beat and end at the stop. The stems with the metronome on and off are the same, sample for sample.
 - **STOP beside a trig and beside a beat**: trigs on every step at 300 BPM and 2X (69 frames a step), metronome on, STOP one
   frame later each time, 76 frames in a row and then 20 around a trig on a beat. The STOP came either before the trig, which
   then did not play, or a frame or more after it. The notes were silent within 7 ms of the key press each time.
@@ -190,7 +191,7 @@ neither build renders. The changed rig passes on 0.1.7's engine too.
 ### Test procedure, 25 December 2026
 
 `npm run test:procedure -- synth --package public/octatrack-modules/synth/0.1.8-experimental.mwrm --no-unit --no-emulator`
-on revision `94efbd5de`, package `f7d26dce`: step 1 (software checks), step 2 (beside every other module: 88 modules,
+on revision `42f42c201`, package `8fc84028`: step 1 (software checks), step 2 (beside every other module: 88 modules,
 3,828 pairs), step 3 (the build named) and step 4 (DSP cost model) passed. Steps 6 to 12 need a unit and were not run.
 Step 1 passed in a scratch copy with a stand-in for the owner's approval and with 0.1.7's cost curve relabelled, neither
 of which is in this release: it stops without them, and both are still to come.
@@ -210,7 +211,7 @@ of which is in this release: it stops without them, and both are still to come.
 | STOP once and twice, a pause, PLAY again, a pattern change, MIDI STOP, CONTINUE and a second START, PREROLL, with the metronome on | A stop could have needed the hook | ot_emu, ColdFire tests | pass, table above |
 | STOP a frame before and after a trig, and a trig on a beat | The hook used to end such a note too | ot_emu, STOP moved one frame at a time over a whole step; ColdFire tests | pass |
 | Keys and MIDI notes played while muted, then the first trig after the unmute | The dropped notes could have waited for it | ot_emu with Mute Modes 0.2.5, ColdFire tests | pass: 81 cases, one voice, four and a chord, LEG OFF, MONO and POLY, notes let go before the unmute or held over it: the first trig that plays has its own pitch. While a key of the track is down stock plays none of its trigs, on FLEX too |
-| A LEG POLY hand-over whose key is up, down, or on a chord that still sounds | It is now dropped when the key is up | ColdFire tests, ot_emu | pass |
+| A LEG POLY hand-over whose key is up, down, or on a chord that still sounds | It is now dropped when the key is up | ColdFire tests, ot_emu | pass. A key at C4 held past its HOLD, another over it, both let go, then trigs at C4: the first trig lasts 145 ms like the others. Before, it lasted 650 ms, into the next trig; with MIDI notes it lasted 10 ms |
 | CX OSC beside it, which has the same hook | The base calls each subscriber of the event | ot_emu | pass: FM Synth's note lasts to STOP. CX OSC 0.1.0's own notes still end on the beat |
 | Removal while a Part names the machine; the module pool nearly full | Not changed here, the package grew by 276 bytes | not run | not run: nothing in this change touches them |
 
