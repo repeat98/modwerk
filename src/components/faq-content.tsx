@@ -355,7 +355,7 @@ const octatrack: FaqSection[] = [
             <li><strong>The set needs a newer base.</strong> Install it from the same place.</li>
             <li><strong>The module is paused or its checks are pending.</strong> It can’t be synced for now.</li>
           </ul>
-          <p>Processor time is checked on the Octatrack itself: when picking a module’s machine or effect would overload it, the base refuses the pick and shows CPU FULL. CPU FULL on a pattern you haven’t played yet? Let it play for five seconds and pick again. Otherwise resample the sound and play the sample. A module that takes a lot of processor time says so on its page.</p>
+          <p>Processor time is checked on the Octatrack itself: when picking a module’s machine or effect would overload it, the base refuses the pick and shows CPU FULL. A module that takes a lot of processor time says so on its page.</p>
         </>,
       },
       {
