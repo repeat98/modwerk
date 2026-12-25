@@ -655,8 +655,20 @@ it plays on; a setlist starts; back in book 1 the arrangements and names are the
 cf0e6ea6 (0.8.11 with later base fixes). Read over USB after a cold start: 11 of 11 modules, none missing, no new crash
 record. Reported by the author, project ScRATCH: book 1 to 2 with RIGHT and back works, and book 1 has its arrangements
 and names. After a Kit edit, a book change at once, SYNC TO CARD and a power cycle, the unit came back in book 2 with
-its arrangement, and the edit was kept. In the emulator the same kind of restart opened book 1. Not reported: how fast
-the first switch after this cold start was. Not run: `test:procedure`, the CPU price.
+its arrangement, and the edit was kept. In the emulator the same kind of restart opened book 1. The first switch
+into each book after this start (1 to 2, then 2 to 3) was slower than the later ones, but bearable; then all were fast.
+No times were taken.
+
+**Test procedure on the same MKII, 25 December 2026 (289 s), run by the author's agent.** Package `23bd88a6`, revision
+cb5d5e69b, the development build of base cf0e6ea6 (8d7eda73) in RAM, no other modules, ScRATCH, B16, Part 1.
+- Passed: steps 1 to 4 and 6 to 10. 12 of 12 Part switches; no new crash record, no stall. All four Parts of bank B equal
+  their state before the run, unsaved edits included.
+- Soak: 2400 operations in 122 s. It made no pattern change (as in the runs of 0.2.3 and 0.2.4), so this soak does not
+  cover changing patterns.
+- Cost at rest, `device:price`: 0.1 points of the frame interrupt (29.0 to 29.1 %), CPU and both DSP cores 0.
+- Step 5, the emulator rehearsal, was left out. Tried before, without the unit, it failed on this base: Part 2 did not
+  become active at the first Part switch and a stall was recorded, with the emulator's DSP frames standing still. 0.2.5
+  fails there the same way, and 0.2.6 passes on bases 80cbb6d4 and d324c269, so the module is not the cause. Not explained.
 
 ## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
 
