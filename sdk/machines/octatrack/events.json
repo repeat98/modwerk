@@ -879,9 +879,9 @@
    "routine": "the main screen's key handler 0x40040250(code, event) for T1-T8 (codes 0x10-0x17) and other keys: a press selects the track, as stock does; FUNC+T arrives at 0x40083dfc instead",
    "head": [],
    "tail": [
-    "move.l %d2,-(%sp) | stock's prologue",
-    "tpf | a ColdFire no-op: the base carries no displaced stock run whole",
-    "move.l 8(%sp),%d1",
+    {
+     "stock": 6
+    },
     "jmp 0x40040256"
    ],
    "done": [
@@ -895,8 +895,9 @@
    "routine": "the trig-key dispatcher's tail call (outside GRID REC) into the trig logic 0x400501d8(code, event): trig 0-15 presses, holds and releases",
    "head": [],
    "tail": [
-    "pea 0x400501d8 | stock's tail call into the trig logic, as pea + rts: the base carries no displaced stock run whole",
-    "rts"
+    {
+     "stock": 6
+    }
    ],
    "done": [
     "rts | back to the key dispatcher, as when the trig logic ignores a key"
