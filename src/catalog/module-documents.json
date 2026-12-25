@@ -11239,7 +11239,7 @@
       "id": "johnson-johnson",
       "key": "JOHNSON JOHNSON",
       "name": "Johnson Johnson",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "category": "effects",
       "access": {
         "location": "Audio track FX1 or FX2",
@@ -11459,43 +11459,43 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-20",
+        "recorded": "2026-12-25",
         "storage": {
           "label": "DSP program / state",
-          "display": "2172 words / 32-word state",
+          "display": "1513 words / 52-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "Each core shares 2,172 words of program and tables. Each insert takes 32 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
+          "conditions": "Each core shares 1,513 words of program and tables. Each insert takes 52 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "248 instructions/sample per instance",
+          "display": "172 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "The highest host reading came from a quiet SHFT hit in DICE with a split at sample one.",
+          "conditions": "The highest host reading, 171.4, came from a quiet SHFT hit in DICE with a split at sample one. Not read on a unit.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "Octatrack MKII, 1.40C, development base d324c269b61c1a20. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving.",
+          "conditions": "0.1.1 on an Octatrack MKII, 1.40C, development base d324c269b61c1a20. One instance on T1 FX2 replacing DELAY on C01. The DSP peak comes from the host with all controls moving, on this version.",
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "One instance on T1 FX2 added 0.7 points to the mean frame interrupt. The CPU meter read 1 point lower. With no active instance the changes were 0 and +0.2 respectively.",
+            "rationale": "Read with 0.1.1. The ColdFire code is unchanged. One instance on T1 FX2 added 0.7 points to the mean frame interrupt. The CPU meter read 1 point lower. With no active instance the changes were 0 and +0.2 respectively.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "The peak was 247.3 executed instructions per sample in DICE, about 79% of the recorded SPRING REV reference. Chip wall-clock timing varies.",
+            "rationale": "The peak was 171.4 executed instructions per sample in DICE, about 55% of the recorded SPRING REV reference. The chip model gives 270.7 cycles, 444.1 for 0.1.1. Not read on a unit.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "Each active DSP shares 6,516 bytes of program and tables. Each insert uses 96 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
+            "rationale": "Each active DSP shares 4,539 bytes of program and tables. Each insert uses 156 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
             "source": "TESTING.md"
           }
         },
@@ -11511,139 +11511,32 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "The MKII ran eight tracks, 12 Part switches, two independent inserts on each DSP core and a 1,200-operation soak. DICE kept all 84 test slices audible in the offline comparison. Saved installation and removal passed. Project reload and physical reboot remain unverified.",
-        "hardwareStatus": "reported",
+        "summary": "0.1.2 has not run on a unit. In the emulator VOWL and DECI equal 0.1.1 bit for bit, and SHFT and FM differ by at least 84 dB below the effect. The unit results in TESTING.md belong to 0.1.1.",
+        "hardwareStatus": "historical",
         "evidenceRevision": "e2896d1b53a1eceb7215887ea50b77f94085d494",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Make a drum break talk",
-              "steps": [
-                "Play a bright drum break. Start in VOWL with RAND, SEED 11 and DENS 44. Turn C to GIBR. The first three syllables land on steps 3, 4 and 5.",
-                "On setup turn D left to ENV −32. Each hit now opens quickly and dies away over the step. Shorten GATE to 63 to fit that same shape into half a step. Turn ENV right to +32 for a swell instead.",
-                "Return ENV to 0 and GATE to 127. Switch TYPE to DECI, press the FX key and turn C to 8BIT. The sample rate drops away at the end of each hit. Turn HOLD up for rougher edges.",
-                "Switch TYPE to DICE and try P7. Its vowel hits use GIBR. Raise DENS to 96 for a busy fill. Turn MIX past 96 to lower the gaps. At 127 you hear only the processed hits.",
-                "Put VOWL in FX1 with STPS 15 and SHFT in FX2 with STPS 16. The two patterns drift past each other. Or leave FX2 free for a delay to catch the ends of words."
-              ]
-            },
-            "screenshots": [
-              "media/ot-setup.png",
-              "media/ot-controls.png",
-              "media/ot-setup2.png",
-              "media/ot-cycle.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Make a drum break talk",
+            "steps": [
+              "Play a bright drum break. Start in VOWL with RAND, SEED 11 and DENS 44. Turn C to GIBR. The first three syllables land on steps 3, 4 and 5.",
+              "On setup turn D left to ENV −32. Each hit now opens quickly and dies away over the step. Shorten GATE to 63 to fit that same shape into half a step. Turn ENV right to +32 for a swell instead.",
+              "Return ENV to 0 and GATE to 127. Switch TYPE to DECI, press the FX key and turn C to 8BIT. The sample rate drops away at the end of each hit. Turn HOLD up for rougher edges.",
+              "Switch TYPE to DICE and try P7. Its vowel hits use GIBR. Raise DENS to 96 for a busy fill. Turn MIX past 96 to lower the gaps. At 127 you hear only the processed hits.",
+              "Put VOWL in FX1 with STPS 15 and SHFT in FX2 with STPS 16. The two patterns drift past each other. Or leave FX2 free for a delay to catch the ends of words."
+            ]
           },
-          "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "c24d2094d0be63cdfe6b73704e68c42e6eeec67684d7223a47c5636c15a9728d",
-          "imageSha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 6192,
-              "maxConfiguration": 49536,
-              "maxInstances": 8,
-              "budget": 49920,
-              "unit": "cycles/block",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "The static word-count model allows 287 per sample plus 800 for each of two calls, including both resets and helper calls. This covers all TYPE, ENV and GATE settings, including the DICE hold limit and smoothing.",
-                "parameterModulation": "The same twelve parameter words carry locks, LFOs, scene changes and CC edits. The host moved all twelve at once, with jumps every 37 blocks and splits at samples 1 through 15 in the profile.",
-                "modeSwitching": "The bound includes the dry loop, all effect branches, clearing and a fresh start in both parts of a split block. The host compared all twelve changes between algorithms with isolated starts.",
-                "maxLoad": "Eight lanes shared by both slots. Even with eight copies on one core the model gives 49,536 of 49,920 per 16 samples. Host stress used four per core. Chip stalls and other tenants are outside the model.",
-                "inputConditions": "The span covers both signs, the quiet-input reset and saturation. Stress included noise, square waves, a sweep, impulses, DC, silence and a chord. There is no external feedback path."
-              },
-              "report": "TESTING.md"
-            },
-            {
-              "processor": "coldfire",
-              "worstCase": 3328,
-              "maxConfiguration": 26624,
-              "maxInstances": 8,
-              "budget": 95782,
-              "unit": "cycles/block",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "The fill callback reads track speed, length, swing and STPS. The instruction inventory includes all branches, divisions and fallback lengths.",
-                "parameterModulation": "Each lane reads the instrument clock once per call. Moving STPS and changing track speed take the same bounded path. Sound parameters go directly to the DSP.",
-                "modeSwitching": "The static fill model includes a discontinuous start, pattern changes, STOP, counter wrap and recalculation of the reciprocal. The LCD renderer runs outside the frame interrupt.",
-                "maxLoad": "Up to eight simultaneous stream callbacks at 16 samples per frame. The processor frame budget assumes 264 MHz at 44.1 kHz. Actual available headroom also depends on the rest of the project.",
-                "inputConditions": "No sample or feedback data enters this callback. The host exercised synthetic transport inputs including stopped, swung, restarted and wrapped counters."
-              },
-              "report": "TESTING.md"
-            }
+          "screenshots": [
+            "media/ot-setup.png",
+            "media/ot-controls.png",
+            "media/ot-setup2.png",
+            "media/ot-cycle.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "Core 0 program and parameter tables",
-                "space": "dsp-p",
-                "words": 2172,
-                "wordBits": 24,
-                "bytes": 6516,
-                "scope": "shared"
-              },
-              {
-                "name": "Core 1 program and parameter tables",
-                "space": "dsp-p",
-                "words": 2172,
-                "wordBits": 24,
-                "bytes": 6516,
-                "scope": "shared"
-              },
-              {
-                "name": "DSP state per instance, the package's state words",
-                "space": "dsp-x",
-                "words": 32,
-                "wordBits": 24,
-                "bytes": 96,
-                "scope": "instance"
-              },
-              {
-                "name": "ColdFire code and data of the USB package",
-                "space": "cpu-ram",
-                "words": 9268,
-                "wordBits": 8,
-                "bytes": 9268,
-                "scope": "shared"
-              },
-              {
-                "name": "Module stack high-water allowance for nested UI and fill callbacks",
-                "space": "cpu-ram",
-                "words": 304,
-                "wordBits": 8,
-                "bytes": 304,
-                "scope": "shared"
-              }
-            ],
-            "perInstanceBytes": 96,
-            "sharedBytes": 22604,
-            "maxInstances": 8,
-            "totalBytes": 23372,
-            "conditions": "Two complete copies of the shared DSP program, 32 X words per active insert and the entire ColdFire image, including all 16 grid records. The 304-byte bound counts stack borrowed from the base. No heap, BSS or Y delay line. See TESTING.md for base-owned buffers.",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-12-20",
-            "tester": "repeat98",
-            "sourceRevision": "e2896d1b53a1eceb7215887ea50b77f94085d494",
-            "imageSha256": "038341ceed6f5f6ef60cba2e3263cc2d3420c5401fd3681841e98b00a5773fb4",
-            "summary": "Package 038341ce ran on an Octatrack MKII with OS 1.40C and development base d324c269b61c1a20 in RAM. The self-test, eight FX2 picks, 12 Part switches, 1,200-operation soak, load checks and timed rollback passed. Both FX slots worked on T2 and T7. During playback the live switch from 8BIT to DICE P6 on T7 preserved the independent 15- and 64-step patterns on T2. Saved installation and removal passed. The original 23 modules were restored and verified.",
-            "limitations": [
-              "The audio comparisons are offline renders of the DSP. No new listening verdict or verified USB MAIN and CUE capture on this version. The author played an earlier build.",
-              "No MIDI program change observed in the soak. Timing by ear, scenes and recording unverified. The first cumulative late-entry count included two waits. Later windows read zero.",
-              "No project save and reload, physical reboot with the effect installed, forced crash or silicon worst-case timing. Aggregate load figures apply to the scratch project."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
