@@ -909,7 +909,8 @@ void modwerk_dsp_source_refusal(unsigned *core, uint32_t *add); /* dsp.c: the la
 static uint32_t refused[8], refused_booked, refused_words, refused_arena;
 static uint32_t refused_allowed, refused_busy, refused_dsp, refused_dsp_add; /* CPU FULL: what fits, the Part's own load the cause, the pick's DSP core as booked and what it adds (per mille) */
 static unsigned refused_holder, refused_dry; /* STREAM FULL: a slot that holds a lane (16 none); a Part's slots left dry, 0 a pick */
-static char refused_name[17], refused_rest[17]; /* what, and for WHY_UNUSED which synth takes the room */
+static char refused_name[17];
+static char refused_rest[17]; /* for WHY_UNUSED: which synth takes the room */
 static int budget_slot = -1; /* the slot the pick put a module on; -1: an accept over USB (memory only) */
 /* Each core's code words before the pick: what it took is the change, so a second instance on the core or a module
  * another Part already holds takes +0% (one copy of the code per core), and a swap for a smaller one shows minus.
