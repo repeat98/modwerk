@@ -35,9 +35,11 @@ export function ModuleGrid({ ids, inventory, describe, onOpen, onRemove, onKeep,
   const changing = tiles.some(({ state }) => state && state !== 'on' && state !== 'off')
   const chip: Record<UnitState, string> = { on: changing ? 'Stays' : 'On it', load: 'Adds', leaving: 'Leaves', off: 'Off on it', update: 'Updates', refresh: 'Refreshes' }
   const tooMany = overLimitMessage(ids, 'sync', machine), full = atLimit(ids, machine)
+  const effects = ids.filter(id => MODULES.find(item => item.id === id)?.category === 'effects')
   return <>
     {tooMany && <p className="service-note module-grid-limit" role="note">{tooMany}</p>}
     {machine === 'octatrack' && <SetCpuNotice ids={studioModules(ids)} off={staysOff(ids, inventory)} />}
+    {machine === 'octatrack' && effects.length > 3 && <p className="service-note" role="note">Three or four different module effects usually fit on tracks 1-4, and about three on tracks 5-8. Stock effects count too. The same effect on several tracks takes its memory only once. If there’s no room, the Octatrack shows MEMORY FULL.</p>}
     <ul className="module-tiles" aria-label="Modules">
       {tiles.map(({ id, state }) => { const module = find(id), name = module?.name ?? id
         const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && <StateChip state={state}>{chip[state]}</StateChip>}{module ? describe(id) : 'Not in the library'}</small></>

@@ -39,10 +39,10 @@ beforeEach(async () => {
   link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, installModules: vi.fn(async () => { state = { ...state, notice: { tone: 'success', text: 'Done.' } } }), health: async () => undefined } as unknown as OctatrackLink
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); stop(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
-async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = [], unit: Inventory = inventory) {
+async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = [], unit: Inventory = inventory, leftOut: string[] = []) {
   const prepareUpdate = vi.fn(async () => ({ name: set.name, changes: [] }))
   await act(() => root.render(createElement(CommunityContext.Provider, { value: { session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} } },
-    createElement(LoadDialog, { link, set, inventory: unit, putBack, comesBackOn, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
+    createElement(LoadDialog, { link, set, inventory: unit, putBack, comesBackOn, leftOut, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
   return { prepareUpdate, onEdit }
 }
 
@@ -55,6 +55,13 @@ describe('putting modules back after a base update', () => {
     await act(() => root.unmount()); root = createRoot(container)
     await open(newConfiguration('From my Octatrack', ['everb']), emptySession, vi.fn(), true)
     expect(container.textContent).not.toContain('switched off')
+  })
+  it('names a paused module it leaves out, and says how to get back one the site does not list', async () => {
+    review.mockImplementation(target => ({ changes: { ...noChanges, add: target.moduleIds }, updates: [], needsSync: true, problem: undefined }))
+    await open(newConfiguration('From my Octatrack', ['everb']), emptySession, vi.fn(), true, [], inventory, ['poly8', '0000002a'])
+    expect(container.textContent).toContain('POLY8 is paused for now, so this sync leaves it out.')
+    expect(container.textContent).toContain('One module isn’t on the site. Install it again from your computer after the sync.')
+    expect(button('Sync to Octatrack')?.disabled).toBe(false)
   })
 })
 

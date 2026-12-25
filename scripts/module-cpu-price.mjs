@@ -460,6 +460,16 @@ export function generateFrameCosts(root) {
     costs[id] = { first: record.first, each: record.each, ...(typeof record.rest === 'number' ? { rest: record.rest } : {}), points: record.adds,
       measured: id + ' ' + version + ' on ' + (record.tracks ?? []).join(' ') + ': ' + record.scene + '; base ' + record.base + '; ' + record.seconds + ' s a reading; ' + String(record.measuredAt).slice(0, 10) + ' (' + FRAME_COST_RECORD + ')' }
   }
+  // An effect does the same work every frame, so its mean rise (three readings, at most 0.1 apart) is its cost, while one longest-frame
+  // reading scatters by about 2 points. No ColdFire code and no mean rise: nothing to charge. A machine keeps its curve: its renders differ by frame.
+  const packages = new Map((readJson(resolve(root, 'src/engine/assets/octatrack-module-packages.json'))?.packages ?? []).map(row => [row.id, row]))
+  for (const id of Object.keys(costs)) {
+    const document = readJson(join(modules, id, 'octamod.module.json')), price = readJson(join(modules, id, CPU_PRICE_RECORD)), { before, atRest, inUse } = price?.result ?? {}
+    if (document?.category !== 'effects' || (price?.version ?? price?.result?.version) !== document.version || !before || !atRest || !inUse) continue
+    const row = packages.get(id), rise = Math.max(0, Math.round((inUse.frame - before.frame) * 10) / 10)
+    const free = row?.version === document.version && row.sites === 0 && row.features === 0 && rise <= AT_REST_LIMIT && atRest.frame - before.frame <= AT_REST_LIMIT
+    costs[id] = { ...costs[id], ...(free ? { first: 0, each: 0, rest: 0 } : { first: Math.max(costs[id].each, rise) }) }
+  }
   // A machine's measured whole-track price (the base's `prices`) travels with its entry: the Part budget charges it.
   for (const [id, { price }] of Object.entries(base.prices ?? {})) {
     if (!costs[id] || typeof price !== 'number' || !(price > 0 && price <= 100)) throw new Error(FRAME_COSTS_BASE_PATH + ': the price of ' + id + ' needs its cost entry and a price above 0 and up to 100')
