@@ -31,14 +31,21 @@ stem, in milliseconds, T1 and T3 within 5 ms of each other. "Later" is the same 
 | 90 BPM set before the first PLAY after a power-on (T1) | 240 / 320 | 320 / 320 |
 | Ten seconds stopped at 90 BPM, PLAY | 2,990 / 320 | 320 / 320 |
 | 160 BPM set while stopped, PLAY | 1,685 / 185 | 180 / 180 |
-| A CHROMATIC key held 0.6 s after that STOP | 140 | 180 |
+| A key in SLOTS trig mode held 0.6 s after that STOP | 140 | 180 |
+| CHROMATIC keys at HOLD 40 after 90 and then 160 BPM were set while stopped (541 and 305 wanted) | 408 and 408 | 544 and 305 |
 | MIDI notes after that STOP, T1 and T3 | 150 and 140 | 185 and 200 |
 | 120 BPM, pattern scale 2X set while stopped, PLAY | 1,125 / 125 | 125 / 125 |
 | The same with 1/2X | 795 / 475 | 475 / 475 |
 | PER TRACK, the master at 2X | 795 / 125 | 120 / 125 |
 | Pattern A02 at 1/2X picked while stopped: a key, then PLAY | 220, then 4,485 / 475 | 475, then 475 / 475 |
+| Pattern P16 with its own tempo of 75 BPM, the project at 120 | 1,985 / 380 | 385 / 380 |
+| Pattern P15 at 1/2X with its own 180 BPM, picked while stopped | 830 / 165 | 165 / 160 to 165 |
 
-A tempo change while the pattern plays reaches HOLD one step later, on both versions.
+A tempo change while the pattern plays reaches HOLD one step later, on both versions. So does a pattern change while playing: the
+first note of a pattern with another scale or tempo still takes the old pattern's step (75 BPM at 1X to 180 BPM at 1/2X: 385 ms, then 320).
+
+Another older limit, also on both: the ticks a step the clock keeps only grow. After a pattern at 1/2X has played, keys recorded live at 1X get
+HOLD locks that are too short (14 and 14 instead of 22 and 25 for two 200 ms keys at 120 BPM).
 
 **On an external MIDI clock** (CLOCK RECV and TRANSP RECV on in the project, clock, START and STOP bytes into the emulated MIDI IN), the same trigs:
 
@@ -142,7 +149,7 @@ of which is in this release: it stops without them, and both are still to come.
 | --- | --- | --- | --- |
 | The first note after the pick, after a load and after a restart | The masks moved to another call of the LFO pass | ot_emu, T1 and T3 | pass |
 | STOP, pause, PLAY again; keys and MIDI notes after STOP | The step clock no longer measures there | ot_emu, ColdFire tests | pass |
-| Another tempo, pattern scale, PER TRACK or pattern while stopped; the first note after a power-on at 90 BPM | The first step's length now comes from stock's tempo and the pattern | ot_emu, ColdFire tests | pass |
+| Another tempo, pattern scale, PER TRACK or pattern while stopped, a pattern's own tempo; the first note after a power-on at 90 BPM | The first step's length now comes from stock's tempo and the pattern | ot_emu, ColdFire tests | pass |
 | External MIDI clock, START and STOP | The same, with the tempo built from the clock | ot_emu | pass; see the limit above |
 | Trig locks on VOIC, CHRD and the AMP page | They are read from another place | ot_emu, stems against 0.1.7 | pass |
 | Scenes at both ends and between, LFO at full depth | The values now carry fractions and reach their limits | ot_emu, ColdFire tests | pass |
@@ -155,7 +162,7 @@ of which is in this release: it stops without them, and both are still to come.
 ### Not tested
 
 - Anything on a unit: the sound, the CPU meter, an MKI, a restart with the module kept, a real keyboard, a real MIDI clock on DIN or USB.
-- A pattern's own tempo. A MIDI START whose sender changed the tempo while it sent no clock: the first step then takes the tempo the Octatrack still shows.
+- A MIDI START whose sender changed the tempo while it sent no clock: the first step then takes the tempo the Octatrack still shows.
 - Pattern Mute, the other module that answers `ev_trig_muted`.
 - LFOs on RATO, FINE, FDBK and DEC. PROJECT > RELOAD and a Part reload on this version.
 
