@@ -1,0 +1,4 @@
+Octatrack: seventeen effects, among them RINGBANK, Glitchbox, Resonator and ECHO HALL, no longer count as CPU load they don't cause, so CPU FULL turns fewer picks down. Euclid and Midiverb count slightly more than before and can be turned down on a very full pattern. Your Octatrack gets this with the next sync that adds, removes or updates a module; the base stays as it is.
+Modules with the most CPU load are marked more honestly: Ungemach, Amiga, Analog BD and FM Synth now read Heavy CPU, because one of them already fills a normal pattern. FM Synth’s figure includes what the module itself takes, however many tracks play it.
+Before you sync a set with synths, Modwerk tells you which of them fit with four or eight tracks in use.
+The FAQ explains why an Octatrack can freeze after USB DISK MODE, and what to do. A set with more than three effects now says how many usually fit.
