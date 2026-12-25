@@ -655,6 +655,10 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
         owner_cycles[id] = moving[i].cycles, owner_measured[id] = moving[i].measured;
         for (unsigned c = 0; c < 16u; ++c) owner_name[id][c] = moving[i].name[c];
         list((unsigned)id, moving[i].page, moving[i].page_bytes);
+#ifdef MODWERK_RUNTIME_SETS
+        if ((unsigned)id != moving[i].from)
+            modwerk_runtime_effect_moved(moving[i].module, moving[i].generation, moving[i].from, (unsigned)id);
+#endif
         if (modwerk_fxmap_handle(moving[i].module) != id) modwerk_fxmap_assign((unsigned)id, moving[i].module, moving[i].layout, moving[i].name);
     }
     if (fresh) mapped = modwerk_fxmap_generation();

@@ -43,6 +43,12 @@ int modwerk_fxpage_commit_checked(unsigned i,uint8_t *p,uint32_t n,unsigned s) {
 const uint32_t modwerk_fx_legacy_count = 1;
 static char written[256];
 /* loader.c reserves handles for all other rows from prepare through publish and Undo. */
+static uint32_t moved_module, moved_generation;
+static unsigned moved_from, moved_to;
+void modwerk_runtime_effect_moved(uint32_t module, uint32_t generation, unsigned from, unsigned to)
+{
+    moved_module = module; moved_generation = generation; moved_from = from; moved_to = to;
+}
 static uint32_t reserved[MODWERK_FX_IDS];
 int modwerk_runtime_handle_reserved(uint32_t module, unsigned handle)
 {
@@ -580,9 +586,12 @@ int main(void)
     modwerk_fxmap_begin(1);                                                      /* then this project loads */
     modwerk_fxmap_line("#MODWERK_FX=26:00000047:2:Mod G", 0); modwerk_fxmap_line("#MODWERK_FX=27:00000046:1:Mod F", 0);
     modwerk_fxmap_loaded(0);
+    catalogue_generation[26] = 73; /* the loader generation follows the effect across the move */
     rebind_tick();
+    CHECK(!moved_module);
     CHECK(!owner[26] && !owner[27] && rebinding && dl_catalog[26].resident);   /* let go: those slots run dry */
     for (unsigned i = 0; i < 4u; ++i) rebind_tick();
+    CHECK(moved_module == 0x46 && moved_generation == 73 && moved_from == 26 && moved_to == 27);
     CHECK(owner[27] == 0x46 && !owner[26] && !rebinding && dl_catalog[27].words == 3 && dl_codes[1][27].words == words &&
           modwerk_fxmap_handle(0x46) == 27);
     /* Saving: one line per handle the project uses. */
