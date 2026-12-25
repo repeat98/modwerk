@@ -4,7 +4,7 @@ Software results below ran in the DSP emulator (dsp_host, from the octabam check
 
 ## 0.1.3 against 0.1.2, 25 December 2026: the same sound from 973 words instead of 1,480
 
-**Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.2 or older, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/`.
+Everything down to "On a unit" ran in the DSP emulator on a Mac. The unit runs of this version follow it. Unit results under the older headings are of 0.1.2 or older.
 
 What changed: modes 1 to 6 share one copy of the loop body (a `do` inside the sample loop) instead of one copy each, small table entries are packed several to a word, and the per-block code shares its interpolation and note routines. Knobs, tuning, the state block (91 words) and `init`'s contents are unchanged; scratch words inside the block hold other values between calls.
 
@@ -29,7 +29,7 @@ The package declares 196 executed instructions a sample: the dearest block with 
 
 ### Instruction forms the chip has not run in Resonator
 
-30 of 219 instruction forms (opcode, operand registers, addressing mode) are in neither 0.1.2 nor stock's DSP code. The emulator cannot prove them; they need a run on a unit.
+30 of 219 instruction forms (opcode, operand registers, addressing mode) are in neither 0.1.2 nor stock's DSP code. The emulator cannot prove them. The unit run below used the published package that holds them all; its recordings match 0.1.2's in the four settings listed there.
 
 - New in shape: `lsl y0,a` (a shift by a register's count, four times, in no released package), `move p:(r5+n5),a` / `x0` / `x1` / `y0` (in no released package), `macr x1,x0,b` (in no released package), `move x0,m1` to `m5` (Mini Verb and Phaser have it).
 - Known operations with other registers, in no released package: `and y1,a`, `clr b #>N,y0`, `tlt x1,b`, `lua (r5)+n5,r2`, `move p:(r2)+n2,b`, `move p:(r4)-,x1`, and `move` of `a`, `a1`, `b1`, `x0`, `x1`, `y1` to `x:(r1+d)`.
@@ -38,14 +38,21 @@ The package declares 196 executed instructions a sample: the dearest block with 
 
 ### On a unit
 
+25 and 26 December 2026, on the owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `09e5b12b` of base 0.8.12. The release package (`508b4a9abad3`) ran in unsaved trials on an empty bank with every track muted, samples on all eight tracks. No run left a crash or stall record or skipped a frame.
+
 | Row | Result |
 |---|---|
-| Sound against 0.1.2, by recording and by ear | not tested |
-| DSP load and CPU price (`npm run device:price`) | not tested |
-| Trig splits, Part changes, Part reload | not tested |
-| Two or more on a core, and beside other effects | not tested |
-| Saved projects from 0.1.2, power cycle with it installed | not tested |
-| Test procedure steps 5 to 12, MKI and MKII | not tested |
+| Self-test | passed, four times |
+| Defaults, a chord in a key with four voices, COLUN, BELL, and TONE 110 with MIX 127, each on T1 and T5 FX2, two knobs turned while it plays | all ran on both cores, longest frame 78.5 % |
+| 16 copies, one on every FX slot of T1–T8, CHRD 6, DCAY and MIX 127, four voices, a key on | all admitted, eight a core. DSP peak 53.2 % on T1–T4 and 62.4 % on T5–T8, longest frame 79.7 % |
+| 150 Part changes while playing, between the 16 copies and an empty Part | no stop, longest frame 84.0 % |
+| DSP load of one copy | +4.9 points on its core at the defaults; 0.1.2 read 5.0 the day before ([record](evidence/cpu-price.json)) |
+| CPU price | 0 % of a frame, at rest and in use. The longest frame with one to four copies did not grow ([record](evidence/frame-cost.json)) |
+| Sound against 0.1.2, recorded over USB, two takes of each | the closest bars differ by −120 dB (chord in a key), −104 dB (defaults), −50 dB (COLUN) and −103 dB (BELL) from the signal. Two takes of 0.1.2 differ by −116, −106, −50 and −101 dB |
+| Pictures | taken again with this version |
+| Listening by ear | not tested |
+| Saved projects from 0.1.2, power cycle with it installed, MKI | not tested |
+| Test procedure steps 5 to 12 | not run as a procedure; what ran is above |
 
 ## 0.1.2 against 0.1.1, 24 and 25 December 2026: the same sound
 

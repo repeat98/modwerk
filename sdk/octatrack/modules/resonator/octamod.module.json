@@ -294,7 +294,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-25",
-      "conditions": "Read on 0.1.2-experimental (package 327926b4); 0.1.3 has not been measured on a unit. D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.1 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.5 % before, 68.5 % at rest, 68.8 % in use.",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 09e5b12b (base 0.8.12 development twin of 583540c7b); 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.3 % installed and used nowhere, 38.3 % on T1 FX2; CPU meter 64.8 % before, 64.5 % at rest, 64.7 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -302,13 +302,13 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "No ColdFire audio code: the stock FX pages publish the knobs. On the owner's MKII (0.1.1, 19 December 2026) the frame interrupt read 39.8 % before, installed and unused, and on T1 FX2 alike; the instance curve read first 4, each 0, from steps in the longest frame (-2.4, +4, -2.3, -1.5) while that figure scattered by up to 5.4 points between readings.",
-        "source": "TESTING.md"
+        "rationale": "No ColdFire audio code: the stock FX pages publish the knobs. On the owner's MKII (26 December 2026) the frame interrupt read 38.3 % before, installed and unused, and on T1 FX2 alike; the longest frame did not grow with one to four copies.",
+        "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "195.4 executed instructions/sample worst case with trig splits. Counted above the empty effect, as stock is: 191.3 against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases, 0.61 of SPRING REV (0.1.2: 0.62). The static bound for four per core is 17,192 of 49,920 modeled cycles per 16-frame block. No unit has timed 0.1.3: the 5.0 points one instance raised its core's DSP meter by are 0.1.2's, at the default settings; chip timing at the dearest setting is unmeasured.",
+        "rationale": "195.4 executed instructions/sample worst case with trig splits. Counted above the empty effect, as stock is: 191.3 against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases, 0.61 of SPRING REV (0.1.2: 0.62). The static bound for four per core is 17,192 of 49,920 modeled cycles per 16-frame block. On the unit one instance raised its core's DSP meter by 4.9 points at the default settings, and eight a core with four voices in a key peaked at 53.2 and 62.4 % of the frame, stock included.",
         "source": "TESTING.md"
       },
       "memory": {
@@ -321,7 +321,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py passes in dsp_host (49 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state, dearest block); perf:audit passes at 0.61 of SPRING REV's worst. 0.1.3 plays and keeps its state bit for bit as the released 0.1.2 package in the DSP emulator, over random and moving settings, trig splits and both cores, and has not run on a unit. On the owner's MKII 0.1.2's recording matches 0.1.1's, in unsaved trials (25 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
+    "summary": "verify.py passes in dsp_host (49 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state, dearest block); perf:audit passes at 0.61 of SPRING REV's worst. 0.1.3 plays and keeps its state bit for bit as the released 0.1.2 package in the DSP emulator, over random and moving settings, trig splits and both cores. On the owner's MKII it ran in unsaved trials with 16 copies at once and through 150 Part changes, and its recordings match 0.1.2's (26 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
     "hardwareStatus": "historical",
     "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
     "gates": [
@@ -365,16 +365,16 @@
         "page": "FX1 SETUP (effect chooser)",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
-        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 09e5b12b of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/resonator-main.png",
       "captureType": "hardware",
       "caption": "Press FX1 and play a drum loop: DCAY sets how long each hit rings, MIX how much of it you hear.",
-      "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 134.0, pattern C04 and the status line FX1>Resonator.",
+      "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 135.0, pattern D01 and the status line FX1>Resonator.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -382,9 +382,9 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
-        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 09e5b12b of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
@@ -399,9 +399,9 @@
         "page": "FX1 SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
-        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 09e5b12b of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     }
   ],

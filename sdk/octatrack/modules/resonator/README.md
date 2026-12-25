@@ -1,6 +1,6 @@
 # Resonator
 
-Version 0.1.3-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft. 0.1.3 is the same sound from a program a third shorter; it has not run on a unit yet. 0.1.2 needed less DSP time for the same sound. 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone.
+Version 0.1.3-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft. 0.1.3 is the same sound from a program a third shorter. It ran on one Octatrack MKII with 16 copies at once and its recordings match 0.1.2's; nobody has listened to it there yet. 0.1.2 needed less DSP time for the same sound. 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone.
 
 ## Overview
 
@@ -48,7 +48,7 @@ Voice 1 sits in the centre; with more voices their upper partials spread left an
 
 ## Tests and measurements
 
-0.1.3 takes 973 words of the DSP's program memory instead of 1,480. In the DSP emulator its output and state equal 0.1.2's bit for bit, and it needs slightly less time (0.61 of stock SPRING REV's worst case). Not tested on a unit.
+0.1.3 takes 973 words of the DSP's program memory instead of 1,480. In the DSP emulator its output and state equal 0.1.2's bit for bit, and it needs slightly less time (0.61 of stock SPRING REV's worst case). On the owner's Octatrack MKII 16 copies ran at once, one in every FX slot, and recordings of four settings match 0.1.2's (26 December 2026).
 
 0.1.2 rewrites the sample loop for speed. In the DSP emulator its output and state equal 0.1.1's bit for bit, and it runs at 0.62 of stock SPRING REV's worst case (0.1.1: 0.81). On the owner's Octatrack MKII one instance took 5.0 points of four tracks' DSP instead of 8.0, and its recording matches 0.1.1's (25 December 2026, unsaved trials).
 
