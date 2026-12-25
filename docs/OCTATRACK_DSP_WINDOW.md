@@ -25,6 +25,8 @@ with no burn, 2,018.8 with the loop in private P (100.4 passes, about 2,000 cycl
   first. The resident build already keeps every buffered module out of FX2 block 2 (`mw_hook_buffer_permitted_held`:
   stock's staging and mailbox at its head), so a core's FX2 slots now hold two of them at once (were three); E-Verb,
   Mini Verb and every stock effect keep all their blocks. Owner's call, 28 October 2026: accepted for the room.
+  Since base 0.8.12 block 2 is open to module effects too ([below](#fx2-block-2-holds-module-buffers)): four of
+  them at once, three wide ones.
 - Arena, nothing placed: 5,021 / 5,017 → 5,470 / 5,466 words (plain loader); 4,292 / 4,418 → 4,741 / 4,867 (beta
   flags). Finding 53's heavy stock Part needs 4,665 on core 0.
 - On the owner's MKII (RAM boots, 28 October 2026): every build's boot uploads went through the window half on both
@@ -38,6 +40,28 @@ with no burn, 2,018.8 with the loop in private P (100.4 passes, about 2,000 cycl
 ## FX2 swaps keep their block
 
 Found while playing the twin like a player: a track swapping one buffered FX2 effect for another (DARK REV to E-Verb on T4) was refused "MEMORY FULL ... NEEDS A BUFFER, FX2 BUFFERS 4/4" whenever the core's four blocks were in use, because the planner reserved the outgoing effect's block until the transition retired. Stock gives every slot a fixed block, and in the switch frame the outgoing effect runs its last sub-block before the incoming one's init, so the slot now keeps its own block (`build_core.py`'s buffers.c edits, `test_window_buffers.c`). Where an effect still finds no block, the box says "NO ROOM", the effect, "FX2 ON T1-4 FULL", "CHANGE ONE FIRST" (`status.c`). On the twin of `00302a7f`, E-Verb replaced DARK REV on T4 with all four blocks in use.
+
+## FX2 block 2 holds module buffers
+
+Stock stages through the head of FX2 block 2: 72 words at `$30000` on core A, 16 at `$38000` on core B. Up to base 0.8.11 the
+planner kept every buffered module out of it. It need not: in OS 1.40C each core saves those words at the start of the frame
+and puts them back before its track loop.
+
+| | save | staging | restore | first effect call |
+|---|---|---|---|---|
+| core A | `P:$a8`-`$af` | `$b0`-`$e6` | `$36a`-`$371` | loop from `$385`, dispatch from `$4b4` |
+| core B | `P:$4b`-`$56` | `$4b`-`$af` | `$172`-`$179` | loop from `$18b`, dispatch from `$2a9` |
+
+Every read of the init and proc tables is in the track loop, so no effect inits or runs between save and restore, ours
+included. What the base adds between them: on core B the frame hook at `P:$76`, on core A Output Matrix's two sites. The hook
+handles one packet (program words, table entries, a dormant feature's fixed words, reads); none of them writes a head word, calls
+an effect or clears a slot's buffer. The frame recovery of dev builds (`--frame-recovery`) keeps its words in block 3's tail.
+
+Checked in `dsp_host` on 25 December 2026, with stock's own frame code run from the OS image before every block: after it all 256
+words from the block's start are as before on both cores, and E-Verb rendered there is bit-identical to a render without it, over
+48,000 frames on each core. With stock's restore cut, it is not. Not tested on a unit. What stock's
+effects on T3 and T7 risk too when core B runs late: core A copies core B's mailbox (`$9b`-`$a2`) before it waits for core B
+(`$a3`), so it can take 16 words of the buffer for the metronome's, and core B can read core A's staging after the restore.
 
 ## Played like a player
 

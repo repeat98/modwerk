@@ -1,0 +1,4 @@
+- Improvement: on the Octatrack, all four FX2 slots of T1 to T4, and of T5 to T8, can hold a delay or reverb module: Mini Verb, Echo Hall, Scat Johnson, Dub Johnson, Midiverb and most others. Until now delay memory stopped at three. A dear one can still run out of DSP time first.
+- TZ Flanger, Vibrato, Cassettebox and Tuned Comb find delay memory on all eight FX1 and FX2 slots of four tracks, instead of seven.
+- With Sidechain Compressor or another module that listens to other tracks installed, the same numbers hold for every delay and reverb module but Air Chorus. Several fell to two there.
+- Air Chorus uses a larger block: three in T1 to T4 and three in T5 to T8, one beside such a module. Ships with the next base. Not yet tried on an Octatrack.

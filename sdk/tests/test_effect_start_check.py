@@ -93,7 +93,7 @@ int modwerk_stock_hook_buffer_policy(unsigned core, unsigned id, struct mw_hook_
 {
     (void)core;
     if (!reviewed[id]) return 0;
-    *out = (struct mw_hook_buffer_claim){reviewed[id], 1, 0};
+    *out = (struct mw_hook_buffer_claim){reviewed[id], 1};
     return 1;
 }
 int modwerk_dsp_buffer_permitted(unsigned core, unsigned kind, unsigned block, unsigned id) /* dsp.c's rules */
@@ -442,8 +442,8 @@ static unsigned panel_part(unsigned part)
 static const uint8_t four[4][4] = {{0}, {LOFI, LOFI, LOFI, LOFI}, {ECHO, VERB, LOFI, PHASE}, {VERB, VERB, VERB, VERB}};
 static void four_sizes(unsigned why) /* three of the four fit */
 {
-    unsigned words = why == 2 ? 1600 : 600;
-    package(LOFI, words, 0), package(ECHO, words, 1), package(VERB, words, 1), package(PHASE, words, 0);
+    unsigned words = why == 2 ? 1600 : 600, reads = why == 3 ? 2 : 1; /* delay memory: a wide one never takes FX2 block 3 */
+    package(LOFI, words, 0), package(ECHO, words, reads), package(VERB, words, reads), package(PHASE, words, 0);
     if (why == 1) dl_catalog[LOFI].cycles = 900;
 }
 static void one_too_many(void)
