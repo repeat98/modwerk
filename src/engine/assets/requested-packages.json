@@ -1557,7 +1557,7 @@
       "caveAddress": null,
       "source": "modules/defrost/defrost_core.s",
       "sources": {
-        "modules/defrost/defrost_core.s": "6e64572d73a40c821851bcee3dd0047af0a3e6a034846e9c958545ba2335bcca",
+        "modules/defrost/defrost_core.s": "db8f50442463ac912e8e8e3366a08b2f913df89447c353115756a43f82fff756",
         "modules/defrost/manifest.py": "0041de33158d6ef079b71da3d9ad5d5930648137142721bcc9a77c512c1c8a0a"
       },
       "bytes": 3160,
