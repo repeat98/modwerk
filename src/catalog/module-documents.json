@@ -3672,7 +3672,7 @@
       "id": "resonator",
       "key": "RESONATOR",
       "name": "Resonator",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "category": "effects",
       "access": {
         "location": "FUNC + FX1 or FUNC + FX2 SETUP on an audio track: the effect chooser. PTCH, CHRD, DCAY, TONE, GAIN and MIX are on the FX main page; COLUN, TYPE, VOIC and SCALE on its SETUP page.",
@@ -3945,30 +3945,30 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026).",
+          "Three 15-minute RAM trials ran on the owner's unit (drafts of 23 Nov 2026), the first two to their end with no crash, stall, freeze or skipped track; the third, the eight-partial build, was unplugged by the owner at about 8 minutes. This layout (no DAMP, TONE on page 1) then passed the test procedure as 0.1.0 (24 Nov 2026) and 0.1.1 (19 Dec 2026). 0.1.2, the same sound for less DSP time, ran on the owner's MKII in unsaved trials (25 Dec 2026).",
           "A pitch, chord or type change settles within eight DSP blocks (2.9 ms): one partial retunes per block.",
           "Pitches assume 44.1 kHz. The input is summed to mono; the ring is spread across the stereo field.",
           "A sustained tone on a mode's pitch with long DCAY and high GAIN soft-clips; lower GAIN or DCAY for a clean ring."
         ]
       },
       "resources": {
-        "recorded": "2026-12-19",
+        "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "1540 words / 91-word state",
+          "display": "1480 words / 91-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "1,540 assembled program words on each DSP core (873 code, 667 table), placed in the space of SPRING REV and PLATE REV with 117 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
+          "conditions": "1,480 assembled program words on each DSP core (813 code, 667 table), placed in the space of SPRING REV and PLATE REV with 177 words to spare; 91 words of the 256-word X block per instance; no buffer and no Y memory.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "255 instructions/sample per instance",
+          "display": "195 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same 106 cases: worst case 254.8 with a trig split (253.6 unsplit), against 314.2 for SPRING REV. Static loop count 232 cycles/sample. Executed instructions, not chip cycles.",
+          "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same moving and split cases: worst of 249 cases 194.8 with a trig split (193.1 unsplit), against 314.2 for SPRING REV. Static loop count 166 cycles/sample. Executed instructions, not chip cycles.",
           "source": "TESTING.md"
         },
         "impact": {
@@ -3982,13 +3982,13 @@
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "254.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.81 of SPRING REV. The static bound for four per core is 22,696 of 49,920 modeled cycles per 16-frame block. On the unit one instance raised its core's DSP meter by 8.0 points in three readings at the test pattern's settings; chip timing at the dearest setting is unmeasured.",
+            "rationale": "194.8 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases: 0.62 of SPRING REV (0.1.1: 0.81). The static bound for four per core is 18,496 of 49,920 modeled cycles per 16-frame block. No unit has timed 0.1.2: the 8.0 points one instance raised its core's DSP meter by are 0.1.1's, at the test pattern's settings; chip timing at the dearest setting is unmeasured.",
             "source": "TESTING.md"
           },
           "memory": {
             "level": "moderate",
             "basis": "source-estimate",
-            "rationale": "1,540 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 6,824 bytes shared for the USB package (11,180 in the native card build).",
+            "rationale": "1,480 program words per core in two given-up stock reverbs' space, 91 used words of the 256-word X block per instance, no buffer: 273 bytes of state per instance (in a 768-byte X block) and 6,644 bytes shared for the USB package (10,820 in the native card build).",
             "source": "TESTING.md"
           }
         },
@@ -3997,115 +3997,37 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-19",
-          "conditions": "C01, Part 1, stopped; base development twin 0710d272 of base 0.8.8, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 39.8 % before, 39.8 % installed and used nowhere, 39.8 % on T1 FX2; CPU meter 55.5 % before, 55.4 % at rest, 55.6 % in use.",
+          "date": "2026-12-25",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.1 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.5 % before, 68.5 % at rest, 68.8 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.81 of SPRING REV's worst; on the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
+        "summary": "verify.py passes in dsp_host (47 gates: pitch, chords, Colundi, scale, bodies, decay, silence, MIX at constant power, the soft clip's alias, split, dirty state); perf:audit passes at 0.62 of SPRING REV's worst. 0.1.2 plays and keeps its state bit for bit as the released 0.1.1 package in the DSP emulator, over random and moving settings, trig splits and both cores. On the owner's MKII its recording matches 0.1.1's, in unsaved trials (25 December 2026). On the owner's MKII npm run test:procedure passed on 0.1.1 (19 December 2026, steps 1-4 and 6-10; the emulator rehearsal left out) and twice on 0.1.0 (24 November 2026, steps 1-4 and 6-10), with the by-hand checks and edge cases in TESTING.md. The owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone (19 December 2026).",
         "hardwareStatus": "reported",
-        "evidenceRevision": "14f30d7a21a0086f72b427f9e58b6d2dddcb318e",
+        "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Quick tutorial",
-              "steps": [
-                "Put RESONATOR on FX1 of a drum loop: hold FUNC, press FX1, turn LEVEL to RESONATOR and press YES. The defaults ring a major triad of string voices on A under every hit.",
-                "Press FX1 for the main page. Turn DCAY for a longer ring and MIX to bring the ring in; TONE darkens or brightens what sets it off.",
-                "Hold FUNC and press FX1 for the setup page: turn TYPE to BELL or BAR for metal, DRUM for skins, VOIC for more or fewer voices, SCALE to keep chords in a key.",
-                "Lock CHRD on a few trigs for chord changes, or turn the NOTE switch to COLUN and lock PTCH (now DEG) on trigs: each hit rings at its own Colundi frequency."
-              ]
-            },
-            "screenshots": [
-              "media/resonator-chooser.png",
-              "media/resonator-main.png",
-              "media/resonator-setup.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Put RESONATOR on FX1 of a drum loop: hold FUNC, press FX1, turn LEVEL to RESONATOR and press YES. The defaults ring a major triad of string voices on A under every hit.",
+              "Press FX1 for the main page. Turn DCAY for a longer ring and MIX to bring the ring in; TONE darkens or brightens what sets it off.",
+              "Hold FUNC and press FX1 for the setup page: turn TYPE to BELL or BAR for metal, DRUM for skins, VOIC for more or fewer voices, SCALE to keep chords in a key.",
+              "Lock CHRD on a few trigs for chord changes, or turn the NOTE switch to COLUN and lock PTCH (now DEG) on trigs: each hit rings at its own Colundi frequency."
+            ]
           },
-          "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "e38e1b658135ddcec77bf8cbc6ec1333ed98d57e6209c4ac833f2e0c7bd08810",
-          "imageSha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 355,
-              "maxConfiguration": 1420,
-              "maxInstances": 8,
-              "budget": 3120,
-              "unit": "cycles/sample",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "355 cycles a sample is the static union bound per 16-frame block from the assembler listing, divided by 16 and rounded up. tools/build/cycle_count.py counts the straight-line per-sample loop rzframe at 232 cycles a sample (225 in 0.1.0; the ring's mix gain now glides 1/64 a sample toward its target), x16 frames. Every code word outside the loop is charged once per call (the knob decode, TONE and MIX interpolation, the gain's snap onto its target, scale snap, Colundi search, note shift, decay interpolation and both sine/cosine paths, so every knob endpoint and branch is inside), the subroutines a main call enters twice (rzsin, rzsnap, rzlerp) twice, the 7-step Colundi search body 7 times, and 4 extra cycles for each of the 51 branches, calls, returns and do instructions on those paths: 981 per call (959 in 0.1.0). The init routine runs once and is left out. In dsp_host the same source measured at most 254.75 executed instructions a sample over 106 cases (the stock benchmark's fixed and moving knobs, a trig split at every position 1-15, the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH), under the 256 the package declares. Executed instructions, not chip cycles.",
-                "parameterModulation": "Two calls per block cover a trig split, each charged the full per-call bound: 16 x 232 + 2 x 981 = 5,674 a block, 354.6 a sample. LFOs, locks, scenes and CC reach the same knob words, which every main call decodes. The stock benchmark's moving-knob pattern with splits at 1-15 measured at most 254.75 executed instructions a sample in dsp_host. The 2 s stress run moved three LFOs on each instance and changed 15 slots every sixteenth on eight tracks: 0 clobbers, 0 hangs (evidence/performance.json).",
-                "modeSwitching": "COLUN on and off, VOIC 1-4, every TYPE (a partial TYPE leaves out takes the shorter mute path) and SCALE off or any key are branches of the same per-call code, all inside the union bound. There is no bypass state of its own: MIX 0 runs the same code. Part changes reach it as knob changes; on the unit device:test's 12 Part switches each ran their own effects within 3 s (19 December 2026).",
-                "maxLoad": "Eight instances, four per DSP core (FX2 of four tracks, or FX1 and FX2 of two): 4 x 355 = 1,420 of the 3,120 cycles a core can spend a sample (22,696 of 49,920 a block); the stock and scheduling reserve stays separate. Eight per core (FX1 and FX2 on all four tracks) would be 2,840 and also fits, but is not claimed or stress-tested. The 2 s stress run, four per core behind DJ EQ on every FX1, peaked at 2,336.3 executed instructions a sample per core for the whole chain. On the unit eight at once while playing were all admitted (CPU 56.7 %, core peaks 733 and 774 per mille of a frame). The static bound leaves out stalls: the cycle scan's stall model reads 371 cycles a sample at the dearest setting (sdk/cycle-scan/records/resonator.json), and on the unit one instance raised its core's DSP meter by 8.0 points.",
-                "inputConditions": "The word-span bound does not depend on sample values: silence, impulses, full-scale and clipping input, long rings and the soft clip all run the same straight-line loop. The stress run's stems include full-scale squares, impulses, DC steps, noise bursts, a full-level chord and a 20 Hz-20 kHz sweep."
-              },
-              "report": "evidence/performance.json"
-            }
+          "screenshots": [
+            "media/resonator-chooser.png",
+            "media/resonator-main.png",
+            "media/resonator-setup.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "DSP program, the package's effect on each core it runs on",
-                "space": "dsp-p",
-                "words": 1540,
-                "wordBits": 24,
-                "bytes": 4620,
-                "scope": "shared"
-              },
-              {
-                "name": "DSP state per instance, the package's state words",
-                "space": "dsp-x",
-                "words": 91,
-                "wordBits": 24,
-                "bytes": 273,
-                "scope": "instance"
-              },
-              {
-                "name": "ColdFire code and data of the USB package",
-                "space": "cpu-ram",
-                "words": 2204,
-                "wordBits": 8,
-                "bytes": 2204,
-                "scope": "shared"
-              }
-            ],
-            "perInstanceBytes": 273,
-            "sharedBytes": 6824,
-            "maxInstances": 8,
-            "totalBytes": 9008,
-            "conditions": "From the header of the USB package e2ff22f7 (ABI 6): 1,540 program words on each DSP core it runs on (873 code, 667 table), 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss. What the header cannot show: the state is X:(r7+$00..$5a) of the 256-word X block an FX instance gets, cleared by init; the other 165 words are left alone. No allocator buffer, no Y memory (ybase NEVER), no scratch outside r7. The system stack is bounded by a bsr into the Colundi search and its do (three entries of two words) on each core; the sample loop's do calls nothing. No ColdFire code runs per frame. The native card build's regions (two program payloads and a cloned descriptor in flash) are listed in TESTING.md and are not counted here. Logical 24-bit DSP words; ColdFire in bytes.",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-12-19",
-            "tester": "repeat98",
-            "sourceRevision": "14f30d7a21a0086f72b427f9e58b6d2dddcb318e",
-            "imageSha256": "e2ff22f7806cc1b3a7278a7f756c8e976e6cf10ec7876a46ca2834a6a90816e6",
-            "summary": "On the owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin 0710d272 of base 0.8.8, project Dev17 bank C (Part 1; C01 the medium pattern, C02 the empty one), npm run test:procedure ran on 19 December 2026 on the release package e2ff22f7, built from 14f30d7a. The software checks, the check beside every other module, the cost model, device:test (alone on FX2 of T1 and T5, eight at once while playing, 12 Part switches), a 120 s seeded soak, device:price with the instance curve and admission on the empty and the medium pattern, and the put-back all passed; the emulator rehearsal was left out. device:test's verdict carried one note, the CPU meter over its limit, with no fault logged. In a separate RAM trial the FX1 chooser, main and setup pages were captured from the LCD; the chooser and setup page match 0.1.0's byte for byte. The owner listened on 19 December 2026, in a RAM trial of the same package: Resonator on FX1 of track 2, pattern C04 playing, DCAY 67 and GAIN 20, moving MIX by its knob, and reported the crackle gone.",
-            "limitations": [
-              "One unit and its owner's run, not an independent reviewer; the MKI was not tested.",
-              "The owner's listening was one short trial with MIX moved by its knob at one setting (DCAY 67, GAIN 20); other settings and sources were not listened to.",
-              "No audio was recorded over USB.",
-              "LFO, scene and crossfader movement of MIX was not run on the unit.",
-              "Two instances on one track, a Part and project save and reload, a Keep and a power cycle were not run for 0.1.1.",
-              "The soak ran with Resonator installed but on no slot, and its count of pattern changes read 0.",
-              "The emulator rehearsal (step 5) was not run."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
@@ -4126,9 +4048,9 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4143,9 +4065,9 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4160,9 +4082,9 @@
             "page": "FX1 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "f34344f04cca88b163d6d361b65344e220e058fc86e8b1d6a8a2d17b133a6221",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 0710d272 of Modwerk base 0.8.8, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 19 December 2026, during a RAM trial of this version's release package e2ff22f7, built from source f441a7279. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Resonator on FX1: the chooser with LEVEL turned to Resonator before YES, the page with FX1, then SETUP with FUNC + FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -4172,7 +4094,7 @@
       "id": "mackity",
       "key": "MACKITY",
       "name": "Mackity",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "source": {
         "repository": "https://github.com/airwindows/airwindows",
@@ -4241,169 +4163,85 @@
           "At high TRIM the clip makes harmonics above 22 kHz that fold back below it, as the original does at 44.1 kHz.",
           "With heavy drive, peaks up to about 0.6 dB over full scale are limited by the Octatrack's output; PAD 120 or lower keeps them.",
           "On a pattern that already fills the CPU, a pick can be refused with CPU FULL (it asks +3 % on a busy eight-track pattern).",
-          "Tested on one MKII by the test procedure; the MKI, a Part or project reload with it saved and a power cycle were not tested by hand.",
+          "0.1.0 passed the test procedure on one MKII, and 0.1.1 ran there in unsaved trials, where its recording matches 0.1.0's; the MKI, a Part or project reload with it saved and a power cycle were not tested by hand.",
           "The original's 32-bit float dither is left out: the Octatrack's path is 24-bit fixed point."
         ]
       },
       "resources": {
-        "recorded": "2026-11-25",
+        "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "208 words / 32-word state",
+          "display": "281 words / 128-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package's DSP effect: 208 program words on each DSP core it runs on; 32 words of the 256-word X block per instance (31 used); no buffer, no Y memory, no ColdFire code per frame.",
+          "conditions": "The USB package's DSP effect: 281 program words on each DSP core it runs on; 128 words of the 256-word X block per instance (37 kept between blocks, the rest scratch); no buffer, no Y memory, no ColdFire code per frame.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "228 instructions/sample per instance",
+          "display": "127 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf.py in dsp_host, 48 cases (defaults, TRIM 127, moving knobs, each unsplit and with a trig split at 1-15): worst 228.2 with a 1-frame split, 225.3 unsplit at every setting, against 290.1 for LO-FI and 330.9 for DJ EQ, the dearest stock effect. On the unit the DSP meter on T1-T4 rose 8.1 points with it on T1 FX2. Executed instructions, not chip cycles.",
+          "conditions": "perf.py in dsp_host, 48 cases (defaults, TRIM 127, moving knobs, each unsplit and with a trig split at 1-15): worst 126.8 with a 1-frame split, 112.6 unsplit at every setting, against 290.1 for LO-FI and 330.9 for DJ EQ, the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 228.2 at its worst, raised the DSP meter on T1-T4 by 8.1 points on T1 FX2.",
           "source": "TESTING.md"
         },
         "impact": {
-          "conditions": "One active instance at the dearest setting (TRIM 127) with moving knobs and trig splits; no buffer; on the unit, the frame-interrupt price on a medium pattern.",
+          "conditions": "One active instance at the dearest setting (TRIM 127) with moving knobs and trig splits; no buffer; on the unit, 0.1.0's frame-interrupt price on a medium pattern.",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire audio code: the stock FX page publishes the knobs. On the owner's MKII the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.9, each 0.9.",
+            "rationale": "No ColdFire audio code: the stock FX page publishes the knobs. On the owner's MKII the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
             "source": "TESTING.md"
           },
           "dsp": {
-            "level": "moderate",
+            "level": "low",
             "basis": "measured-comparison",
-            "rationale": "228.2 executed instructions/sample worst case with trig splits, 0.79 of LO-FI (290.1) and 0.69 of DJ EQ (330.9), the dearest stock effect, under matching cases; the static bound for four per core is 1,004 of 3,120 cycles a sample. Chip timing is unmeasured.",
+            "rationale": "126.8 executed instructions a sample worst case, 0.44 of LO-FI (290.06) and 0.38 of the dearest stock effect (330.94). Chip timing is unmeasured.",
             "source": "TESTING.md"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "208 program words per core, 32 words of the 256-word X block per instance, no buffer.",
+            "rationale": "281 program words per core, 128 words of the 256-word X block per instance, no buffer.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-25",
-          "conditions": "Project on the owner's development unit, bank C, Part 1 reloaded in RAM to its saved copy; picks on the empty C02, readings on C04 (trigs on steps 1/5/9/13 of T1-T4, T6, T7) at the project tempo; transport played by the tool; base development twin 8fd6d456 of base 0.8.1 (eb6679620d0c9ed7), the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.2 % installed and used nowhere, 32.3 % on T1 FX2; CPU meter 55.7 % before, 55.7 % at rest, 55.7 % in use.",
+          "date": "2026-12-25",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.2 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.9 % before, 68.5 % at rest, 68.7 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py matches the bit-exact model in dsp_host in every case; test_reference.py holds the model to upstream's algorithm; perf:audit passes at 0.79 of LO-FI's worst; npm run test:procedure steps 1-10 passed on the owner's MKII (25 Nov 2026), with the soak, the CPU price and the instance curve, and the screens captured on the unit.",
+        "summary": "0.1.1 ran on the owner's MKII in unsaved trials (25 December 2026): its recording matches 0.1.0's, and one instance takes 2.9 points of four tracks' DSP instead of 8.1. In the emulator its audio and state equal 0.1.0's bit for bit in 200 random renders and 27 settings of the composed image; perf:audit reads 126.8 instructions a sample at worst. The full test procedure ran with 0.1.0; its record is below.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ccbb96b6c06ae074159be45d66f69812d450793f",
+        "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Quick tutorial",
-              "steps": [
-                "Put MACKITY on FX1 of a drum loop's track: hold FUNC, press FX1, turn LEVEL to Mackity and press YES. At TRIM 13 and PAD 127 the loop keeps its level and gains the desk's colour.",
-                "Turn TRIM to 40 on the FX1 page. The loop thickens and its peaks flatten into the clip; turn PAD to about 90 to bring the level back down.",
-                "Set TRIM 13 and PAD 127 to return to the clean desk, or select NONE in the FX1 chooser to remove it."
-              ]
-            },
-            "screenshots": [
-              "media/mackity-chooser.png",
-              "media/mackity-main.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Put MACKITY on FX1 of a drum loop's track: hold FUNC, press FX1, turn LEVEL to Mackity and press YES. At TRIM 13 and PAD 127 the loop keeps its level and gains the desk's colour.",
+              "Turn TRIM to 40 on the FX1 page. The loop thickens and its peaks flatten into the clip; turn PAD to about 90 to bring the level back down.",
+              "Set TRIM 13 and PAD 127 to return to the clean desk, or select NONE in the FX1 chooser to remove it."
+            ]
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "7271f6d9bb015b103e2048bf65912cd8b78bdcbe6205c37cb58f7434f22af846",
-          "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 4078,
-              "maxConfiguration": 16312,
-              "maxInstances": 8,
-              "budget": 49920,
-              "unit": "cycles/block",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "Static bound per 16-frame block from the assembled words (perf.py): the per-sample loop's 21 words plus twice the 115-word channel routine, 251 cycles a sample (x16 = 4,016), plus the 62-word per-call setup (knob decode, seeding, the glides' snap) charged once per call. The loop and the routine have no conditional branch, so every knob value runs the same words.",
-                "parameterModulation": "Two calls per block cover a trig split: 16 x 251 + 2 x 31 = 4,078 (the setup's words split between its two halves, each charged on every call). LFOs, locks, scenes and CC reach the same two knob words, decoded every call and glided per sample. The dsp_host measurement with moving knobs and splits at 1-15 read at most 228.2 executed instructions a sample (3,651 a block), inside the bound.",
-                "modeSwitching": "Mackity has no modes: TRIM and PAD are continuous and run the same code at every value. Part changes reach it as knob changes.",
-                "maxLoad": "Eight instances, four per DSP core (FX2 of four tracks, or FX1 and FX2 of two): 4 x 4,078 = 16,312 per core within the SDK's 49,920 module allowance (3,120 a sample x 16). On the unit, eight at once while playing ran with CPU 458 and DSP peaks 663 and 743 per mille (device:test). The 2 s eight-instance dsp_host stress run peaked at 913.0 executed instructions a sample per core (evidence/performance.json). Real-chip contention and stalls are not modelled.",
-                "inputConditions": "The bound does not depend on sample values: silence, impulses, full-scale and clipping input run the same straight-line code. The stress stems include full-scale squares, impulses, DC steps, noise and a 20 Hz-20 kHz sweep."
-              },
-              "report": "evidence/performance.json"
-            }
+          "screenshots": [
+            "media/mackity-chooser.png",
+            "media/mackity-main.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "DSP program, the package's effect on each core it runs on",
-                "space": "dsp-p",
-                "words": 208,
-                "wordBits": 24,
-                "bytes": 624,
-                "scope": "shared"
-              },
-              {
-                "name": "Used and initialized stock X state, r7+0..0x1f",
-                "space": "dsp-x",
-                "words": 32,
-                "wordBits": 24,
-                "bytes": 96,
-                "scope": "instance"
-              },
-              {
-                "name": "Reserved remainder of the 256-word stock X block",
-                "space": "dsp-x",
-                "words": 224,
-                "wordBits": 24,
-                "bytes": 672,
-                "scope": "instance"
-              },
-              {
-                "name": "System stack, one bsr inside the sample loop's do, on both cores",
-                "space": "dsp-x",
-                "words": 8,
-                "wordBits": 24,
-                "bytes": 24,
-                "scope": "shared"
-              }
-            ],
-            "perInstanceBytes": 768,
-            "sharedBytes": 648,
-            "maxInstances": 8,
-            "totalBytes": 6792,
-            "conditions": "The USB package (472 bytes of code and data, no bss, one DSP effect of 208 words) as the Modwerk base loads it into each core's DSP arena; per instance the stock 256-word r7 block an FX instance gets, of which Mackity initializes $00-$1f and uses $00-$1e; no allocator buffer, no Y memory (ybase NEVER), no scratch outside r7. The system stack holds the do loop and one bsr. Logical 24-bit DSP words.",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-11-25",
-            "tester": "repeat98",
-            "sourceRevision": "ccbb96b6c06ae074159be45d66f69812d450793f",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "summary": "On the owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin 8fd6d456 of base 0.8.1 (imageSha256 is that twin's MAIN image), the agent in the owner's session ran npm run test:procedure on the package of this source (5a58d4cc): software checks, the cost model, device:test (alone on FX2 of T1 and T5, eight at once while playing, 12 Part switches), a 2-minute soak, device:price with the instance curve and admission on the empty C02 and the medium C04, and the inventory put back; all passed. Earlier the same day, a 30-second RAM trial on the release base 0.8.1 and device:test on an empty bank passed too. The screens were read off the unit's LCD during a trial. The owner asked for it to be released without the hands-on stage (25 Nov 2026: \"you can merge and get it live yourself\").",
-            "limitations": [
-              "One unit and its owner's session, not an independent reviewer; the MKI was not tested.",
-              "The owner's listening, a Part and project save and reload, and the Keep with a power cycle were not run by hand.",
-              "MAIN and CUE were not recorded over USB.",
-              "Single 8-s readings of the DSP load scatter by about a point; the DSP cost stands on dsp_host's count.",
-              "A card build beside Analog BD was not built or placed."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
@@ -4424,9 +4262,9 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 25 November 2026, during a RAM trial of this version's package 5a58d4cc, built by module:dev from source ccbb96b6c. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Mackity on FX1: SETUP with FUNC + FX1, then the page with FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4441,9 +4279,9 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "af4934ce5cdbc9816bc49864bd8848a6bad0af9af692b6752f330749b5f1b5c6",
-            "setup": "Captured over USB from the LCD of the owner's Octatrack MKII (OS 1.40C, development twin 8fd6d456 of Modwerk base 0.8.1, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 25 November 2026, during a RAM trial of this version's package 5a58d4cc, built by module:dev from source ccbb96b6c. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Mackity on FX1: SETUP with FUNC + FX1, then the page with FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -9815,7 +9653,7 @@
       "id": "flanger",
       "key": "TZ FLANGER",
       "name": "TZ Flanger",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "access": {
         "location": "FX1 or FX2 SETUP page of any track (the effect list).",
@@ -9933,31 +9771,31 @@
           "The whole effect runs 2.9 ms behind the dry track, MIX 0 included: the reference tap is what makes the through-zero sweep.",
           "With SYNC on a note value the sweep keeps the tempo but not the bar: its phase starts when the effect is chosen, not on PLAY.",
           "A loud track at high FB saturates the delay line, a hard clip.",
-          "Costs at most 183.8 executed DSP instructions a sample in dsp_host, 0.58x stock SPRING REV's worst; not yet measured on a unit."
+          "Costs at most 113.8 executed DSP instructions a sample in dsp_host, 0.36x stock SPRING REV's worst."
         ]
       },
       "resources": {
-        "recorded": "2026-12-08",
+        "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "366 words / 132-word state",
+          "display": "403 words / 132-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 0ee84035: 366 program words on each DSP core it runs on; 132 words of state per instance; 2048 delay-buffer words; 824 bytes of ColdFire code and data, no bss.",
+          "conditions": "The USB package: 403 program words on each DSP core it runs on; 132 words of state per instance, 99 of them scratch for the block; 2048 delay-buffer words; 824 bytes of ColdFire code and data, no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "184 instructions/sample per instance",
+          "display": "114 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record: worst 183.8 executed instructions a sample (static floor 187), against FLANGER 131.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 6.9 points with it on T1 FX2.",
+          "conditions": "perf:audit record: worst 113.8 executed instructions a sample (static floor 82), against FLANGER 131.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 183.8 at its worst, raised the DSP load of T1-T4 by 6.9 points on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 82.3 % with stock alone.",
+          "conditions": "One active instance at the dearest setting measured; on the unit, 0.1.0's frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 82.3 % with stock alone.",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
@@ -9965,15 +9803,15 @@
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
-            "level": "moderate",
+            "level": "low",
             "basis": "measured-comparison",
-            "rationale": "183.8 executed instructions a sample worst case, 1.40 of FLANGER (131.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+            "rationale": "113.8 executed instructions a sample worst case, 0.87 of FLANGER (131.06) and 0.34 of the dearest stock effect (330.94). Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "54242 bytes at 8 instances, 2048 delay-buffer words each in Y memory (tests.qualification.memory).",
+            "rationale": "403 program words a core, 132 words of state and 2048 delay-buffer words an instance: 54353 bytes at 8 instances.",
             "source": "TESTING.md"
           }
         },
@@ -9982,124 +9820,36 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-08",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 82.3 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.7 % on T1 FX2; CPU meter 53.6 % before, 53.4 % at rest, 53.5 % in use.",
+          "date": "2026-12-25",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.2 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.5 % before, 68.4 % at rest, 68.8 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 183.8 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+        "summary": "0.1.1 ran on the owner's MKII in unsaved trials (25 December 2026): its recording matches 0.1.0's, and one instance takes 2.4 points of four tracks' DSP instead of 6.9. In the emulator its audio and state equal 0.1.0's bit for bit in 200 random renders and 40 settings of the composed image; perf:audit reads 113.8 instructions a sample at worst. The full test procedure ran with 0.1.0; its record is below.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Quick tutorial",
-              "steps": [
-                "Select a track playing a bright sustained sound or a drum loop, hold FUNC and press FX1, turn LEVEL to TZ FLANGER and press YES; press FX1 for its page. The defaults sweep slowly through zero.",
-                "Press FX1 again for page 2 and set POL (knob C) to NEG: at each pass through zero the track hollows out and cancels for a moment. Back on page 1, turn FB up or down for a stronger comb, and MAN up to move the sweep away from zero.",
-                "Set SYNC (page 2, knob A) to 1BAR so the sweep moves with the pattern. Turn MIX to 0 to hear the track without the sweep, or pick NONE in SETUP to remove the effect."
-              ]
-            },
-            "screenshots": [
-              "media/flanger-fx2-setup.png",
-              "media/flanger-fx2-page.png",
-              "media/flanger-fx1-setup.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Select a track playing a bright sustained sound or a drum loop, hold FUNC and press FX1, turn LEVEL to TZ FLANGER and press YES; press FX1 for its page. The defaults sweep slowly through zero.",
+              "Press FX1 again for page 2 and set POL (knob C) to NEG: at each pass through zero the track hollows out and cancels for a moment. Back on page 1, turn FB up or down for a stronger comb, and MAN up to move the sweep away from zero.",
+              "Set SYNC (page 2, knob A) to 1BAR so the sweep moves with the pattern. Turn MIX to 0 to hear the track without the sweep, or pick NONE in SETUP to remove the effect."
+            ]
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "58888dfddd6ed78de5f0eb1393077fc37dd8035988adfb04453fd857bc7c86f5",
-          "imageSha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 187,
-              "maxConfiguration": 748,
-              "maxInstances": 8,
-              "budget": 3120,
-              "unit": "cycles/sample",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "Static floor 187 a sample from the perf:audit record; measured 183.8 at the dearest case. The measured worst (183.8) includes the per-call knob decode and a trig split at every position, and stays under the floor. static: the per-sample loop's 3 words (bsr zsamp and a nop) plus zsamp's 184 words, one cycle a word as tools/build/cycle_count.py prices straight-line code; zsamp has no branch and one rts, the loop no nested do or rep. Every knob setting runs the same sample code; SYNC only changes the per-call rate setup. The per-call setup (knob decode, the rate, the targets) runs once a call and is not in this floor; bsr/rts pipeline cost is not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise at 120 BPM: the defaults, the dearest setting and a moving pattern (every knob swept by a triangle, all jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 48 cases. Unsplit 177.10-177.90; worst 183.80 with a split of 1 frame, where the setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled.",
-                "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
-                "modeSwitching": "SYNC only changes the per-call rate setup and POL a sign; the measured run covered both. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
-                "maxLoad": "4 instances a core, 8 on both: 4 x 187 = 748 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
-                "inputConditions": "The measured run: stereo noise at 120 BPM, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
-              },
-              "report": "evidence/performance.json"
-            }
+          "screenshots": [
+            "media/flanger-fx2-setup.png",
+            "media/flanger-fx2-page.png",
+            "media/flanger-fx1-setup.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "DSP program, the package's effect on each core it runs on",
-                "space": "dsp-p",
-                "words": 366,
-                "wordBits": 24,
-                "bytes": 1098,
-                "scope": "shared"
-              },
-              {
-                "name": "DSP state per instance, the package's state words",
-                "space": "dsp-x",
-                "words": 132,
-                "wordBits": 24,
-                "bytes": 396,
-                "scope": "instance"
-              },
-              {
-                "name": "ColdFire code and data of the USB package",
-                "space": "cpu-ram",
-                "words": 824,
-                "wordBits": 8,
-                "bytes": 824,
-                "scope": "shared"
-              },
-              {
-                "name": "Delay buffer per instance, in Y memory",
-                "space": "dsp-y",
-                "words": 2048,
-                "wordBits": 24,
-                "bytes": 6144,
-                "scope": "instance"
-              }
-            ],
-            "perInstanceBytes": 6540,
-            "sharedBytes": 1922,
-            "maxInstances": 8,
-            "totalBytes": 54242,
-            "conditions": "From the header of the USB package 0ee84035 (ABI 6). Its delay line is a buffer of 2048 words in Y memory per instance (listed below the header's regions); its one subroutine (bsr) uses only the DSP's hardware stack. It reuses no stock block.",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-12-08",
-            "tester": "repeat98",
-            "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
-            "imageSha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f",
-            "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 0ee84035 built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0 % of a frame, the instance curve first 0, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
-            "limitations": [
-              "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
-              "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
-              "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
-              "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
-              "Not done: how it sounds, by ear (the owner's step 12).",
-              "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
-              "Not done: it beside other modules installed on a unit.",
-              "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
-              "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
@@ -10120,9 +9870,9 @@
             "page": "FX2 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). TZ Flanger ran alone as a 150-second RAM trial of package 0ee84035, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: TZ Flanger on FX2, then on FX1: SETUP with FUNC + FX and the page with FX. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -10137,9 +9887,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). TZ Flanger ran alone as a 150-second RAM trial of package 0ee84035, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: TZ Flanger on FX2, then on FX1: SETUP with FUNC + FX and the page with FX. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -10154,9 +9904,9 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). TZ Flanger ran alone as a 150-second RAM trial of package 0ee84035, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: TZ Flanger on FX2, then on FX1: SETUP with FUNC + FX and the page with FX. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -10166,7 +9916,7 @@
       "id": "phaser",
       "key": "PHASER 4-12",
       "name": "Phaser",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "access": {
         "location": "A track's FX1 or FX2 chooser (FUNC + FX1 or FX2).",
@@ -10281,167 +10031,87 @@
           "With FB near either end a loud track can reach full scale at the ringing peaks and is limited there.",
           "Changing STGS restarts the chain from silence and may click on a sustained sound.",
           "Both channels share one sweep.",
-          "Run on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); not yet listened to on a unit, and not run in the emulator."
+          "0.1.0 passed the test procedure on the owner's MKII (steps 6 to 11, 8 December 2026). 0.1.1 ran there in unsaved trials only, where its recording matches 0.1.0's; nobody has listened to either."
         ]
       },
       "resources": {
-        "recorded": "2026-12-08",
+        "recorded": "2026-12-24",
         "storage": {
           "label": "DSP program / state",
-          "display": "365 words / 132-word state",
+          "display": "422 words / 132-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 965f279e: 365 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 736 bytes of ColdFire code and data, no bss.",
+          "conditions": "The USB package: 422 program words on each DSP core it runs on; 132 words of state per instance, 49 of them scratch for the block; no delay buffer; 736 bytes of ColdFire code and data, no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "275 instructions/sample per instance",
+          "display": "184 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record: worst 274.6 executed instructions a sample (static floor 264), against CHORUS 293.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 5.2 points with it on T1 FX2.",
+          "conditions": "perf:audit record: worst 183.8 executed instructions a sample (static floor 154), against CHORUS 293.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. Not read on a unit; 0.1.0, 274.6 at its worst, raised the DSP load of T1-T4 by 5.2 points on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80 % with stock alone.",
+          "conditions": "One active instance at the dearest setting measured; on the unit, 0.1.0's frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80 % with stock alone.",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+            "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 2.2, each 0.4.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "274.6 executed instructions a sample worst case, 0.94 of CHORUS (293.06) and 0.83 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+            "rationale": "183.8 executed instructions a sample worst case, 0.63 of CHORUS (293.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "4999 bytes at 8 instances (tests.qualification.memory).",
+            "rationale": "422 program words a core, 132 words of state an instance and no buffer: 5170 bytes at 8 instances.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-08",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.8 % on T1 FX2; CPU meter 53.6 % before, 53.6 % at rest, 53.7 % in use.",
+          "date": "2026-12-25",
+          "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base ca3f8750 (base 0.8.11 development twin of d0b6445a5); 3 readings of 8 s a state. Frame interrupt 39.2 % before, 39.2 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 68.5 % before, 68.7 % at rest, 68.5 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 274.6 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+        "summary": "0.1.1 ran on the owner's MKII in unsaved trials (25 December 2026): its recording matches 0.1.0's, and one instance takes 2.7 points of four tracks' DSP instead of 5.2. In the emulator its audio and state equal 0.1.0's bit for bit in 200 random renders and 58 settings of the composed image; perf:audit reads 183.8 instructions a sample at worst. The full test procedure ran with 0.1.0; its record is below.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Quick tutorial",
-              "steps": [
-                "Put Phaser on FX1 of a track playing a pad, a chord loop or a hi-hat pattern: select the track, hold FUNC and press FX1, turn LEVEL to Phaser 4-12 and press YES.",
-                "Press FX1: the notches sweep slowly. Turn SPD up for a faster swirl, DEP down for a narrower one, CENT to move it up or down the spectrum.",
-                "Turn FB to the right for a sharper, ringing sweep, or to the left for a hollower one.",
-                "Hold FUNC and press FX1, turn knob A to 12 for a thick, liquid sweep, and knob C to BEAT: SPD now picks a note length (try 48-63, one sweep a bar) and the sweep follows the tempo.",
-                "Turn MIX to 0 to hear the dry track again."
-              ]
-            },
-            "screenshots": [
-              "media/phaser-fx2-setup.png",
-              "media/phaser-fx2-page.png",
-              "media/phaser-fx1-setup.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Put Phaser on FX1 of a track playing a pad, a chord loop or a hi-hat pattern: select the track, hold FUNC and press FX1, turn LEVEL to Phaser 4-12 and press YES.",
+              "Press FX1: the notches sweep slowly. Turn SPD up for a faster swirl, DEP down for a narrower one, CENT to move it up or down the spectrum.",
+              "Turn FB to the right for a sharper, ringing sweep, or to the left for a hollower one.",
+              "Hold FUNC and press FX1, turn knob A to 12 for a thick, liquid sweep, and knob C to BEAT: SPD now picks a note length (try 48-63, one sweep a bar) and the sweep follows the tempo.",
+              "Turn MIX to 0 to hear the dry track again."
+            ]
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "008146b32b4260465a0407f784528ac714a6c425c383692852c2010b902be6b0",
-          "imageSha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 275,
-              "maxConfiguration": 1100,
-              "maxInstances": 8,
-              "budget": 3120,
-              "unit": "cycles/sample",
-              "method": "static",
-              "conditions": {
-                "parameterExtremes": "Static floor 264 a sample from the perf:audit record; measured 274.6 at the dearest case. The measured worst (274.6, the per-call setup and a trig split included) is above the per-sample floor, so the worst case takes it, rounded up to 275. static: perf.py, one cycle a word for straight-line code as tools/build/cycle_count.py prices it: the per-sample loop's 10 words, the 64-word ph_sw (four glides, the 48-bit phase, the triangle, the table read) and twice ph_ch at 12 stages (its 29 words plus 11 more trips of the 6-word stage loop), 264 cycles/sample; do-loop and bsr/rts overhead not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise, 120 BPM in the tempo word: the defaults (4 stages, FREE), the dearest setting (12 stages, BEAT) and a moving pattern (SPD, DEP, FB, CENT, MIX swept by triangles, STGS stepped through 4/6/8/12, SYNC flipped, everything jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 48 cases. Unsplit defaults 167.90, dearest 265.10, moving 265.40; worst 274.60, moving with a split of 1 frame, where the per-call setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled.",
-                "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
-                "modeSwitching": "The measured run stepped STGS through 4, 6, 8 and 12 and flipped SYNC while it played (a STGS change restarts the chain from silence). On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
-                "maxLoad": "4 instances a core, 8 on both: 4 x 275 = 1100 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
-                "inputConditions": "The measured run: stereo noise, 120 BPM in the tempo word, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
-              },
-              "report": "evidence/performance.json"
-            }
+          "screenshots": [
+            "media/phaser-fx2-setup.png",
+            "media/phaser-fx2-page.png",
+            "media/phaser-fx1-setup.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "DSP program, the package's effect on each core it runs on",
-                "space": "dsp-p",
-                "words": 365,
-                "wordBits": 24,
-                "bytes": 1095,
-                "scope": "shared"
-              },
-              {
-                "name": "DSP state per instance, the package's state words",
-                "space": "dsp-x",
-                "words": 132,
-                "wordBits": 24,
-                "bytes": 396,
-                "scope": "instance"
-              },
-              {
-                "name": "ColdFire code and data of the USB package",
-                "space": "cpu-ram",
-                "words": 736,
-                "wordBits": 8,
-                "bytes": 736,
-                "scope": "shared"
-              }
-            ],
-            "perInstanceBytes": 396,
-            "sharedBytes": 1831,
-            "maxInstances": 8,
-            "totalBytes": 4999,
-            "conditions": "From the header of the USB package 965f279e (ABI 6). Its scratch words are inside its state; its subroutines (bsr) use only the DSP's hardware stack. It touches no Y memory, keeps no delay buffer and reuses no stock block.",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-12-08",
-            "tester": "repeat98",
-            "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
-            "imageSha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e",
-            "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 965f279e built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0.1 % of a frame, the instance curve first 0, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
-            "limitations": [
-              "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
-              "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
-              "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
-              "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
-              "Not done: how it sounds, by ear (the owner's step 12).",
-              "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
-              "Not done: it beside other modules installed on a unit.",
-              "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
-              "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
@@ -10462,9 +10132,9 @@
             "page": "FX2 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Phaser ran alone as a 150-second RAM trial of package 965f279e, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Phaser on FX2, then on FX1: SETUP with FUNC + FX and the page with FX. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -10479,9 +10149,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Phaser ran alone as a 150-second RAM trial of package 965f279e, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Phaser on FX2, then on FX1: SETUP with FUNC + FX and the page with FX. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -10496,9 +10166,9 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Phaser ran alone as a 150-second RAM trial of package 965f279e, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "c6dfab81b9f9c662bcd4b41a7a15e210438959c4e90a18fef933fc4fa677a561",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin ca3f8750 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB: Phaser on FX2, then on FX1: SETUP with FUNC + FX and the page with FX. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]

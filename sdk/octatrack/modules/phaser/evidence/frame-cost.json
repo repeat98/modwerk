@@ -1,10 +1,10 @@
 {
   "module": "phaser",
-  "version": "0.1.0-experimental",
-  "base": "development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80 % with stock alone",
+  "version": "0.1.1-experimental",
+  "base": "ca3f8750 (base 0.8.11 development twin of d0b6445a5)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-12-08T08:35:23.079Z",
+  "measuredAt": "2026-12-25T10:37:08.958Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 0,
-  "each": 0,
+  "first": 2.2,
+  "each": 0.4,
   "points": [
-    82.1,
-    77.1,
-    80.3,
-    75.8,
-    81.4
+    79.1,
+    81.3,
+    79.9,
+    79,
+    79.5
   ],
   "adds": [
-    -5,
-    -1.8,
-    -6.3,
-    -0.7
+    2.2,
+    0.8,
+    -0.1,
+    0.4
   ],
   "admission": [
     {
@@ -34,19 +34,19 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 40,
-      "frame": 29.5,
+      "frameMax": 31.8,
+      "frame": 21.7,
       "dropped": 0,
       "stalls": 0
     },
     {
       "pattern": "medium",
-      "number": 5,
+      "number": 1,
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 75.4,
-      "frame": 37.7,
+      "frameMax": 79.9,
+      "frame": 39.2,
       "dropped": 0,
       "stalls": 0
     }

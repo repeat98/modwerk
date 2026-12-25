@@ -1,6 +1,6 @@
 # Mackity
 
-Version 0.1.0-experimental · Chris Johnson's Airwindows Mackity.
+Version 0.1.1-experimental · Chris Johnson's Airwindows Mackity.
 
 ## Overview
 
@@ -40,8 +40,9 @@ original's TRIM reaches +40 dB at its top; here it stops 0.4 dB short, so that
 
 ## Compatibility and limitations
 
-- Tested on one MKII by the test procedure (TESTING.md); the MKI, a Part or
-  project reload with it saved and a power cycle were not tested by hand.
+- 0.1.0 passed the test procedure on one MKII, and 0.1.1 ran there in unsaved
+  trials, where its recording matches 0.1.0's (TESTING.md); the MKI, a Part or project reload
+  with it saved and a power cycle were not tested by hand.
 - On a pattern that already fills the CPU, a pick can be refused with CPU FULL:
   on eight busy tracks it asked for 3 % more than was left.
 - At high TRIM the clip makes harmonics above 22 kHz that fold back below it,
@@ -54,16 +55,16 @@ original's TRIM reaches +40 dB at its top; here it stops 0.4 dB short, so that
   input with a large DC step and a low TRIM can reach that.
 - The original's 32-bit float dither and denormal noise are left out: the
   Octatrack's path is 24-bit fixed point.
-- It shares nothing with other modules: no buffer, no bus, 32 words of the
+- It shares nothing with other modules: no buffer, no bus, 128 words of the
   track's own state block.
 
 ## Tests and measurements
 
 See [TESTING.md](TESTING.md). In short: `verify.py` matches the bit-exact model
 in every case it renders, `test_reference.py` holds that model to the original,
-and dsp_host reads 228 instructions a sample at worst (0.79 of stock LO-FI). On
-the owner's MKII the test procedure passed, with a 2-minute soak: Mackity adds
-0.1 % to the frame interrupt on one slot, nothing installed and unused, and
+and dsp_host reads 127 instructions a sample at worst (0.44 of stock LO-FI; 0.1.0
+took 228). On the owner's MKII the test procedure passed for 0.1.0, with a
+2-minute soak: Mackity adds 0.1 % to the frame interrupt on one slot, nothing installed and unused, and
 0.9 points to the longest frame per instance.
 
 ## Authorship and licences
