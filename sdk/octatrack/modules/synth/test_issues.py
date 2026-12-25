@@ -207,23 +207,30 @@ class Issues(unittest.TestCase):
         self.assertEqual(m.read(m.sym["KEYS_AT"] + T, 1), 0)
         self.assertFalse(m.on())
 
-    def test_777_notes_posted_while_muted_are_not_played_by_the_next_trig(self):
-        """A key and MIDI notes come with a START of their own. Dropped, they must not wait for the first trig after the
-        unmute: it plays its own pitch, as on a track nobody played on."""
+    def test_777_notes_posted_while_muted_are_not_played_later(self):
+        """A key and MIDI notes come with a START of their own. Dropped, they must not wait: the first trig after the unmute
+        plays its own pitch, and the next MIDI note plays alone, as on a track nobody played on."""
+        def post(m, key):  # as po_mon and the key handler leave it for the START
+            if key & 0x80:
+                m.call("po_mring_push", d1=key, d0=(key & 0x7f) - 20, d2=T)
+            m.u.mem_write(m.sym["KEYS_AT"] + T, bytes([key]))
+
         for voices, chord in ((1, 0), (4, 0), (4, MI72)):
             m, plain = Track(self.engine, voices, chord), Track(self.engine, voices, chord)
             m.answer(MUTED, 1 << T)
             for keys in ((13,), (0x80 | 60,), (0x80 | 60, 0x80 | 64, 0x80 | 67), (13, 0x80 | 72)):
                 for key in keys:
-                    if key & 0x80:
-                        m.call("po_mring_push", d1=key, d0=(key & 0x7f) - 20, d2=T)
-                    m.u.mem_write(m.sym["KEYS_AT"] + T, bytes([key]))
+                    post(m, key)
                 self.assertFalse(any(m.render(0)))
             m.answer(MUTED, 0)
-            self.assertEqual(m.render(0), plain.render(0))
-            for _ in range(20):
-                self.assertEqual(m.render(), plain.render())
-            self.assertEqual(m.notes(), plain.notes())
+            for key in (0, 0x80 | 74):  # a trig, then a MIDI note
+                for machine in (m, plain):
+                    if key:
+                        post(machine, key)
+                for frame in range(20):
+                    start = None if frame else 0
+                    self.assertEqual(m.render(start), plain.render(start), (voices, chord, key, frame))
+                self.assertEqual(m.notes(), plain.notes())
 
     def test_3213_the_metronome_leaves_the_notes_alone(self):
         """0x46c80350 is the metronome's click word: with the metronome on stock writes it on every beat (3 on a bar's first,
