@@ -55,6 +55,8 @@ Gates:
      ring for their T60 within 5 %; TONE 30 (low-pass) and 99 (high-pass),
      between table points, pass a tone at the one-pole's level within
      0.05 dB.
+ 11. The dearest block, with a trig split, executes no more instructions a
+     sample than the package declares (196).
 """
 import math
 import os
@@ -70,6 +72,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 T = run_path(str(HERE / "tables.py"))
 Q = 1 << 23
 ORG, TABLE_AT = 0x2000, 0x3000
+DECLARED = 196  # the package's --cycles, executed instructions a sample (README.md)
 FS = 44100
 
 failures = []
@@ -240,6 +243,8 @@ def main():
     print(f"assembled {len(words)} words, table {len(T['TABLE'])}; init P:{syms['init']:04x} proc P:{syms['proc']:04x}")
 
     wrote = listing(work)
+    labels = re.findall(r"^(\w+):", (HERE / "resonator.asm").read_text(), re.M)
+    gate("no label is defined twice", len(labels) == len(set(labels)))   # dsp_asm takes a second one silently
     bad = [f"{a:04x} {wrote[a]} -> {m}" for a, m in dis if a in wrote and wrote[a] != m]
     gate("every instruction decodes as written", not bad and len(wrote) > 100, ", ".join(bad[:5]))
     gate("no mpysu anywhere", not [a for a, m in dis if m.startswith(("mpysu", "macsu"))])
@@ -319,7 +324,6 @@ def main():
         gate(f"zero in, zero out (COLUN {col})", not any(l) and not any(r))
 
     ring = 10 * FS
-    meter = None
     one = dict(TYPE=TYPE["PURE"], VOIC=0, DCAY=127, GAIN=127, MIX=127)
     for name, kn, want in (("NOTE 69", knobs(PTCH=69, **one), 440.0),
                            ("COLUN 78", knobs(PTCH=78, COLUN=1, **one), 440.0),
@@ -327,10 +331,16 @@ def main():
                            ("COLUN 0", knobs(PTCH=0, COLUN=1, **one), 10.8),
                            ("COLUN 127", knobs(PTCH=127, COLUN=1, **one), 12000.0),
                            *((f"NOTE {k}", knobs(PTCH=k, **one), nh(k)) for k in (0, 115, 116, 127))):
-        l, _, meter = run(work, mem, syms, kn, burst(ring), tag="pitch")
+        l, _, _ = run(work, mem, syms, kn, burst(ring), tag="pitch")
         f = freq(l, FS, 6 * FS)
         gate(f"{name} rings at {round(want, 3)} Hz", abs(f - want) < max(0.01, 2e-6 * want), f"({f:.4f} Hz)")
-    print(f"dsp_host meter: {meter} instructions/sample max")
+
+    # The longest way through the retune for a note and for a Colundi degree, on all eight partials.
+    dearest = max(run(work, mem, syms, kn, [0] * 16 * 64, extra=("-split", "1"), tag="meter")[2] for kn in (
+        knobs(PTCH=112, CHRD=CHORD["DIM"], DCAY=3, TYPE=TYPE["STRNG"], VOIC=0, SCALE=SCALE["CMAJ"]),
+        knobs(PTCH=103, CHRD=CHORD["OCT"], DCAY=0, TYPE=TYPE["DRUM"], VOIC=3, COLUN=1)))
+    gate(f"the dearest block stays within the {DECLARED} instructions/sample the package declares", dearest <= DECLARED,
+         f"({dearest})")
 
     long = 3 * FS
     lit = dict(DCAY=127, GAIN=127, MIX=127)

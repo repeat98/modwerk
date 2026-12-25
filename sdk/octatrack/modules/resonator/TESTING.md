@@ -16,15 +16,16 @@ What changed: modes 1 to 6 share one copy of the loop body (a `do` inside the sa
 | The same from `init` over a dirty state block: 1,280 instances (536 and 744) with knobs moving | bit-identical in all |
 | The same two checks with 18 planted faults, one at a time | every fault seen |
 | `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.2 and checked on 0.1.3 | 40 of 40 renders identical; without `--scratch` it reports the changed scratch words between $42 and $5a |
-| `verify.py` on both versions | all 47 gates pass on both; every figure is the same but the size and the meter (191.4 to 189.8 instructions a sample) |
+| `verify.py` on both versions | all 47 gates of 0.1.2 pass on both; every figure is the same but the size and the meter, read at the pitch gate's last setting (191.4 to 189.8 instructions a sample). 0.1.3 adds two gates: the dearest block, and no label defined twice |
+| Dearest block, executed instructions a sample with a trig split | 195.44 (3,127 a block; 193.69 unsplit); 0.1.2: 198.94 (3,183) |
 | Cycle model, a sample, unsplit (`node scripts/cycle-scan.mjs record resonator`) | defaults 226.06 to 220.69, dearest 239.38 to 227.00 |
 | The same model over 62 settings by 8 retune blocks, with a trig split | dearest 244.7 to 230.5 |
 
 `verify.py` now finds the sample loop as the outer one of the two last `do`s and requires exactly two: its old rule took the last `do`, which would now be the inner loop and miss code around it.
 
-The package: `public/octatrack-modules/resonator/0.1.3-experimental.mwrm`, SHA-256 `5fc7b3cc4e9726b15889971aac34fc49595d9f7cfc5126911563b3a715a5af02` (6,196 bytes; 0.1.2: 8,220). `npm run octatrack:module-packages -- --check` rebuilds it byte for byte. It has six relocated words (four in 0.1.2) and the same 91 state words. Its DSP code played 1,920 more instances bit-identical to the 0.1.2 package.
+The package: `public/octatrack-modules/resonator/0.1.3-experimental.mwrm`, SHA-256 `508b4a9abad3f70e94643e15a86ec7d225f51e6cb6454b97c0b388a3b2fe6ac9` (6,196 bytes; 0.1.2: 8,220). `npm run octatrack:module-packages -- --check` rebuilds it byte for byte. It has six relocated words (four in 0.1.2) and the same 91 state words. Its DSP code played 1,920 more instances bit-identical to the 0.1.2 package.
 
-The package declares 194 executed instructions a sample (197 in 0.1.2): the cycle record's dearest setting, 193.63, rounded up. The base books 7/4 of that, 340 cycles instead of 345.
+The package declares 196 executed instructions a sample: the dearest block with a trig split, 195.44, rounded up. The base books 7/4 of that, 343 cycles. 0.1.2 declared 197 (345 cycles) from the cycle record's dearest setting, which has no split, so its own dearest block, 198.94, was above it.
 
 ### Instruction forms the chip has not run in Resonator
 
@@ -335,7 +336,7 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 
 ## Performance
 
-0.1.3: `verify.py`'s dsp_host meter reads 189.8 executed instructions/sample at the worst block (25 December 2026). The module is 501 words of code and a 472-word P table (973 DSP words), 91 state words.
+0.1.3: `verify.py`'s dsp_host meter reads 195.4 executed instructions/sample at the dearest block, a note in a key with a trig split (25 December 2026). 0.1.2's 191.4 below is from the pitch gate's last setting, not its dearest block; 0.1.3 reads 189.8 there. The module is 501 words of code and a 472-word P table (973 DSP words), 91 state words.
 
 0.1.2: `verify.py`'s dsp_host meter reads 191.4 executed instructions/sample at the worst block (24 December 2026). The sample loop is rewritten: 166 words instead of 232, and most of its waits are gone. The module is 813 words of code and the 667-word P table (1,480 DSP words), 91 state words.
 
@@ -360,7 +361,7 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 | DARK REV | 242.38 | 193.25 |
 | DJ EQ (the dearest stock effect) | 330.94 | 293.38 |
 
-The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exactly (unsplit). Resonator 0.1.3 is 0.61 of SPRING REV's worst (0.1.2: 0.62, 0.1.1: 0.81, 0.1.0: 0.79), and its worst stays under the 194 executed instructions a sample its package declares (`--cycles 194 --cycles-kind executed`), by 2.75. Its own gate (`verify.py`'s synthetic image, nine settings, no null subtraction) reads 189.8 at worst (0.1.2: 191.4, 0.1.1: 251.9, 0.1.0: 250.8).
+The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exactly (unsplit). Resonator 0.1.3 is 0.61 of SPRING REV's worst (0.1.2: 0.62, 0.1.1: 0.81, 0.1.0: 0.79). The table counts what an effect runs above the empty effect NONE, which itself runs 67 instructions a block. With them Resonator's worst block executes 3,127, 195.44 a sample, within the 196 its package declares (`--cycles 196 --cycles-kind executed`). That is the most any setting runs: 98,784 note settings and 100,352 Colundi settings that reach every branch, each on all eight partials, with a split at 1 and without, peak at the same 3,127 (Colundi: 3,092). Unsplit it is 3,099, the cycle record's 193.63. `verify.py` fails above 196; it reads 195.4 there, without null subtraction, and 189.8 at the pitch gate's last setting, the older versions' figure (0.1.2: 191.4, 0.1.1: 251.9, 0.1.0: 250.8).
 - **Stress:** four Resonators per core behind DJ EQ, 2 s in dsp_host: no hang, no clobber, no write outside its own block (0.1.3: peak 2,082.6 instructions a sample per core for the whole chain; 0.1.2: 2,095.8 instructions a sample per core for the whole chain; 0.1.1: 2,336.3; 0.1.0: 2,308.6).
 
 ## Memory

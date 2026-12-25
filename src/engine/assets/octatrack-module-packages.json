@@ -773,7 +773,7 @@
     {
       "id": "resonator",
       "slots": "both",
-      "cycles": 194,
+      "cycles": 196,
       "cyclesKind": "executed",
       "state": 91,
       "buffer": 0,
@@ -787,7 +787,7 @@
       "name": "Resonator",
       "module": "5bdf8162",
       "bytes": 6196,
-      "sha256": "5fc7b3cc4e9726b15889971aac34fc49595d9f7cfc5126911563b3a715a5af02"
+      "sha256": "508b4a9abad3f70e94643e15a86ec7d225f51e6cb6454b97c0b388a3b2fe6ac9"
     },
     {
       "id": "mackity",

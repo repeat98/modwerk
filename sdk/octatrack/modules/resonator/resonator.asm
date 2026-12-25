@@ -51,21 +51,6 @@
 ; P table (tables.py OFF): NOTE 0 (note 127 first), COL 24, R 152, G 185, SEMI 218, CRATIO 232,
 ; TRATIO 269, TAMP 325, VJ 381, TONEK 389, SNAP 423, KERNEL 433, WMIX 439.
 init:
-;   mode m at 7m: C, S, ul, vl, uh, vh, G      ($00-$37)
-;   $38 mode counter
-;   in the order the sample loop reads them: $39 wet gain  $3a ring's mix gain
-;   $3b tone state  $3c tone k  $3d low-pass weight  $3e direct weight
-;   $3f ring's mix target  $40 one third (set by init)  $41 the dry's mix gain minus 1
-;   per block: $4c PTCH $42 chord row $43 DCAY $44 damping step $45 COLUN
-;   $46 SCALE $47 key $48 snap row $49 root note $4a target $4b unused
-;   $4d sin $4e cos $4f note
-;   (also rzlerp's index) $50 mode $51 voice $52 partial $53 type row
-;   $54 voice row $55 partial ratio $56 partial level $57 voice theta
-;   $58 exciter (read through r3)  $59 unused  $5a nonzero once
-;   the first block has set the mix
-; P table (tables.py OFF): NOTE 0 (note 127 first), COL 24, R 152, G 185, SEMI 218, CRATIO 274,
-; TRATIO 330, TAMP 386, VJ 442, TONEK 474, SNAP 508, KERNEL 628, WMIX 634.
-init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
