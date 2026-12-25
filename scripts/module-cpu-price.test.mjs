@@ -346,17 +346,15 @@ describe('a release of an effect or a machine carries its instance curve', () =>
   it('books an effect its mean rise, and nothing without ColdFire code, but leaves a machine its curve', () => {
     const part = (id, { category = 'effects', sites = 0, rise = 0.1, rest = 0, read = '0.2.0', built = '0.2.0' } = {}) => ({ id, version: built, sites, features: 0, files: {
       ['sdk/octatrack/modules/' + id + '/octamod.module.json']: { id, version: '0.2.0', category }, ...curve(id, '0.2.0', 4.8, 1.5, 0.4),
-      ['sdk/octatrack/modules/' + id + '/evidence/cpu-price.json']: { module: id, version: read, measuredAt: '2026-12-01T10:00:00Z', result: { before: { frame: 40 }, atRest: { frame: 40 + rest }, inUse: { frame: 40 + rise } } } } })
-    const parts = [part('free'), part('hooked', { sites: 1 }), part('busy', { rise: 2.3 }), part('awake', { rest: 0.5 }), part('synth', { category: 'machines' }), part('stale', { read: '0.1.0' }), part('unbuilt', { built: '0.1.0' }), part('reread', { rise: 2.3 })]
-    const reread = { version: '0.2.0', measuredAt: '2026-12-25T10:00:00Z', first: 1.2, each: 0.5 }
-    const costs = JSON.parse(generateFrameCosts(fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', costs: { reread } }, ...Object.assign({}, ...parts.map(item => item.files)),
+      ['sdk/octatrack/modules/' + id + '/evidence/cpu-price.json']: { module: id, version: read, result: { before: { frame: 40 }, atRest: { frame: 40 + rest }, inUse: { frame: 40 + rise } } } } })
+    const parts = [part('free'), part('hooked', { sites: 1 }), part('busy', { rise: 2.3 }), part('awake', { rest: 0.5 }), part('synth', { category: 'machines' }), part('stale', { read: '0.1.0' }), part('unbuilt', { built: '0.1.0' })]
+    const costs = JSON.parse(generateFrameCosts(fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', costs: {} }, ...Object.assign({}, ...parts.map(item => item.files)),
       'src/engine/assets/octatrack-module-packages.json': { packages: parts } }))).costs
     const booked = id => [costs[id].first, costs[id].each, costs[id].rest]
     expect(booked('free')).toEqual([0, 0, 0])
     expect(booked('busy')).toEqual([2.3, 1.5, 0.4])
     for (const id of ['hooked', 'awake', 'unbuilt']) expect(booked(id), id).toEqual([1.5, 1.5, 0.4]) // never below `each`
     for (const id of ['synth', 'stale']) expect(booked(id), id).toEqual([4.8, 1.5, 0.4]) // the measured curve stays
-    expect(costs.reread).toEqual(reread) // the base read this version later
   })
 
   it('rewrites the base table with every field it has, the base\'s prices and paused figures included', () => {

@@ -468,7 +468,6 @@ export function generateFrameCosts(root) {
   for (const id of Object.keys(costs)) {
     const document = readJson(join(modules, id, 'octamod.module.json')), price = readJson(join(modules, id, CPU_PRICE_RECORD)), { before, atRest, inUse } = price?.result ?? {}
     if (document?.category !== 'effects' || (price?.version ?? price?.result?.version) !== document.version || !before || !atRest || !inUse) continue
-    if (costs[id].version === document.version && costs[id].measuredAt > price.measuredAt) continue // the base's later reading, as above
     const row = packages.get(id), rise = Math.max(0, Math.round((inUse.frame - before.frame) * 10) / 10)
     const free = row?.version === document.version && row.sites === 0 && row.features === 0 && rise <= AT_REST_LIMIT && atRest.frame - before.frame <= AT_REST_LIMIT
     costs[id] = { ...costs[id], ...(free ? { first: 0, each: 0, rest: 0 } : { first: Math.max(costs[id].each, rise) }) }

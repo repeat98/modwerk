@@ -182,10 +182,10 @@ void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t book
 { (void)label; ++cpu_boxes, cpu_box_track = track, cpu_box_booked = booked, cpu_box_add = add, cpu_box_allowed = allowed; }
 /* status.c's frame judge: the share now (cpu_now) with the pick on top and what it replaces off, against the line. */
 static uint32_t cpu_now, hot_line = 500u; static unsigned hot_boxes, hot_box_track = 99; static uint32_t hot_box_cpu, hot_box_add, hot_box_gone;
-static uint32_t hot_box_rest;
+static uint32_t hot_box_rest, pick_add; /* every judge's, taken or not */
 int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
 {
-    hot_box_rest = rest; (void)label; (void)dsp; CHECK(machine == 1u || machine == 2u); /* 2: a further instance of a machine the Part runs */
+    hot_box_rest = rest, pick_add = add; (void)label; (void)dsp; CHECK(machine == 1u || machine == 2u); /* 2: a further instance of a machine the Part runs */
     extern volatile uint32_t mw_cpu_refusals;
     if (cpu_now + add < hot_line + gone) return 0;
     mw_cpu_refusals = mw_cpu_refusals + 1u, ++hot_boxes, hot_box_track = slot, hot_box_cpu = cpu_now, hot_box_add = add, hot_box_gone = gone; return 1;
@@ -209,9 +209,6 @@ uint32_t modwerk_status_costs_key(void) { return (costs_listed ? 2u : 1u) + (pri
 static uint32_t test_hush; /* status.c's predicted brake */
 uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
 { fx[0] = fx[1] = (fx_set){{0}}; id[0] = (uint16_t)(test_hush >> 24), id[1] = 0xffffu; return test_hush; }
-static uint32_t cpu_in, cpu_out; /* what picks reported adding to the meter and exits taking away (status.c counts them) */
-void modwerk_status_cpu_entered(uint32_t mille) { cpu_in += mille; }
-void modwerk_status_cpu_left(uint32_t mille) { cpu_out += mille; }
 void modwerk_dsp_source_release(unsigned track) { voices &= (uint8_t)~(1u << track); voice_of[track] = 0; ++releases; }
 void modwerk_dsp_source_engine_off(uint32_t module)
 {
@@ -624,24 +621,25 @@ static void check_cpu_budget(void)
       CHECK(mw_assign(part0(), 7, 1) == 1 && hot_boxes == 4);                    /* back to stock: never refused */
       cpu_now = 0; mw_ui_tick(); }
     /* A pick adds what the site measured one track of the machine to add to the frame, else its measured meter cost
-     * (reserved[1]), else its price; it reports what it adds and an exit what it takes away (owner's MKII, 21 November
-     * 2026: Grain priced 35 added 8.9). A swap is judged with the one it replaces gone. */
-    { const void *three[] = {&A, &P, &L}; rows(three, 3, 0, 0); fresh(); a_admit = 1; cpu_in = cpu_out = 0;
+     * (reserved[1]), else its price (owner's MKII, 21 November 2026: Grain priced 35 added 8.9); from then on the Part
+     * books it, and an exit takes it off again. */
+    { uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
+#define BOOKED() modwerk_machine_frame_booked(8, 0)
+      const void *three[] = {&A, &P, &L}; rows(three, 3, 0, 0); fresh(); a_admit = 1;
       cpu_now = hot_line - 100u;
-      CHECK(mw_assign(part0(), 7, 6) == (unsigned)-1 && !cpu_in);               /* the dear one by its price: 30 */
-      CHECK(mw_assign(part0(), 7, 7) == 1 && cpu_in == 50u);                    /* priced 30, adds 5: admitted */
-      CHECK(mw_assign(part0(), 7, 1) == 1 && cpu_out == 50u);                   /* back to stock: its cost comes off */
+      CHECK(mw_assign(part0(), 7, 6) == (unsigned)-1 && pick_add == 300u && !BOOKED()); /* the dear one by its price: 30 */
+      CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 50u && BOOKED() == 50u); /* priced 30, adds 5: admitted */
+      CHECK(mw_assign(part0(), 7, 1) == 1 && !BOOKED());                        /* back to stock: its cost comes off */
       cpu_now = 0;
-      CHECK(mw_assign(part0(), 6, 5) == 1 && cpu_in == 170u);                   /* unmeasured: its price, 12 */
-      CHECK(mw_assign(part0(), 6, 6) == 1 && cpu_out == 170u && cpu_in == 470u); /* a swap: one out, one in */
-      CHECK(mw_assign(part0(), 6, 6) == 1 && cpu_in == 470u);                   /* its own track again: nothing */
-      CHECK(mw_assign(part0(), 6, 1) == 1 && cpu_out == 470u);
+      CHECK(mw_assign(part0(), 6, 5) == 1 && pick_add == 120u && BOOKED() == 120u); /* unmeasured: its price, 12 */
+      CHECK(mw_assign(part0(), 6, 6) == 1 && BOOKED() == 300u);                 /* a swap: one out, one in */
+      pick_add = 0; CHECK(mw_assign(part0(), 6, 6) == 1 && !pick_add && BOOKED() == 300u); /* its own track again: not judged */
+      CHECK(mw_assign(part0(), 6, 1) == 1 && !BOOKED());
       /* Measured by the site: the first track of the Part by its first (2 % + 1 %), a further one by its each (2 %), and
        * the reserve's booking of the Part's machines the same way. */
-      costs_listed = 1, cpu_in = cpu_out = 0, mw_cpu_allowance = 100; /* room for two LIGHTs at 30 */
-      CHECK(mw_assign(part0(), 7, 7) == 1 && cpu_in == 30u);
-      CHECK(mw_assign(part0(), 6, 7) == 1 && cpu_in == 50u);                    /* a second LIGHT: each */
-      uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
+      costs_listed = 1, mw_cpu_allowance = 100; /* room for two LIGHTs at 30 */
+      CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 30u);
+      CHECK(mw_assign(part0(), 6, 7) == 1 && pick_add == 20u);                  /* a second LIGHT: each */
       CHECK(modwerk_machine_frame_booked(8, 0) == 50u && modwerk_machine_frame_booked(7, 0) == 30u && modwerk_machine_frame_booked(6, 0) == 30u);
       CHECK(modwerk_machine_frame_booked(8, 25u) == 25u);                        /* the first less a sample's share, a further one whole */
       /* A track playing silent (hushed) is booked at what it costs silent where the site measured it, else whole. */
@@ -663,14 +661,25 @@ static void check_cpu_budget(void)
         CHECK(modwerk_machine_silent_tracks() == 0x1ffu);                     /* braked: all, and bit 8 */
         mw_frame_brake = 0, mw_cpu_refused = 0; }
       paused_listed = 0;
-      CHECK(mw_assign(part0(), 6, 1) == 1 && cpu_out == 20u);                   /* one of two leaves: each */
-      cpu_now = hot_line - 89u;
-      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 30u);  /* the last LIGHT out, unpriced A in: 120 */
-      cpu_now = hot_line - 91u;
-      CHECK(mw_assign(part0(), 7, 5) == 1 && cpu_out == 50u && cpu_in == 170u);
+      /* A swap that takes the last track of a machine is judged with its module's rest gone too (LIGHT: 1.5 %), which it
+       * gives back a few seconds later; not while another track of the Part, or another Part, a saved one too, is that
+       * machine's, whose module then stays awake. */
+      { Part *saved = AT(0x46000000u + SAVED_OFF + 2u * PART_STRIDE + SIG + 30u * 4u), was[3]; const char *modwerk_machine_rest_label(void);
+        CHECK(modwerk_machine_rest_label() && !strcmp(modwerk_machine_rest_label(), L.label)); /* the box's name for it */
+        cpu_now = hot_line - 105u;
+        CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);       /* T7 is LIGHT too */
+        CHECK(mw_assign(part0(), 6, 1) == 1 && BOOKED() == 30u);                /* one of two leaves: each */
+        CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u); /* the last LIGHT out, unpriced A in: 120 */
+        cpu_now = hot_line - 106u;
+        for (unsigned k = 0; k < 3u; ++k) was[k] = saved[k], saved[k] = (part0() + SIG + 30u * 7u)[k];
+        CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);       /* a saved Part names it */
+        for (unsigned k = 0; k < 3u; ++k) saved[k] = was[k]; }
+      CHECK(mw_assign(part0(), 7, 5) == 1 && BOOKED() == 120u);
       CHECK(mw_assign(part0(), 7, 1) == 1 && !hot_box_rest);
       judged_n = 1, judge(0, &L), resting_rec[0] = (uintptr_t)&L; masked = 1; modwerk_machine_tables_changed(); masked = 0;
-      cpu_in = 0; CHECK(mw_assign(part0(), 7, 7) == 1 && cpu_in == 30u && hot_box_rest == 15u); /* resting: its own price, and its rest apart */
+      { const char *modwerk_machine_rest_label(void); CHECK(!modwerk_machine_rest_label()); } /* resting: it takes nothing */
+      CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 30u && hot_box_rest == 15u); /* resting: its own price, and its rest apart */
+#undef BOOKED
       judged_n = 0, resting_rec[0] = 0, pick_who = 0; masked = 1; modwerk_machine_tables_changed(); masked = 0;
       CHECK(mw_assign(part0(), 7, 1) == 1); costs_listed = 0, cpu_now = 0, mw_cpu_allowance = 45;
       rows(both, 2, 0, 0); fresh(); a_admit = 1; mw_ui_tick(); }
@@ -711,7 +720,15 @@ static void check_cpu_budget(void)
     silent = silent_renders; CHECK(later(4) == -9 && silent_renders == silent + 1);
     cpu_now = 0; mw_ui_tick(); CHECK(mw_cpu_refused == 1u << 4 && hot_boxes == judged + 1); /* room alone does not lift it */
     part0()[60 + 120] = 0; mw_ui_tick(); CHECK(!mw_cpu_refused);
-    cpu_in = 0; part0()[60 + 120] = 'A'; mw_ui_tick(); CHECK(!mw_cpu_refused && cpu_in && hot_boxes == judged + 1); /* fits: counted as a pick */
+    pick_add = 0; part0()[60 + 120] = 'A'; mw_ui_tick(); CHECK(!mw_cpu_refused && pick_add && hot_boxes == judged + 1); /* fits: judged as a pick */
+    /* A Part its paste already judged as a whole is not judged again track by track as it lands. */
+    part0()[60 + 120] = 0; mw_ui_tick();
+    { const Machine *owners[8], *list[ROWS - 5u]; unsigned n = machines(list);
+      for (unsigned t = 0; t < 8u; ++t) owner(list, n, part0(), t, &owners[t]), let_in[t] = owners[t];
+      let_in[4] = &A; cpu_now = hot_line, pick_add = 0; part0()[60 + 120] = 'A'; mw_ui_tick();
+      CHECK(!mw_cpu_refused && !pick_add && hot_boxes == judged + 1);
+      for (unsigned t = 0; t < 8u; ++t) let_in[t] = 0;
+      cpu_now = 0; }
     part0()[60 + 120] = 0; mw_ui_tick();
     cpu_now = hot_line; part0()[60 + 120] = 'A'; ++modwerk_project_loaded; mw_ui_tick();
     CHECK(!mw_cpu_refused && hot_boxes == judged + 1);
