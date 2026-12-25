@@ -17,7 +17,7 @@ function SynthAdvice({ synths, running }: { synths: readonly string[]; running: 
   const fit = (tracks: number) => new Intl.ListFormat('en', { type: 'disjunction' }).format(firstMachinesThatFit(synths, running, tracks).map(nameOf))
   const four = fit(4), eight = fit(8)
   return <p>{synths.length > 1 && 'Plan on one of these synths per Part. '}
-    With four tracks in use, {four ? `${four} fits; with eight, ${eight ? eight + ' fits' : 'often none'}` : 'often none fits'}.
+    With four tracks in use, {four ? `${four} fits; with eight, ${eight ? eight + ' fits' : synths.length > 1 ? 'often none' : 'often not'}` : 'often none fits'}.
     {' '}Let the pattern play for five seconds before you pick one, so the Octatrack can measure it.</p>
 }
 

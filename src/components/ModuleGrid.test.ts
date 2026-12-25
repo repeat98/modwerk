@@ -22,9 +22,9 @@ describe('the module tiles on the Octatrack page', () => {
   it('says how many effects fit on a Part once an Octatrack set has more than three', () => {
     const none = () => {}, effects = MODULES.filter(module => module.category === 'effects').map(module => module.id), other = MODULES.find(module => module.category !== 'effects')!.id
     const grid = (ids: string[], machine?: string) => renderToStaticMarkup(createElement(ModuleGrid, { ids, machine, describe: () => '', onRemove: none, onKeep: none }))
-    expect(grid(effects.slice(0, 4))).toContain('DSP MEMORY FULL')
-    expect(grid([...effects.slice(0, 3), other])).not.toContain('DSP MEMORY FULL')
-    expect(grid(effects.slice(0, 4), 'digitakt-ii')).not.toContain('DSP MEMORY FULL')
+    expect(grid(effects.slice(0, 4))).toContain('the Octatrack shows MEMORY FULL.')
+    expect(grid([...effects.slice(0, 3), other])).not.toContain('the Octatrack shows MEMORY FULL.')
+    expect(grid(effects.slice(0, 4), 'digitakt-ii')).not.toContain('the Octatrack shows MEMORY FULL.')
   })
   // A tester's unit carried a module the library does not have: its tile threw while rendering (DETAILS[id].label).
   it('shows a module on the unit that is not in the library, without its artwork', () => {

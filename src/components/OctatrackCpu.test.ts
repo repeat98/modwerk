@@ -34,7 +34,7 @@ describe('what a set’s synths leave room for', () => {
 
   it('says it before the sync', () => {
     expect(notice(['synth', 'syntiz', 'cx-osc', 'poly8'])).toBe('Plan on one of these synths per Part. With four tracks in use, FM Synth, SYNTIZ, or Cx Osc fits; with eight, often none. Let the pattern play for five seconds before you pick one, so the Octatrack can measure it.')
-    expect(notice(['amiga'])).toMatch(/^With four tracks in use, Amiga fits; with eight, often none\./)
+    expect(notice(['amiga'])).toMatch(/^With four tracks in use, Amiga fits; with eight, often not\./)
     expect(notice(['amiga', 'synth'], { off: ['synth'] })).toMatch(/^With four tracks in use, Amiga fits;/) // off costs nothing and can't be picked
     expect(notice(['poly8'])).toMatch(/^With four tracks in use, often none fits\./)
     expect(notice(['output-matrix'])).toBe('On a busy pattern, the Octatrack may block a machine or effect, or silence one that’s playing.')
