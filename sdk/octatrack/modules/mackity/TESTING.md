@@ -2,8 +2,8 @@
 
 ## 0.1.1: fewer DSP cycles, the same sound (24 December 2026)
 
-**No unit has run 0.1.1.** These results come from the emulator and the chip's cycle model on a Mac. Everything after this section is
-0.1.0's, the runs on the unit included.
+Its last part ran on a unit; the rest comes from the emulator and the chip's cycle model on a Mac. Everything after this section is
+0.1.0's.
 
 `mackity.asm` now takes a block (at most 16 frames) one stage at a time, the filters a channel at a time and the curve both together, instead
 of one sample at a time. The biquads keep their coefficients and last values in registers. An instance's scratch reaches up to X:(r7+$7f);
@@ -30,10 +30,21 @@ Compared bit for bit with 0.1.0:
 - **Instruction forms.** Address-register numbers aside, every operation, every parallel move and every other instruction also occurs
   in the original OS's DSP code or in a released module that has run on a unit; `move r4,r3` is in octabam's form register. Only code
   reached from an entry point counts; a table read as code proves nothing. Taken whole, 21 different instructions are new to the chip,
-  and the emulator cannot prove them: the first run on a unit is their test too, one effect at a time, and a stopped DSP needs a power
-  cycle.
+  and the emulator cannot prove them; the recordings
+  below are their test on the chip.
 
-`mackity.asm` is `8762cc780bde85d3…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+`mackity.asm` is `8762cc780bde85d3…` (SHA-256).
+
+### On a unit, 25 December 2026
+
+The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` of base 0.8.11. The release package (`cf8e088da857`) ran in unsaved trials with every track muted. None of them left a crash or stall record.
+
+- **DSP load.** One Mackity on T1 FX2, beside a sample on every track, took 2.9 points of the DSP that T1–T4 share. 0.1.0 took 8.1 (25 November 2026, an older base). Three readings of 8 s each ([record](evidence/cpu-price.json)).
+- **CPU.** Installed and unused, or in use on one track, it added no measurable time to the audio frame. The longest frame with one to four instances read -0.4, -1.5, -1.5, -1.8 points, which is the scatter of single readings ([record](evidence/frame-cost.json)).
+- **Part changes.** 150 Part changes with this release and the new Phaser, Mackity, TZ Flanger, Resonator, Midiverb and Repitch on different tracks: no stop, no skipped frame, longest frame 101.7 %.
+- **Sound.** 0.1.0 and 0.1.1 were recorded over USB one after the other at the default settings. The best-matching bars differ by -56 to -61 dB; two bars of 0.1.0 differ by -53 to -56 dB.
+
+Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
 Every result below was observed on 25 November 2026, on the files with these
 SHA-256 hashes:

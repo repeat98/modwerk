@@ -64,7 +64,7 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Tests and measurements
 
-0.1.1 has not run on a unit. For 0.1.0, on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
+0.1.1 ran on the owner's MKII in unsaved trials (25 December 2026): its recording matches 0.1.0's, and one instance takes 2.7 points of four tracks' DSP instead of 5.2. For 0.1.0, on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 

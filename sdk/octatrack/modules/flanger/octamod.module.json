@@ -107,7 +107,7 @@
       "The whole effect runs 2.9 ms behind the dry track, MIX 0 included: the reference tap is what makes the through-zero sweep.",
       "With SYNC on a note value the sweep keeps the tempo but not the bar: its phase starts when the effect is chosen, not on PLAY.",
       "A loud track at high FB saturates the delay line, a hard clip.",
-      "Costs at most 113.8 executed DSP instructions a sample in dsp_host, 0.36x stock SPRING REV's worst; 0.1.1 has not run on a unit."
+      "Costs at most 113.8 executed DSP instructions a sample in dsp_host, 0.36x stock SPRING REV's worst."
     ],
     "effectId": 23
   },
@@ -145,7 +145,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "On the unit, with 0.1.0 (0.1.1 is not read yet), the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+        "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
@@ -164,118 +164,14 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 has run in the emulator only. Its audio and state equal 0.1.0's bit for bit in 200 random renders and 40 settings of the composed image; perf:audit reads 113.8 instructions a sample at worst. The hardware record below is 0.1.0's, on the owner's MKII.",
-    "hardwareStatus": "historical",
-    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "summary": "0.1.1 ran on the owner's MKII in unsaved trials (25 December 2026): its recording matches 0.1.0's, and one instance takes 2.4 points of four tracks' DSP instead of 6.9. In the emulator its audio and state equal 0.1.0's bit for bit in 200 random renders and 40 settings of the composed image; perf:audit reads 113.8 instructions a sample at worst. The full test procedure ran with 0.1.0; its record is below.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "c3a0aa1668313945d77ff411cf47bdc505412e29",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
-    "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "58888dfddd6ed78de5f0eb1393077fc37dd8035988adfb04453fd857bc7c86f5",
-      "cycles": [
-        {
-          "processor": "dsp",
-          "worstCase": 187,
-          "maxConfiguration": 748,
-          "maxInstances": 8,
-          "budget": 3120,
-          "unit": "cycles/sample",
-          "method": "static",
-          "conditions": {
-            "parameterExtremes": "Static floor 187 a sample from the perf:audit record; measured 183.8 at the dearest case. The measured worst (183.8) includes the per-call knob decode and a trig split at every position, and stays under the floor. static: the per-sample loop's 3 words (bsr zsamp and a nop) plus zsamp's 184 words, one cycle a word as tools/build/cycle_count.py prices straight-line code; zsamp has no branch and one rts, the loop no nested do or rep. Every knob setting runs the same sample code; SYNC only changes the per-call rate setup. The per-call setup (knob decode, the rate, the targets) runs once a call and is not in this floor; bsr/rts pipeline cost is not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise at 120 BPM: the defaults, the dearest setting and a moving pattern (every knob swept by a triangle, all jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 48 cases. Unsplit 177.10-177.90; worst 183.80 with a split of 1 frame, where the setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled.",
-            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
-            "modeSwitching": "SYNC only changes the per-call rate setup and POL a sign; the measured run covered both. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
-            "maxLoad": "4 instances a core, 8 on both: 4 x 187 = 748 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
-            "inputConditions": "The measured run: stereo noise at 120 BPM, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
-          },
-          "report": "evidence/performance.json"
-        }
-      ],
-      "memory": {
-        "regions": [
-          {
-            "name": "DSP program, the package's effect on each core it runs on",
-            "space": "dsp-p",
-            "words": 366,
-            "wordBits": 24,
-            "bytes": 1098,
-            "scope": "shared"
-          },
-          {
-            "name": "DSP state per instance, the package's state words",
-            "space": "dsp-x",
-            "words": 132,
-            "wordBits": 24,
-            "bytes": 396,
-            "scope": "instance"
-          },
-          {
-            "name": "ColdFire code and data of the USB package",
-            "space": "cpu-ram",
-            "words": 824,
-            "wordBits": 8,
-            "bytes": 824,
-            "scope": "shared"
-          },
-          {
-            "name": "Delay buffer per instance, in Y memory",
-            "space": "dsp-y",
-            "words": 2048,
-            "wordBits": 24,
-            "bytes": 6144,
-            "scope": "instance"
-          }
-        ],
-        "perInstanceBytes": 6540,
-        "sharedBytes": 1922,
-        "maxInstances": 8,
-        "totalBytes": 54242,
-        "conditions": "From the header of the USB package 0ee84035 (ABI 6). Its delay line is a buffer of 2048 words in Y memory per instance (listed below the header's regions); its one subroutine (bsr) uses only the DSP's hardware stack. It reuses no stock block.",
-        "report": "TESTING.md"
-      },
-      "imageSha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f",
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKII",
-        "testedOn": "2026-12-08",
-        "tester": "repeat98",
-        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
-        "imageSha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f",
-        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 0ee84035 built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0 % of a frame, the instance curve first 0, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
-        "limitations": [
-          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
-          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
-          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
-          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
-          "Not done: how it sounds, by ear (the owner's step 12).",
-          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
-          "Not done: it beside other modules installed on a unit.",
-          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
-          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
-        ],
-        "report": "TESTING.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Quick tutorial",
-          "steps": [
-            "Select a track playing a bright sustained sound or a drum loop, hold FUNC and press FX1, turn LEVEL to TZ FLANGER and press YES; press FX1 for its page. The defaults sweep slowly through zero.",
-            "Press FX1 again for page 2 and set POL (knob C) to NEG: at each pass through zero the track hollows out and cancels for a moment. Back on page 1, turn FB up or down for a stronger comb, and MAN up to move the sweep away from zero.",
-            "Set SYNC (page 2, knob A) to 1BAR so the sweep moves with the pattern. Turn MIX to 0 to hear the track without the sweep, or pick NONE in SETUP to remove the effect."
-          ]
-        },
-        "screenshots": [
-          "media/flanger-fx2-setup.png",
-          "media/flanger-fx2-page.png",
-          "media/flanger-fx1-setup.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
-    },
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

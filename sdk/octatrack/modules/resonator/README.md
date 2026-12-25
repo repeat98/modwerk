@@ -1,6 +1,6 @@
 # Resonator
 
-Version 0.1.2-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft. 0.1.2 needs less DSP time for the same sound and has not run on a unit yet. 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone.
+Version 0.1.2-experimental · by [Jannik Aßfalg](https://github.com/repeat98) · a draft. 0.1.2 needs less DSP time for the same sound. 0.1.0 and 0.1.1 passed the test procedure on one unit, and the owner listened to 0.1.1 on the unit with MIX moving and reported the crackle gone.
 
 ## Overview
 
@@ -48,7 +48,7 @@ Voice 1 sits in the centre; with more voices their upper partials spread left an
 
 ## Tests and measurements
 
-0.1.2 rewrites the sample loop for speed. In the DSP emulator its output and state equal 0.1.1's bit for bit, and it runs at 0.62 of stock SPRING REV's worst case (0.1.1: 0.81). No unit has run it yet.
+0.1.2 rewrites the sample loop for speed. In the DSP emulator its output and state equal 0.1.1's bit for bit, and it runs at 0.62 of stock SPRING REV's worst case (0.1.1: 0.81). On the owner's Octatrack MKII one instance took 5.0 points of four tracks' DSP instead of 8.0, and its recording matches 0.1.1's (25 December 2026, unsaved trials).
 
 On the owner's Octatrack MKII, version 0.1.1 passed the test procedure on 19 December 2026: the scripted pass with eight instances at once, a soak, Part switches, and the cost on the unit, which is 0 % of a frame (the work runs on the DSP). The owner listened to it there with MIX moving and reported the crackle gone; the DSP emulator's check of the same fix passes too. Version 0.1.0 passed the same procedure twice on 24 November 2026. Details, the edge cases and what was not tested: [TESTING.md](TESTING.md).
 

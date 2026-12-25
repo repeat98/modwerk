@@ -40,8 +40,8 @@ original's TRIM reaches +40 dB at its top; here it stops 0.4 dB short, so that
 
 ## Compatibility and limitations
 
-- 0.1.1 has not run on a unit. 0.1.0, whose sound it repeats bit for bit, passed
-  the test procedure on one MKII (TESTING.md); the MKI, a Part or project reload
+- 0.1.0 passed the test procedure on one MKII, and 0.1.1 ran there in unsaved
+  trials, where its recording matches 0.1.0's (TESTING.md); the MKI, a Part or project reload
   with it saved and a power cycle were not tested by hand.
 - On a pattern that already fills the CPU, a pick can be refused with CPU FULL:
   on eight busy tracks it asked for 3 % more than was left.

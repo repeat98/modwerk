@@ -2,9 +2,22 @@
 
 Software results below ran in the DSP emulator (dsp_host, from the octabam checkout `npm run upstream:tools` keeps) on the source of this commit. Unit results are labelled with their build.
 
-## 0.1.2 against 0.1.1, 24 December 2026: the same sound, not run on a unit
+## 0.1.2 against 0.1.1, 24 and 25 December 2026: the same sound
 
-**No unit has run 0.1.2.** Everything in this section ran in the DSP emulator. Every unit result further down is of 0.1.1 or 0.1.0, whose sample loop is another one.
+### On a unit, 25 December 2026
+
+The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` of base 0.8.11. The release package (`327926b4d031`) ran in unsaved trials with every track muted. None of them left a crash or stall record.
+
+- **DSP load.** One Resonator on T1 FX2, beside a sample on every track, took 5.0 points of the DSP that T1–T4 share. 0.1.1 took 8.0 (19 December 2026, an older base). Three readings of 8 s each ([record](evidence/cpu-price.json)).
+- **CPU.** Installed and unused, or in use on one track, it added at most 0.1 points to the audio frame. The longest frame with one to four instances read +1.8, +1.6, +0.7, +1.4 points, which is the scatter of single readings ([record](evidence/frame-cost.json)).
+- **Part changes.** 150 Part changes with this release and the new Phaser, Mackity, TZ Flanger, Resonator, Midiverb and Repitch on different tracks: no stop, no skipped frame, longest frame 101.7 %.
+- **Sound.** 0.1.1 and 0.1.2 were recorded over USB one after the other at the default settings. The best-matching bars differ by -47 to -52 dB; two bars of 0.1.1 differed by -56 dB. The track without an effect differed by -44 to -47 dB in the same bars, because trigs fall on different fractions of a sample.
+
+Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
+
+Every unit result further down is of 0.1.1 or 0.1.0, whose sample loop is another one.
+
+### In the DSP emulator, 24 December 2026
 
 0.1.2 rewrites the sample loop and the pointer setup before it. In the state block four words moved, the old loop's two scratch words went and `init` writes one constant (one third); it still has 91 words. Knobs, tables and tuning are unchanged.
 
@@ -19,11 +32,9 @@ Software results below ran in the DSP emulator (dsp_host, from the octabam check
 
 The package declares 197 executed instructions a sample (256 in 0.1.1): the cycle record's dearest setting, 196.63, rounded up. The base books 7/4 of that, 345 cycles instead of 448.
 
-The loop now uses `dmac`, which no Resonator had before, in two forms. Stock's own code has `dmac ss x0,y1,a` on both cores. `dmac ss x0,y0,b` is in neither stock payload; stock has it only with a minus sign. In all, 36 of the loop's 61 different instruction words are in neither stock nor 0.1.1. What they compute is known from the emulator only, so the unit run has to cover them.
+The loop now uses `dmac`, which no Resonator had before, in two forms. Stock's own code has `dmac ss x0,y1,a` on both cores. `dmac ss x0,y0,b` is in neither stock payload; stock has it only with a minus sign. In all, 36 of the loop's 61 different instruction words are in neither stock nor 0.1.1. The emulator cannot prove those; the recordings above are their test on the chip.
 
-The package's ColdFire part, which draws the pages, is byte for byte 0.1.1's. The screen captures stay labelled 0.1.1.
-
-**Still needs a unit:** `npm run test:procedure` on this package (its hash is in `src/engine/assets/octatrack-module-packages.json` and belongs here with that record), the DSP meter and price of one instance, a soak with it in use, listening beside 0.1.1, and new captures of the three pages.
+The package's ColdFire part, which draws the pages, is byte for byte 0.1.1's.
 
 ## Test procedure on the unit, 19 December 2026 (0.1.1)
 

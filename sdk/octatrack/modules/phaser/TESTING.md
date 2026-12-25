@@ -2,8 +2,8 @@
 
 ## 0.1.1: fewer DSP cycles, the same sound (24 December 2026)
 
-**No unit has run 0.1.1.** These results come from the emulator and the chip's cycle model on a Mac. Everything after this section is
-0.1.0's, the runs on the unit included.
+Its last part ran on a unit; the rest comes from the emulator and the chip's cycle model on a Mac. Everything after this section is
+0.1.0's.
 
 `engine.asm` now takes a block (at most 16 frames) one stage at a time, the control first and then the audio, instead of one sample at a
 time. Coefficients stay in registers, and almost no instruction waits for the one before it.
@@ -27,10 +27,21 @@ Compared bit for bit with 0.1.0:
   ends with no clobber and no hang (732.8 and 705.9 instructions a sample a core, four instances each).
 - **Instruction forms.** Address-register numbers aside, every operation, every parallel move and every other instruction also occurs
   in the original OS's DSP code or in a released module that has run on a unit. Only code reached from an entry point counts; a table
-  read as code proves nothing. Taken whole, 30 different instructions are new to the chip, and the emulator cannot prove them: the
-  first run on a unit is their test too, one effect at a time, and a stopped DSP needs a power cycle.
+  read as code proves nothing. Taken whole, 30 different instructions are new to the chip, and the emulator cannot prove them; the recordings
+  below are their test on the chip.
 
-`engine.asm` is `94db94b96abf3333…` (SHA-256). Not done: a run on a unit, its DSP load there, and listening.
+`engine.asm` is `94db94b96abf3333…` (SHA-256).
+
+### On a unit, 25 December 2026
+
+The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` of base 0.8.11. The release package (`7a0e257b056f`) ran in unsaved trials with every track muted. None of them left a crash or stall record.
+
+- **DSP load.** One Phaser on T1 FX2, beside a sample on every track, took 2.7 points of the DSP that T1–T4 share. 0.1.0 took 5.2 (8 December 2026, an older base). Three readings of 8 s each ([record](evidence/cpu-price.json)).
+- **CPU.** Installed and unused, or in use on one track, it added no measurable time to the audio frame. The longest frame with one to four instances read +2.2, +0.8, -0.1, +0.4 points, which is the scatter of single readings ([record](evidence/frame-cost.json)).
+- **Part changes.** 150 Part changes with this release and the new Phaser, Mackity, TZ Flanger, Resonator, Midiverb and Repitch on different tracks: no stop, no skipped frame, longest frame 101.7 %.
+- **Sound.** 0.1.0 and 0.1.1 were recorded over USB one after the other, the sweep held still (DEP 0) at three settings and time-stretch off. The best-matching bars differ by -51 to -61 dB; two bars of 0.1.0 differ by -48 to -58 dB. A moving sweep starts somewhere else at every take, so it was compared in the DSP emulator only, where it is bit-identical.
+
+Not done: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
 
 Everything below ran on 6 December 2026 on a Mac (Apple silicon) with octabam's DSP56300 tools (`dsp_asm`, `dsp_host`, the disassembler) built locally, on draft source `engine.asm` SHA-256 `7d7077a9f6b7607d…`, without firmware. None of it comes from a unit or from ot_emu.
 
