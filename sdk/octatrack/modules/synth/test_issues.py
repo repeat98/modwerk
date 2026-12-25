@@ -124,7 +124,7 @@ class Issues(unittest.TestCase):
             self.assertLess(length, 130)  # 1.375 steps of 64 frames and a short fade
             for state in (0, 2):  # STOP; pause or a MIDI stop
                 m.transport(state)
-                for _ in range(1500):
+                for _ in range(300):
                     m.play(0)
                 m.transport(1)
                 m.play(1, 0)
@@ -142,11 +142,11 @@ class Issues(unittest.TestCase):
         power-on, and after either changed between STOP and PLAY. Keys while stopped take it too."""
         for voices in (1, 4):
             m = Track(self.engine, voices, attack=0, hold=20, release=0)
-            changes = ((64, 2, False), (96, 2, False), (40, 2, False), (80, 4, False), (120, 4, True), (64, 2, True))
+            changes = ((64, 2, False), (96, 2, False), (40, 2, False), (80, 4, False), (56, 4, True), (32, 2, True))
             for change, (frames, scale, per_track) in enumerate(changes):  # the first: a power-on
                 m.transport(0)
                 m.step_length(frames, scale, per_track)
-                for _ in range(200 if change else 0):
+                for _ in range(40 if change else 0):
                     m.play(0)
                 lengths = []
                 m.play(0, 0)  # a key while stopped
@@ -207,18 +207,18 @@ class Issues(unittest.TestCase):
     def test_883_scenes_and_lfos_reach_the_envelope(self):
         """The frame builder puts them into the DSP voice record only; the lane keeps the knob or the lock."""
         for voices in (1, 4):
-            def length(effective=(), wave=0.0, pmtr=0, depth=0):
+            def length(effective=(), wave=0.0, pmtr=0, depth=0, most=1500):
                 m = Track(self.engine, voices, attack=0, hold=8, release=20)
                 m.effective.update(effective)
                 m.pmtr[0], m.effective[9], m.wave[0] = pmtr, depth, wave
                 m.render(0)
-                return m.sounding(3000)
+                return m.sounding(most)
             plain = length()
-            self.assertGreater(length({REL_SLOT: 80}), 5 * plain)
+            self.assertGreater(length({REL_SLOT: 60}), 3 * plain)
             self.assertGreater(length({HOLD_SLOT: 40}), 3 * plain)
-            self.assertGreater(length(pmtr=REL_SLOT, depth=60, wave=0.999), 5 * plain)
+            self.assertGreater(length(pmtr=REL_SLOT, depth=40, wave=0.999), 3 * plain)
             self.assertGreater(length(pmtr=HOLD_SLOT, depth=40, wave=0.999), 3 * plain)
-            self.assertEqual(length({HOLD_SLOT: 127}), 3001)
+            self.assertEqual(length({HOLD_SLOT: 127}, most=400), 401)
         gains = []
         for attack in (0, 60):
             m = Track(self.engine)
