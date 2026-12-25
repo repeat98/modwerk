@@ -86,7 +86,6 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
             if (old) gone += netted(frame_cost(old, was_first, 0), was_first, net);
         }
         if (mw_part_frame_busy(was, candidate, add, gone, further)) return "PART IS BUSY";
-        for (unsigned t = 0; t < 8; ++t) let_in[t] = owners[t];
     }
     return 0;
 }

@@ -71,7 +71,6 @@ static unsigned rest_polls; /* the loader's resting poll, checked by sdk/runtime
 static int project_loading; /* fxmap.c's: a project load runs */
 int modwerk_fxmap_loading(void);
 int modwerk_fxmap_loading(void) { return project_loading; }
-volatile uint32_t modwerk_project_loaded; /* fxmap.c's: each completed project load */
 /* fxmap.c's effect ids: the ids the project names (bit id of project_fx), and module 700 + id holds id. */
 #include "fxids.h"
 static uint32_t project_fx;
@@ -676,6 +675,17 @@ static void check_cpu_budget(void)
         for (unsigned k = 0; k < 3u; ++k) saved[k] = was[k]; }
       CHECK(mw_assign(part0(), 7, 5) == 1 && BOOKED() == 120u);
       CHECK(mw_assign(part0(), 7, 1) == 1 && !hot_box_rest);
+      /* LIGHT left its last track two picks ago and its module still runs: another machine is judged without it, LIGHT
+       * itself with it. Awake past its idle scans it has a use of its own, and counts. */
+      cpu_now = hot_line - 105u;
+      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u);
+      cpu_now = hot_line - 10u;
+      CHECK(mw_assign(part0(), 7, 7) == (unsigned)-1 && !hot_box_gone);
+      cpu_now = hot_line - 105u, use_n = 1, use_who[0] = &L, use_idle[0] = REST_AFTER;
+      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u);
+      cpu_now = hot_line - 106u, use_idle[0] = REST_AFTER + 1u;
+      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);
+      use_n = 0, cpu_now = 0;
       judged_n = 1, judge(0, &L), resting_rec[0] = (uintptr_t)&L; masked = 1; modwerk_machine_tables_changed(); masked = 0;
       { const char *modwerk_machine_rest_label(void); CHECK(!modwerk_machine_rest_label()); } /* resting: it takes nothing */
       CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 30u && hot_box_rest == 15u); /* resting: its own price, and its rest apart */
@@ -711,30 +721,12 @@ static void check_cpu_budget(void)
     for (unsigned t = 0; t < 8; ++t) for (unsigned k = 0; k < 3; ++k) part0()[60 + 30 * t + k] = 0;
     mw_ui_tick();
     CHECK(!mw_cpu_refused);
-    /* A paste the frame line refuses, as it refuses the pick: the track renders the silent source with the box, and
-     * stays so until its machine changes. The same bytes after a project load are not judged (the predicted brake's). */
+    /* A machine that comes back with a Part reload is not judged against the frame line, as with a Part change: past the
+     * ceiling the predicted brake silences what it must (status.c). A paste was judged whole before it was written. */
     unsigned judged = hot_boxes;
-    cpu_now = hot_line; part0()[60 + 120] = 'A', part0()[61 + 120] = 'B', part0()[62 + 120] = 1;
+    cpu_now = hot_line, pick_add = 0; part0()[60 + 120] = 'A', part0()[61 + 120] = 'B', part0()[62 + 120] = 1;
     mw_ui_tick(); mw_ui_tick();
-    CHECK(mw_cpu_refused == 1u << 4 && hot_boxes == judged + 1 && hot_box_track == 4 && !hot_box_gone);
-    silent = silent_renders; CHECK(later(4) == -9 && silent_renders == silent + 1);
-    cpu_now = 0; mw_ui_tick(); CHECK(mw_cpu_refused == 1u << 4 && hot_boxes == judged + 1); /* room alone does not lift it */
-    part0()[60 + 120] = 0; mw_ui_tick(); CHECK(!mw_cpu_refused);
-    pick_add = 0; part0()[60 + 120] = 'A'; mw_ui_tick(); CHECK(!mw_cpu_refused && pick_add && hot_boxes == judged + 1); /* fits: judged as a pick */
-    /* A Part its paste already judged as a whole is not judged again track by track as it lands. */
-    part0()[60 + 120] = 0; mw_ui_tick();
-    { const Machine *owners[8], *list[ROWS - 5u]; unsigned n = machines(list);
-      for (unsigned t = 0; t < 8u; ++t) owner(list, n, part0(), t, &owners[t]), let_in[t] = owners[t];
-      let_in[4] = &A; cpu_now = hot_line, pick_add = 0; part0()[60 + 120] = 'A'; mw_ui_tick();
-      CHECK(!mw_cpu_refused && !pick_add && hot_boxes == judged + 1);
-      for (unsigned t = 0; t < 8u; ++t) let_in[t] = 0;
-      cpu_now = 0; }
-    part0()[60 + 120] = 0; mw_ui_tick();
-    cpu_now = hot_line; part0()[60 + 120] = 'A'; ++modwerk_project_loaded; mw_ui_tick();
-    CHECK(!mw_cpu_refused && hot_boxes == judged + 1);
-    part0()[60 + 120] = 0; mw_ui_tick();
-    part0()[60 + 120] = 'A'; ++owner_epoch; mw_ui_tick(); /* nor once an install brings the machine the Part names */
-    CHECK(!mw_cpu_refused && hot_boxes == judged + 1);
+    CHECK(!mw_cpu_refused && !pick_add && hot_boxes == judged);
     cpu_now = 0; for (unsigned k = 0; k < 3; ++k) part0()[60 + 120 + k] = 0;
     mw_ui_tick(); rows(0, 0, 0, 0);
     CHECK(!mw_cpu_refused);
@@ -1018,7 +1010,9 @@ static void check_resting_machines(void)
 
     /* A pick wakes its module before it commits; the other stays at rest. */
     unsigned polls = rest_polls;
+    CHECK(use_who[0] == &A && use_idle[0] > REST_AFTER);
     CHECK(mw_assign(part0(), 2, 5) == 1 && rest_polls == polls + 1u && !resting(0) && resting(1) && pick_who == &A);
+    CHECK(!use_idle[0]);                                                 /* not the idle scans it slept through */
     a0 = a_renders; CHECK(later(2) == a0 + 1);                           /* A renders its own track at once */
     scan_tick(); CHECK(!resting(0) && resting(1) && !pick_who);          /* the scan finds it used */
     scan_tick(); scan_tick(); CHECK(!resting(0) && resting(1));

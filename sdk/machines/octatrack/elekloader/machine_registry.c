@@ -184,7 +184,7 @@ static unsigned owner(const Machine *const *m, unsigned n, const Part *part, uns
 #define CPU_DEFAULT 12u
 /* The prices bound a Part's renders at their worst. What else an installed set costs the frame interrupt (modules' hooks,
  * effects' ColdFire work, a DSP voice's glue) and what a machine costs in the frames between its worst ones no price
- * knows. So every module pick, and a machine a paste brings (arrivals()), is also judged by the frame share the unit would play at with it (status.c,
+ * knows. So every module pick, and a Part a paste brings (part_admission.h), is also judged by the frame share the unit would play at with it (status.c,
  * modwerk_status_pick_busy, against mw_frame_line, its longest frame): a machine by what one track of it adds there, as the site measured
  * it (frame_cost below), else by its measured meter cost (reserved[1]) or its price, a machine's renders being frame
  * interrupt time either way. Admitted by the meter instead, SYNTIZ took a Part from 50.7 % to 65.2 % of the frame and the
@@ -547,7 +547,7 @@ static uint32_t rest_of(const Machine *who)
 }
 /* What a pick of `who` puts back into the reserve when it wakes its module: a resting one is not booked there. */
 static uint32_t wakes_rest(const Machine *who) { return asleep(who) ? rest_of(who) : 0u; }
-static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *who); /* and what one takes along that gives up its last track (below) */
+static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *next); /* and what the modules nobody uses any more take along (below) */
 static void asleep_refresh(void) /* masked: the loader just changed the rows or the resting set */
 {
     asleep_n = 0;
@@ -789,39 +789,6 @@ static void leave(Part *part, Part *mirror, unsigned track, const Machine *old)
     if (!old->assign && old->flags & MODWERK_MACHINE_PROTECT) flex_defaults(part, mirror, track);
     if (charged[track] == old) release(track); /* a priced machine that took the track was charged in its place */
 }
-/* A paste or a Part reload brings a machine onto a track of the Part that stays: judged against the frame line as a pick
- * of it would be (status.c), and past it the track renders the silent source with the CPU FULL box until its machine
- * changes. A tester pasted Amiga next to FM Synth where its pick was refused (CPU FULL, PART IS BUSY); that Part then
- * clicked at pattern changes, and played clean with FLEX in its place. A Part or bank change and a project load bring
- * another pattern, whose stock the picks were never judged on, and an install (a restore, a trial, MODULES) machines
- * the Part already named: those stay the predicted brake's (status.c). */
-extern volatile uint32_t modwerk_project_loaded; /* fxmap.c: each completed project load */
-static const Part *arrival_part;
-static uint32_t arrival_load, arrival_epoch;
-static const Machine *arrived[8]; /* each track's machine as the last tick or pick left it */
-static uint8_t frame_over;        /* tracks a paste brought past the frame line */
-static const Machine *let_in[8];  /* the Part a paste's check let through last (part_admission.h): not judged again as it lands */
-static uint8_t arrivals(const Machine *const *owners, const uint8_t over)
-{
-    const Part *part = current_part();
-    uint32_t epoch = modwerk_runtime_owner_epoch();
-    if (part != arrival_part || modwerk_project_loaded != arrival_load || epoch != arrival_epoch || modwerk_fxmap_loading()) {
-        arrival_part = part, arrival_load = modwerk_project_loaded, arrival_epoch = epoch, frame_over = 0;
-        for (unsigned t = 0; t < 8; ++t) arrived[t] = owners[t];
-        return 0;
-    }
-    int judged = 1;
-    for (unsigned t = 0; t < 8; ++t) judged &= owners[t] == let_in[t];
-    for (unsigned t = 0; t < 8; ++t) {
-        const Machine *who = owners[t], *was = arrived[t];
-        if (who == was) continue;
-        arrived[t] = who, frame_over &= (uint8_t)~(1u << t);
-        if (!who || judged || over >> t & 1u) continue; /* gone, judged before it was written, or already past the price allowance */
-        uint32_t add = frame_cost(who, !elsewhere(part, t, who), asleep(who));
-        if (modwerk_status_pick_busy(t, elsewhere(part, t, who) ? 2u : 1u, who->label, add, 0, 0, wakes_rest(who))) frame_over |= (uint8_t)(1u << t);
-    }
-    return frame_over;
-}
 /* Tracks that became a priced machine without an assignment (a project load, a Part change, a paste) are charged
  * here, and tracks charged to another machine than their own move to it; tracks no longer one are released. A track
  * its core cannot carry stays uncharged and renders silence. */
@@ -831,7 +798,6 @@ static void charge(const Machine *const *m, unsigned n)
     const Machine *owners[8];
     uint8_t over;
     unsigned booked = cpu_bill(m, n, current_part(), 8, &over, owners);
-    uint8_t pasted = arrivals(owners, over);
     for (unsigned t = 0; t < 8; ++t) {
         const Machine *who = owners[t];
         if (who && !who->source_kind) who = 0;
@@ -843,7 +809,7 @@ static void charge(const Machine *const *m, unsigned n)
             cpu_refuse(t, owners[t], booked);
             break;
         }
-    mw_cpu_refused = (uint8_t)((cpu_warned = over) | pasted), mw_cpu_booked = booked;
+    mw_cpu_refused = cpu_warned = over, mw_cpu_booked = booked;
     uint8_t plain = 0;
     for (unsigned t = 0; t < 8; ++t)
         if (owners[t] && !owners[t]->render && !owners[t]->source_kind && frame_cost(owners[t], 1, 0) <= STOCK_ONLY) plain |= (uint8_t)(1u << t);
@@ -886,7 +852,7 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
         /* a unit whose frame this machine would fill does not take it; the one it replaces is judged gone */
         uint32_t voice = 0; uint8_t voice_kind = 0; /* a DSP voice: the box shows its core too */
         if (old != next && next->source_kind && !price(next, &voice, &voice_kind)) voice = 0;
-        if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, old ? leaves_rest(part, track, old) : 0u, voice, wakes_rest(next)))
+        if (old != next && modwerk_status_pick_busy(track, elsewhere(part, track, next) ? 2u : 1u, next->label, add, leaves_rest(part, track, next), voice, wakes_rest(next)))
             return (unsigned)-1;
         if (old != next && cpu_price(next)) { /* before the DSP claim: nothing to give back */
             uint8_t over; unsigned booked = cpu_bill(m, n, part, track, &over, 0);
@@ -898,10 +864,10 @@ unsigned mw_assign(Part *part, unsigned track, unsigned row)
         if (next->source_kind && old != next && !claim(track, next)) return (unsigned)-1;
         if (waking) { /* awake before the track becomes it: its hooks see the commit; else silent until the next tick */
             pick_who = next;
+            for (unsigned k = 0; k < use_n; ++k) if (use_who[k] == next) use_idle[k] = 0; /* as long as it slept: leaves_rest() */
             modwerk_runtime_rest_poll();
         }
         if (old != next) mc_assigned(next), guard_forget(track);
-        if (part == arrival_part) arrived[track] = next, frame_over &= (uint8_t)~(1u << track); /* judged here: no paste */
         if (old && old != next) leave(part, mirror, track, old);
         if (absent) flex_defaults(part, mirror, track);
         if (next->assign) return next->assign(part, track, 1);
@@ -1786,18 +1752,23 @@ static uint32_t mc_scan(const Machine *const *m, unsigned n, uint32_t *mine)
     if (mine) *mine = owned;
     return found;
 }
-/* The rest `who`'s module gives back a few seconds after track `track` of `here` lets it go: nothing while any other track
- * of any Part, working or saved, is `who`'s (modwerk_machine_in_use). shortcut: FM Synth also stays awake with GLIDE on or an
- * old SYNTH sample in a FLEX slot; the frames it plays show that. */
-static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *who)
+/* What modules give back within seconds once track `track` of `here` becomes `next`: the rest of each awake machine that no
+ * other track of any Part, working or saved, names (modwerk_machine_in_use). One still awake after its idle scans has a use
+ * of its own (FM Synth: GLIDE on, an old SYNTH sample in a FLEX slot) and keeps its cost. */
+static uint32_t leaves_rest(const Part *here, unsigned track, const Machine *next)
 {
-    uint32_t rest = asleep(who) || !valid_bank() ? 0u : rest_of(who);
-    for (unsigned b = 0; rest && b < MW_BANKS; ++b)
-        for (unsigned p = 0; p < 8u; ++p) {
-            const Part *part = AT(MW_BANK_AT(b) + (p < 4u ? PART_OFF : SAVED_OFF - 4u * PART_STRIDE) + p * PART_STRIDE);
-            if (elsewhere(part, part == here ? track : 8u, who)) return 0;
-        }
-    return rest;
+    const Machine *m[ROWS - 5u]; uint32_t sum = 0;
+    for (unsigned n = valid_bank() ? machines(m) : 0u, i = 0; i < n; ++i) {
+        uint32_t rest = m[i] == next || asleep(m[i]) ? 0u : rest_of(m[i]);
+        for (unsigned k = 0; k < use_n; ++k) if (use_who[k] == m[i] && use_idle[k] > REST_AFTER) rest = 0;
+        for (unsigned b = 0; rest && b < MW_BANKS; ++b)
+            for (unsigned p = 0; p < 8u; ++p) {
+                const Part *part = AT(MW_BANK_AT(b) + (p < 4u ? PART_OFF : SAVED_OFF - 4u * PART_STRIDE) + p * PART_STRIDE);
+                if (elsewhere(part, part == here ? track : 8u, m[i])) rest = 0;
+            }
+        sum += rest;
+    }
+    return sum;
 }
 /* An installed machine into the map, by its module: its entry kept up to date, or a free one, or one the project does
  * not name. 1 when the map changed. */

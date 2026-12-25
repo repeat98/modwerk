@@ -180,9 +180,9 @@ static void cpu_note_played(void)
     if (modwerk_machine_stopped()) {
         play_readings = 0;
     } else {
-        unsigned now = modwerk_machine_pattern();
-        unsigned across = now != reading_pattern || moved; /* this reading holds the pattern before's frames too, or a gone module's */
-        if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0, ++across_run; /* four seconds as it plays now first */
+        unsigned now = modwerk_machine_pattern(), switched = now != reading_pattern;
+        unsigned across = switched || moved; /* this reading holds the pattern before's frames too, or a gone module's */
+        if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0, across_run = switched ? across_run + 1u : 0u; /* four seconds as it plays now first */
         else { across_run = 0; if (switch_readings < 8u) ++switch_readings; }
         uint32_t g = stream_factor();
         if (!across && !retrigged && frame_newest * 1000u / g > played_since) played_since = frame_newest * 1000u / g;
@@ -1754,8 +1754,8 @@ uint32_t modwerk_status_module_rest(uint32_t module)
     return i < 0 ? 0u : costs_copy.rest[i];
 }
 /* Every module pick, a machine's (machine_registry.c) or an effect's (below): 1 when the longest frame the unit would
- * play, with the pick's `add` in the place of what the slot holds, reaches mw_frame_line; `rest`: what the module it wakes
- * costs at rest, `gone`: what the module whose last track it takes gives back so, a few seconds later. The pick is
+ * play, with the pick's `add` in the place of what the slot holds, passes mw_frame_line; `rest`: what the module it wakes
+ * costs at rest, `gone`: what modules no track uses any more give back, a few seconds later. The pick is
  * then not made and the box says so. Per mille of a frame. Stock's machines and effects and NONE are never judged, so a
  * busy unit can always be made lighter. The box gives both in percent of the line, as the pick box's CPU bar does. */
 #define NEAR_FREE 20u /* 2 %: Mini Verb's first 1.5, E-Verb's 0.7, Vibrato's 0 */
@@ -1783,14 +1783,14 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
     uint32_t base = reserved(machine ? slot : 8u, machine ? 16u : slot) + rest, measured = measured_load(machine ? slot : 8u, machine ? 16u : slot) + scaled(net + rest, g);
     base -= gone < base ? gone : base, gone = scaled(gone, g), measured -= gone < measured ? gone : measured;
     uint32_t stock = scaled(base + net, g), load = measured > stock ? measured : stock;
-    if (load < line) return 0;
+    if (load <= line) return 0;
     uint32_t before = load > stretched ? load - stretched : 0u;
     rest = modwerk_machine_rest_booked();
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << (slot & 7u), ++mw_cpu_track_refusals[slot & 7u];
     /* Why, in the box: a USB stream the pick would fit without; what modules cost on no track of this Part, when it is
      * most of what is missing (a synth another Part uses, by its name: FM Synth takes 19 % so); the Part's own sound;
      * else the Part's modules, one of which to change. */
-    unsigned why = g > 1000u && load * 1000u / g < line ? WHY_USB : 2u * rest > add && load - scaled(rest, g) < line ? WHY_UNUSED :
+    unsigned why = g > 1000u && load * 1000u / g <= line ? WHY_USB : 2u * rest > add && load - scaled(rest, g) <= line ? WHY_UNUSED :
                    before > scaled(base, g) ? WHY_PART : WHY_CHANGE;
     mw_cpu_line_refusals = mw_cpu_line_refusals + 1u, mw_cpu_pick_label = modwerk_label4(label), mw_cpu_pick_why = (machine ? 1u << 16 : 0u) | (slot & 0xffu) << 8 | why;
     mw_cpu_pick_fig[0] = most16(measured) << 16 | most16(stock), mw_cpu_pick_fig[1] = most16(stretched) << 16 | most16(line);
@@ -1841,8 +1841,8 @@ int mw_part_frame_busy(const volatile uint8_t *was, const volatile uint8_t *part
         for (unsigned mask = further & modwerk_machine_trigging(); mask; mask &= mask - 1u)
             add += FURTHER_TRIG;
     uint32_t delta = add - gone, g = stream_factor(), line = frame_line();
-    return measured_load(8u, 16u) + scaled(delta, g) >= line ||
-           scaled(reserved(8u, 16u) + delta, g) >= line;
+    return measured_load(8u, 16u) + scaled(delta, g) > line ||
+           scaled(reserved(8u, 16u) + delta, g) > line;
 }
 static int runs_elsewhere(unsigned slot, unsigned id)
 {

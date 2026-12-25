@@ -742,10 +742,10 @@ int main(void)
         unsigned wakes = effect_wakes, refusals = mw_cpu_refusals, prior = played_since;
         played_since = 0;
         proposed[11] = proposed[12] = 27;
-        CHECK(!mw_part_frame_busy(was, proposed, 19, 0, 0));  /* 280 + 120 + 80 + 19 */
-        CHECK(mw_part_frame_busy(was, proposed, 20, 0, 0));   /* at the line */
+        CHECK(!mw_part_frame_busy(was, proposed, 20, 0, 0));  /* 280 + 120 + 80 + 20: just fits */
+        CHECK(mw_part_frame_busy(was, proposed, 21, 0, 0));
         CHECK(!mw_part_frame_busy(was, proposed, 100, 81, 0));
-        KEPT(300u);
+        KEPT(301u);
         CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* effects alone */
         KEPT(280u), modwerk_test_streams = 1;
         CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* active USB stream */
@@ -758,9 +758,9 @@ int main(void)
         CHECK(mw_part_frame_busy(was, proposed, 21, 0, 0));
         proposed[13] = 27;
         CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* a third slot is */
-        proposed[13] = 0, was[12] = 0, KEPT(379u);
+        proposed[13] = 0, was[12] = 0, KEPT(380u);
         CHECK(!mw_part_frame_busy(was, proposed, 0, 0, 0));
-        KEPT(380u);
+        KEPT(381u);
         CHECK(mw_part_frame_busy(was, proposed, 0, 0, 0));    /* a dry effect copied to another track: that one is the first */
         was[12] = 27, KEPT(490u);
         proposed[13] = proposed[12] = 0, proposed[11] = 29, map_module[29] = module;
@@ -780,8 +780,8 @@ int main(void)
       CHECK(!modwerk_status_effect_busy(11, 0, 8) && !modwerk_status_effect_busy(16, 27, 0) && !RUNS(11, 0));
       map_module[29] = module;                                           /* 27 named but dry */
       CHECK(!modwerk_status_effect_busy(11, 0, 27));
-      KEPT(380u);
-      CHECK(modwerk_status_effect_busy(11, 29, 27) == 1);                /* 38 + 12: refused */
+      KEPT(381u);
+      CHECK(modwerk_status_effect_busy(11, 29, 27) == 1);                /* 38.1 + 12: refused */
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       KEPT(379u);
       CHECK(!modwerk_status_effect_busy(11, 29, 27));
@@ -810,7 +810,8 @@ int main(void)
       CHECK(modwerk_status_frame_load() == 300u);                         /* 10 % measured, 30 % reserved */
       CHECK(!modwerk_status_effect_busy(11, 27, 0) && RUNS(11, 27) == 120u); /* 30 % + its first */
       CHECK(modwerk_status_frame_load() == 420u);                         /* the reserve with Tape Echo booked */
-      CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_booked == 420u && refused[4] == 80u && !refused_busy); /* 42 + 8 */
+      mw_stock_reserve = 301u;                                            /* 50 % would just fit */
+      CHECK(modwerk_status_effect_busy(12, 27, 0) == 1 && refused_booked == 421u && refused[4] == 80u && !refused_busy); /* 42.1 + 8 */
       CHECK(strstr(shows(), "FX7 NEEDS +16%|CPU|84%|CHANGE ONE FIRST|"));
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       dl_catalog[27].cycles = 312u;                                       /* an effect on the DSP too: its row, as DSP FULL's */
@@ -818,7 +819,7 @@ int main(void)
       CHECK(!strstr(said, "CHANGE ONE FIRST"));
       dl_catalog[27].cycles = 0;
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
-      test_machines_booked = 50u;
+      test_machines_booked = 50u, mw_stock_reserve = 300u;
       CHECK(modwerk_status_frame_load() == 470u);                         /* the Part's machines too */
       KEPT(600u);
       CHECK(modwerk_status_frame_load() == 770u);                         /* measured past it: the stock it played, and the modules */
@@ -830,7 +831,7 @@ int main(void)
         CHECK(!modwerk_status_pick_busy(5, 1, "Amiga", x, 0, 0, 0));         /* a machine's first: less the sample's share */
         CHECK(modwerk_status_pick_busy(5, 2, "Amiga", x, 0, 0, 0));          /* a further one: whole */
         for (unsigned i = 0; i < 180u; ++i) memory_tick(); }
-      CHECK(modwerk_status_pick_busy(5, 0, "Echo", 200u, 0, 0, 0) && refused_booked == 300u && refused[4] == 200u); /* an effect: 30 + 20 % */
+      CHECK(modwerk_status_pick_busy(5, 0, "Echo", 201u, 0, 0, 0) && refused_booked == 300u && refused[4] == 201u); /* an effect: 30 + 20.1 % */
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       /* The set's measured stock figures take the compiled ones' place: a base whose stock got cheaper gives modules
        * more room with a new measurement and no new base. */
@@ -1031,7 +1032,7 @@ int main(void)
       CHECK(!modwerk_status_pick_busy(12, 0, "Chorus", 13u, 0, 0, 0));       /* past it already: not this pick's doing */
       frame_newest = 840u;
       for (test_trigging = 0; test_trigging <= 2u; test_trigging += 2u) { /* an empty track, a sample track */
-        CHECK(!modwerk_status_pick_busy(1, 1, "Amiga", 307u, 0, 0, 0) && modwerk_status_pick_busy(1, 1, "Amiga", 308u, 0, 0, 0)); /* 84 + 30.8 - 4.8 = 110 */
+        CHECK(!modwerk_status_pick_busy(1, 1, "Amiga", 308u, 0, 0, 0) && modwerk_status_pick_busy(1, 1, "Amiga", 309u, 0, 0, 0)); /* 84 + 30.8 - 4.8 = 110: just fits */
         for (unsigned i = 0; i < 180u; ++i) memory_tick(); }
       test_trigging = 0, frame_newest = 0, mw_stock_reserve = RESERVE_ADAPTIVE; }
     /* Playing a pattern first never makes a pick go in (owner, 25 December 2026: nobody wants to): a pick is judged by the
@@ -1135,6 +1136,9 @@ int main(void)
       CHECK(!modwerk_status_pick_busy(0, 1, "UNGM", 318u, 0, 0, 0) && measured_load(8u, 16u) == 780u);
       READ(1040u);                                                       /* the one it left in */
       CHECK(!modwerk_status_pick_busy(0, 1, "UNGM", 318u, 0, 0, 0) && measured_load(8u, 16u) == 780u);
+      test_machines_booked = 270u; for (unsigned r = 0; r < 9u; ++r) READ(1050u);
+      test_machines_booked = 90u, READ(1050u), test_machines_booked = 0, READ(960u); /* two taken off, half a second apart: no chain */
+      CHECK(!across_run && measured_load(8u, 16u) == 780u);
       for (unsigned r = 0; r < 9u; ++r) READ(780u);
       /* A chain switching faster than one reading has nothing cleaner than its own frames: two readings across in a row. */
       test_pattern = 42u, READ(900u);
