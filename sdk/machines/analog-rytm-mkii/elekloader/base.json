@@ -50,6 +50,8 @@
       "../base/link.s",
       "../base/load.c",
       "../base/diag.c",
+      "../base/params.c",
+      "../base/params.s",
       "../base/runtime.c",
       "../base/modules.c",
       "../base/loader.c",
@@ -347,6 +349,48 @@
         "stockSha256": "b53d75034fecf8309dbb02802961868579be15db8fe3165ad3123f52c2a9c36c",
         "op": "jmp",
         "target": "core_lk_load"
+      },
+      {
+        "addr": "0x400a906c",
+        "len": 8,
+        "stockSha256": "5d2a2288f0ba5d0f0cc324b54053e974e3b598fbc56198be06c9dad910cace18",
+        "op": "jmp",
+        "target": "mw_pstore_set_gate"
+      },
+      {
+        "addr": "0x400a8e66",
+        "len": 8,
+        "stockSha256": "7bd6605886ea552365a0007dae08f4c15412c7ca6166e437c8a42c3070be6841",
+        "op": "jmp",
+        "target": "mw_pstore_read_gate"
+      },
+      {
+        "addr": "0x40039d32",
+        "len": 6,
+        "stockSha256": "6204b2aabf5d22b36c4a6e5102abf648121e85d0fa007d6050c2f63972dc628e",
+        "op": "jmp",
+        "target": "mw_pstore_same_gate"
+      },
+      {
+        "addr": "0x40039d9a",
+        "len": 6,
+        "stockSha256": "6204b2aabf5d22b36c4a6e5102abf648121e85d0fa007d6050c2f63972dc628e",
+        "op": "jmp",
+        "target": "mw_pstore_new_gate"
+      },
+      {
+        "addr": "0x4003a5f2",
+        "len": 6,
+        "stockSha256": "6204b2aabf5d22b36c4a6e5102abf648121e85d0fa007d6050c2f63972dc628e",
+        "op": "jmp",
+        "target": "mw_pstore_knob_gate"
+      },
+      {
+        "addr": "0x4004aec6",
+        "len": 6,
+        "stockSha256": "eb4729c8cc3ef61110831a5721e52ded0c444bb1eab96d820d4b553988cf94d1",
+        "op": "jmp",
+        "target": "mw_pstore_list_gate"
       }
     ],
     "cflags": [
@@ -377,7 +421,8 @@
       "-DCORE_NAMES_AT=0x401bf254u",
       "-DCORE_AVAIL_AT=0x401bf42cu",
       "-DCORE_ENGINES_AT=0x402906dcu",
-      "-DCORE_RECORDS_AT=0x401bfbc8u"
+      "-DCORE_RECORDS_AT=0x401bfbc8u",
+      "-DPARAM_CIDX_AT=0x40006ea8"
     ],
     "defsym": {
       "LE_VERIFY": "0",
@@ -504,7 +549,8 @@
     "collections": {
       "mw_machine_sections": 4,
       "ev_amp_record": 4,
-      "ev_fx_sends": 4
+      "ev_fx_sends": 4,
+      "mw_param_stores": 4
     },
     "shared": {
       "base": [

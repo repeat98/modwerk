@@ -46,6 +46,19 @@
           0
         ]
       ]
+    },
+    {
+      "to": "mw_param_stores",
+      "order": 12,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:lfo_rnd_store",
+          0
+        ]
+      ]
     }
   ],
   "collections": {},
@@ -64,34 +77,6 @@
       "cflags": [],
       "sites": [
         {
-          "addr": "0x40039d32",
-          "len": 6,
-          "stockSha256": "6204b2aabf5d22b36c4a6e5102abf648121e85d0fa007d6050c2f63972dc628e",
-          "op": "jmp",
-          "target": "lfo_rnd_list_same_gate"
-        },
-        {
-          "addr": "0x40039d9a",
-          "len": 6,
-          "stockSha256": "6204b2aabf5d22b36c4a6e5102abf648121e85d0fa007d6050c2f63972dc628e",
-          "op": "jmp",
-          "target": "lfo_rnd_list_new_gate"
-        },
-        {
-          "addr": "0x4003a5f2",
-          "len": 6,
-          "stockSha256": "6204b2aabf5d22b36c4a6e5102abf648121e85d0fa007d6050c2f63972dc628e",
-          "op": "jmp",
-          "target": "lfo_rnd_knob_cidx_gate"
-        },
-        {
-          "addr": "0x4004aec6",
-          "len": 6,
-          "stockSha256": "eb4729c8cc3ef61110831a5721e52ded0c444bb1eab96d820d4b553988cf94d1",
-          "op": "jmp",
-          "target": "lfo_rnd_list_filter_gate"
-        },
-        {
           "addr": "0x4009b06c",
           "len": 8,
           "stockSha256": "87df2ddf0d469a42ba7a38b57183cac80f2668acd2f70920b4cce5a2ed2eb84e",
@@ -104,20 +89,6 @@
           "stockSha256": "4c0570fc6ef0682508e64de2367e111c27f895b6b78e58c300b3f2e7b8010118",
           "op": "jmp",
           "target": "lfo_rnd_knob_draw_gate"
-        },
-        {
-          "addr": "0x400a8e66",
-          "len": 8,
-          "stockSha256": "7bd6605886ea552365a0007dae08f4c15412c7ca6166e437c8a42c3070be6841",
-          "op": "jmp",
-          "target": "lfo_rnd_read_gate"
-        },
-        {
-          "addr": "0x400a906c",
-          "len": 8,
-          "stockSha256": "5d2a2288f0ba5d0f0cc324b54053e974e3b598fbc56198be06c9dad910cace18",
-          "op": "jmp",
-          "target": "lfo_rnd_setter_gate"
         },
         {
           "addr": "0x4012101a",

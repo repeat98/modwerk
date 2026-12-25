@@ -114,6 +114,27 @@ stock does, call `0x40078580` on the handler's own view (read from its frame), a
 (28 November 2026, ER02: this base with Improved Modulation, RAM-booted) the arrows answered at once; on stock 1.74 and on
 the base without the sites they lagged. Scene Mutes jumps into the scene edit handler and goes through the sites unchanged.
 
+## Parameters a module keeps
+
+Every variant owns stock's parameter setter (`0x400a906c`) and reader (`0x400a8e66`), and the LFO destination list's
+owner tests (`base/params.c`, `base/params.s`, 12 December 2026). A module whose hidden parameter ids keep their
+values in its own storage adds a `struct mw_param_store` to `mw_param_stores` ([params.h](../include/modwerk/params.h)):
+stock's reads and writes of those ids reach it first, and a knob whose ROM record has the list flag opens stock's
+LFO destination list, filtered by the entry's `list`. The list knows its knob only by container index, which every
+such hidden record shares (0), so the base remembers which id created the list: another id of the table never moves
+or confirms it. LFO RND 1.2.1 patched these six sites itself; MOD ENV is the second list knob. In rytm-emu (dev base
+plain `63e1e9b1`, MOD ENV ME06): MOD ENV's DST opened the list, a turn moved it, YES stored TUN and the envelope
+moved word 10, NO put the value back, and stock LFO DST's list behaved as before. On a MKII with OS 1.74, dev bases, the tester's
+report: ML03 (13 December 2026, plain `63e1e9b1`, `.syx` `60e9c692a72ff29cbedcf8e70c51cd99132445d1c29ce6c9ab853a22077666e8`)
+played LFO RND 1.2.2 and MOD ENV together; PV01 (21 December, voices `9356ccd4`, `72a32453feab61bd38af910ea28453540639a5cfceff0fe350e95cdcdbf860cd`)
+kept LFO RND's settings beside ANALOG BD through a kit save, power cycle and reload, and loaded a kit saved with
+LFO RND 1.2.1 on the base without the table (PO21, voices `d90eb8a9`, `d749efc3402151d90311aec7504c016a602b795b6a18099b61470628cc4c0771`);
+PS01 (21 December, send-bus `c65fa0b9`, `0c62b8963fe700ce25a4ab64102d7ef14a1e60abf1be799c4ce7efd00ea55bed`) played LFO RND beside CHORUS.
+Those builds came before the runtime loader joined the release bases; the merged packages (plain `76c9071c`, voices
+`92f8bae9`, send-bus `fbe48e6c`) give the same five LFO RND screens in rytm-emu. On the unit, PR04 (23 December, send-bus
+`fbe48e6c`, `2c3d352f4e50b88f029d5ab6b15551378ffe92d2c2c066e70ec04d5509c5b400`) held LFO RND, CHORUS and
+ANALOG BD; a kit saved before a power cycle sounded the same on it, by ear. Plain and voices have no unit result.
+
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here
@@ -172,9 +193,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `8c2aecf9` | 53,646 | 117,780 | 1,033 |
-| voices | `10094e43` | 57,978 | 119,244 | 1,111 |
-| send-bus | `644850ab` | 74,880 | 120,076 | 1,522 |
+| plain | `76c9071c` | 54,398 | 117,780 | 1,048 |
+| voices | `92f8bae9` | 58,730 | 119,244 | 1,126 |
+| send-bus | `fbe48e6c` | 75,632 | 120,076 | 1,537 |
 
 Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
 and the runtime loader every base carries (`common`): the loader alone about 33,000 and 108,800 bytes on plain, 96 KB of

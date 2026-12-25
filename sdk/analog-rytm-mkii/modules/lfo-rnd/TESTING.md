@@ -1,6 +1,6 @@
 # LFO RND — test report
 
-- Module: `lfo-rnd` 1.2.1 (1.2.0 below), for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
+- Module: `lfo-rnd` 1.2.2 (1.2.1 and 1.2.0 below), for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
 - Source: https://github.com/Iced-Cream/rytm2_mods at `e029f7540c2df2a5185620ca68b4c08579e120c6` (tag `v1.3`), `lfo-rnd`.
   `include/ar2-1.74.inc` (`c57431f7…874b`) and `shared/shared.s` (`8cc89465…62d6`) are byte-identical to it.
   `src/lfo-rnd.s` (`434dd93f…9c0b`) is rytm2_mods' `lfo-rnd/os1.74/lfo-rnd.s` (`9363d09a…f648`) with six comments
@@ -15,6 +15,37 @@
 - Tested build Q4A4 (core-ar2 0.4's second version + the same eleven, lfo-rnd's page-key list through `core_view_pages`, rytm2_mods `d20f352`): `.syx` `aeeefc50…`.
 - Tested build U4A4 (OS 1.74, core-ar2 0.4's final version + the same eleven, the bytes of rytm2_mods v1.3, this folder's source): `.syx`
   `18681f8709242b9d3c5117335a81cd5659ea01c583e3e8477d536e379517b785`.
+
+## 1.2.2: the destination list through the base (hardware ML03, 2026-12-13, and PV01, PO21, PS01, 2026-12-21; emulator 2026-12-12)
+
+1.2.2 changes `src/lfo-rnd.s` and `build.json` only (`sourceSha256` `a4a418c1…a75d`): the six stock sites of the
+destination list (setter, reader, the picker's two container-index calls, the knob's list call, the list builder) are
+the base's `mw_param_stores` hook now, and LFO RND contributes one record, `lfo_rnd_store`, for ids 1..4. Read, write,
+the list's entries and its left position are 1.2.1's.
+
+| Check | How | Result |
+| --- | --- | --- |
+| Same screens as 1.2.1 | rytm-emu, the same plans on ML01 (1.2.2, hook base) and LR21 (1.2.1, base without it) | identical |
+| DS1 list: open at the left, turn, NO, YES; DP1 | rytm-emu ML01 | passes |
+| Beside MOD ENV on the same table | rytm-emu ML01: both lists open and commit on their own; DS2 turned while DS1's list is open does not move it | passes |
+| Stock LFO DST | rytm-emu ML01 | unchanged |
+| On a unit | ML03 in RAM (`60e9c692…66e8`): DS1's list opens at the left and NO closes it (ML01's screens); both modules played together by hand: "Todo bien" | passes, by ear |
+| Saved setting, power cycle | PV01 on a unit, with ANALOG BD: DS1 and DP1 set, kit saved, power cycled, kit reloaded | passes: "si todo carga OK" |
+| A kit saved with 1.2.1 | on a unit: saved on PO21 (1.2.1, the base without the hook), power cycled, loaded on PV01 (1.2.2) | passes: "yes it all works" |
+| On the voices and send-bus variants | on a unit, by ear: PV01 beside ANALOG BD, PS01 beside CHORUS | passes; PS01: "los 2 funcionan" (both work) |
+| On the merged release base (send-bus) | PR04 on a unit, from RAM, 2026-12-23: with BD ANALOG and CHORUS, about a minute by ear; a kit saved and reloaded on the image loaded before it (merged packages too), then a power cycle | passes, by ear: "ahora al encenderlo suena igual" (now, switched on, it sounds the same); DS1 and DP1 were not read back |
+
+PR04, `.syx` `2c3d352f4e50b88f029d5ab6b15551378ffe92d2c2c066e70ec04d5509c5b400`: release package `fbe48e6c` (send-bus, with the hook and the runtime
+loader), LFO RND 1.2.2, CHORUS and ANALOG BD. The merged plain (`76c9071c`) and voices (`92f8bae9`) packages have no unit result of their own.
+
+The 21 December builds, all OS 1.74 on dev bases (core-ar2 0.7.1), on chevyone's Analog Rytm MKII:
+
+- PV01, `.syx` `72a32453feab61bd38af910ea28453540639a5cfceff0fe350e95cdcdbf860cd`: voices variant with the hook (`9356ccd4`), LFO RND 1.2.2, ANALOG BD. Flashed by the tester.
+- PO21, `.syx` `d749efc3402151d90311aec7504c016a602b795b6a18099b61470628cc4c0771`: voices variant without the hook (`d90eb8a9`), LFO RND 1.2.1, ANALOG BD. Run from RAM.
+- PS01, `.syx` `0c62b8963fe700ce25a4ab64102d7ef14a1e60abf1be799c4ce7efd00ea55bed`: send-bus variant with the hook (`c65fa0b9`), LFO RND 1.2.2, CHORUS. Sent as a RAM boot, but the unit then reported it as the flashed OS.
+
+Not run on 1.2.2: a save to the +Drive sound library, and a kit from 1.2.0 or earlier. The kept values are the tester's
+report; no screens were compared on these builds.
 
 ## 1.2.1: the knobs turn like stock (hardware T582, 2026-12-02; emulator 2026-12-01)
 

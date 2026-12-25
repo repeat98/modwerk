@@ -17,8 +17,8 @@ next note, and the next note draws again.
 - The four settings belong to the sound. They are kept in core-ar2's mod storage and saved
   with the kit.
 
-Version **1.2.1** for Analog Rytm MKII OS **1.74**, with core-ar2 0.4 or later (Modwerk's
-base is core-ar2 0.7). It is [rytm2_mods](https://github.com/Iced-Cream/rytm2_mods)' elemod
+Version **1.2.2** for Analog Rytm MKII OS **1.74**, on Modwerk's base with the `mw_param_stores`
+hook (core-ar2 0.7.1). It is [rytm2_mods](https://github.com/Iced-Cream/rytm2_mods)' elemod
 port of MrScruff's `0004-lfo-rnd` from
 [rytm-mods-src](https://github.com/Iced-Cream/rytm-mods-src). His code is unchanged, except
 that the four settings moved from the sound's parameter word 0 into core storage (1.1), and
@@ -26,6 +26,8 @@ that from 1.2 the page and its four knobs are reached through core-ar2's page ta
 (`core_pages`, `core_params` and `core_view_pages`) instead of detours of its own at the
 entries of the page routines and the LFO key's page list, which core-ar2 0.4 and later own.
 1.2.1 gives DS1 and DS2 stock LFO DEST's knob feel and DP1 and DP2 stock LFO MUL's.
+1.2.2 plays the same; DS1 and DS2 share the stock destination list through the base's
+`mw_param_stores` table instead of patching its sites, so other modules can use the list beside it.
 Hardware testing is recorded in the [hardware report](evidence/hardware-testing.json) and
 [TESTING.md](TESTING.md).
 

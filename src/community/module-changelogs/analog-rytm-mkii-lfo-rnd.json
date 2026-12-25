@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.2",
+    "date": "2026-12-12",
+    "changes": [
+      "Nothing changes in how LFO RND plays or looks: DS1 and DS2 open the same destination list, and YES, NO and the depths work as before.",
+      "It now shares that list through the Modwerk base instead of patching it itself, so other modules (such as a mod envelope) can open the list beside it.",
+      "Needs the Modwerk base that carries the shared parameter hook; the library offers it once the site builds with that base."
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-01",
     "changes": [

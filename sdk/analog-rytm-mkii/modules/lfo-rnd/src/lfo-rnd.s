@@ -37,7 +37,6 @@
         .equ    OFF_MACHINE,    0x68              | live sound machine byte
         .equ    PARAM_ROM,      0x401bfbc8        | 0x34-byte ROM parameter records
         .equ    PARAM_ROM_SHORT, 0x30
-        .equ    LIST_X,         184               | the list view's x; +188 is its width
         .equ    LR_TRACKSEL,    48                | project: the selected track
         .equ    LR_KIT,         352               | project: the active kit
         .equ    VT_CONFIG_CHANGED, 16             | the sound accessor's change notice
@@ -459,50 +458,40 @@ pos_of:
         rts
 
         | ------------------------------------------------------------------
-        | param_set_read for ids 1..4.
+        | The destination list, through the base's mw_param_stores (1.2.2).
         |
-        | Entered by a jmp at the entry: (%sp) return, 4 the parameter set, 8 the id.
-        | The picker reads the current destination through here, straight from the
-        | sound, so it would otherwise see the packed word and read a nibble pair as
-        | a container index. Answers what stock would have stored: the destination's
-        | container index shifted up by 8. A depth answers its setting the same way;
-        | nothing reads one through here, and a raw nibble is at least in range.
+        | 1.2.1 patched six stock sites for the list itself: the parameter set's
+        | reader and setter, the list builder and three container index calls.
+        | The base owns them now and asks lfo_rnd_store first. It also keeps the
+        | list's owner, so DS1 and DS2 (both container index 0) never move or
+        | confirm each other's list, and the depths answer -1 on release, as
+        | 1.2.1's own gates did.
         | ------------------------------------------------------------------
+
+        | read(set, id, *value): what stock would have stored, the destination's
+        | container index shifted up by 8. The list opens on it. A depth
+        | answers its setting the same way; nothing reads one.
         .align  2
-        .globl  lfo_rnd_read_gate
-lfo_rnd_read_gate:
-read_gate:
+store_read:
         move.l  8(%sp),%d0
         subq.l  #ID_FIRST,%d0
-        moveq   #3,%d1
-        cmp.l   %d1,%d0
-        bhi.s   9f
         bsr.w   setting_of
         lsl.l   #8,%d0
+        move.l  12(%sp),%a0
+        move.l  %d0,(%a0)
+        moveq   #1,%d0
         rts
-9:      lea     %sp@(-16),%sp                     | displaced
-        moveml  %d2/%a2/%fp,%sp@                  | displaced
-        jmp     param_set_read_body
 
-        | ------------------------------------------------------------------
-        | param_set_value for ids 1..4, where the destination list's commit lands.
-        |
-        | Entered by a jmp at the entry: (%sp) return, 4 the parameter set, 8 the
-        | id, 12 the value in 8.8. The list writes the chosen parameter's container
-        | index, so it maps back to a position here and the field is rewritten in
-        | place. A destination the sixteen do not hold is left alone, as is a depth
-        | id: the list never offers one, and letting stock write it would overwrite
-        | the packed word with a raw value.
-        | ------------------------------------------------------------------
+        | write(set, id, value, track): where the list's YES lands. The value is
+        | the chosen parameter's container index in 8.8, mapped back to a
+        | position and the field rewritten in place. A destination the sixteen
+        | do not hold is left alone, as is a depth id: the list never offers
+        | one, and letting stock write it would overwrite the packed word with a
+        | raw value. So every write to ids 1..4 is taken.
         .align  2
-        .globl  lfo_rnd_setter_gate
-lfo_rnd_setter_gate:
-setter_gate:
+store_write:
         move.l  8(%sp),%d0
         subq.l  #ID_FIRST,%d0
-        moveq   #3,%d1
-        cmp.l   %d1,%d0
-        bhi.s   9f
         move.l  %d0,-(%sp)                        | field
         btst    #0,%d0
         bne.s   8f                                | a depth: swallow it
@@ -522,150 +511,26 @@ setter_gate:
         move.l  16(%sp),%a1                       | the parameter set
         jsr     shared_mark_changed_set
         addq.l  #8,%sp
-7:      jsr     notify                            | elemod 1.1: was shared_mark_changed_set
+7:      jsr     notify
 8:      addq.l  #4,%sp
+        moveq   #1,%d0
         rts
-9:      lea     %sp@(-40),%sp                     | displaced
-        moveml  %d2-%d7/%a2,%sp@                  | displaced
-        jmp     param_set_value_body
 
-        | ------------------------------------------------------------------
-        | The destination list, filtered to our sixteen.
-        |
-        | Reached by a jmp over the list view constructor's call to dest_list_build
-        | - the six bytes are that call alone, and the stack cleanup after it is NOT
-        | displaced, so it must not be re-emitted here: the stub rejoins at it and
-        | stock pops the arguments once. The frame is still the
-        | constructor's: %fp@(20) is the CONTAINER
-        | INDEX of the parameter the list is for - not its id - and %fp@(-88) takes
-        | the vector, whose +0 and +4 are begin and end.
-        |
-        | Two things have to match. The mask at %fp@(32) is 0x600 for the LFO DST list
-        | and 0x200 for MOD SETUP's, which the same constructor builds at 0x4004bab8;
-        | and the index is 0, the sound's free word, which no stock parameter uses -
-        | LFO DST's own is 4. MOD SETUP passes its route slot in that argument, and
-        | slot 0 would otherwise look exactly like ours.
-        |
-        | The panel is moved to the left edge here too. Its geometry reached the view
-        | before this point - x at +184, width at +188 - and stock's 49 + 79 puts it
-        | flush right. Only the x moves, so it keeps stock's width.
-        |
-        | Stock builds every modulation destination the sound
-        | has; for our two ids the entries outside dst_indices are dropped by
-        | compacting the vector in place and moving its end back. The rows, their
-        | labels and the highlighted entry are all built from the vector after
-        | this, so they follow. Every other id is left exactly as stock built it.
-        | ------------------------------------------------------------------
+        | list(id, index): the LFO destination list keeps our sixteen.
         .align  2
-        .globl  lfo_rnd_list_filter_gate
-lfo_rnd_list_filter_gate:
-list_filter_gate:
-        jsr     dest_list_build                   | displaced
-        lea     -24(%sp),%sp
-        movem.l %d0-%d2/%a0-%a2,(%sp)
-        move.l  #0x600,%d0                        | LFO DST's list, not MOD SETUP's
-        cmp.l   %fp@(32),%d0
-        bne.s   8f
-        tst.l   %fp@(20)                          | and container index 0, so ours
-        bne.s   8f
-        move.l  %fp@(8),%a0                       | the view being built
-        clr.l   LIST_X(%a0)                       | against the left edge, not the right
-        move.l  %fp@(-88),%a0
-        move.l  (%a0),%a2                         | read cursor
-        move.l  %a2,%d2                           | write cursor
-1:      move.l  %fp@(-88),%a0                     | pos_of clobbers a0
-        move.l  %a2,%d0
-        cmp.l   4(%a0),%d0
-        beq.s   3f
-        move.l  (%a2)+,%d0                        | the parameter id
-        move.l  %d0,-(%sp)                        | kept, and the argument
-        jsr     param_container_index
+store_list:
+        move.l  8(%sp),%d0
         bsr.w   pos_of
-        tst.l   %d0
-        bmi.s   2f                                | not one of ours: drop it
-        move.l  (%sp),%d0
-        move.l  %d2,%a1
-        move.l  %d0,(%a1)
-        addq.l  #4,%d2
-2:      addq.l  #4,%sp
-        bra.s   1b
-3:      move.l  %d2,4(%a0)                        | the new end
-8:      movem.l (%sp),%d0-%d2/%a0-%a2
-        lea     24(%sp),%sp
-        jmp     dest_list_build_resume
-
-        | ------------------------------------------------------------------
-        | The picker's test for whether the open list is this knob's.
-        |
-        | Reached by a jmp over the call to param_container_index at 0x40039d32, with
-        | the id at (%sp). Stock keeps the open list when its container index
-        | matches the knob's, and cancels it and opens the knob's own otherwise.
-        | DS1 and DS2 share index 0, so turning one with the other's list up
-        | moved that list, and YES wrote the value into the list's parameter.
-        | The list does not record its parameter, so list_new_gate keeps it in
-        | list_owner; one of ours that does not own the list answers -1.
-        | ------------------------------------------------------------------
-        .equ    LIST_SAME_RESUME, 0x40039d38
-        .align  2
-        .globl  lfo_rnd_list_same_gate
-lfo_rnd_list_same_gate:
-list_same_gate:
-        jsr     param_container_index             | displaced
-        tst.l   %d0
-        bne.s   9f                                | not one of ours
-        move.l  (%sp),%d1                         | the id
-        cmp.b   list_owner,%d1
-        beq.s   9f
-        moveq   #-1,%d0
-9:      jmp     LIST_SAME_RESUME
-
-list_owner:                                       | the id the open list is for
-        .byte   0
-
-        | ------------------------------------------------------------------
-        | The knob-release test, for the two depth knobs.
-        |
-        | Reached by a jmp over the call to param_container_index in the page view key
-        | handler's knob-event path, with the id at (%sp) and in d4. The result is
-        | kept at %fp@(-20) and read only by the release, at 0x4003aa1e: a list
-        | whose container index matches the released knob's is confirmed, any
-        | other is cancelled. The four settings share container index 0, so
-        | releasing DP1 or DP2 confirmed the DS list its own press had just
-        | cancelled, and the list came back up for a moment. The depths answer
-        | -1 here, which no list holds, so their release cancels as any other
-        | knob's does. In its own section: cave2 has no room left for it.
-        | ------------------------------------------------------------------
-        .equ    KNOB_CIDX_RESUME, 0x4003a5f8
-        .text                     | elemod: was .section .kgate,"ax"
-        .align  2
-        .globl  lfo_rnd_knob_cidx_gate
-lfo_rnd_knob_cidx_gate:
-knob_cidx_gate:
-        jsr     param_container_index             | displaced
-        moveq   #2,%d1                            | DP1
-        cmp.l   %d4,%d1
+        not.l   %d0                               | -1 (not ours) -> 0
         beq.s   1f
-        moveq   #4,%d1                            | DP2
-        cmp.l   %d4,%d1
-        bne.s   9f
-1:      moveq   #-1,%d0
-9:      jmp     KNOB_CIDX_RESUME
+        moveq   #1,%d0
+1:      rts
 
-        | ------------------------------------------------------------------
-        | The picker, creating a list: record whose it is, for list_same_gate.
-        | Reached by a jmp over the call to param_container_index at 0x40039d9a, with
-        | the id at (%sp).
-        | ------------------------------------------------------------------
-        .equ    LIST_NEW_RESUME, 0x40039da0
+        .equ    MW_LIST_LEFT, 1                   | include/modwerk/params.h
         .align  2
-        .globl  lfo_rnd_list_new_gate
-lfo_rnd_list_new_gate:
-list_new_gate:
-        move.l  (%sp),%d1                         | the id
-        move.b  %d1,list_owner
-        jsr     param_container_index             | displaced
-        jmp     LIST_NEW_RESUME
-        .text
+        .globl  lfo_rnd_store
+lfo_rnd_store:                                    | mw_param_stores: ids 1..4
+        .long   ID_FIRST, ID_FIRST+3, store_read, store_write, store_list, MW_LIST_LEFT
         .endif
 
         .if     P_PHASE >= 2

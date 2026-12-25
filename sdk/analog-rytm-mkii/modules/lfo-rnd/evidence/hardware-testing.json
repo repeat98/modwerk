@@ -1,12 +1,16 @@
 {
   "schemaVersion": 1,
-  "reportedOn": "2026-12-02",
-  "source": "Iced-Cream's own tests on their unit: LU13 on Modwerk's base (core-ar2 0.7) with lfo-rnd 1.2.1, 2026-12-02, run T582; Iced-Cream's own tests on their unit: LT12 on Modwerk's base (core-ar2 0.7) with this package, 2026-11-08, run T207; the core-ar2 0.4 unit test (P4A4, Q4A4 and U4A4, 2026-10-21, runs T22, T23 and T25; rytm2_mods core-pages, released as v1.3) for 1.2; 1.1's run (C3A4, 2026-10-20) and 1.0's (R2T3, 2026-10-14) are kept below for the module's unchanged parts",
+  "reportedOn": "2026-12-23",
+  "source": "chevyone's own test on their unit: PR04 on the release send-bus package, 2026-12-23; chevyone's own tests on their unit: PV01, PO21 and PS01 on dev builds of Modwerk's base, 2026-12-21, and ML03 on a dev build of Modwerk's base with mw_param_stores, lfo-rnd 1.2.2 beside MOD ENV, 2026-12-13; Iced-Cream's own tests on their unit: LU13 on Modwerk's base (core-ar2 0.7) with lfo-rnd 1.2.1, 2026-12-02, run T582; Iced-Cream's own tests on their unit: LT12 on Modwerk's base (core-ar2 0.7) with this package, 2026-11-08, run T207; the core-ar2 0.4 unit test (P4A4, Q4A4 and U4A4, 2026-10-21, runs T22, T23 and T25; rytm2_mods core-pages, released as v1.3) for 1.2; 1.1's run (C3A4, 2026-10-20) and 1.0's (R2T3, 2026-10-14) are kept below for the module's unchanged parts",
   "reporter": "Iced-Cream",
-  "statement": "Hardware, OS 1.74, 2026-12-02, LU13 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.1; run T582): DS1 moved exactly as stock LFO DST and DP1 exactly as stock LFO MUL for the same detents and flicks on BD; DS1 to AMP:Reverb Send and YES read REV, reopen landed on it and NO kept it; DP1 reached 64; both kept after leaving the page; by hand, stopped and with BD and SD playing, the knobs and the LFO key \"felt smooth enough\" and \"felt smooth\". Hardware, OS 1.74, 2026-11-08, LT12 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.0; run T207): on CP, LFO opened the LFO page and a second press opened LFO RND; DS1's list confirmed FILT:Frequency and DS1 read FRQ; DP1's popup showed 64 and then 0; two 10 s CP takes at DP1 64 and DP1 0 had no dropouts, and over 80 hits each the per-hit spectral centroid spread was 5.66 semitones (std) at DP1 64 against 0.45 at DP1 0; after a hand power cycle without a save DS1 still read FRQ and DP1 64. Idle load before the first key: CPU 74.9 % and 74.6 %, DSP 70.2 %. Hardware, OS 1.74, 2026-10-21, P4A4 (core-ar2 0.4 and all eleven rytm2_mods ports, lfo-rnd 1.2 through core_pages and core_params): LFO pressed twice opened LFO RND with DS1, DS2, DP1 and DP2; DS1 opened the destination list and YES confirmed FRQ; with DP1 32 the cutoff varied from note to note and with DP1 0 it did not; the four settings were kept through a kit save, power cycle and reload, and through a power cycle without a kit save; a kit saved with lfo-rnd 1.0 showed and played its settings and kept an edit through a power cycle. Q4A4 (the LFO key's list through core_view_pages) passed the page keys beside the other mods. U4A4 (the bytes of rytm2_mods v1.3, this folder's source) stepped LFO, LFO RND, LFO with the header following. Hardware, OS 1.74, 2026-10-20, C3A4 (core-ar2 0.3, lfo-rnd 1.1): the same six steps passed, and the settings were kept through the +Drive sound library and a kit sent and received by SysEx and by Overbridge. Hardware, 2026-11-05, V14H (core-ar2 0.10, all eleven ports with this release object): load baseline CPU 80.0 % idle, 96 % with notes on eight voice tracks, for the whole set.",
+  "statement": "Hardware, OS 1.74, 2026-12-23, chevyone's unit, PR04 (release send-bus package fbe48e6c with mw_param_stores and the runtime loader, lfo-rnd 1.2.2, CHORUS and ANALOG BD; from RAM): the tester saved and reloaded a kit on the image loaded before it, power cycled, and on PR04 reported, by ear, \"ahora al encenderlo suena igual\" (now, switched on, it sounds the same); DS1 and DP1 were not read back. Hardware, OS 1.74, 2026-12-21, chevyone's unit, dev bases on core-ar2 0.7.1: PV01 (voices variant with mw_param_stores 9356ccd4, lfo-rnd 1.2.2 beside ANALOG BD): a kit with DS1 and DP1 set was saved, the unit power cycled and the kit reloaded, and the tester reported \"si todo carga OK\" (it all loads). A kit saved on PO21 (voices variant without the hook d90eb8a9, lfo-rnd 1.2.1) loaded on PV01 after a power cycle: \"yes it all works\". PS01 (send-bus variant c65fa0b9, lfo-rnd 1.2.2 beside CHORUS), by ear: \"los 2 funcionan\" (both work). Hardware, OS 1.74, 2026-12-13, ML03 (dev base with mw_param_stores, plain 63e1e9b1 on core-ar2 0.7.1; lfo-rnd 1.2.2 and the MOD ENV draft; loaded to RAM, flash untouched): LFO pressed twice opened LFO RND; DS1's list opened at the left, filtered, and NO closed it; by hand with the sequencer playing both modules together, the tester reported \"Todo bien\" (all fine). Hardware, OS 1.74, 2026-12-02, LU13 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.1; run T582): DS1 moved exactly as stock LFO DST and DP1 exactly as stock LFO MUL for the same detents and flicks on BD; DS1 to AMP:Reverb Send and YES read REV, reopen landed on it and NO kept it; DP1 reached 64; both kept after leaving the page; by hand, stopped and with BD and SD playing, the knobs and the LFO key \"felt smooth enough\" and \"felt smooth\". Hardware, OS 1.74, 2026-11-08, LT12 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.0; run T207): on CP, LFO opened the LFO page and a second press opened LFO RND; DS1's list confirmed FILT:Frequency and DS1 read FRQ; DP1's popup showed 64 and then 0; two 10 s CP takes at DP1 64 and DP1 0 had no dropouts, and over 80 hits each the per-hit spectral centroid spread was 5.66 semitones (std) at DP1 64 against 0.45 at DP1 0; after a hand power cycle without a save DS1 still read FRQ and DP1 64. Idle load before the first key: CPU 74.9 % and 74.6 %, DSP 70.2 %. Hardware, OS 1.74, 2026-10-21, P4A4 (core-ar2 0.4 and all eleven rytm2_mods ports, lfo-rnd 1.2 through core_pages and core_params): LFO pressed twice opened LFO RND with DS1, DS2, DP1 and DP2; DS1 opened the destination list and YES confirmed FRQ; with DP1 32 the cutoff varied from note to note and with DP1 0 it did not; the four settings were kept through a kit save, power cycle and reload, and through a power cycle without a kit save; a kit saved with lfo-rnd 1.0 showed and played its settings and kept an edit through a power cycle. Q4A4 (the LFO key's list through core_view_pages) passed the page keys beside the other mods. U4A4 (the bytes of rytm2_mods v1.3, this folder's source) stepped LFO, LFO RND, LFO with the header following. Hardware, OS 1.74, 2026-10-20, C3A4 (core-ar2 0.3, lfo-rnd 1.1): the same six steps passed, and the settings were kept through the +Drive sound library and a kit sent and received by SysEx and by Overbridge. Hardware, 2026-11-05, V14H (core-ar2 0.10, all eleven ports with this release object): load baseline CPU 80.0 % idle, 96 % with notes on eight voice tracks, for the whole set.",
   "status": "hardware-tested-author-reported",
-  "scope": "lfo-rnd 1.2.1 from this package on Modwerk's base, core-ar2 0.7 (LU13, knob feel). lfo-rnd 1.2.0 from this package on Modwerk's base, core-ar2 0.7 (LT12). lfo-rnd 1.2 beside the other rytm2_mods ports on core-ar2 0.4 (P4A4, Q4A4, U4A4) and 0.10 (V14H). lfo-rnd 1.1 beside the other ports on core-ar2 0.3 (C3A4).",
+  "scope": "lfo-rnd 1.2.2 on the release send-bus package beside CHORUS and ANALOG BD (PR04). lfo-rnd 1.2.2 on dev bases with mw_param_stores: the voices variant beside ANALOG BD (PV01), which also loaded a kit saved with 1.2.1 (PO21), and the send-bus variant beside CHORUS (PS01). lfo-rnd 1.2.2 on a dev base with mw_param_stores beside MOD ENV (ML03). lfo-rnd 1.2.1 from this package on Modwerk's base, core-ar2 0.7 (LU13, knob feel). lfo-rnd 1.2.0 from this package on Modwerk's base, core-ar2 0.7 (LT12). lfo-rnd 1.2 beside the other rytm2_mods ports on core-ar2 0.4 (P4A4, Q4A4, U4A4) and 0.10 (V14H). lfo-rnd 1.1 beside the other ports on core-ar2 0.3 (C3A4).",
   "modules": [
+    {
+      "id": "lfo-rnd",
+      "version": "1.2.2"
+    },
     {
       "id": "lfo-rnd",
       "version": "1.2.1"
@@ -41,6 +45,60 @@
     }
   ],
   "builds": [
+    {
+      "label": "PR04",
+      "testedOn": "2026-12-23",
+      "os": "1.74",
+      "syxSha256": "2c3d352f4e50b88f029d5ab6b15551378ffe92d2c2c066e70ec04d5509c5b400",
+      "content": "scripts/link-image.mjs from stock 1.74: Modwerk's Rytm base, release send-bus package with mw_param_stores and the runtime loader (fbe48e6c, core-ar2 0.7.1), lfo-rnd 1.2.2 from this folder's source, chorus and analog-bd. RAM boot over USB, confirmed by its set identity (997611ef).",
+      "results": [
+        "About a minute by ear. The tester had saved a kit and loaded another on the image loaded before it (which of the evening's builds was not recorded), switched the unit off, and reported on PR04 \"ahora al encenderlo suena igual\" (now, switched on, it sounds the same), and \"ya esta todo bien y correcto\" (all fine and correct). DS1 and DP1 were not read back on the page.",
+        "Audio load over the link, stopped, 153 windows since boot: 51.6 %, window peak 56.6 %, peak 71.4 %."
+      ]
+    },
+    {
+      "label": "PV01",
+      "testedOn": "2026-12-21",
+      "os": "1.74",
+      "syxSha256": "72a32453feab61bd38af910ea28453540639a5cfceff0fe350e95cdcdbf860cd",
+      "content": "scripts/link-image.mjs from stock 1.74: a dev build of Modwerk's Rytm base, voices variant with mw_param_stores (9356ccd4, core-ar2 0.7.1), lfo-rnd 1.2.2 from this folder's source and analog-bd. Flashed by the tester.",
+      "results": [
+        "Asked to set DS1 and DP1 on a track with ANALOG BD, play, save the kit, power cycle, reload it and check both settings; the tester reported \"si todo carga OK\" (it all loads).",
+        "Loaded the kit saved on PO21 with lfo-rnd 1.2.1, after a power cycle; asked to check DS1, DP1 and the sound, the tester reported \"yes it all works\"."
+      ]
+    },
+    {
+      "label": "PO21",
+      "testedOn": "2026-12-21",
+      "os": "1.74",
+      "syxSha256": "d749efc3402151d90311aec7504c016a602b795b6a18099b61470628cc4c0771",
+      "content": "scripts/link-image.mjs from stock 1.74: a dev build of Modwerk's Rytm base, voices variant from before mw_param_stores (d90eb8a9, core-ar2 0.7.1, repository commit 0d20d497c), lfo-rnd 1.2.1 and analog-bd, with the same storage layout as PV01. RAM boot over USB; the flash kept PV01.",
+      "results": [
+        "A kit with DS1 and DP1 set on a track with ANALOG BD was saved here for PV01 to load."
+      ]
+    },
+    {
+      "label": "PS01",
+      "testedOn": "2026-12-21",
+      "os": "1.74",
+      "syxSha256": "0c62b8963fe700ce25a4ab64102d7ef14a1e60abf1be799c4ce7efd00ea55bed",
+      "content": "scripts/link-image.mjs from stock 1.74: a dev build of Modwerk's Rytm base, send-bus variant with mw_param_stores (c65fa0b9, core-ar2 0.7.1), lfo-rnd 1.2.2 from this folder's source and chorus. Sent as a RAM boot over USB, but the unit then reported it as the flashed OS.",
+      "results": [
+        "By ear, a track sent to CHORUS with LFO RND set on it: the tester reported \"los 2 funcionan\" (both work).",
+        "Audio load over the link after the test, last 512 windows: 61.1 %, window peak 70.7 %, peak 75.0 %. Whether the sequencer was playing was not recorded."
+      ]
+    },
+    {
+      "label": "ML03",
+      "testedOn": "2026-12-13",
+      "os": "1.74",
+      "syxSha256": "60e9c692a72ff29cbedcf8e70c51cd99132445d1c29ce6c9ab853a22077666e8",
+      "content": "scripts/link-image.mjs from stock 1.74: a dev build of Modwerk's Rytm base with mw_param_stores (plain 63e1e9b1, core-ar2 0.7.1), the MOD ENV draft and lfo-rnd 1.2.2 from this folder's source. RAM boot over USB (rytm_link.py ramboot); the flash kept its earlier build. The screen checks ran on ML01, the same lfo-rnd source with an earlier MOD ENV draft.",
+      "results": [
+        "ML01 (2026-12-12), screens: LFO RND's page showed DS1/DS2; DS1's list opened at the left, filtered; NO closed it.",
+        "ML03 (2026-12-13), by hand: LFO RND and MOD ENV played together with the sequencer running; the tester reported \"Todo bien\" (all fine)."
+      ]
+    },
     {
       "label": "LU13",
       "testedOn": "2026-12-02",
@@ -129,6 +187,7 @@
     }
   ],
   "limitations": [
+    "1.2.2 on ML03 was judged by ear and hand only; a sound save and reload was not run on 1.2.2 (storage code is unchanged).",
     "The knob feel was judged by eye from screenshots after each input (the same move pattern as stock), and smoothness by the tester's hand only; no frame rate or latency was measured on the unit.",
     "The audio path was not measured again: it is unchanged from 1.2.0, whose takes passed on LT12 (T207).",
     "DS2 and DP2 were turned only by hand in the smoothness check; they use the same records and code as DS1 and DP1.",
