@@ -1,24 +1,63 @@
 # FM Synth 0.1.8 experimental
 
-## Five fixes, 24 and 25 December 2026
+## Five fixes, and base 0.8.11, 24 and 25 December 2026
 
 **Not run on a unit.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
-computer. Package `8fc84028edcbe7c0e3aaa82ba329a971b1e1ae437d4618e7b2158ae9bb9db74e` (32,544 bytes), Modwerk base
-0.8.10 built from this repository (identity `0541c8f4`), OS 1.40C, MKII panel. The package was installed over the
+computer. Package `2c3c51bf3642195d001f37c9b73f6f450760f34661ea521c804b60ffe2b711b9` (32,664 bytes), OS 1.40C, MKII panel, on two Modwerk bases built from this repository:
+0.8.11 (identity `6c6d1700`, the published one) and 0.8.10 (`0541c8f4`). The package was installed over the
 emulated USB link, the machine picked on the panel, and the eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
 
-The first four fixes were read on `f7d26dce`, a build of the same day that still had the metronome fault. `8fc84028`
-differs from it in two places: the metronome's hook is gone with the code that served it, and a LEG POLY hand-over needs a
-key that is still held. Read again
-on this package: the note lengths after a tempo, scale or pattern change (every length the same), the muted trigs (the
-stems of `f7d26dce`, to 1 LSB on at most 38 samples a take), and three FM tracks with locks, a scale, GLIDE and an LFO
-beside a FLEX track (all eight stems, main and cue the same, sample for sample).
+The readings below "On base 0.8.11" were first taken on base 0.8.10, on two builds of the same days: `f7d26dce` with the first four fixes,
+and `8fc84028` with the metronome's and the LEG POLY fix. This package differs from `8fc84028` in two places, both for base 0.8.11: where in the frame the engine's
+clock and masks run, and what a START does that comes late. On base 0.8.10 it gives the stems of `8fc84028`, sample for sample, main and cue included: three FM tracks with
+locks, a scale, GLIDE and an LFO beside a FLEX track, two random projects of three FM tracks (five takes each), and the sixteen metronome cases.
+
+### On base 0.8.11
+
+**The clock and the masks.** Base 0.8.11 leaves out the depth read (`0x4000d03e`) of an LFO at rest: depth 0, a destination below 30, a TRIG mode other than HOLD and
+one of the plain waves. Only track 1's LFO 3 comes in every frame. `8fc84028` worked out its clock and its masks on track 8's LFO 3. With that
+LFO at rest, as in a new Part, they never ran there, and FM Synth was silent on every track: the clock counted 0 of 1,378 frames in half a second, trigs, CHROMATIC keys
+and MIDI notes made no sound, and with DEP 1 on track 8's LFO 3 all of it played. 0.1.7 runs them on track 1's LFO 3 and plays, with the faults below.
+They run now on the first call of the pass that needs them, whichever that is. A call's place, 8 x track + LFO, falls from call to call, so one that is not below the last begins a new frame.
+The clock then counts every frame on both bases (1,380 of 1,378 in half a second), and the masks are there before any FM track's LFO 3 is read, which is what #590 needs.
+
+**A START that comes late.** When a frame has no time for a track's render, base 0.8.10 lost a START in it. Base 0.8.11 brings it with the track's next render. With the guard's budget taken away
+in the emulator for as long as a key or a trig lasted, and given back before, 4, 12 and 60 ms after a STOP or a pause:
+
+| What came while the START was held back | 0.1.7 on 0.8.11 | This package on 0.8.11 |
+| --- | --- | --- |
+| STOP or a pause, 16 tries, HOLD INF | in 6 the note sounds after it, for 735 to 750 ms | silent in all |
+| The key or the MIDI note let go, VOIC 1, HOLD INF | silent, but the voice renders on until the next trig or STOP | silent, and the voice ends |
+| The key held on, or a second MIDI note held | it plays, about 20 ms after the budget is back, and ends with the key | the same |
+| A slow attack (ATK 60 and 90), held back 15 ms | not run | the level rises as in a note that came in time |
+
+**The main cases again**, this package on base 0.8.11, by the stems. T1 and T3 are FM SYNTH; T8 is a sample track with its LFOs at rest unless a row says otherwise.
+
+| Case | Result |
+| --- | --- |
+| SCALE C LYDIAN, VOIC 4, CHRD MI72 on C: the first chord after the pick, after PROJECT > RELOAD and after a restart, on T1 and T3; with T8 as a third FM SYNTH on T1, T3 and T8; with DEP 1 on T8's LFO 3 on T1 and T3 | C D E G for 240 ms (HOLD 28, 120 BPM), as on every later pass |
+| The first note after PLAY, with the changes of tempo, scale and pattern in the table below | the lengths of base 0.8.10, within 5 ms |
+| External MIDI clock, the three cases below | the same lengths |
+| The clock goes away under HOLD INF notes: gaps of 60 and 90 ms, then for good | the notes sound through the gaps; when it is gone they end about 0.1 s later, where the base pauses, and the next START is right |
+| LFO 1 on PTCH, DEP 10 and 127, T1 beside FLEX on T8 | ±2.0 and ±25.6 semitones; FLEX ±2.0 and ±12.8 |
+| LFO 1 on REL, HOLD and ATK; scenes on REL, HOLD, ATK, VOIC and CHRD, eight places of the crossfader | as on 0.8.10; the same chords at the same places |
+| Pattern A02 with Part 2 and back, while playing: other VOIC, CHRD, HOLD and PTCH on T1 and T3, T5 FLEX in Part 1 and FM SYNTH in Part 2; LFO AUTO CHANGE off and on | every note of the new Part, the first included, has its own pitch and length. On 0.1.7 T5's first chord has a wrong note (A D F, then A D E) |
+| The sixteen metronome and STOP cases, metronome on and off; seven MIDI START, STOP and CONTINUE cases, both ways | the lengths of base 0.8.10; metronome on and off sample for sample the same |
+| Muted in DT-T and OTFX-T, one voice and a chord, REL 90; HOLD INF and STOP while muted | silent as on 0.8.10, full level after the unmute |
+| Keys and MIDI notes on a muted track, then the unmute: 45 cases, and the LEG MONO and POLY cases | the first trig plays its own pitch in all |
+| LEG POLY keys and MIDI notes let go before the next trig | 145 to 150 ms each time |
+| CX OSC 0.1.0 on T3 beside it | FM Synth's notes last to STOP; CX OSC's own still end on the beat |
+| 0.1.7 updated with the machine in use, SAVE PROJECT, a restart, 0.1.7 back | accepted; notes, chords and tempo as they should be after each step |
+| The repository's own `npm run device` commands on the emulated USB link: status, install, install of 0.1.7, install again, beside Mute Modes, Tuner and Euclid | status names base 6c6d1700; every install is tried for a second, saved to the card and read back; the other three modules, their settings and the machines on the tracks stay; HOLD INF lasts 0.5 s on 0.1.7 with the metronome on and to STOP on 0.1.8 |
+| Live recording right after PLAY at 120 and 200 BPM, GLIDE | the HOLD locks, note lengths and slides of base 0.8.10, to 2 ms |
+
+A Part's scenes, trig locks and LFO page reach the frame through new code on this base (rested scenes, skipped locks, the Part copy). Where nothing was fixed this package and 0.1.7 play the same there. Three FM tracks with locks on PTCH, VOIC, CHRD and the AMP page, a scale, GLIDE and a FLEX track: apart from the first note after each PLAY the stems differ by 1 LSB on at most 8 samples a take. Two random projects of three FM tracks (locks, LFOs, scenes on SRC and FX, MIDI notes and CCs, five takes each): in one, two FM tracks are identical throughout and the third differs by 1 LSB on at most 41 samples a take; in the other they differ by at most 3 LSB in the four takes with the crossfader at rest, and in the one where it moves by when the emulator lands a step of it.
 
 ### What was wrong, and what changed in `upstream/synth/poly.s`
 
 | Report | Cause | Change |
 | --- | --- | --- |
-| #590, wrong first chord | CHRD's byte is LFO 3's depth to stock, and an unused LFO 3 points at PTCH. Up to 0.1.5 it was muted only while a note sounded, so the first note after each STOP started at another pitch and the chord was put on the scale from there. 0.1.6 muted it between notes too, but worked out which tracks are FM on track 1, which the LFO pass reaches last. So the first note of tracks 2 to 8 after a load or a machine pick was still wrong. | The masks are worked out on the pass's first call, track 8. |
+| #590, wrong first chord | CHRD's byte is LFO 3's depth to stock, and an unused LFO 3 points at PTCH. Up to 0.1.5 it was muted only while a note sounded, so the first note after each STOP started at another pitch and the chord was put on the scale from there. 0.1.6 muted it between notes too, but worked out which tracks are FM on track 1, which the LFO pass reaches last. So the first note of tracks 2 to 8 after a load or a machine pick was still wrong. | The masks are worked out on the pass's first call that reads them, before any FM track's LFO 3. |
 | #710, first trig after PLAY holds | HOLD counts in steps, and a step's length is measured between step changes. The first change of a PLAY spanned the time the sequencer had been stopped, and STOP itself measured part of a step. | No step is measured across a stop or pause. Until a PLAY's first whole step, and while stopped, a step comes from stock's tempo word (`0x80001814`) and the pattern's scale. |
 | #883, LFOs and scenes | The engine read ATK, HOLD, REL, VOIC and CHRD from the live lane, which has the trig locks but neither the scene morph nor the LFOs. A PTCH LFO's depth went through the synth's own semitone scale. | It reads the values the frame builder made for the renderer and the DSP. LFO 1 and 2 on PTCH get a fifth of their depth. |
 | #777, muted trigs | The engine starts its note in its renderer, before stock reaches the voice bind where Mute Modes drops a muted trig. | A START asks the base's `ev_trig_muted` first. |
@@ -75,8 +114,8 @@ the metronome off the hook never ran at all: the word was cleared 0 times in six
 STOP, a pause and a MIDI STOP end the notes where they have since 0.1.7, at the change of stock's transport word
 (`fm_frame`), and stock's own voice kill follows.
 
-How long a note sounds, in milliseconds, T1 (VOIC 1) and T3 (VOIC 4 with a chord), ATK 0, 120 BPM. METRONOME was switched on in
-PROJECT > CONTROL. "Before" is `f7d26dce`; 0.1.7 has the same hook and cuts the first two notes at 510 and 260 ms as well. The runs make the same key presses at the same emulated times.
+How long a note sounds on base 0.8.10, in milliseconds, T1 (VOIC 1) and T3 (VOIC 4 with a chord), ATK 0, 120 BPM. METRONOME was switched on in
+PROJECT > CONTROL. "Before" is `f7d26dce`, "Now" `8fc84028`; 0.1.7 has the same hook and cuts the first two notes at 510 and 260 ms as well. The runs make the same key presses at the same emulated times.
 
 | Case | Before, metronome on | Now, metronome on | Before, metronome off |
 | --- | --- | --- | --- |
@@ -94,7 +133,7 @@ PROJECT > CONTROL. "Before" is `f7d26dce`; 0.1.7 has the same hook and cuts the 
 | REL INF: a key held 0.3 s, let go, STOP 0.9 s later | 265 | 1,250 | 1,250 |
 | A key held while stopped, STOP under it | 1,275 | 1,275 | 1,275 |
 
-In all sixteen runs both stems of this package with the metronome on are those of `f7d26dce` with it off, sample for sample. Every run ends with no voice
+In all sixteen runs both stems of `8fc84028` with the metronome on are those of `f7d26dce` with it off, sample for sample, and this package's are those of `8fc84028`. Every run ends with no voice
 on and no track in the render route, but for a key let go while stopped: its REL 100
 tail was still fading when the recording ended.
 
@@ -165,27 +204,29 @@ still FM SYNTH, and the first PLAY gave G A C D for 320 ms on both, as the later
 
 ### Cost
 
-Instructions of FM Synth's own code in one audio frame, 24 LFO reads, the masks and the render calls of one track, stock
-calls stubbed (`test_issues.py`'s model).
+Instructions of FM Synth's own code in one audio frame: the LFO reads the base delivers, the masks and the render calls of one track, stock
+calls stubbed (`test_issues.py`'s model). Base 0.8.10 delivers all 24 reads; 0.8.11 those of the LFOs in use and track 1's LFO 3.
 
-| | 0.1.7 | 0.1.8 |
-| --- | ---: | ---: |
-| No FM track plays | 243 | 286 |
-| The same, LFO 1 on PTCH on seven sample tracks | 243 | 349 |
-| VOIC 1 sounding | 1,257 | 1,305 |
-| VOIC 4, a chord sounding | 3,760 | 3,808 |
-| VOIC 4, a chord, HOLD 20, the frame of a trig | 5,295 | 5,401 |
-| The same, the first trig after PLAY | 5,283 | 5,504 |
+| | 0.1.7, 0.8.10 | 0.1.8, 0.8.10 | 0.1.7, 0.8.11 | 0.1.8, 0.8.11 |
+| --- | ---: | ---: | ---: | ---: |
+| No FM track plays | 243 | 325 | 49 | 57 |
+| The same, LFO 1 on PTCH on seven sample tracks | 243 | 451 | 91 | 239 |
+| VOIC 1 sounding | 1,257 | 1,342 | 1,064 | 1,075 |
+| VOIC 4, a chord sounding | 3,760 | 3,845 | 3,580 | 3,597 |
+| VOIC 4, a chord, HOLD 20, the frame of a trig | 5,295 | 5,451 | 5,115 | 5,203 |
+| The same, the first trig after PLAY | 5,283 | 5,554 | 5,103 | 5,306 |
 
-An estimate, at 266 MHz and two to three clocks an instruction: under half a microsecond more in a 363 µs frame, about
-1 µs in the second row, and up to 3 µs once, in the last. No unit has timed it: the CPU price (12), the curve in `evidence/frame-cost.json` and
-`evidence/performance.json` are 0.1.7's.
+An estimate, at 266 MHz and two to three clocks an instruction: on base 0.8.11 about a tenth of a microsecond more in a 363 µs frame, and up to 2 µs once, in the last row;
+on 0.8.10 under a microsecond. No unit has timed it: the CPU price (12), the curve in `evidence/frame-cost.json` and
+`evidence/performance.json` are 0.1.7's. The base's own table has a newer reading of 0.1.7, taken for 0.8.11 on the owner's MKII (25 December 2026).
 
 ### Tests
 
 From the module folder, with Unicorn 2.1.4 and m68k-elf binutils: `python3 -B -m unittest test_issues test_envelope
-test_silence test_in_use`. The thirteen tests in `test_issues.py` put stock's LFO pass and the scene and LFO sums around the
-engine. Twelve fail on 0.1.7; the last plays a LEG POLY hand-over, which must not change. It reads which key owns the
+test_silence test_in_use`. The fifteen tests in `test_issues.py` put stock's LFO pass and the scene and LFO sums around the
+engine. Each runs twice: with all 24 calls of the pass, and without those of the LFOs at rest, as base 0.8.11 delivers them. On `8fc84028` all fifteen fail without the resting calls, which is
+the silence above; with all calls only the late START's does. One test counts: through twenty patterns of LFOs in use, one frame after the other, the clock and the masks run
+once in every frame. On 0.1.7 fourteen fail, both ways; the last plays a LEG POLY hand-over, which must not change. It reads which key owns the
 voices, lets the first key go, which must not end the chord, and then the second, which must. On an engine built to never hand over it
 fails for keys and MIDI notes, with and without a chord. Two also fail on `f7d26dce`: the metronome's (#3213), which calls
 whatever the port subscribes to `ev_fm_transport_stop` on each beat and compares the samples with a run without beats, and the one for a hand-over left behind. `test_envelope.py`'s STOP cases now go through the transport word and the voice kill, not the hook. The rig in `test_silence.py` now writes the packer's record and the DSP voice
@@ -202,7 +243,9 @@ of which is in this release: it stops without them, and both are still to come.
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| The first note after the pick, after a load and after a restart | The masks moved to another call of the LFO pass | ot_emu, T1 and T3 | pass |
+| The first note after the pick, after a load and after a restart | The masks moved to another call of the LFO pass | ot_emu, T1 and T3; on 0.8.11 also T8 | pass |
+| An LFO at rest on base 0.8.11, track 8's or any other; FM Synth on track 8; track 8's LFO 3 in use, and back at rest under a note | The base no longer calls the engine for it | ot_emu on 0.8.10 and 0.8.11, ColdFire tests with both kinds of pass | pass |
+| A START the CPU guard holds back, then STOP, a pause, the key or the MIDI note let go | Base 0.8.11 brings the START later | ot_emu with the guard's budget set to 0 for a while, ColdFire tests | pass |
 | STOP, pause, PLAY again; keys and MIDI notes after STOP | The step clock no longer measures there | ot_emu, ColdFire tests | pass |
 | Another tempo, pattern scale, PER TRACK or pattern while stopped, a pattern's own tempo; the first note after a power-on at 90 BPM | The first step's length now comes from stock's tempo and the pattern | ot_emu, ColdFire tests | pass |
 | External MIDI clock, START and STOP | The same, with the tempo built from the clock | ot_emu | pass; see the limit above |
@@ -217,7 +260,7 @@ of which is in this release: it stops without them, and both are still to come.
 | Keys and MIDI notes played while muted, then the first trig after the unmute | The dropped notes could have waited for it | ot_emu with Mute Modes 0.2.5, ColdFire tests | pass: 81 cases, one voice, four and a chord, LEG OFF, MONO and POLY, notes let go before the unmute or held over it: the first trig that plays has its own pitch. While a key of the track is down stock plays none of its trigs, on FLEX too |
 | A LEG POLY hand-over whose key is up, down, or on a chord that still sounds | It is now dropped when the key is up | ColdFire tests, ot_emu | pass. A key at C4 held past its HOLD, another over it, both let go, then trigs at C4: the first trig lasts 145 ms like the others. Before, it lasted 650 ms, into the next trig; with MIDI notes it lasted 10 ms |
 | CX OSC beside it, which has the same hook | The base calls each subscriber of the event | ot_emu | pass: FM Synth's note lasts to STOP. CX OSC 0.1.0's own notes still end on the beat |
-| Removal while a Part names the machine; the module pool nearly full | Not changed here, the package grew by 276 bytes | not run | not run: nothing in this change touches them |
+| Removal while a Part names the machine; the module pool nearly full | Not changed here, the package grew by 396 bytes | not run | not run: nothing in this change touches them |
 
 ### Not tested
 
