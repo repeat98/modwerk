@@ -24374,7 +24374,7 @@
       "id": "smart-reload",
       "key": "SMART RELOAD",
       "name": "Smart Reload",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "category": "scenes",
       "access": {
         "location": "Main screen, arranger mode: FUNC + CUE (RELOAD PART)",
@@ -24417,37 +24417,37 @@
         "uiClaims": [],
         "limitations": [
           "Only the Part in use is given the row's scenes: RELOAD from the Part menu for another Part is stock's.",
-          "Another module's own reload (Kits' RELOAD KIT, Temp Save's undo) stays stock's: the row's scenes come back only for stock's FUNC + CUE and the Part menu's RELOAD.",
+          "The row's scenes come back for FUNC + CUE, also where Kits reloads its Kit with it, and for the Part menu's RELOAD. A module's reload by any other way (RELOAD KIT and LOAD KIT in Kits' lists, Temp Save's undo) stays stock's.",
           "Stopped, the row is the one PLAY continues from; nothing changes when there is none.",
           "Tested on one MKI only (OS 1.40C); not on an MKII."
         ]
       },
       "resources": {
-        "recorded": "2026-11-30",
+        "recorded": "2026-12-25",
         "storage": {
           "label": "ColdFire code",
-          "display": "940 bytes",
+          "display": "1328 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 86454243: 900 bytes of ColdFire code and data, no bss, no battery RAM, no files.",
+          "conditions": "The USB package 1fcd881c: 1,324 bytes of ColdFire code and data, 4 bytes of bss, no battery RAM, no files.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "19950000 cycles/event",
+          "display": "42033 cycles/event",
           "value": null,
           "unit": "see display",
-          "method": "hardware",
-          "conditions": "The dearest FUNC + CUE timed on the developer's MKI: at most 75 ms for the whole press, USB round trip included, of a 100 ms target (evidence/performance.json); nothing runs between presses.",
+          "method": "emulator",
+          "conditions": "The dearest FUNC + CUE measured in ot_emu: executed ColdFire instructions from stock's reload to its message, of a 26,600,000-cycle target (evidence/performance.json); between presses the UI tick reads one word.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Nothing runs between reloads: no tick, frame or event hook.",
+          "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Between reloads the UI tick reads one word; no frame or event hook.",
           "cpu": {
             "level": "minimal",
             "basis": "source-estimate",
-            "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt or on any tick.",
+            "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt; the UI tick reads one word and shows one message after a Kit's reload.",
             "source": "TESTING.md"
           },
           "dsp": {
@@ -24457,9 +24457,9 @@
             "source": "TESTING.md"
           },
           "memory": {
-            "level": "minimal",
+            "level": "low",
             "basis": "source-estimate",
-            "rationale": "1,464 bytes of ColdFire code and data in one linked unit (the builder's report), 4 bytes of state; no battery RAM, no files.",
+            "rationale": "1,328 bytes in the USB package: 1,324 of ColdFire code and data, 4 of state; no battery RAM, no files.",
             "source": "TESTING.md"
           }
         },
@@ -24468,19 +24468,19 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-30",
-          "conditions": "MKI (OS 1.40C), the developer's project on D02 with its pattern playing in pattern mode; installed as a trial and used by no key press; base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 56.5 % before, 56.2 % installed and used nowhere; CPU meter 65.5 % before, 65.5 % at rest.",
+          "date": "2026-12-25",
+          "conditions": "ScRATCH, B16, Part 1, stopped; base Modwerk base 0.8.11, a local combined build (cf0e6ea6), development twin 8d7eda73, from RAM; 3 readings of 8 s a state. Frame interrupt 29.1 % before, 29.1 % installed and used nowhere; CPU meter 46 % before, 46.1 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 23 checks). On the developer's MKI (OS 1.40C), package 86454243: test:procedure steps 1-10 on a development twin of base 0.8.2, 20 presses while playing without a hang, cost at rest 0 % of a frame; kept beside Arr Rows and Songbook on the flashed base 0.8.2 and through a power cycle, RELOAD PART in arranger mode keeps and plays the current row's scenes, as the developer reported it.",
+        "summary": "Host gate (verify.py, 44 checks). On the developer's MKII (OS 1.40C), package 1fcd881c: test:procedure steps 1-4 and 6-10 on a development twin of base 0.8.11, cost at rest 0 points of a frame; the messages with and without a row's scenes beside Kits in a temporary trial, as the developer reported it. Message, scenes and sound also checked in ot_emu, 20 presses while playing without a hang.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "5c3c0463105df3db0f951d0d9a27cd3a354a1d1f",
+        "evidenceRevision": "125716429cbfeabab45030588a2016fc2dd6c8e9",
         "gates": [
           "Host gate: verify.py (smart_reload_host.c and the generated unit)",
-          "Hardware: test:procedure steps 1-10, a Keep beside Arr Rows and Songbook and a power cycle on package 86454243"
+          "Hardware: test:procedure steps 1-4 and 6-10 on package 1fcd881c, and a temporary trial beside Kits"
         ],
         "qualification": {
           "documentation": {
@@ -24489,66 +24489,76 @@
               "steps": [
                 "In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.",
                 "PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.",
-                "Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
+                "Press FUNC + CUE: ROW SCENES RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
               ]
             },
             "screenshots": [],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "dfbca68cbee499ca0d339ed277b4f991f1afa1369926ce9599ad1fd28c3996ff",
-          "imageSha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def",
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "d18d22c7643bbff9b7ccb840c7d905e61c20f6c1611df243696e3b5b145a82ea",
+          "imageSha256": "1fcd881ca7590ac20568850b2a9895679a07f61d09786ff939d5840109994c80",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 19950000,
-              "maxConfiguration": 19950000,
+              "worstCase": 42033,
+              "maxConfiguration": 42033,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
-              "method": "hardware",
+              "method": "emulator",
               "conditions": {
-                "parameterExtremes": "No parameters. The dearest press: FUNC + CUE in arranger mode, stock's reload, the module's scan of the current row and the rows above (at most 256 rows of 22 bytes, both sides) and two scene writes; timed on the unit as at most 75 ms for the whole press, USB round trip included (evidence/performance.json).",
-                "parameterModulation": "Not applicable: no knobs, locks or LFO destinations; the module acts once per RELOAD PART.",
-                "modeSwitching": "Pattern mode and arranger mode; 20 presses while playing with STOP and a Part change through the MKI's Part window between them, no hang.",
-                "maxLoad": "One instance; it runs on the UI task inside stock's reload, never in the frame interrupt; at rest 0 % of a frame (8 readings of 16 s).",
+                "parameterExtremes": "No parameters. The dearest press measured: FUNC + CUE on an arranger row with scenes, stock's reload, the row scan and two scene writes, 42,033 executed instructions in ot_emu (27 presses, evidence/performance.json). A row far down a long arrangement (the scan reads at most 256 rows a side) was not measured.",
+                "parameterModulation": "Not applicable: no knobs, locks or LFO destinations; the module acts once per reload.",
+                "modeSwitching": "Arranger mode and pattern mode; in ot_emu 20 presses while playing, each followed by STOP and a Part change, no hang.",
+                "maxLoad": "One instance; it runs on the UI task inside stock's reload, never in the frame interrupt. On the developer's MKII at rest it added 0 points of a frame and 0.1 of the CPU meter (3 readings of 8 s).",
                 "inputConditions": "Not applicable: no audio path."
               },
-              "report": "TESTING.md"
+              "report": "evidence/performance.json"
             }
           ],
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and data (one linked unit)",
-                "space": "sdram",
-                "words": 900,
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 1324,
                 "wordBits": 8,
-                "bytes": 900,
+                "bytes": 1324,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 4,
+                "wordBits": 8,
+                "bytes": 4,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 900,
+            "sharedBytes": 1328,
             "maxInstances": 1,
-            "totalBytes": 900,
-            "conditions": "The USB package f6236768 as its header shows it: 900 bytes of ColdFire code and data, no bss. No battery RAM, no files, no stock tables relocated.",
+            "totalBytes": 1328,
+            "conditions": "The USB package 1fcd881c as its header shows it: 1,324 bytes of ColdFire code and data and 4 bytes of bss. No battery RAM, no files, no stock tables relocated.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
-            "model": "MKI",
-            "testedOn": "2026-11-30",
+            "model": "MKII",
+            "testedOn": "2026-12-25",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "5c3c0463105df3db0f951d0d9a27cd3a354a1d1f",
-            "imageSha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def",
-            "summary": "On the developer's MKI (OS 1.40C), package 86454243: on a development twin 46c30886 of base 0.8.2, npm run test:procedure steps 1-10 passed (scripted unit pass, a 120 s soak, cost at rest, put back) and 20 FUNC + CUE presses while playing with STOP and a Part change between, no hang; on the flashed base 0.8.2, kept beside Arr Rows and Songbook and through a power cycle, RELOAD PART in arranger mode kept the row's scenes and everything else worked, as the developer reported it.",
+            "sourceRevision": "125716429cbfeabab45030588a2016fc2dd6c8e9",
+            "imageSha256": "1fcd881ca7590ac20568850b2a9895679a07f61d09786ff939d5840109994c80",
+            "summary": "On the developer's MKII (OS 1.40C), package 1fcd881c, base 0.8.11 (a local combined build, development twin 8d7eda73 in RAM), no other modules, 26 December 2026: npm run test:procedure steps 1-4 and 6-10 passed (scripted unit pass with 12 of 12 Part switches; a 122 s soak of 2,400 operations with 285 pattern changes, no crash or stall; at rest 0 points of a frame, 0.1 of the CPU meter; the unit put back). The day before, in a temporary trial beside Kits and nine other modules on base 80cbb6d4, a row with scenes gave ROW SCENES RELOADED, playing and stopped, and a row without scenes and pattern mode gave KIT RELOADED, as the developer reported it.",
             "limitations": [
-              "Tested on one MKI only; not on an MKII.",
-              "Beside Kits and Temp Save in a trial on the MKI, neither module's own keys worked there (Temp Save's FUNC + YES gave stock's ARM ALL, FUNC + MIDI opened stock's Part window instead of LOAD KIT), so their reloads beside Smart Reload were not run on a unit; the host test covers that a reload another module calls stays stock's.",
+              "0.2.0 ran on one MKII only; the MKI ran 0.1.0.",
+              "Not run with 0.2.0: a Keep and a power cycle, project save and reload, MIDI scene changes, recording with it.",
+              "The message beside Kits was tried on base 80cbb6d4, not on 0.8.11; without Kits it was checked in ot_emu only.",
+              "The procedure's emulator rehearsal (step 5) was left out: on this base it fails in ot_emu, for Songbook too.",
               "Only the Part in use takes the row's scenes: RELOAD of another Part from the Part menu is stock's.",
-              "The message stays stock's PART n RELOADED."
+              "ROW SCENES RELOADED does not name the Part's number, which stock's PART n RELOADED does."
             ],
             "report": "TESTING.md"
           }

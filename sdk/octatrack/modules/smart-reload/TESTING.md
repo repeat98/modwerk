@@ -86,7 +86,19 @@ December 2026, base `80cbb6d4` in RAM, beside nine modules with Kits. As reporte
 knobs back and kept the row's scenes. Build `1fcd881c`, a temporary trial on the same unit
 and base the same day, beside Kits, as the developer reported it: a row with scenes 2 and 3 gave ROW SCENES RELOADED, playing and
 after STOP; a row with `--`/`--` and pattern mode gave KIT RELOADED. The developer did not notice KIT RELOADED showing first.
-Not run yet: base 0.8.11, `test:procedure`, the CPU price. Everything below ran on 0.1.0-experimental, builds as named.
+
+**Test procedure on the same MKII, 26 December 2026, run by the author's agent.** Package `1fcd881c`, revision 125716429,
+the development build of a local base 0.8.11 (cf0e6ea6, identity 8d7eda73) in RAM, no other modules, ScRATCH, B16, Part 1.
+- Passed: steps 1 to 4 and 6 to 10. 12 of 12 Part switches ran; the soak did 2,400 operations in 122 s with 285 pattern
+  changes, no new crash record and no stall.
+- At rest: frame interrupt 29.1 % before and with it, CPU meter 46.0 % and 46.1 %, no skipped render.
+- Put back: no modules, B16 Part 1, stopped. All four Parts of bank B, the mutes and the focused track equal their state
+  before the run, the unsaved edits of Parts 2 and 3 included.
+- Not run: step 5 (on this base it fails in ot_emu, for Songbook too). An earlier start the same night stopped at step 1,
+  before the unit: the packages and measurements of 0.2.0 were not made yet.
+
+Not run with 0.2.0 on a unit: a Keep and a power cycle, project save and reload, MIDI scene changes, recording, the message
+without Kits, an MKI. Everything below ran on 0.1.0-experimental, builds as named.
 
 The developer's MKI (OS 1.40C), base `eb667962` (updated by the developer on 24 November 2026), Smart Reload the only
 module, kept over USB; as the developer reported it:
@@ -173,7 +185,7 @@ PLAY, FUNC + CUE, STOP and a Part change: ROW SCENES RELOADED 20 times out of 20
 One quick press in the very moment the pattern changed never reached stock's reload in the slow emulator, so nothing was
 reloaded; the same press held worked. Just before that change, with the next row already counted but the old Part still
 playing, stock's PART n RELOADED shows and the module writes nothing: as designed.
-Not measured: a row far down a long arrangement, the CPU price of 0.2.0 on a unit.
+Not measured: a row far down a long arrangement. CPU price on the MKII 0 % of a frame (`evidence/cpu-price.json`).
 
 **0.1.0, the developer's MKI:** the dearest press took at most 75 ms, USB round trip included, and 20 presses while playing
-passed. CPU price 0 % of a frame (`evidence/cpu-price.json`, 0.1.0).
+passed. CPU price 0 % of a frame there too.
