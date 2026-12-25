@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/analog-bd",
+  "version": "0.2.4-experimental",
+  "date": "2026-12-25",
+  "changes": [
+    "LOW and HIGH glide: ab_dsp keeps each voice's desk weights (gl2, gh) where its last block ended and moves them an eighth of the way to the knobs' each 32-sample block, stepping them every sample (dgl2, dgh; ab_desk.s), so a knob turned while a hit sounds no longer jumps the low or high band at a block edge. A hit opens on the knobs, so untouched knobs and locks play bit for bit as 0.2.3. By sn1c, with npp1993's go-ahead in repeat98/modwerk#3177."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/analog-bd/analog-bd-0.2.4-experimental-os1.74.elemod",
+      "sha256": "1f2dcf5f364ef933a11bb4c90a85a8f3c1ef3a9b74e1d5962ace59fa67935e26"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/analog-bd/TESTING.md",
+  "requires": []
+}

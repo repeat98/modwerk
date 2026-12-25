@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "analog-bd",
   "name": "Analog BD",
-  "version": "0.2.3-experimental",
+  "version": "0.2.4-experimental",
   "machine": "analog-rytm-mkii",
   "category": "machines",
   "exclusive": false,
@@ -11,7 +11,8 @@
     "name": "Jannik Aßfalg",
     "credits": [
       "Jannik Aßfalg (repeat98): Analog BD's 808 and 909 models, fits and coefficients (MIT), from the Octatrack module.",
-      "Nathaniel Pavel (npp1993): the port to the Analog Rytm MKII (fixed-point engine, machine, 808/909 tap)."
+      "Nathaniel Pavel (npp1993): the port to the Analog Rytm MKII (fixed-point engine, machine, 808/909 tap).",
+      "sn1c: the LOW/HIGH glide (0.2.4)."
     ]
   },
   "maintainers": [
@@ -83,30 +84,31 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.2.3-experimental",
-    "sourceSha256": "7fbd58f79eaafe56b4e6210245ca80831cebffc5f746aa831d539eb455e98ce7",
+    "moduleVersion": "0.2.4-experimental",
+    "sourceSha256": "79d12b005ef0a6cf83cddf3d39e96603a40e4a70dcd0571b934a04bbe5d63943",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-04",
-      "tester": "npp1993",
+      "testedOn": "2026-12-22",
+      "tester": "sn1c",
       "durationMinutes": null,
-      "summary": "0.2.3 on npp1993's Analog Rytm MKII, OS 1.74, by the author's automated rig (4 Dec 2026): development image ER01 (sha256 178392fc…, this module's release source in a 25-module private combo on a development base with a USB test link), from RAM, scratch project, main outputs recorded. Nine sequenced BD hits 250 ms apart on a sounding voice (HLD and ATK long, ENV RESET OFF and AMP): every hit's pitch sweep runs as the first hit's after silence, zero crossings within 0.2 ms through 115 ms; hits 3 to 9 match hit 2 to -42 to -50 dB from 3 ms on. 0.2.2's runs stand for the screens and 0.2.1's for the sound by hand.",
+      "summary": "0.2.4's source (fingerprint 79d12b00…, commit 3a13c1096) on sn1c's Analog Rytm MKII, OS 1.74, 22 Dec 2026: flashed as TSM8 (sha256 3a6c1703…, a private 0.2.4-local package of the same source beside 10 other modules on the Modwerk base with the digital voices) and played by hand. Turning LOW while a hit sounds no longer clicks; the machine otherwise as before. Host renders, asm_check and rytm-emu in TESTING.md.",
       "limitations": [
-        "0.2.3 ran in a private combo of 25 modules on a development base with a USB test link, not alone and not on the published base; its screens on the published voices base are emulator captures.",
-        "0.2.3 was heard on sequenced trigs only; pads, MIDI notes, pressure, the +Drive and an external clock were not run on a unit.",
-        "The rig's knob sweeps and stress (0.2.0) ran on a development base with a USB test link, not the published base.",
-        "The measured load is the 0.1.0 808 on a telemetry base; the 909's cost on a unit is known only as 'three voices fit, four overran', and three make the unit laggy in a large module set."
+        "This pull request's 0.2.4-experimental package has not run on a unit; TSM8 carried the same source under a private version label, in an 11-module combo, not alone and not on the published base.",
+        "Played by hand, not measured by a rig; pads, MIDI notes, pressure, the +Drive, an external clock, locks on LOW and HIGH and several BD ANALOG voices at once were not checked separately on the unit.",
+        "0.2.4 steps two band weights every sample; that cost was not measured on a unit or timed in the emulator.",
+        "The measured load is the 0.1.0 808 on a telemetry base; the 909's cost on a unit is known only as 'three voices fit, four overran', and three make the unit laggy in a large module set.",
+        "0.2.3's rig results (ER01) and the earlier limitations in TESTING.md still describe everything else the machine does."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "rytm-emu on OS 1.74: select, keys, 808/909 tap, meter; assembly passes match their C (asm_check, 0 differences); host engine within -41 to -68 dB of repeat98's models, 0.2.1 within -55.8 dBFS of 0.2.0. Unit: the author's rig (0.2.3, ER01: every hit's pitch sweep as the first's; 0.2.2, CD02: no type badge); by hand (0.1.0, AB04; 0.2.0 on the published base, VB01; 0.2.1 in a 17-module combo, RC42) and the author's rig (BL01: sweeps follow the model, stress as limited).",
+    "summary": "rytm-emu on OS 1.74: select, keys, 808/909 tap, meter; assembly passes match their C (asm_check, 0 differences); host engine within -41 to -68 dB of repeat98's models, 0.2.1 within -55.8 dBFS of 0.2.0. 0.2.4: LOW/HIGH clicks in rytm-emu to about -102 dBFS. Unit: sn1c by hand (0.2.4's source, TSM8: the LOW click gone); the author's rig (0.2.3, ER01: every hit's pitch sweep as the first's; 0.2.2, CD02: no type badge); by hand (0.1.0, AB04; 0.2.0 on the published base, VB01; 0.2.1 in a 17-module combo, RC42) and the author's rig (BL01: sweeps follow the model, stress as limited).",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -151,9 +153,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "3dd93bd0c934d1ff699bdf9fc856ecc19111de7656042b538a1508b4463ee529",
-        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running BA24: the Modwerk base's published voices variant (187b5126, which follows dd771eae) and this folder's BD ANALOG 0.2.3-experimental, linked by Modwerk on stock OS 1.74, on a fresh card. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "45ea7f38b1f5b64ce2b3a454291f23bad0ec5a2bb8737c5cb2d4c5bfa2195c3d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running BA25: the Modwerk base's published voices variant (10094e43) and this folder's BD ANALOG 0.2.4-experimental, linked by Modwerk on stock OS 1.74, on a fresh card. Firmware-rendered 128x64 screen at 3x, byte-identical to 0.2.3's capture. UI documentation only."
       }
     },
     {
@@ -167,9 +169,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "3dd93bd0c934d1ff699bdf9fc856ecc19111de7656042b538a1508b4463ee529",
-        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running BA24: the Modwerk base's published voices variant (187b5126, which follows dd771eae) and this folder's BD ANALOG 0.2.3-experimental, linked by Modwerk on stock OS 1.74, on a fresh card. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "45ea7f38b1f5b64ce2b3a454291f23bad0ec5a2bb8737c5cb2d4c5bfa2195c3d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running BA25: the Modwerk base's published voices variant (10094e43) and this folder's BD ANALOG 0.2.4-experimental, linked by Modwerk on stock OS 1.74, on a fresh card. Firmware-rendered 128x64 screen at 3x, byte-identical to 0.2.3's capture. UI documentation only."
       }
     },
     {
@@ -183,9 +185,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "3dd93bd0c934d1ff699bdf9fc856ecc19111de7656042b538a1508b4463ee529",
-        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running BA24: the Modwerk base's published voices variant (187b5126, which follows dd771eae) and this folder's BD ANALOG 0.2.3-experimental, linked by Modwerk on stock OS 1.74, on a fresh card. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "45ea7f38b1f5b64ce2b3a454291f23bad0ec5a2bb8737c5cb2d4c5bfa2195c3d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running BA25: the Modwerk base's published voices variant (10094e43) and this folder's BD ANALOG 0.2.4-experimental, linked by Modwerk on stock OS 1.74, on a fresh card. Firmware-rendered 128x64 screen at 3x, byte-identical to 0.2.3's capture. UI documentation only."
       }
     }
   ]
