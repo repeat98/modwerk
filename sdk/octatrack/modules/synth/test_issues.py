@@ -3,7 +3,9 @@ chord on a scale (#590), the first trig after PLAY (#710), a muted track (#777),
 (#3213).
 
 The stock pass is modelled: tracks 8 to 1, LFO 3 to 1 on each, one depth read (po_lfo3b) a call, then the sum into
-the destination's halfword. Run directly with Unicorn and m68k-elf-binutils.
+the destination's halfword. Base 0.8.11 leaves out the call of an LFO at rest, but never track 1's LFO 3, so every
+test runs with all 24 calls and again without those of the resting ones. Run directly with Unicorn and
+m68k-elf-binutils.
 """
 import ast
 import importlib.util
@@ -24,6 +26,8 @@ NOTES = "C C# D D# E F F# G G# A A# B".split()
 
 
 class Track(Voice):
+    rests = False  # base 0.8.11: an LFO with no depth is not delivered to the depth site, track 1's LFO 3 excepted
+
     def __init__(self, compiled, voices=1, chord=0, **knobs):
         super().__init__(compiled, voices, **knobs)
         self.u.mem_write(self.lane + self.sym["CV_CHRD"], bytes([chord]))
@@ -61,6 +65,8 @@ class Track(Voice):
         self.u.mem_write(REC, struct.pack(">6H", *(v << 8 for v in self.params)))
         for track in range(7, -1, -1):
             for lfo in (2, 1, 0):
+                if self.rests and (track, lfo) != (0, 2) and not self.read((REC if track == T else OTHER) + 0x12 + 2 * lfo, 2):
+                    continue
                 depth = self.depth_read(track, lfo, self.pmtr[lfo] if track == T else 0)
                 if track != T or not depth:
                     continue
@@ -74,6 +80,31 @@ class Track(Voice):
         if step is not None:
             self.u.mem_write(self.sym["SEQ_STEP"], struct.pack(">H", step))
         return self.render(start)
+
+    def late_start(self, *meanwhile):
+        """A START whose render base 0.8.11's CPU guard has no time for. What `meanwhile` holds happens in frames of their own,
+        with no time either; then the base calls the render with the START's event put back for that call."""
+        def begin(event):
+            self.ping ^= 1
+            self.u.mem_write(self.sym["PING_AT"], struct.pack(">I", self.ping))
+            self.copier(self.ping)
+            post(event)
+            self.call("fm_frame")
+
+        def post(event):
+            self.u.mem_write(self.sym["NIBBLE"], bytes(0x10 if event and t == T else 0 for t in range(8)))
+        begin(True)
+        self.call("fm_start", T)
+        for happens in meanwhile:
+            happens()
+            begin(False)
+        begin(False)
+        for first, event in ((0, False), (16, True)):
+            self.u.mem_write(self.sym["CURSOR"], struct.pack(">I", BUF))
+            post(event)
+            self.call("sy_render", T, self.ping, 0, first)
+        post(False)
+        self.slot = False
 
     def notes(self):
         """The sounding voices' target notes, semitones from C4, lowest first."""
@@ -94,9 +125,77 @@ class Track(Voice):
 
 @unittest.skipUnless(TOOLS and importlib.util.find_spec("unicorn"), "needs Unicorn and ColdFire binutils")
 class Issues(unittest.TestCase):
+    rests = False
+
     @classmethod
     def setUpClass(cls):
         cls.engine = build([])
+
+    def setUp(self):
+        Track.rests = self.rests
+
+    def test_the_clock_and_the_masks_run_once_in_every_frame(self):
+        """They run on the pass's first call that needs them, whichever that is: track 8's LFO 3 may rest from one frame to
+        the next, and the calls of track 1's LFO 2 and 1 come after the one that never does."""
+        everything = {(track, lfo) for track in range(8) for lfo in range(3)}
+        in_use = [set(), {(7, 2)}, set(), {(0, 0)}, {(0, 0)}, {(0, 1)}, {(7, 1)}, {(4, 0)}, {(4, 2), (0, 0)}, {(4, 2)}, {(3, 2)}, {(0, 2)},
+                  {(7, 0), (0, 1), (0, 0)}, {(T, 2)}, {(T, 0)}, everything, everything, set(), {(5, 1), (2, 2)}, set()]
+        for pmtr in (PTCH, 14):
+            m = Track(self.engine, 4, MI72)
+            m.render(0)
+            ran = []
+            m.u.hook_add(4, lambda *_: ran.append(1), begin=m.sym["fm_frame"], end=m.sym["fm_frame"])  # 4: UC_HOOK_CODE
+            clock = m.sym["po_clock"] + m.sym["CK_FRAMES"]
+            for lfos in in_use:
+                frames = m.read(clock, 4)
+                ran.clear()
+                for track in range(7, -1, -1):
+                    for lfo in (2, 1, 0):
+                        if (track, lfo) in lfos or not self.rests or (track, lfo) == (0, 2):
+                            got = m.depth_read(track, lfo, pmtr, 0x500 if (track, lfo) in lfos else 0)
+                            wanted = 0x500 if (track, lfo) in lfos else 0
+                            if track == T:  # the FM track: LFO 3 muted, a fifth on PTCH; the masks are this frame's by then
+                                wanted = 0 if lfo == 2 else wanted // 5 if pmtr == PTCH else wanted
+                            self.assertEqual(got, wanted, (track, lfo, pmtr, lfos))
+                self.assertEqual((m.read(clock, 4) - frames, len(ran)), (1, 1), (pmtr, lfos))
+
+    def test_a_start_that_comes_late_plays_unless_its_note_is_over(self):
+        """Base 0.8.11's CPU guard no longer loses a START it has no time for: it comes with the track's next render. A STOP
+        or a pause in between ends the note before it began, and so does the key let go."""
+        for voices, chord in ((1, 0), (4, 0), (4, MI72)):
+            def track():
+                m = Track(self.engine, voices, chord, attack=0, hold=127, release=20)
+                m.transport(1)
+                m.slot = False
+                m.render()
+                return m
+            nothing = lambda: None
+            m, plain = track(), track()
+            m.late_start(nothing, nothing)
+            plain.render(0)
+            for frame in range(60):
+                self.assertEqual(m.render(), plain.render(), (voices, chord, frame))
+            self.assertTrue(m.on())
+            for state in (0, 2):  # STOP; a pause or a MIDI STOP
+                m = track()
+                m.late_start(nothing, lambda: m.transport(state))
+                for _ in range(30):
+                    self.assertFalse(any(m.render()))
+                self.assertFalse(m.on())
+                m.late_start(nothing)  # a key pressed while stopped, late too: it plays
+                for _ in range(30):
+                    self.assertTrue(any(m.render()))
+                m.render(0)
+                self.assertEqual(m.sounding(60), 61)
+            if voices > 1:
+                continue  # a voice of a chord knows its own key (po_start1)
+            m = track()
+            m.late_start(nothing, lambda: m.event("po_rel", 0x40))
+            self.assertLess(m.sounding(60), 60)
+            m.late_start(lambda: m.event("po_rel", 0x40), lambda: m.render(0))  # a second key, in time
+            self.assertEqual(m.sounding(60), 61)
+            m.event("po_rel", 0x40)
+            self.assertLess(m.sounding(300), 300)
 
     def test_590_the_first_chord_after_a_load_is_the_later_ones(self):
         """CHRD's byte is LFO 3's depth to stock, and an unused LFO 3 points at PTCH, so it must be muted from the first
@@ -379,6 +478,11 @@ class Issues(unittest.TestCase):
         m.effective[9], m.wave[0] = 10, 0.5
         m.render(0)
         self.assertEqual(m.notes(), [1, 5, 8, 13])  # 10 x 0.2 semitones x 0.5
+
+
+class IssuesOnBase0811(Issues):
+    """Every case again with the calls base 0.8.11 delivers."""
+    rests = True
 
 
 if __name__ == "__main__":

@@ -533,7 +533,7 @@ sy_cmp:
         subq.l  #1,%d3
         bne     sy_cmp
 sy_cold:                                 | a synth starts -- THE START RULE (plan B, 28 Sep 2026): the engine owns
-        bsr     fm_muted                 | the AMP envelope (the DSP sees ATK 0 / HOLD INF / REL INF: sy_ison), so
+        bsr     fm_over                  | the AMP envelope (the DSP sees ATK 0 / HOLD INF / REL INF: sy_ison), so
         bne     sy_dropped               | the only question is whether THIS voice still sounds. S_GPREV != 0 (the
         bsr     po_amp_rec               | gain the last call ended at): WARM -- the SAME oscillator continues
         mvz.b   2(%a0),%d1               | phase-continuously at its current level, the pitch changes, the attack
@@ -597,6 +597,11 @@ sy_synth:
         lsl.l   #4,%d1
         move.l  %d1,S_CUR(%a3)
         moveq   #1,%d3
+        tst.b   T_POLY(%a3)
+        bne     sy_set                   | (the voices know their own keys: po_start1)
+        btst    %d2,(fm_fr+FR_LETGO).l
+        beq     sy_set
+        moveq   #3,%d3                   | a late START whose key is up: released, as po_rel would have left it
         bra     sy_set
 sy_dropped:                              | 0.1.8 (#777): a trig a mute module drops starts nothing; what sounds plays on
         lea     KEYS_AT,%a0              | the key and the MIDI note-ons posted for it are consumed: nothing stale for a
@@ -925,6 +930,13 @@ fm_value:
         moveq   #127,%d0
 1:      rts
 
+| ---- fm_over (0.1.8): NE when a START has nothing to start: it comes late (FR_STOPPED) and STOP, a pause or a MIDI STOP
+| came first, or a mute module drops it (fm_muted). Clobbers d0.
+fm_over:
+        btst    %d2,(fm_fr+FR_STOPPED).l
+        beq.s   fm_muted
+        rts
+
 | ---- fm_muted (0.1.8, #777): NE when a mute module drops the trigs of track d2 now -------------------------------
 | This engine starts its notes before stock binds the track's voice, where Mute Modes drops a muted trig
 | (ev_voice_bind), so it asks the base's ev_trig_muted: bit t for track t+1, 0 with no answer. The loader puts the
@@ -1146,8 +1158,8 @@ sy_done:
         rts
 
 | ---- po_tick: the sequencer clock, once an audio frame -------------------------
-| Called from po_lfo3b for track 7's LFO 3 -- the frame builder's LFO pass runs
-| every frame for every track from boot, voice or no voice (sy_render runs
+| Called from the LFO pass's depth site (po_pass) -- the frame builder's pass runs
+| every frame from boot, voice or no voice (sy_render runs
 | only once a FLEX voice has started, which left the first note of a session
 | untimed). Counts frames and the changes of the sequencer's (step, tick) pair
 | -- a monotonic tick count the live-record note-length hooks read through
@@ -1569,7 +1581,7 @@ po_fr_nolh:
         lea     (%a0,%d2.l),%a0
         btst    #4,(%a0)
         beq     po_fr_params
-        bsr     fm_muted                 | the START sy_cold dropped (#777): no chord either
+        bsr     fm_over                  | the START sy_cold dropped (#777): no chord either
         bne     po_fr_params
         bsr     po_start
 po_fr_params:
@@ -2901,14 +2913,12 @@ po_fi_satp:
 po_lfo3:
         bsr     po_lfo3_depth
         jmp     0x40003cac
-| po_lfo3b is the frame builder's copy, the one that runs: 24 calls a frame (eight tracks, three LFOs), whatever
-| the tracks play. Modwerk 0.1.3: a jsr site (it returns to the nop the 8-byte site leaves), and LFO 1 and 2 return
+| po_lfo3b is the frame builder's copy, the one that runs: a call an LFO, 24 a frame at most (eight tracks, three
+| LFOs), whatever the tracks play. Base 0.8.11 leaves out an LFO at rest (its depth 0), but never track 0's LFO 3.
+| Modwerk 0.1.3: a jsr site (it returns to the nop the 8-byte site leaves), and LFO 1 and 2 return
 | within this line and the next, which LFO 3 needs anyway; LFO 3 tests one bit of the frame's line (FR_ON, S_ON's
 | mirror) instead of the track's record. Every line of the module a stock track's frame touches costs a cache miss
 | (owner's MKII, 14 November 2026: this site cost 2.8 points of the frame interrupt with FM Synth on no track).
-| The pass runs track 7 first and each track's LFO 3 first (octabam LFO.md), so the frame's masks are worked out on
-| its first call. 0.1.8 (#590): on track 0 they came last, so the first note after a load on tracks 2-8 still read
-| CHRD as LFO 3's depth: the chord started, and was put on the scale, at another pitch.
         .balign 16
 po_lfo3b:
         mvs.w   0x12(%a2,%d2.l*2),%d0    | displaced: the depth
@@ -2919,27 +2929,40 @@ po_lfo3b:
         tst.l   %d0                      | an unused LFO (its PMTR is PTCH)
         beq.s   1f
         tst.l   %d4                      | PMTR 0: PTCH
-        beq.s   po_lfo_ptch
+        beq.s   po_l3b_ptch
 1:      rts
 po_l3b_three:
-        move.l  %a4,%d1
-        subi.l  #LFO_STATE,%d1           | 8 * track
-        cmpi.l  #8*7,%d1
-        bne.s   po_l3b_depth
-        tst.b   (fm_fr+FR_REBASE).l      | Modwerk 0.1.5: FM Synth woke from a rest (registration.c fm_in_use)
-        beq.s   1f
-        bsr     po_rebase
-1:      bsr     po_tick                  | track 7, LFO 3: the clock, once a frame (clobbers d1, d3, a0)
-        bsr     fm_frame                 | ... and the frame's masks (clobbers d1, d3, a0)
-        moveq   #8*7,%d1                 | track 7
-po_l3b_depth:
-        lsr.l   #3,%d1
+        bsr.s   po_pass
+        lsr.l   #3,%d1                   | the track
         btst    %d1,(fm_fr+FR_ON).l      | its playing voice is a synth (po_lfo3_depth's test)?
         bne.s   2f
         btst    %d1,(fm_fr+FR_NAT).l     | 0.1.6: or an FM track between its notes (its voice ends at silence now,
         beq.s   1f                       | and CHRD must not turn into LFO 3's depth there)
 2:      moveq   #0,%d0                   | muted
 1:      rts
+| ---- po_pass (0.1.8): the clock and the frame's masks, once a frame, on the pass's first call that reads the masks. The
+| pass runs track 7 first and each track's LFO 3 first (octabam LFO.md), so a call's place, 8 * track + LFO, falls from
+| one to the next, and one that is not below the last begins a pass. Track 0's LFO 3 (place 2) comes in every pass, with
+| no depth too, so the next one always begins at 2 or above. Up to 0.1.7 they ran there, after the other tracks: the
+| first note after a load on tracks 2-8 still read CHRD as LFO 3's depth, and the chord started, and was put on the
+| scale, at another pitch (#590). In: a4, d2 as at the site. d1 := the place. Clobbers d3, a0.
+po_pass:
+        move.l  %a4,%d1
+        subi.l  #LFO_STATE,%d1           | 8 * track
+        add.l   %d2,%d1
+        mvz.b   (fm_fr+FR_PASS).l,%d3
+        move.b  %d1,(fm_fr+FR_PASS).l
+        cmp.l   %d3,%d1
+        bcs.s   2f                       | the same pass
+        tst.b   (fm_fr+FR_REBASE).l      | Modwerk 0.1.5: FM Synth woke from a rest (registration.c fm_in_use)
+        beq.s   1f
+        bsr     po_rebase
+1:      bsr     po_tick                  | (clobbers d1, d3, a0)
+        bsr     fm_frame                 | (clobbers d1, d3, a0)
+        mvz.b   (fm_fr+FR_PASS).l,%d1
+2:      rts
+po_l3b_ptch:
+        bsr.s   po_pass
 | ---- po_lfo_ptch (0.1.8, #883): LFO 1 or 2 on PTCH. d0 = its depth, a4 = the track's LFO state. An FM track's PTCH
 | unit is a semitone, five of a sample track's (sy_word), so the same depth moved the pitch five times as far. A fifth
 | of it here; full DEP counts as 0x8000 first, as stock's own correction makes it. Clobbers d1.
@@ -4539,6 +4562,7 @@ po_rel:
         btst    #2,%d0                   | a START in the same word (a panel key pressed while one is held,
         bne     po_rel_out               | LEG OFF: 0x4004fbfe posts the note-off and the START together): the
         move.l  %a3,%d2                  | DSP restarts at full this frame, the release never fades -- no flag
+        bset    %d2,(fm_fr+FR_LETGO).l   | (for a START that has not come yet)
         lsl.l   #7,%d2                   | * ST_STRIDE
         lea     sy_state(%pc),%a0
         adda.l  %d2,%a0
@@ -5801,7 +5825,7 @@ fm_is_native:
 | 2.8, sy_render's fast path 2.3, the slot copy 2.2). So FM Synth declares no RENDER_FLEX, and fm_frame works out once
 | a frame, for all eight tracks, which of them the engine must render; the slot copy (fm_source_dispatch) and the LFO
 | depth site (po_lfo3b) test one bit of this one line inline, and every other track's frame never enters FM Synth.
-| fm_frame runs from the LFO pass's first call (track 7, LFO 3), every frame before the packer (nothing jumps into 0x4000cf40 ..
+| fm_frame runs once in every LFO pass (po_pass), every frame before the packer (nothing jumps into 0x4000cf40 ..
 | 0x4000d3fc from outside it: the pass always precedes the slot copies and renders). The Part index and GLIDE are in
 | battery RAM, about half a microsecond a read, and the bank's bytes are uncached (docs/MODULE_PERFORMANCE.md):
 | they are read here once a frame. Nothing below the frame interrupt runs inside it, so they hold for the frame. The
@@ -5813,15 +5837,20 @@ fm_is_native:
         .set    FR_GLIDE, 6              | the GLIDE byte
         .set    FR_STALE, 7              | bit t: stock rendered track t alone since S_CUR was last set
         .set    FR_ON, 8                 | bit t: S_ON of track t is nonzero (written where S_ON is: sy_set, po_kill)
-        .set    FR_PENDING, 9            | routed STARTs this frame (fm_frame; 0.1.5 keeps #1928's faster fm_frame)
+        .set    FR_PASS, 9               | the place of the last call in the LFO pass (po_pass)
         .set    FR_IDLE, 10              | nonzero: fm_in_use answered 0 (FM Synth may rest)
-        .set    FR_REBASE, 11            | nonzero: fm_in_use woke it, po_l3b_three drops the clock's next step
+        .set    FR_REBASE, 11            | nonzero: fm_in_use woke it, po_pass drops the clock's next step
         .set    FR_TRANSPORT, 12         | long: last stock transport state, in the unused end of fm_fr
+| Base 0.8.11's CPU guard no longer loses a START it has no time for: the START comes again with the track's next render
+| (0.1.8, fm_over). Nothing below is read in any other frame.
+        .set    FR_STOPPED, 16           | bit t: the transport stopped since track t's last START came
+        .set    FR_LETGO, 17             | bit t: ... its last key or MIDI note was let go since then
         .global fm_fr                    | registration.c fm_in_use writes FR_IDLE and FR_REBASE
         .balign 16
 fm_fr:
         .long   0
         .byte   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        .byte   0, 0, 0, 0
 
 | fm_frame: the frame's masks. Track t goes to the engine this frame (FR_ROUTE) when it is an FM track (FR_NAT), or a
 | sample track while GLIDE is on (its pitch may slide: sy_sample), while a voice of ours still plays on it
@@ -5853,6 +5882,8 @@ fm_frame:
         bne.s   .ff_clocked
         cmpi.l  #2,%d1
         bhi.s   .ff_clocked
+        move.b  #-1,FR_STOPPED(%a0)
+        move.b  #-1,FR_LETGO(%a0)
         tst.b   FR_ON(%a0)
         beq.s   .ff_clocked
         lea     -12(%sp),%sp
@@ -5874,7 +5905,6 @@ fm_frame:
         tst.b   FR_ON(%a0)
         bne.s   .ff_active_no_start
         clr.b   FR_ROUTE(%a0)
-        clr.b   FR_PENDING(%a0)
         move.b  #-1,FR_STALE(%a0)
         rts
 .ff_has_starts:
@@ -5894,6 +5924,14 @@ fm_frame:
         mulu.l  %d2,%d0
         lsr.l   %d4,%d0
         or.l    %d0,%d3
+        move.l  %d3,%d1
+        not.l   %d1
+        mvz.b   FR_STOPPED(%a0),%d0
+        and.l   %d1,%d0
+        move.b  %d0,FR_STOPPED(%a0)
+        mvz.b   FR_LETGO(%a0),%d0
+        and.l   %d1,%d0
+        move.b  %d0,FR_LETGO(%a0)
         bra.s   .ff_started
 .ff_active_no_start:
         lea     -24(%sp),%sp
@@ -5980,9 +6018,6 @@ fm_frame:
         and.l   %d3,%d1
         or.l    %d2,%d1
         move.b  %d1,FR_ROUTE(%a0)
-        move.b  (%sp),%d0                | a first FLEX trigger can carry a legacy sample lock
-        and.l   %d1,%d0
-        move.b  %d0,FR_PENDING(%a0)
         not.l   %d1
         mvz.b   FR_STALE(%a0),%d0
         or.l    %d1,%d0
