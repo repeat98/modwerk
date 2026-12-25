@@ -247,7 +247,7 @@ class RuntimeSlotTests(unittest.TestCase):
 
     def test_usb_base_update_on_the_host(self):
         """flash.c (the base writing its own container to NOR) against an image the browser builder's packer packed
-        (src/engine/elektron/codec/pack.ts, run through Node): test_flash.c reads the fixture."""
+        (packRunSection in src/engine/elektron/codec/pack.ts, run through Node): test_flash.c reads the fixture."""
         import pathlib, random, shutil, struct, subprocess, tempfile
         node = shutil.which('node')
         if not node:
@@ -269,8 +269,8 @@ class RuntimeSlotTests(unittest.TestCase):
             raw, section = pathlib.Path(temp, 'image.raw'), pathlib.Path(temp, 'section.bin')
             raw.write_bytes(image)
             pack = ("import { readFileSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';"
-                    "const [kit, src, dst] = process.argv.slice(1); const { packSection } = await import(pathToFileURL(kit).href);"
-                    "writeFileSync(dst, packSection(new Uint8Array(readFileSync(src))))")
+                    "const [kit, src, dst] = process.argv.slice(1); const { packRunSection } = await import(pathToFileURL(kit).href);"
+                    "writeFileSync(dst, packRunSection(new Uint8Array(readFileSync(src))))")
             packed = subprocess.run([node, '--input-type=module', '-e', pack, '--', str(kit), str(raw), str(section)], capture_output=True, text=True)
             if packed.returncode:
                 self.skipTest('node cannot run the kit codec: ' + packed.stderr.strip()[-200:])
@@ -282,6 +282,16 @@ class RuntimeSlotTests(unittest.TestCase):
 
     def test_dsp_effect_glue_on_the_host(self):
         self.host_test('test_dsp.c')
+
+    def test_a_dsp_stop_reads_the_ports_before_it_empties_them(self):
+        """recover() builds for the unit only, so its order is read here: the drain takes the words that show what a DSP waits
+        for, so port_words comes first, and the record counts its four words and mw_delay_late once they stand."""
+        import pathlib
+        text = (pathlib.Path(__file__).resolve().parent / 'dsp.c').read_text().split('static void recover(unsigned reason)')[1]
+        steps = [text.index(step) for step in ('modwerk_dsp_stall_record(reason);', 'port_words(STALL->report + STALL_PORTS,',
+                                               'STALL->report[STALL_PORTS + 4u] = mw_delay_late;',
+                                               'STALL->report_words = STALL_PORTS + 5u;', '(void)HOST_RXL;')]
+        self.assertEqual(steps, sorted(steps))
 
     def test_pinned_effect_ids_are_the_ones_the_base_keeps(self):
         """Every published package flagged pinned (build.py --pinned, header flag 2) names an id in dsp.c's pinned_ids, which
@@ -384,7 +394,8 @@ class RuntimeSlotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             for name in ('buffers.c', 'buffers.h'):
                 text = (transport / name).read_text()
-                for old, new in build_core.DSP_EDITS.get(name, ()) + build_core.WIDTH_EDITS.get(name, ()):
+                for old, new in (build_core.DSP_EDITS.get(name, ()) + build_core.WIDTH_EDITS.get(name, ()) +
+                                 build_core.START_CHECK_EDITS.get(name, ())):
                     self.assertEqual(text.count(old), 1, name)
                     text = text.replace(old, new)
                 (pathlib.Path(temp) / name).write_text(text)

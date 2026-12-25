@@ -343,6 +343,9 @@ def main():
                 a_ok = (f1 == STEPPED_FMT[0] or CAVE_LO <= f1 < CAVE_HI
                         or OVF_LO <= f1 < OVF_HI)
                 want_b = STEPPED_FMT[1] if cnt <= 5 else 0
+                _own = _MODS[name].params[i] if i < len(_MODS[name].params) else None
+                if _own is not None and _own.only_widget_word and isinstance(_own.widget_word, int):
+                    want_b = _own.widget_word  # the select's own widget (schema: only_widget_word)
                 check(a_ok and f2 == want_b and f3 == 0,
                       f"{name}: p{i} count {cnt} is a SELECT, so it carries "
                       f"{'the tick widget' if want_b else 'a plain dial'} and "

@@ -205,6 +205,19 @@ void modwerk_fxpage_names(uint32_t page, uint32_t track, uint32_t part, uint32_t
     }
 }
 
+/* Stock's OS 1.40C widgets a recipe may name at a slot (0xfa + 4 * slot), by their low halves
+ * (0x4004xxxx): the five-position select (0x40046ab4), the three- or four-position select
+ * (0x40046c28), the two-value switch (0x40046f10), the seven-position switch (0x40047084) and the
+ * switch the package builder writes for stepped controls of at most five values (0x40047254).
+ * Before 0.8.7 the base took any word here; 0.8.7 to 0.8.10 refused all but the last. */
+static int stock_widget(uint32_t code)
+{
+    static const uint16_t low[] = {0x6ab4u, 0x6c28u, 0x6f10u, 0x7084u, 0x7254u};
+    if (code >> 16 != 0x4004u) return 0;
+    for (unsigned i = 0; i < sizeof low / sizeof low[0]; ++i) if ((code & 0xffffu) == low[i]) return 1;
+    return 0;
+}
+
 /* Walk the entire recipe, including each padded record, before either path
  * writes a descriptor, formatter fixup or chooser entry. */
 #ifndef MODWERK_HOST
@@ -213,7 +226,7 @@ __attribute__((optimize("Oz")))
 static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots,uint32_t *records)
 {
     if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || p[45] || be32(p)!=0x4d575047u) return 0;
-    uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0, widget_mask=0, widget_min=UINT32_MAX;
+    uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0, widget_mask=0, stock_mask=0, widget_min=UINT32_MAX;
     if (bytes>UINT32_MAX-low || donor-DONOR_LOW>DONOR_HIGH-PAGE-DONOR_LOW) return 0;
     uint8_t digest[MU_DIGEST_BYTES];mu_sha256(AT(donor),PAGE,digest);
     for(unsigned i=0;i<MU_DIGEST_BYTES;++i) if(digest[i]!=p[8+i]) return 0;
@@ -226,11 +239,11 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
             uint32_t code=be32(p+at+4u);
             if(!code) continue;
             unsigned slot=widget_offset>>2;
-            if(widget_mask&(1u<<slot)) return 0;
+            /* A slot may name stock's OS 1.40C widgets more than once (patches apply in order, the
+             * last one stays), but a module callback only alone. Only callbacks need relocation. */
+            if(stock_widget(code)) { if(widget_mask&(1u<<slot)) return 0; stock_mask|=1u<<slot; continue; }
+            if((widget_mask|stock_mask)&(1u<<slot)) return 0;
             widget_mask|=1u<<slot;
-            /* The package builder also writes the OS 1.40C switch for stepped controls
-             * with at most five values. Only module callbacks need relocation. */
-            if(code==0x40047254u) continue;
             uint32_t offset=code-low;
             if(offset>=bytes || code&1u) return 0;
             if(offset<widget_min) widget_min=offset;

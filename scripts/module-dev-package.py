@@ -192,6 +192,12 @@ def pack_page(build, page):
     return bytes(image), sorted(relocations), widget_symbols
 
 
+def unit_name(published, document, documented):
+    """The --name for build.py, or None where it takes the catalogue's name. A package row's "unitName" comes first, as in
+    scripts/octatrack-module-packages.py: the catalogue's name can be longer than the 15 characters the unit shows."""
+    return published.get('unitName') or (None if documented else document['name'][:15])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('id')
@@ -242,7 +248,8 @@ def main():
     listed_page = any(row['id'] == a.id for row in json.loads((APP / 'src/engine/assets/descriptor-recipes.json').read_text())['recipes'])
     # build.py names a listed module from the catalogue's documents; a draft is not in them yet.
     documented = any(row.get('id') == a.id for row in json.loads((APP / 'src/catalog/module-documents.json').read_text()).get('modules', []))
-    args = [str(BUILD), '-o', str(a.output)] + ([] if documented else ['--name', document['name'][:15]])
+    name = unit_name(published, document, documented)
+    args = [str(BUILD), '-o', str(a.output)] + (['--name', name] if name else [])
     if coldfire:
         missing = [tool for tool in ('as', 'ld', 'readelf', 'objcopy', 'nm') if not shutil.which('m68k-elf-' + tool)]
         if missing:

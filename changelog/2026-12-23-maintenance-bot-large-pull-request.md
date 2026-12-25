@@ -1,0 +1,1 @@
+Workflow: a pull request too large for GitHub to list no longer fails the maintenance bot's whole pass. The bot leaves the owner a to-do for it, names what it could not read in its log, and reports any review that fails three passes in a row.

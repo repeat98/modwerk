@@ -9,7 +9,7 @@
     "entryBytes": 8,
     "alignment": 16
   },
-  "method": "Two rolled-back RAM trials per package on the owner's MKII, on development twin 3351c9f0 of base 0.8.10 (built from main 96c1e8746), 22 December 2026, with npm run device:price -- --memory by release id: three readings a state in the first trial, one in the second. The module was the only one installed. The pool is read while it is installed and used nowhere, and again with the effect on T1 FX2: the same both times. In every trial the reading matched the full loader extent of the exact package with the 1,024-byte module record of a base with 89 site events.",
+  "method": "Two rolled-back RAM trials per package on the owner's MKII, on development twin 3351c9f0 of base 0.8.10 (built from main 96c1e8746), 22 December 2026, with npm run device:price -- --memory by release id: three readings a state in the first trial, one in the second. The module was the only one installed. The pool is read while it is installed and used nowhere, and again with the effect on T1 FX2: the same both times. In every trial the reading matched the full loader extent of the exact package with the 1,024-byte module record of a base with 89 site events. Tape Echo 0.2.1 was read the same way on the same twin on 24 December 2026, by package file, with one reading a state in both trials.",
   "scope": "ColdFire module-pool bytes for one installed module, and the resident DSP program words the installed module adds at rest. DSP memory, sample RAM and shared platform allocations use separate regions.",
   "measurements": [
     {
@@ -130,6 +130,48 @@
           },
           "installed": {
             "modulePoolBytes": 12128,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        }
+      ]
+    },
+    {
+      "module": "tapeecho",
+      "version": "0.2.1-experimental",
+      "package": "release-source",
+      "packageSha256": "416d63682b411dac374ae1346cd61e3ba90fc89969a75a44e199e21741770962",
+      "scope": "module pool with one module installed and unused",
+      "loaderExtentBytes": 12304,
+      "dspProgramWordsInUseT1": 2620,
+      "scene": "Octatrack MKII, bank C pattern 1, Part 1, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial’s module until the next install.",
+      "trials": [
+        {
+          "measuredAt": "2026-12-24T08:18:12.989Z",
+          "before": {
+            "modulePoolBytes": 0,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 12304,
+            "moduleDspProgramWordsT1to4": 0,
+            "moduleDspProgramWordsT5to8": 0
+          },
+          "rolledBack": true,
+          "explicitRecovery": false
+        },
+        {
+          "measuredAt": "2026-12-24T08:18:39.220Z",
+          "before": {
+            "modulePoolBytes": 12304,
+            "dspProgramWordsT1to4": 441,
+            "dspProgramWordsT5to8": 441
+          },
+          "installed": {
+            "modulePoolBytes": 12304,
             "moduleDspProgramWordsT1to4": 0,
             "moduleDspProgramWordsT5to8": 0
           },
