@@ -985,13 +985,13 @@ card, another unit) and change version, and old projects must keep loading:
   KiB, checksummed; nothing else uses it) and rides in `project.work` as
   `#MODWERK_FX=<handle>:<module id>:<layout>:<name>` lines, one per handle the
   project names in any bank. The base hooks stock's project loader's head
-  (`0x400866e2`), the loop's next line, where every line ends whoever skipped
-  it (`0x40088224`), the writer after PATTERN_CHANGE_AUTO_SILENCE_TRACKS
+  (`0x400866e2`), the loop's next line, where every line ends
+  (`0x40088224`), the writer after PATTERN_CHANGE_AUTO_SILENCE_TRACKS
   (`0x400888c8`), the end of the engine's project load (`0x4008540e`) and the
-  end of its check of a project CHANGE PROJECT picked (`0x40085328`). The
+  end of its check of a picked project (`0x40085328`). The
   first three sit beside the seams PLAY MODES and SCALE QUANTIZER patch (until
-  11 October the map took PLAY MODES' own, which would have refused PLAY MODES
-  on this base; see "Old projects on the new base" below). A loaded project naming an installed module at
+  11 October the map took PLAY MODES' own; see "Old projects on the new base"
+  below). A loaded project naming an installed module at
   another handle, or another module at one it holds, rebinds in two steps: the
   module lets go (its slots run dry while the manager retires its code), then
   takes its handle once the manager is idle.
