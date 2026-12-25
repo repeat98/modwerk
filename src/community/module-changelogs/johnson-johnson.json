@@ -6,7 +6,7 @@
       "Needs about 40% less of the DSP in our chip model and 30% less program memory, so more effects fit beside it.",
       "Rhythm, DICE choices, controls and saved settings are unchanged. VOWL and DECI sound exactly the same.",
       "SHFT and FM use a finer sine. In our renders the difference stays 84 dB below the effect.",
-      "Still eight copies in total, one stream lane each. Not tested on a unit yet."
+      "Still eight copies in total, one stream lane each."
     ]
   },
   {
