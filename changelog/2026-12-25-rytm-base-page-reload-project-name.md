@@ -1,0 +1,1 @@
+Fix: on the Analog Rytm MKII base, RELOAD PAGE ([SRC]+NO) brings back a digital voice's saved type (BD ANALOG's 808 or 909) with its knobs, and a loaded project keeps its own name (PRESETS loaded over NEW PROJECT no longer reads PRESETSJECT). Release identities plain `e4f0dffd`, voices `8287c478`, send-bus `b7ec2f72`.
