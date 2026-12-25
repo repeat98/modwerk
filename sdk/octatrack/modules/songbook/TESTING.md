@@ -623,7 +623,7 @@ still waiting when a project load begins is dropped. Host checks: 362.
 
 Emulator only (ot_emu, adapted, MKI panel, `--dsp --dsp-rt`), 23 December 2026, on a local combined base 0.8.11
 (60fa89cf) and a copy of the developer's card: ten other modules, a project with eight named arrangements in book 1.
-Not hardware evidence. Not tested on a unit: the switch by hand, the test procedure, the CPU price.
+Not hardware evidence. Not tested on a unit: the test procedure, the CPU price.
 
 - `try` over the kept 0.2.5 accepted at the first attempt; the restored set after a restart ran 0.2.6; `uninstall`
   accepted. MISSING MODULES stayed empty throughout.
@@ -642,6 +642,14 @@ after a restart, the switches, RIGHT and PLAY 60 ms after the list opened, a pro
 after RIGHT), the setlist start, both runs of 10 cycles and `uninstall`. Every screen is the same as on 755842f0, the
 base between them, except the clock; the job 12.5 million instructions, the switches 4.2 to 5.8 million. The five
 captures were not retaken.
+
+25 December 2026, main with base 0.8.11 merged: the package builds to the same `23bd88a6`. The same nine runs on the
+local release image cf0e6ea6 (0.8.11 with later base fixes): same results. One run, the project load, first broke off
+in the test harness (its load call did not return in time) and passed when repeated from a fresh start.
+
+By hand, reported by the developer: MKII, 24 December 2026, base 80cbb6d4 in RAM, package 23bd88a6 as a trial. The first
+1 to 2 as fast as the next switches; RIGHT right after the list opens is followed after a short pause; PLAY right after
+it plays on; a setlist starts; back in book 1 the arrangements and names are there. No times were taken.
 
 ## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
 
