@@ -44,6 +44,10 @@ Run `python3 -B verify.py`, `python3 -B test_dice.py` and `python3 -B perf.py` f
 
 Memory: each core shares 1,513 program words, 4,539 bytes. Both together, the unchanged 9,268 byte ColdFire image, 304 bytes of stack allowance and 52 X words per insert across eight inserts total 19,898 bytes. No Y delay line.
 
+### Package
+
+The isolated build and `npm run octatrack:module-packages` give a 15,962-byte ABI 9 package, SHA-256 `2764785034f36788fed86c6f8b24063522ef6b6877fcf31fd1bf2ffce7b894b9`. A second build with `-- --check` is identical, as are the other 87 packages. Its 9,268 bytes of ColdFire code, pages and controls are 0.1.1's byte for byte, and so is its module handle, so a saved slot finds the same effect with the same parameters. Loading such a project was not tested. `npm run modules:compat` passes with all 88 active modules. The screenshots are 0.1.1's.
+
 ### On a unit
 
 | Case | Result |
