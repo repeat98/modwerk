@@ -53,9 +53,11 @@ and puts them back before its track loop.
 | core B | `P:$4b`-`$56` | `$4b`-`$af` | `$172`-`$179` | loop from `$18b`, dispatch from `$2a9` |
 
 Every read of the init and proc tables is in the track loop, so no effect inits or runs between save and restore, ours
-included. What the base adds between them: on core B the frame hook at `P:$76`, on core A Output Matrix's two sites. The hook
-handles one packet (program words, table entries, a dormant feature's fixed words, reads); none of them writes a head word, calls
-an effect or clears a slot's buffer. The frame recovery of dev builds (`--frame-recovery`) keeps its words in block 3's tail.
+included. What the base patches between them (the committed image against stock's, 25 December 2026): on core B its counted wait
+for core A at `P:$57` (`c1wait`) and the frame hook at `P:$76`, on core A Output Matrix's two sites, `P:$257` and `P:$30a`. The
+wait writes only its count, one X word past the dispatch tables. The hook handles one packet (program words, table entries, a
+dormant feature's fixed words, reads). None of them writes a head word, calls an effect or clears a slot's buffer; a change to
+one must keep it so. The frame recovery of dev builds (`--frame-recovery`) keeps its words in block 3's tail.
 
 Checked in `dsp_host` on 25 December 2026, with stock's own frame code run from the OS image before every block: after it all 256
 words from the block's start are as before on both cores, and E-Verb rendered there is bit-identical to a render without it, over
