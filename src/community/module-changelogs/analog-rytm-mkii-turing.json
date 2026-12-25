@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-23",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: a looping random sequence for one sound parameter per voice track, on a TURING page behind LFO.",
+      "LCK lets the loop change, locks it at 64 or inverts it; FUNC + trig keys flip cells, and on TUN the notes keep to the pad scale.",
+      "YES writes the loop into the pattern as p-locks on every step; NO right after puts everything back.",
+      "Known issue: the loop doesn't move the sound while the pattern plays yet, only once it is written into the pattern."
+    ]
+  }
+]
