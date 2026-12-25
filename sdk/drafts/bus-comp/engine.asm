@@ -184,9 +184,10 @@ proc:
         mpy     x0,y1,a
         add     #>$e56cb1,a
         move    a,x:(r7+$29)
-; ---- MKUP, slot 1: mk32 - 3/32, at most 20 (+15 dB): an LFO or a scene sends more --
+; ---- MKUP, slot 1: mk32 - 3/32, at most 20 (+15 dB): an LFO or a scene sends more, and
+; a fraction in bits 8-15: kept, so the gain glides; a knob at rest has none ------------
         move    x:(r6+$1),a
-        and     #>$7f0000,a
+        and     #>$7fff00,a
         move    #>$140000,x0
         cmp     x0,a
         tgt     x0,a

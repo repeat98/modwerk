@@ -127,7 +127,7 @@ def dsp_host_render():
     print(f"assembled {len(words)} words, table {len(MOD.dsp.ptable)}; "
           f"init P:{syms['init']:04x} proc P:{syms['proc']:04x}")
 
-    def render(L, R, kn, split=0, pfrac=0, seed=None, tempo=None):
+    def render(L, R, kn, split=0, pfrac=0, seed=None, tempo=None, fracs=("THRS", "ATK", "REL")):
         n = len(L) - len(L) % FRAMES
         src, out = work / "in.raw", work / "out.raw"
         inter = np.empty(2 * n, dtype="<i4")
@@ -146,7 +146,7 @@ def dsp_host_render():
             cmd += ["-tempo", str(tempo)]
         if pfrac:
             cmd += ["-pword", ",".join(f"0:{K[nm]:x}={((kn[nm] & 0x7f) << 16) | (pfrac << 8):x}"
-                                       for nm in ("THRS", "MKUP", "ATK", "REL"))]
+                                       for nm in fracs)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit(f"dsp_host failed for {kn}:\n{r.stdout}\n{r.stderr}")
@@ -443,7 +443,7 @@ def main():
     kn = knobs(THRS=10, RAT=3, ATK=2, REL=2)
     clean = render(x, x, kn)
     dirty = render(x, x, kn, pfrac=0x5a)
-    check("page-1 words with a dirty low byte render the same", all(np.array_equal(a, b) for a, b in zip(clean, dirty)))
+    check("THRS, ATK and REL words with a dirty low byte render the same", all(np.array_equal(a, b) for a, b in zip(clean, dirty)))
     sp = render(x, x, kn, split=15)
     d = abs(db(peak(clean[0])) - db(peak(sp[0])))
     check("a 15 + 1 frame split compresses the same", d <= 0.2, f"{d:.3f} dB")
@@ -452,6 +452,15 @@ def main():
     x = q23(tone(-20, FS // 4)); ref = render(x, x, knobs(THRS=40, MKUP=20))
     check("MKUP past its last value stays at +15 dB",
           all(np.array_equal(ref[0], render(x, x, knobs(THRS=40, MKUP=v))[0]) for v in (21, 35, 64, 127)))
+
+    # Under an LFO the word carries a fraction (bits 8-15): MKUP follows it, so it moves without 1 dB steps.
+    mk = lambda v, f=0: render(x, x, knobs(THRS=40, MKUP=v), pfrac=f, fracs=("MKUP",))[0]
+    for v in (0, 9, 19):
+        g = [db(peak(mk(v, f)) / peak(mk(v))) for f in (0x01, 0x40, 0x80, 0xc0, 0xff)]
+        e = max(abs(a - f / 256) for a, f in zip(g, (0x01, 0x40, 0x80, 0xc0, 0xff)))
+        check(f"MKUP {v - 5:+d} dB and a fraction: the gain follows it within 0.02 dB", e <= 0.02, f"{e:.4f} dB off")
+    check("MKUP's last value with a fraction stays at +15 dB",
+          all(np.array_equal(ref[0], mk(v, f)) for v, f in ((20, 1), (20, 0xff), (127, 0xff))))
 
     if FAILS:
         sys.exit(f"[FAIL] bus-comp verify: {len(FAILS)} gate(s) failed")
