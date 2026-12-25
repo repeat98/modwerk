@@ -90,16 +90,16 @@ OLD_SHA256 = 'edb6b9b965446385e06ac04510220a0bb580a009f91327f1fd3914b0134f8315'
 
 
 def check_sound(tmp, gate, asm):
-    """VOWL and DECI are 0.1.1 bit for bit. SHFT and FM take a finer sine: at least 84 dB below the wet signal,
-    or under one 24-bit count."""
+    """VOWL and DECI are 0.1.1 bit for bit. SHFT and FM take a finer sine: at least 84 dB below the wet signal
+    at these settings, or under one 24-bit count, and 80 dB where SHFT's carrier stands still."""
     old = old_engine(tmp)
     rand = random.Random(44)
     noise = G.noise(8192,.8,3)
     drums = [round(8388607*(.5*math.exp(-(i%2756)/900)*math.sin(2*math.pi*(60+400*math.exp(-(i%2756)/200))*i/44100)
                             +.1*rand.uniform(-1,1))) for i in range(8192)]
     tone = [round(4194304*math.sin(2*math.pi*1000*i/44100)) for i in range(8192)]
-    def both(k, phase, sig, split):
-        inst = [G.Instance(sig,sig[::-1],knobs=k)]
+    def both(k, phase, sig, split, rows=None):
+        inst = [G.Instance(sig,sig[::-1],knobs=k,rows=rows)]
         x = stream(2,phase)
         return (G.run(asm,inst,image=asm.image(extra=TABLE,x=x),split=split).outputs[0],
                 G.run(old,inst,image=old.image(extra=TABLE+OLD_TABLE,x=x),split=split).outputs[0])
@@ -124,6 +124,14 @@ def check_sound(tmp, gate, asm):
             gate(name+' is 0.1.1 bit for bit',exact)
         else:
             gate(name+' within 84 dB of 0.1.1',worst<=-84,f'{worst:.1f} dB below the wet signal')
+    # MOVE to zero during a hit leaves the carrier at one phase, here near the worst: the old sine falls 82.5 dB short
+    # there and the new one passes by 94.5 dB, 80.5 together. No sine nearer the true one could hold 84 dB.
+    a440 = [round(4194304*math.sin(2*math.pi*440*i/44100)) for i in range(8192)]
+    held = dict(TYPE=2,VOIC=6,DENS=127,MODE=0,MIX=127)
+    got, was = both(knobs(**held,MOVE=100),16384,a440,None,{0:knobs(**held,MOVE=100),100:knobs(**held,MOVE=0)})
+    error, wet = (sum(n*n for n in side[2624:]) for side in ([a-b for a,b in zip(got[0],was[0])],was[0]))
+    level = 10*math.log10(error/wet)
+    gate('SHFT with a standing carrier within 80 dB of 0.1.1',level<=-80,f'{level:.2f} dB below the wet signal')
     gate('The reference is 0.1.1 itself',digest.hexdigest()==OLD_SHA256,digest.hexdigest())
 
 

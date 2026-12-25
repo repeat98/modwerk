@@ -31,16 +31,21 @@ On the owner's OS 1.40C (MAIN `164f3122…`) the 1,024 words at X:$6c00 are the 
 
 ### Host results
 
-Run `python3 -B verify.py`, `python3 -B test_dice.py` and `python3 -B perf.py` from this folder. All pass, `verify.py` with 171 gates.
+Run `python3 -B verify.py`, `python3 -B test_dice.py` and `python3 -B perf.py` from this folder. All pass, `verify.py` with 172 gates.
 
 - **VOWL and DECI are 0.1.1 bit for bit.** `verify.py` compares 28 renders of each. A separate run compared the published 0.1.1 engine in 20 renders of 5,000 blocks with moving controls, four input levels, splits and both cores.
 - **ENV and GATE are 0.1.1 bit for bit.** The gain target matched at 66,048 positions over every GATE, 43 values of ENV and 12 phases each.
-- **SHFT and FM differ by at least 84 dB below the wet signal.** In 1,200 random settings the worst were −84.2 dB in SHFT and −84.5 dB in FM. One quiet DICE hit, its wet signal at −52 dBFS, read −83.9 dB, where the last bit's rounding adds to the ratio. The loudest difference was −91.3 dBFS. Differences of one 24-bit count or less, on hits that ENV has nearly closed, are left out of the ratio. The sine is the only cause: with the old sine and its rounding put back, 60 renders of 5,000 blocks, DICE included, equal the published 0.1.1 bit for bit.
+- **SHFT and FM differ by about 80 dB below the wet signal at worst.** By calculation 0.1.1's sine is always low, by an error of up to −82.5 dB, and the new one always high, by up to −94.5 dB. A carrier that stands at one phase can hold both errors, −80.5 dB together, so no sine nearer the true one could promise 84 dB. SHFT's carrier stands when AMT goes to zero during a hit: at SEED 11, DENS 127, HZ +440 and MIX 127 a 440 Hz tone at half scale read −80.55 dB after AMT went from 100 to 0. `verify.py` holds this case to −80 dB.
+  - 2,000 random settings at MIX 127 with full-scale inputs, against the published 0.1.1: the worst were −84.2 dB in SHFT and −84.4 dB in FM, leaving out differences below two 24-bit counts RMS.
+  - Another 1,200 renders jumped AMT or DPTH during a hit: the worst were −80.2 dB in SHFT and −84.3 dB in FM, leaving out differences below four counts.
+  - The smallest differences read worse as a ratio, down to −67 dB on a hit at −91 dBFS. In no render did the RMS difference pass −80 dB of the wet signal by more than one count.
+  - The loudest difference in these renders was −84.3 dBFS RMS. The largest single sample was 777 counts, −80.7 dBFS.
+  - The sine is the only cause: with the old sine and its rounding put back, 60 renders of 5,000 blocks, DICE included, equal the published 0.1.1 bit for bit.
 - `verify.py` holds that reference by the SHA-256 of 112 renders taken from the published 0.1.1 engine, so a later edit cannot move both sides unseen.
 - State dirtied from two seeds changes nothing in any TYPE. Nothing above word 51 of the insert's state is written. M1, which wraps the sine, is linear again on exit.
 - Eight instances with moving controls ran for four seconds without a clobber or a stray write.
 - Planted faults fail the gates: M1 left modular, an all-pass coefficient one count off, the GATE reciprocal not rounded, an unproven product form, a state pointer four words on.
-- **Instruction forms.** Every product is a signed form of the source gate, whose rule is unchanged. A search over the disassembly found each operation (register names aside) and each parallel move in the OS's own DSP code or in a module that has run on a unit. Eighteen instructions are new to the chip as a whole pair. The emulator cannot prove those.
+- **Instruction forms.** Every product is a signed form of the source gate, whose rule is unchanged. A search over the disassembly found each operation (register names aside) and each parallel move in the OS's own DSP code or in a module that has run on a unit. As a whole pair, eleven instructions are in neither the OS nor the DSP source of another released module. The emulator cannot prove those. The others were matched by source: whether each of those code paths ran on a unit was not checked.
 
 Memory: each core shares 1,513 program words, 4,539 bytes. Both together, the unchanged 9,268 byte ColdFire image, 304 bytes of stack allowance and 52 X words per insert across eight inserts total 19,898 bytes. No Y delay line.
 

@@ -260,7 +260,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 has not run on a unit. In the emulator VOWL and DECI equal 0.1.1 bit for bit, and SHFT and FM differ by at least 84 dB below the effect. The unit results in TESTING.md belong to 0.1.1.",
+    "summary": "0.1.2 has not run on a unit. In the emulator VOWL and DECI equal 0.1.1 bit for bit, and SHFT and FM differ by about 80 dB below all but near-silent hits. The unit results in TESTING.md belong to 0.1.1.",
     "hardwareStatus": "historical",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
