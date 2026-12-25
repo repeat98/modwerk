@@ -1255,6 +1255,46 @@ static int file_named(struct as_state *s, const char *name, unsigned number, con
     while (i < NAME_LEN && name[i] == file[FILE_NAME_AT + i] && name[i]) ++i;
     return i == NAME_LEN || name[i] == file[FILE_NAME_AT + i];
 }
+/* The slots against one kind of a book's files only (no backup fallback): how many named slots match, 0 on any miss. */
+static unsigned names_in(struct as_state *s, unsigned book, const char *ext)
+{
+    unsigned same = 0;
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (!name[0]) continue;
+        if (!file_named(s, name, arr_number(book, n), ext)) return 0;
+        ++same;
+    }
+    return same;
+}
+/* Book 1's backup is all there (arr01.bak .. arr08.bak), and at least one of its names is not the slots'. */
+static int backup_differs(struct as_state *s)
+{
+    char file[NAME_LEN + 24];
+    unsigned differs = 0;
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        arr_path(s->path, arr_number(0, n), "bak");
+        if (!get_data(s, file, sizeof file)) return 0;
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (!file_named(s, name, arr_number(0, n), "bak")) differs = 1;
+    }
+    return (int)differs;
+}
+/* Book 1's files hold another book: the slots match book 1's arr01-08 and that book's files, at least 3 names each, while
+ * book 1's backup says otherwise. Stock without the module (a boot with no set, the module removed) saved that book's
+ * slots over arr01-08 (the developer's MKII, 20 December 2026: book 2 over book 1, and the next switch then replaced
+ * book 1's backup with the copy). The other book, or 0 when there is none. */
+static unsigned book1_overwritten(struct as_state *s)
+{
+    if (names_in(s, 0, "work") < 3u || !backup_differs(s)) return 0;
+    for (unsigned b = 1; b < BOOKS; ++b) if (names_in(s, b, "work") >= 3u) return b;
+    return 0;
+}
+
 static int names_are(struct as_state *s, unsigned book)
 {
     unsigned same = 0;
@@ -1289,7 +1329,15 @@ static int any_name(void)
 static void book1_check(struct as_state *s)
 {
     s->check1 = 0;
-    if (s->book != 0 || !any_name() || names_are(s, 0)) return;
+    if (s->book != 0 || !any_name()) return;
+    unsigned twin = book1_overwritten(s);
+    if (twin) {                                          /* the slots are that book; book 1 comes back from its backup */
+        s->book = (uint8_t)twin; s->backup = 1; s->damaged = 1; s->redraw_list = 1;
+        message("BOOK 1 LOST: OPEN IT");
+        remember(s);
+        return;
+    }
+    if (names_are(s, 0)) return;
     for (unsigned b = 1; b < BOOKS; ++b)
         if (names_are(s, b)) { s->book = (uint8_t)b; s->backup = 0; s->damaged = 1; ev(0xd); remember(s); return; }
 }
@@ -1422,7 +1470,11 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
                 s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u); /* the book left: which arrangement was chosen */
             /* Leaving book 1: its backup, which counts only when all eight files were written: a partial one is never
              * read back (book 1 then comes from arr01-08 themselves). */
-            if (s->book == 0) s->backup = !s->damaged && write_book(s, 0);
+            if (s->book == 0) {
+                /* Book 1 holding another book's arrangements keeps its last own backup: the copy never replaces it. */
+                if (book1_overwritten(s)) { s->backup = 1; message("BOOK 1 BACKUP KEPT"); }
+                else s->backup = !s->damaged && write_book(s, 0);
+            }
             int ok;
             if (to == 0 && s->backup) {
                 unsigned mark = restore_book1(s, &ok);       /* stock's next write puts these back into arr01-08 */
@@ -1622,6 +1674,7 @@ unsigned as_project_stored(void)
 {
     struct as_state *s = ready();
     ev(4);
+    if (!*projdir()) return 0;                            /* no project directory: never the card's root */
     for (unsigned n = SLOTS + 1; n <= BOOKS * SLOTS; ++n) {
         arr_path(s->path, n, "work");
         arr_path(s->path2, n, "strd");
@@ -1641,6 +1694,7 @@ unsigned as_project_reloaded(void)
 {
     struct as_state *s = ready();
     ev(3);
+    if (!*projdir()) return 0;                            /* no project directory: never the card's root */
     sl_drop(s);                                           /* stock reloads the slots next */
     s->reloading = 1;
     fp_forget(s);

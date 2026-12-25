@@ -1,10 +1,10 @@
 {
   "module": "resonator",
-  "version": "0.1.1-experimental",
-  "base": "development twin 0710d272 of base 0.8.8, MKII, OS 1.40C",
-  "scene": "C01, Part 1, stopped",
+  "version": "0.1.2-experimental",
+  "base": "ca3f8750 (base 0.8.11 development twin of d0b6445a5)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-12-19T18:04:00.743Z",
+  "measuredAt": "2026-12-25T10:55:00.000Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 4,
-  "each": 0,
+  "first": 1.8,
+  "each": 0.7,
   "points": [
-    87,
-    84.6,
-    91,
-    84.7,
-    85.5
+    78.6,
+    80.4,
+    80.2,
+    79.3,
+    80
   ],
   "adds": [
-    -2.4,
-    4,
-    -2.3,
-    -1.5
+    1.8,
+    1.6,
+    0.7,
+    1.4
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 40.3,
-      "frame": 30.4,
+      "frameMax": 32.5,
+      "frame": 21.7,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 85.6,
-      "frame": 39.8,
+      "frameMax": 78.3,
+      "frame": 39.2,
       "dropped": 0,
       "stalls": 0
     }

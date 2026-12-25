@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/improved-amp",
+  "version": "0.2.0-experimental",
+  "date": "2026-12-22",
+  "changes": [
+    "AMP ATK and DEC and FILTER ATK, DEC and REL read one curve of round times (tools/curves.json): new rate tables and knob texts. Saved sounds keep their bytes and play different times.",
+    "Stock's two sample preview routines lock AMP HLD to AUTO and a DEC that matches (four new sites, src/preview.s).",
+    "AMP HLD's default is 127, AUTO (one new data site), so new and cleared sounds hold."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/improved-amp/improved-amp-0.2.0-experimental-os1.74.elemod",
+      "sha256": "abc99325c40d3ab08a9027c3b51c61a25a0d739922ea76100b3615c81f29a473"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/improved-amp/TESTING.md",
+  "requires": []
+}

@@ -22,15 +22,23 @@
 ; tempo24 << 8 is halfword 31 of the track's frame record: r6+$13 on FX2,
 ; r6+$19 on FX1 (init picks by the allocator base, FX2 slots from $4000).
 ;
+; The work of a block (at most 16 frames) goes one stage at a time over the
+; whole block, the control first and then a channel at a time, so each loop
+; keeps its coefficients and its last values in registers.
+;
 ; State (X, offsets from r7; init clears $00..$3f):
 ;   $00/$01 phase hi/lo    $02/$03 increment hi/lo   $04 write position
 ;   $05 line base          $06 tempo offset
 ;   $07/$08 A run/target   $09/$0a rc run/target     $0b/$0c FB run/target
 ;   $0d/$0e h run/target   $0f/$10 hm run/target
-;   $11/$12 L DC-block low-pass hi/lo   $13/$14 R's   $15 -h   $16 f
+;   $11/$12 L DC-block low-pass hi/lo   $13/$14 R's
 ;   $18..$1f SYNC's K, 8BAR .. 1/16
-; Every product is the signed mpy/mac x0,y1 form. No rep, no modulo
-; addressing (FX1 bases are not all 1,024-aligned): indices are masked.
+;   $20 the sine's 0.9, and 5976 in every frame of the scratch (init)
+; Scratch, nothing else kept between calls:
+;   $21..$33 the swept tap's steps   $34..$83 five words a frame
+; Every product is a signed form: x0,y1  y0,x0  y1,x1  x1,x0  x1,y0. No rep.
+; The lines are walked with modulo 1,024 pointers: every buffer stock and the
+; Modwerk base hand out, FX1's included, starts on a multiple of 1,024.
 init:
         clr     a
         move    r7,r5
@@ -62,10 +70,20 @@ zline_end:
         move    a,x:(r5)-
         asr     #1,a,a
 ztab_end:
+; The sine's 0.9, and the DC-block's 5976 (5 Hz) in every frame of the scratch.
+        move    #>$733333,x0
+        lua     (r7+$35),r5
+        move    x0,x:(r7+$20)
+        move    #5,n5
+        move    #>5976,x0
+        do      #16,>zcon_end
+        move    x0,x:(r5)+n5
+zcon_end:
         nop
         rts
 
 proc:
+        move    #>$ffffff,m1
         move    #>$ffffff,m2
         move    #>$ffffff,m3
         move    #>$ffffff,m4
@@ -173,196 +191,223 @@ zrate:
         move    x0,b
         tne     y0,b
         move    b,x:(r7+$10)
-        move    #>$400,n2
-        move    #>$400,n3
-        move    #>$400,n4
-        move    #>$400,n5
-        do      n7,>zloop_end
-        bsr     zsamp
+; The control, a block at a time (at most 16 frames), five words a frame from $34:
+; f, the constant 5976, FB, h, hm; while it is worked out the words but the second
+; hold what the next loop reads. First A and rc glide, rc with the 128 samples added.
+        lua     (r7+$7),r4
+        lua     (r7+$36),r1
+        move    #4,n1
         nop
-zloop_end:
+        move    x:(r4)+,y0
+        move    x:(r4)+,x0
+        move    x:(r4)+,a
+        move    x:(r4),b
+        add     #>$100000,a
+        add     #>$100000,b
+        move    a,y1
+        move    b,x1
+        bsr     zglide
+        move    y1,a
+        move    y0,x:(r7+$7)
+        sub     #>$100000,a
+        move    r7,r4
+        lua     (r7+$33),r1
+        move    a,x:(r7+$9)
+; The phase p, 48 bits, its high word wraps; |p| - 1.
+        move    #>$7fffff,x1
+        move    x:(r4)+,a
+        move    x:(r4)+,a0
+        move    x:(r4)+,y1
+        move    x:(r4)+,y0
+        add     y,a
+        nop
+        move    a1,x0
+        add     y,a
+        do      n7,>zph_end
+        tfr     x0,b            b,x:(r1)+
+        abs     b               x0,x:(r1)+n1
+        sub     x1,b            a1,x0
+        add     y,a
+zph_end:
+        move    b,x:(r1)
+        sub     y,a
+        sub     y,a
+        lua     (r7+$34),r1
+        lua     (r7+$33),r2
+        move    a1,x:(r7+$0)
+        move    a0,x:(r7+$1)
+; The LFO, a quarter sine: y = p (1 - |p|), s = 0.775 y + 0.9 y |y|.
+        move    #5,n2
+        lua     (r7+$20),r3
+        move    #>$633333,y0
+        move    x:(r1)+n1,x0
+        move    x:(r1)+,y1
+        do      n7,>zsin_end
+        mpy     -x0,y1,a
+        move    b,x:(r2)+n2
+        move    a,x0
+        tfr     x0,a
+        abs     a
+        mpy     y0,x0,b
+        move    a,y1
+        mpy     x0,y1,a         x:(r1)+n1,x0
+        move    x:(r3),y1
+        move    a,x1
+        mac     y1,x1,b         x:(r1)+,y1
+zsin_end:
+        lua     (r7+$36),r1
+        move    b,x:(r2)
+; d = 128 + rc + A s, in 1/1024ths of the line: whole samples i, fraction f, and at
+; $24 on the swept tap's step, i before - i + 2 ($23 takes -i of the first frame).
+; r2 steps ahead of its store, so it starts a frame early.
+        lua     (r7+$38),r5
+        lua     (r7+$2f),r2
+        lua     (r7+$22),r3
+        move    #5,n5
+        move    #>$400,x1
+        move    #>$fffffe,y0
+        move    x:(r1)+,y1
+        move    x:(r1)+n1,a
+        move    x:(r5)+n5,x0
+        do      n7,>zpos_end
+        mac     x0,y1,a         b,x:(r3)+
+        nop
+        move    a,x0
+        mpy     x1,x0,a
+        tfr     y0,b            (r2)+n2
+        move    a1,y0
+        sub     y0,b            a0,x0
+        tfr     x0,a            x:(r5)+n5,x0
+        lsr     a               x:(r1)+,y1
+        add     #2,b
+        move    a1,x:(r2)
+        move    x:(r1)+n1,a
+zpos_end:
+        move    #>2,x0
+        move    b,x:(r3)+
+        move    x0,x:(r3)
+; FB and h, then hm.
+        lua     (r7+$b),r4
+        lua     (r7+$36),r1
+        nop
+        nop
+        move    x:(r4)+,y0
+        move    x:(r4)+,x0
+        move    x:(r4)+,y1
+        move    x:(r4)+,x1
+        bsr     zglide
+        move    y0,x:(r7+$b)
+        move    y1,x:(r7+$d)
+        lua     (r7+$38),r1
+        move    x:(r7+$f),y1
+        move    x:(r7+$10),x0
+        move    #5,n1
+        tfr     x0,a
+        do      n7,>zhm_end
+        sub     y1,a
+        asr     #6,a,a
+        add     y1,a
+        nop
+        tfr     x0,a            a,x:(r1)+n1     a,y1
+zhm_end:
+        move    y1,x:(r7+$f)
+; The audio, a channel at a time; both lines are 1,024-aligned in every slot.
+        move    x:(r7+$5),a
+        move    x:(r7+$4),x0
+        add     x0,a
+        move    #>$3ff,m2
+        move    #>$3ff,m4
+        move    #>$3ff,m5
+        move    #2,n0
+        move    #2,n1
+        move    a1,r2
+        lua     (r7+$11),r5
+        bsr     zchan
+        move    n7,n0
+        move    x:(r7+$5),a
+        move    x:(r7+$4),x0
+        add     #>$400,a
+        move    (r0)-n0
+        move    (r0)-n0
+        add     x0,a
+        move    (r0)+
+        move    #2,n0
+        move    a1,r2
+        lua     (r7+$13),r5
+        bsr     zchan
+        move    (r0)-
+; The write position moves on.
+        move    n7,x0
+        move    x:(r7+$4),a
+        add     x0,a
+        and     #>$3ff,a
+        move    #>$ffffff,m2
+        move    a1,x:(r7+$4)
+        move    #>$ffffff,m4
+        move    #>$ffffff,m5
+        rts
+
+; Two glides, 1/64 a sample: runs in y0, y1, targets in x0, x1, to x:(r1) and
+; x:(r1+1) of every frame.
+zglide:
+        tfr     x0,a
+        tfr     x1,b
+        do      n7,>zgl_end
+        sub     y0,a
+        sub     y1,b
+        asr     #6,a,a
+        asr     #6,b,b
+        add     y0,a
+        add     y1,b
+        tfr     x0,a            a,x:(r1)+       a,y0
+        tfr     x1,b            b,x:(r1)+n1     b,y1
+zgl_end:
         nop
         rts
 
-; One stereo frame at x:(r0), x:(r0+1); r0 advances by two. Straight-line, one rts.
-zsamp:
-; The glides, 1/64 a sample: A, rc, FB, h, hm; then -h.
-        move    x:(r7+$08),a
-        move    x:(r7+$07),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$07)
-        move    x:(r7+$0a),a
-        move    x:(r7+$09),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$09)
-        move    x:(r7+$0c),a
-        move    x:(r7+$0b),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$0b)
-        move    x:(r7+$0e),a
-        move    x:(r7+$0d),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$0d)
-        move    x:(r7+$10),a
-        move    x:(r7+$0f),x0
-        sub     x0,a
-        asr     #6,a,a
-        add     x0,a
-        move    a1,x:(r7+$0f)
-        move    x:(r7+$0d),a
-        neg     a
-        move    a,x:(r7+$15)
-; The phase, 48 bits; its high word wraps.
-        move    x:(r7+$00),b
-        move    x:(r7+$01),b0
-        move    x:(r7+$02),a
-        move    x:(r7+$03),a0
-        add     a,b
-        move    b1,x:(r7+$00)
-        move    b0,x:(r7+$01)
-; The LFO, a quarter sine: y = p (1 - |p|), s = 0.775 y + 0.9 y |y|.
-        move    x:(r7+$00),x0
-        move    x0,a
-        abs     a
-        move    #>$7fffff,b
-        sub     a,b
-        move    b,y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    x0,a
-        abs     a
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,x1
-        move    #>$633333,y1
-        mpy     x0,y1,b
-        move    x1,x0
-        move    #>$733333,y1
-        mac     x0,y1,b
-        move    b,x0
-; d = 128 + rc + A s, in 1/1024ths of the line: whole samples i and fraction f.
-        move    x:(r7+$07),y1
-        mpy     x0,y1,a
-        move    x:(r7+$09),y0
-        add     y0,a
-        move    #>$100000,y0
-        add     y0,a
-        move    a,x1
-        move    x1,a
-        and     #>$1fff,a
-        asl     #10,a,a
-        move    a1,x:(r7+$16)
-        move    x1,a
-        asr     #13,a,a
-        move    a1,x0
-; The addresses: r4 = i back, r5 = i + 1 back, r3 = the reference, r2 = the write.
-        move    x:(r7+$04),a
-        sub     x0,a
-        and     #>$3ff,a
-        move    a1,x0
-        move    x:(r7+$05),b
-        add     x0,b
-        move    b1,r4
-        move    x0,a
-        move    #>1,x0
-        sub     x0,a
-        and     #>$3ff,a
-        move    a1,x0
-        move    x:(r7+$05),b
-        add     x0,b
-        move    b1,r5
-        move    x:(r7+$04),a
-        move    #>128,x0
-        sub     x0,a
-        and     #>$3ff,a
-        move    a1,x0
-        move    x:(r7+$05),b
-        add     x0,b
-        move    b1,r3
-        move    x:(r7+$04),x0
-        move    x:(r7+$05),b
-        add     x0,b
-        move    b1,r2
-; Left: the swept tap, linear between its two words.
-        move    x:(r7+$16),y1
-        move    y:(r4),a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mpy     x0,y1,b
-        add     a,b
-        move    b,x1
-; hp = sweep - lp; lp += c hp (5 Hz, 48 bits); the line gets in + FB hp.
-        move    x1,a
-        move    x:(r7+$11),y0
-        sub     y0,a
-        move    a,x0
-        move    x:(r7+$11),b
-        move    x:(r7+$12),b0
-        move    #>5976,y1
-        mac     x0,y1,b
-        move    b1,x:(r7+$11)
-        move    b0,x:(r7+$12)
-        move    x:(r0),a
-        move    x:(r7+$0b),y1
-        mac     x0,y1,a
-        move    a,y:(r2)
-; out = ref - h ref + hm sweep.
-        move    y:(r3),a
-        move    a,x0
-        move    x:(r7+$15),y1
-        mac     x0,y1,a
-        move    x1,x0
-        move    x:(r7+$0f),y1
-        mac     x0,y1,a
-        move    a,x:(r0)+
-; Right, the same, a line further on.
-        move    (r2)+n2
-        move    (r3)+n3
+; One channel: in and out at x:(r0), two apart, the write at y:(r2), its DC-block's
+; state at r5. The swept tap, linear between its two words; hp = sweep - lp; lp += c hp
+; (48 bits); the line gets in + FB hp; out = ref - h ref + hm sweep.
+zchan:
+        move    x:(r5)+,b
+        move    x:(r5)-,b0
+        move    x:(r7+$23),n4
+        move    r5,x:(r7+$21)
+        move    #>$ffff80,n5
+        move    r2,r4
+        move    r2,r5
+        lua     (r7+$24),r3
+        lua     (r7+$34),r1
         move    (r4)+n4
         move    (r5)+n5
-        move    x:(r7+$16),y1
-        move    y:(r4),a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mpy     x0,y1,b
-        add     a,b
-        move    b,x1
-        move    x1,a
-        move    x:(r7+$13),y0
-        sub     y0,a
-        move    a,x0
-        move    x:(r7+$13),b
-        move    x:(r7+$14),b0
-        move    #>5976,y1
-        mac     x0,y1,b
-        move    b1,x:(r7+$13)
-        move    b0,x:(r7+$14)
-        move    x:(r0),a
-        move    x:(r7+$0b),y1
-        mac     x0,y1,a
-        move    a,y:(r2)
-        move    y:(r3),a
-        move    a,x0
-        move    x:(r7+$15),y1
-        mac     x0,y1,a
-        move    x1,x0
-        move    x:(r7+$0f),y1
-        mac     x0,y1,a
-        move    a,x:(r0)+
-; The write position moves on.
-        move    x:(r7+$04),a
-        move    #>1,x0
-        add     x0,a
-        and     #>$3ff,a
-        move    a1,x:(r7+$04)
+        move    x:(r3)+,n4
+        move    x:(r1)+n1,x0
+        move    y:(r4)-,y0
+        nop
+        nop
+        move    y:(r4)+n4,a
+        do      n7,>zch_end
+        sub     y0,a            b1,x1
+        move    x:(r3)+,n4
+        tfr     y0,a            a,y1
+        mac     x0,y1,a         x:(r1)-,x0
+        nop
+        sub     x1,a            a,y0
+        move    x:(r1)+n1,x1
+        move    a,y1
+        mac     y1,x1,b         x:(r0),a
+        mac     x0,y1,a         x:(r1)+,x0      y:(r5)+,y1
+        move    x:(r1)+,x1
+        tfr     y1,a            a,y:(r2)+
+        mac     -x0,y1,a
+        mac     x1,y0,a         x:(r1)+n1,x0
+        move    y:(r4)-,y0
+        move    a,x:(r0)+n0
+        move    y:(r4)+n4,a
+zch_end:
+        move    x:(r7+$21),r5
+        nop
+        nop
+        move    b1,x:(r5)+
+        move    b0,x:(r5)+
         rts

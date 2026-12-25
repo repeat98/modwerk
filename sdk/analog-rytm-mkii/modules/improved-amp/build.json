@@ -5,6 +5,7 @@
     "src/pre-fade.s",
     "src/pre-fade.c",
     "src/ovr.s",
+    "src/preview.s",
     "src/improved-amp.c"
   ],
   "defsym": {},
@@ -54,7 +55,9 @@
     "audio:amp hold compare",
     "audio:amp decay table",
     "audio:filter decay and release table",
-    "audio:amp overdrive CV"
+    "audio:amp overdrive CV",
+    "audio:sample preview AMP HLD and DEC",
+    "param:AMP HLD (id 57) default is 127, AUTO"
   ],
   "requires": [],
   "derive": null,
@@ -147,6 +150,42 @@
           "stockSha256": "5adaf3a189fb5246174467f7f31078396df1442816ac890b1104c0e4390dd196",
           "op": "jsr",
           "target": "improved_amp_ovr"
+        },
+        {
+          "addr": "0x40133178",
+          "len": 6,
+          "stockSha256": "8f7162fe7d46687e24075a21e26f3bbe02d628124f3f0833abff9e38bef70445",
+          "op": "jsr",
+          "target": "improved_amp_preview_hld"
+        },
+        {
+          "addr": "0x40133184",
+          "len": 8,
+          "stockSha256": "13573c5483086b354f153df49beb7d8529bbc7835a38950abd58f5c59a951484",
+          "op": "jsr",
+          "target": "improved_amp_preview_dec"
+        },
+        {
+          "addr": "0x400a0e86",
+          "len": 6,
+          "stockSha256": "8f7162fe7d46687e24075a21e26f3bbe02d628124f3f0833abff9e38bef70445",
+          "op": "jsr",
+          "target": "improved_amp_preview_hld"
+        },
+        {
+          "addr": "0x400a0e92",
+          "len": 8,
+          "stockSha256": "8bee0921b9641fcd0503e78805fb41944a568b33ae5be3f3d97ece461c5818c6",
+          "op": "jsr",
+          "target": "improved_amp_preview_dec"
+        },
+        {
+          "addr": "0x401c076c",
+          "len": 4,
+          "stockSha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+          "op": "bytes",
+          "new": "00007f00",
+          "kind": "data"
         }
       ]
     }

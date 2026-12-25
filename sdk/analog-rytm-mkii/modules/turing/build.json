@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "sources": ["src/main.c"],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    { "event": "ev_render_in", "fn": "turing_render", "order": 50 },
+    { "event": "ev_project", "fn": "turing_project", "order": 50 },
+    { "event": "ev_draw", "fn": "turing_draw", "order": 50 },
+    { "event": "ev_tick", "fn": "turing_tick", "order": 50 },
+    { "event": "ev_enc", "fn": "turing_enc", "order": 40 },
+    { "event": "ev_key", "fn": "turing_key", "order": 40 }
+  ],
+  "contribute": [
+    {
+      "to": "core_page_fns",
+      "order": 40,
+      "data": "00000000",
+      "relocs": [[0, "abs32", "sym:turing_page_fn", 0]]
+    },
+    {
+      "to": "core_view_pages",
+      "order": 30,
+      "data": "00000000",
+      "relocs": [[0, "abs32", "sym:turing_view", 0]]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:LFO page key, a later press (TURING page, core_view_pages)",
+    "ui:knobs A-D, A press, arrows, YES, NO on the TURING page",
+    "ui:trig keys 1-16 and their LEDs on the TURING page",
+    "page:19"
+  ],
+  "storage": [
+    { "sym": "turing_cfg", "scope": "sound", "bits": 23 },
+    { "sym": "turing_r0", "scope": "project", "bits": 16 },
+    { "sym": "turing_r1", "scope": "project", "bits": 16 },
+    { "sym": "turing_r2", "scope": "project", "bits": 16 },
+    { "sym": "turing_r3", "scope": "project", "bits": 16 },
+    { "sym": "turing_r4", "scope": "project", "bits": 16 },
+    { "sym": "turing_r5", "scope": "project", "bits": 16 },
+    { "sym": "turing_r6", "scope": "project", "bits": 16 },
+    { "sym": "turing_r7", "scope": "project", "bits": 16 },
+    { "sym": "turing_r8", "scope": "project", "bits": 16 },
+    { "sym": "turing_r9", "scope": "project", "bits": 16 },
+    { "sym": "turing_r10", "scope": "project", "bits": 16 },
+    { "sym": "turing_r11", "scope": "project", "bits": 16 }
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": { "1.74": { "defsym": {}, "cflags": [], "sites": [] } }
+}

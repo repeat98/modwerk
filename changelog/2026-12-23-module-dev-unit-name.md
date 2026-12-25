@@ -1,0 +1,1 @@
+Fix: `npm run module:dev` builds a listed Octatrack module whose package row gives it a short unit name, because its own name is longer than the 15 characters the unit shows. It now uses that short name; before, the build stopped, and with it step 3 of the test procedure.

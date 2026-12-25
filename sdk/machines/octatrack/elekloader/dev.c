@@ -218,6 +218,11 @@ uint32_t modwerk_dev_request(const uint8_t *s, const uint8_t **reply, uint8_t *o
         n = words(out, v, 5);
         goto sent;
     }
+    case 49: /* STRETCH TEST: makes the next s[3] (1 or 2) frame-interrupt entries s[2] µs late (machine_registry.c) */
+        if (want != 1 || !s[2] || s[3] - 1u >= 2u) break;
+        extern volatile uint32_t mw_frame_stretch;
+        mw_frame_stretch = value;
+        goto one;
     case 30: { /* CPU: the CPU budget (machine_registry.c); wValue its allowance in percent of a frame (0 keeps it): the
                 * allowance, what the Part books, the tracks refused; then since the last read each guarded render's
                 * longest time (track's first pass, then second) */

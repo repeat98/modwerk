@@ -1,0 +1,88 @@
+# Improved Machine Browser (0.2.0-experimental): FUNC + YES by its keys: FUNC let go before YES; YES held long; the CB
+# pad pressed before YES is let go. One load each, and the list stays. YES pressed before FUNC does nothing, as on
+# stock.
+# BD's machine is read as the engine has it (one byte a track, 0x8000ea00): BD HARD 0, BD CLASSIC 1, BD FM 13, the
+# first three of BD's list on stock's machines.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+# Changes BD in the active kit, unsaved, and does not put it back: reload the kit after.
+name: improved-machine-browser-keys
+state: changes
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+key DOWN
+wait 500
+hold FUNC
+hold YES
+wait 200
+release FUNC
+wait 200
+release YES
+wait 400
+screen s1
+mem a 0x8000ea00 1
+key DOWN
+wait 500
+hold FUNC
+hold YES
+wait 1800
+release YES
+release FUNC
+wait 400
+screen s2
+mem b 0x8000ea00 1
+key UP
+wait 500
+hold FUNC
+hold YES
+wait 100
+release FUNC
+wait 100
+key CB
+wait 100
+release YES
+wait 400
+screen s3
+mem c 0x8000ea00 1
+key UP
+wait 500
+hold YES
+wait 100
+hold FUNC
+wait 100
+release YES
+wait 100
+release FUNC
+wait 400
+screen s4
+mem d 0x8000ea00 1
+key FUNC+YES
+wait 400
+screen s5
+mem e 0x8000ea00 1
+key NO
+wait 1000
+screen closed
+expect s1 == open region 56 9 19 46
+expect a == 01
+expect s2 == open region 56 9 19 46
+expect b == 0d
+expect s3 == open region 56 9 19 46
+expect c == 01
+expect s4 == open region 56 9 19 46
+expect d == 01
+expect s5 == open region 56 9 19 46
+expect e == 00
+expect closed != open region 56 9 19 46

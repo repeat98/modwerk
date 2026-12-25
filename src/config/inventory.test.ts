@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { changeCount, inventoryChanges, lastInventory, listboxMove, loadStep, missingFromProject, modulesToPutBack, rememberInventory, sameModules, SAVED_BY_ANOTHER_BASE, staysOff, unitState } from './inventory'
+import { availableToPutBack, changeCount, inventoryChanges, lastInventory, listboxMove, loadStep, missingFromProject, modulesToPutBack, rememberInventory, sameModules, SAVED_BY_ANOTHER_BASE, staysOff, unitState } from './inventory'
+import { isModuleAvailable } from '../catalog/availability'
+import { USB_AUDIO_MODULE, usbAudioPreset } from './usb-audio'
+import { newConfiguration } from './workspace'
 
 describe('making the unit match a module set', () => {
   it('adds and removes modules and switches stock effects both ways', () => {
@@ -23,6 +26,25 @@ describe('making the unit match a module set', () => {
     expect(staysOff(set, unit)).toEqual(['tapeecho'])
     expect(staysOff(set, { moduleIds: ['tapeecho'], removedStockFx: [], offIds: ['tapeecho'] })).toEqual([]) // read a moment apart: it runs
     expect(staysOff(set)).toEqual([])
+  })
+})
+
+describe('what a base update left to put back', () => {
+  const seen = { base: 'old', at: '', removedStockFx: [], usbAudio: usbAudioPreset('computer'), usbAudioInstallPreset: 3 }
+  const without = (...paused: string[]) => (id: string) => isModuleAvailable(id) && !paused.includes(id)
+  it('leaves out a paused module and one the site does not list, also when they were switched off', () => {
+    const last = { ...seen, moduleIds: ['everb', 'poly8', '0000002a', 'tapeecho', USB_AUDIO_MODULE], offIds: ['poly8', 'tapeecho'] }
+    const left = availableToPutBack(last, without())!
+    expect(left).toEqual({ ...last, moduleIds: ['everb', 'tapeecho', USB_AUDIO_MODULE], offIds: ['tapeecho'], leftOut: ['poly8', '0000002a'] })
+    expect(newConfiguration('From my Octatrack', left.moduleIds, true, undefined, 'octatrack', left.usbAudio).moduleIds).toHaveLength(3)
+  })
+  it('drops the USB Audio setup with a paused USB Audio, which a set could not hold', () => {
+    const left = availableToPutBack({ ...seen, moduleIds: ['everb', USB_AUDIO_MODULE] }, without(USB_AUDIO_MODULE))!
+    expect(left).toMatchObject({ moduleIds: ['everb'], leftOut: [USB_AUDIO_MODULE], usbAudio: undefined, usbAudioInstallPreset: undefined })
+    expect(newConfiguration('From my Octatrack', left.moduleIds, true, undefined, 'octatrack', left.usbAudio).moduleIds).toEqual(['everb'])
+  })
+  it('has nothing to put back when nothing else ran', () => {
+    expect(availableToPutBack({ ...seen, moduleIds: ['poly8', '0000002a'] }, without())).toBeUndefined()
   })
 })
 
