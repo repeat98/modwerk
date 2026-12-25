@@ -1,6 +1,6 @@
 # Octatrack base 0.8.11, 25 December 2026
 
-A Part change can no longer stop the sound for good, one effect too many silences only itself, a synth can be picked on a pattern that has never played, and the base needs less CPU. The final code ran on one MKII from RAM. Nobody has flashed it yet.
+A Part change can no longer stop the sound for good, one effect too many silences only itself, a synth can be picked on a pattern that has never played, and the base needs less CPU. The final code ran on one MKII from RAM, and the owner flashed the final image onto it.
 
 ## Comparison with 0.8.10
 
@@ -13,7 +13,7 @@ OS 1.40C, layout off.
 
 `Octatrack base 0.8.11: 833,304 of 851,712 container bytes, 18,408 free; -18,168 since 0.8.10 (largest layout off; MAIN 1,367,900 of 1,572,864)`
 
-What changed is in the change notes of 22 to 25 December and in [#3121](https://github.com/repeat98/modwerk/pull/3121). The last change is [#3210](https://github.com/repeat98/modwerk/pull/3210) by Andrey-Sidorkin: a project opened in spite of a load error keeps its own effects and machines. It touches only `fxmap.c` and `dsp.c`. The unit runs below used the build before it (`50f62380…`) unless they say otherwise. The container is packed by a new encoder. The bootloader's own depacker reads it in the emulator; no unit has started from it in flash.
+What changed is in the change notes of 22 to 25 December and in [#3121](https://github.com/repeat98/modwerk/pull/3121). The last change is [#3210](https://github.com/repeat98/modwerk/pull/3210) by Andrey-Sidorkin: a project opened in spite of a load error keeps its own effects and machines. It touches only `fxmap.c` and `dsp.c`. The unit runs below used the build before it (`50f62380…`) unless they say otherwise. The container is packed by a new encoder. The bootloader's own depacker reads it in the emulator, and the owner's MKII starts from it in flash.
 
 ## CPU on the owner's MKII
 
@@ -58,9 +58,12 @@ Started from RAM, not flashed, transport stopped. The unit had 27 modules saved 
 4. RAM booted the final image `6c6d1700…`, with #3210: the same 26 modules loaded by themselves, nothing missing, Sidechain Compressor out for the same reason. No pattern was played on it.
 5. RAM booted the flashed 0.8.10 again: all 27 modules, ids and handles as before, nothing missing. No flash, Keep, project edit or save.
 
+## Flashed
+
+The owner flashed the final image (`6c6d1700…`, .bin `b238e653…`) from the card with OS UPGRADE on 25 December, was asked to switch the unit off and on afterwards, and reported that it worked. Read over USB afterwards, before anything else was sent: active base `6c6d1700…`, 26 modules loaded by themselves with the same ids and handles as on 0.8.10, nothing missing, Sidechain Compressor out with refusal 0x102. No new crash or stall record.
+
 ## Not tested on a unit
 
-- Starting from flash with the new packing, and a power cycle after it.
 - Leaving USB DISK MODE while the computer still has the card open (emulator only).
 - A damaged project picked in CHANGE PROJECT, and a project opened in spite of a damaged or missing bank file (host tests and emulator only).
 - Heavy synths near the limit by ear, and an external MIDI clock on a busy unit.
