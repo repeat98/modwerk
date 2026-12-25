@@ -28,6 +28,8 @@ describe('what a member copies or saves after a USB error', () => {
     ['unknown', /couldn’t check.*card/],
   ] as const)('reports the card state read after verify refused the set as busy (%s)', async (state, advice) => {
     const unit = fakeUnit(), connect = fakeSession(unit)
+    // Base 0.8.10: a later one takes a sync while a save waits, so it words the pending and the failed one differently.
+    unit.base = unit.active = '0541c8f4461502acedbe176a92a829a436faf1fed78438400ea1d61892ae4e6d'
     const link = new OctatrackLink(unit.usb, async (...args) => {
       const session = await connect(...args)
       return Object.create(session, { stage: { value: async () => {
