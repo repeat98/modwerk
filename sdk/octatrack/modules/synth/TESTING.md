@@ -61,6 +61,13 @@ REL, an LFO on INDX) and a FLEX track, 5 s each, no scene, no LFO on PTCH: apart
 which the two fixes change, the stems of 0.1.7 and 0.1.8 are the same but for at most 6 samples a take, by 1 LSB.
 CHROMATIC keys with HOLD at INF (one and four voices, a chord, never played, playing and after STOP) are identical.
 
+### Update, save and restart, in ot_emu
+
+0.1.7 kept over USB, FM SYNTH picked on T1 and T3, VOIC 4, CHRD MI72, SCALE C LYDIAN. T3's first chord was C D# F G# and
+rang on. 0.1.8 then replaced 0.1.7 with those tracks in use: accepted, the Part and its values unchanged, C D E G on the
+next PLAY with the right length. After SAVE PROJECT and a restart with the card and the battery RAM, the base brought
+0.1.8 back, both tracks were still FM SYNTH, and the first PLAY gave C D E G on both tracks for 408 frames each.
+
 ### Cost
 
 Instructions of FM Synth's own code in one audio frame, 24 LFO reads, the masks and the render calls of one track, stock
@@ -85,11 +92,30 @@ engine. All eight fail on 0.1.7's `poly.s`. The rig in `test_silence.py` now wri
 record as the frame builder does, because the engine reads them, and its comparison no longer stops on a call that
 neither build renders. The changed rig passes on 0.1.7's engine too.
 
+### Test procedure, 24 December 2026
+
+`npm run test:procedure -- synth --package public/octatrack-modules/synth/0.1.8-experimental.mwrm --no-unit --no-emulator`
+on revision `4dab52bd9`, package `eff053e8`: step 1 (software checks), step 2 (beside every other module: 88 modules,
+3,828 pairs), step 3 (the build named) and step 4 (DSP cost model) passed. Steps 6 to 12 need a unit and were not run.
+Step 1 passed in a scratch copy with a stand-in for the owner's approval and with 0.1.7's cost curve relabelled, neither
+of which is in this release: it stops without them, and both are still to come.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| The first note after the pick, after a load and after a restart | The masks moved to another call of the LFO pass | ot_emu, T1 and T3 | pass |
+| STOP, pause, PLAY again; keys after STOP | The step clock no longer measures there | ColdFire tests, and STOP in ot_emu | pass |
+| Trig locks on VOIC, CHRD and the AMP page | They are read from another place | ot_emu, stems against 0.1.7 | pass |
+| Scenes at both ends and between, LFO at full depth | The values now carry fractions and reach their limits | ot_emu, ColdFire tests | pass |
+| A muted trig on a sounding, a releasing and a silent track; STOP while muted | A dropped START must leave the note alone | ot_emu with Mute Modes 0.2.5, ColdFire tests | pass |
+| No mute module installed | The base's entry answers 0 | every other run above | pass |
+| Update with the machine in use, project save, restart | New code under a live voice and a saved Part | ot_emu | pass |
+| Removal while a Part names the machine; the module pool nearly full | Not changed here, the package grew by 220 bytes | not run | not run: nothing in this change touches them |
+
 ### Not tested
 
 - Anything on a unit: the sound, the CPU meter, an MKI, a restart with the module kept.
 - MIDI notes from outside, on a muted track or not. LEG on a muted track. Pattern Mute, the other module that answers `ev_trig_muted`.
-- LFOs on RATO, FINE, FDBK and DEC. A project saved and loaded again on this version.
+- LFOs on RATO, FINE, FDBK and DEC. PROJECT > RELOAD and a Part reload on this version.
 - The first note after a power-on takes its HOLD at 120 BPM, whatever the tempo, until one step has been played, as before.
 
 # FM Synth 0.1.7 experimental
