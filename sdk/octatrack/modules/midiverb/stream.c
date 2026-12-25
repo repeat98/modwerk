@@ -3,8 +3,7 @@
  * LFOs) it streams each Midiverb track's program, chosen by PROG and BANK, to the DSP through FX2's page 2: one
  * chunk a frame, round and round (engine.asm takes a program from its chunk 0 to its checksum, then plays it).
  * While STOP's tail kill holds a track (ev_tail_kill) it sends the kill instead: the DSP silences the reverb and
- * clears its ring, the program kept. mv_name and mv_bank_name give entry.s what stock's message box shows when
- * PROG or BANK turns. */
+ * clears its ring, the program kept. When PROG or BANK turns (ev_knob_turned), stock's message box names it. */
 #include "stream.h"
 
 typedef unsigned char u8;
@@ -60,12 +59,12 @@ static unsigned mv_program(unsigned bank, unsigned prog)
     return mv_value[bank][prog];
 }
 
-const char *mv_name(unsigned bank, unsigned prog)
+static const char *mv_name(unsigned bank, unsigned prog)
 {
     return mv_names[mv_program(bank, prog)];
 }
 
-const char *mv_bank_name(unsigned bank)
+static const char *mv_bank_name(unsigned bank)
 {
     static const char names[3][12] = {"MIDIVERB", "MIDIVERB II", "MIDIFEX"};
     return names[bank > 2u ? 2u : bank];
@@ -76,7 +75,7 @@ const char *mv_bank_name(unsigned bank)
  * (every stock main page is 0..127), and the panel copies it into the knob's record before each turn, so a slow turn
  * lost its remainder at every detent and PROG did not move until FX2 was entered again (the owner's MKII, base 0.8.1).
  * shortcut: base 0.8.2 stages it itself (fxpage.s mw_knob_step); drop this once that is the oldest base it supports. */
-void mv_stage(const u8 *desc)
+static void mv_stage(const u8 *desc)
 {
     const u8 *layer = *(const u8 *const volatile *)0x460d165cu; /* the input layer: +8 its knob definitions */
     if (!layer) return;
@@ -89,6 +88,24 @@ void mv_stage(const u8 *desc)
         *(volatile u32 *)(d + 10) = 32768u / (count > 40u ? count : 40u);   /* the step, as stock's stager works it out */
         *(volatile u32 *)(d + 18) = count;
     }
+}
+
+/* ev_knob_turned: a knob of FX2's page turned and its Part byte is stored. A module that takes the store itself (Scale
+ * Quantizer, FM Synth) leaves this one alone, so the names show beside it (#3198). Locks, LFOs and scenes never come here. */
+void mv_knob_turned(unsigned track, unsigned slot, unsigned value)
+{
+    track &= 0xffu;
+    if (track > 7u || slot < 24u || slot > 29u) return;         /* FX2's six knobs */
+    const u8 *desc = ((const u8 *(*)(unsigned, unsigned))0x40031da4u)(track, 4u); /* stock's page of (track, FX2) */
+    if (!desc || U32(desc + 0x16) != 0x50524f47u) return;       /* slot A is not "PROG": another effect's page */
+    mv_stage(desc);
+    const char *text;
+    if (slot == 27u) text = mv_bank_name(value & 0xffu);
+    else if (slot == 24u) {
+        const volatile u8 *part = (const volatile u8 *)(U32(0x46c82456u) + 0x8ed80u + 6322u * (*(const volatile u8 *)0x100b14cfu & 3u));
+        text = mv_name(part[0x12cu + 24u * track + 3u], value & 0xffu); /* BANK from the Part, not a lock's or an LFO's */
+    } else return;
+    ((void (*)(const char *, unsigned))0x4005a2b8u)(text, 72u); /* stock's message box, 1.2 s */
 }
 
 /* ev_tail_kill: STOP, STOP, STOP holds this track (the frame's record builder, before ev_frame_record runs). */

@@ -89,99 +89,161 @@ mv_installed:
 	jra .L10
 	.size	mv_installed, .-mv_installed
 	.align	2
-	.globl	mv_name
-	.type	mv_name, @function
-mv_name:
-	move.l 4(%sp),%d0
-	mov3q.l #2,%d1
-	cmp.l %d0,%d1
-	jcc .L16
-	mov3q.l #2,%d0
-.L16:
-	move.l 8(%sp),%a1
-	moveq #101,%d1
-	cmp.l %a1,%d1
-	jcc .L17
-	move.w #101,%a1
+	.globl	mv_knob_turned
+	.type	mv_knob_turned, @function
+mv_knob_turned:
+	lea (-44,%sp),%sp
+	move.l 48(%sp),%d0
+	move.l %d0,%d1
+	and.l #248,%d1
+	movem.l #1052,(%sp)
+	move.l 52(%sp),%a0
+	move.l 56(%sp),%a1
+	tst.l %d1
+	jne .L15
+	move.l %a0,%d1
+	mov3q.l #5,%d2
+	add.l #-24,%d1
+	cmp.l %d1,%d2
+	jcs .L15
+	mvz.b %d0,%d0
+	move.l %d0,24(%sp)
+	mov3q.l #4,-(%sp)
+	move.l %d0,-(%sp)
+	move.l %a0,28(%sp)
+	move.l %a1,24(%sp)
+	jsr 1073946020
+	addq.l #8,%sp
+	move.l 20(%sp),%a0
+	move.l 16(%sp),%a1
+	tst.l %d0
+	jeq .L15
+	move.l #1347571527,%d1
+	move.l %d0,%a2
+	cmp.l 22(%a2),%d1
+	jeq .L37
+.L15:
+	movem.l (%sp),#1052
+	lea (44,%sp),%sp
+	rts
+.L37:
+	move.l 1175262812,%d1
+	tst.l %d1
+	jeq .L17
+	move.l %d1,%a2
+	move.l 8(%a2),%d1
+	tst.l %d1
+	jeq .L17
+	move.l %d0,%a2
+	move.l 154(%a2),%a2
+	move.l %a2,28(%sp)
+	move.l %d1,%a2
+	tst.b (%a2)
+	jne .L18
+	move.l #1074089992,%d2
+	cmp.l 2(%a2),%d2
+	jne .L18
+	move.l 28(%sp),%d3
+	moveq #40,%d4
+	move.l %d3,32(%sp)
+	cmp.l %d3,%d4
+	jls .L19
+	moveq #40,%d2
+	move.l %d2,32(%sp)
+.L19:
+	mvz.w #32768,%d3
+	move.l 32(%sp),%d4
+	move.l %d1,%a2
+	divu.l %d4,%d3
+	move.l %d3,10(%a2)
+	move.l 28(%sp),18(%a2)
+.L18:
+	move.l %d0,%a2
+	move.l 166(%a2),%d0
+	move.l %d1,%a2
+	move.l %d0,28(%sp)
+	mvz.b 66(%a2),%d0
+	subq.l #3,%d0
+	tst.l %d0
+	jne .L17
+	move.l #1074089992,%d3
+	cmp.l 68(%a2),%d3
+	jne .L17
+	move.l 28(%sp),%d0
+	moveq #40,%d4
+	cmp.l %d0,%d4
+	jls .L20
+	moveq #40,%d0
+.L20:
+	mvz.w #32768,%d2
+	move.l %d1,%a2
+	divu.l %d0,%d2
+	move.l %d2,76(%a2)
+	move.l 28(%sp),84(%a2)
 .L17:
-	moveq #102,%d1
-	muls.l %d1,%d0
+	moveq #27,%d1
+	cmp.l %a0,%d1
+	jeq .L38
+	moveq #24,%d3
+	cmp.l %a0,%d3
+	jne .L15
+	move.w 26(%sp),%d0
+	move.l 1187521622,%d1
+	mov3q.l #3,%d2
+	move.b 269161679,%d4
+	mvz.w #6322,%d3
+	add.l #585088,%d1
+	mulu.w #24,%d0
 	move.l %d0,%a0
+	move.b %d4,%d0
+	lea (303,%a0),%a0
+	mov3q.l #2,%d4
+	and.l %d2,%d0
+	muls.l %d3,%d0
+	add.l %d0,%d1
+	mvz.b (%a0,%d1.l),%d1
+	cmp.l %d1,%d4
+	jcc .L24
+	mov3q.l #2,%d1
+.L24:
+	move.l %a1,%d0
+	moveq #101,%d2
+	mvz.b %d0,%d0
+	move.l %d0,%a1
+	cmp.l %d0,%d2
+	jcc .L25
+	move.w #101,%a1
+.L25:
+	moveq #102,%d3
+	moveq #72,%d4
+	muls.l %d3,%d1
+	move.l %d4,52(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,%a0
 	add.l #mv_value,%a0
 	mvz.b (%a0,%a1.l),%d0
 	mulu.w #20,%d0
 	add.l #mv_names,%d0
-	rts
-	.size	mv_name, .-mv_name
-	.align	2
-	.globl	mv_bank_name
-	.type	mv_bank_name, @function
-mv_bank_name:
-	move.l 4(%sp),%d0
-	mov3q.l #2,%d1
-	cmp.l %d0,%d1
-	jcc .L21
+	move.l %d0,48(%sp)
+	lea (44,%sp),%sp
+	jmp 1074111160
+.L38:
+	move.l %a1,%d0
+	mov3q.l #2,%d2
+	mvz.b %d0,%d0
+	cmp.l %d0,%d2
+	jcc .L22
 	mov3q.l #2,%d0
-.L21:
+.L22:
+	moveq #72,%d4
+	move.l %d4,52(%sp)
+	movem.l (%sp),#1052
 	mulu.w #12,%d0
 	add.l #names.0,%d0
-	rts
-	.size	mv_bank_name, .-mv_bank_name
-	.align	2
-	.globl	mv_stage
-	.type	mv_stage, @function
-mv_stage:
-	subq.l #8,%sp
-	move.l %d3,-(%sp)
-	move.l 1175262812,%a0
-	move.l %d2,-(%sp)
-	move.l 20(%sp),%a1
-	tst.l %a0
-	jeq .L24
-	move.l 8(%a0),%a0
-	tst.l %a0
-	jeq .L24
-	move.l 154(%a1),%d0
-	tst.b (%a0)
-	jne .L26
-	move.l #1074089992,%d1
-	cmp.l 2(%a0),%d1
-	jne .L26
-	move.l %d0,%d1
-	moveq #40,%d2
-	cmp.l %d0,%d2
-	jls .L27
-	moveq #40,%d1
-.L27:
-	mvz.w #32768,%d3
-	divu.l %d1,%d3
-	move.l %d3,10(%a0)
-	move.l %d0,18(%a0)
-.L26:
-	move.l 166(%a1),%d1
-	mvz.b 66(%a0),%d0
-	subq.l #3,%d0
-	tst.l %d0
-	jne .L24
-	move.l #1074089992,%d0
-	cmp.l 68(%a0),%d0
-	jne .L24
-	move.l %d1,%d0
-	moveq #40,%d2
-	cmp.l %d1,%d2
-	jls .L28
-	moveq #40,%d0
-.L28:
-	mvz.w #32768,%d3
-	divu.l %d0,%d3
-	move.l %d3,76(%a0)
-	move.l %d1,84(%a0)
-.L24:
-	move.l (%sp)+,%d2
-	move.l (%sp)+,%d3
-	addq.l #8,%sp
-	rts
-	.size	mv_stage, .-mv_stage
+	move.l %d0,48(%sp)
+	lea (44,%sp),%sp
+	jmp 1074111160
+	.size	mv_knob_turned, .-mv_knob_turned
 	.align	2
 	.globl	mv_tail_kill
 	.type	mv_tail_kill, @function
@@ -190,14 +252,14 @@ mv_tail_kill:
 	move.l 12(%sp),%a0
 	mov3q.l #7,%d0
 	cmp.l %a0,%d0
-	jcs .L37
+	jcs .L39
 	mov3q.l #1,%d0
 	move.l %a0,%d2
 	move.b mv_kill,%d1
 	lsl.l %d2,%d0
 	or.l %d1,%d0
 	move.b %d0,mv_kill
-.L37:
+.L39:
 	move.l (%sp)+,%d2
 	rts
 	.size	mv_tail_kill, .-mv_tail_kill
@@ -213,7 +275,7 @@ mv_frame:
 	move.b %d0,mv_kill
 	jsr (%a3)
 	tst.l %d0
-	jeq .L41
+	jeq .L43
 	move.l %d0,%a0
 	mov3q.l #1,%d0
 	move.b 3(%a0),%d2
@@ -227,60 +289,60 @@ mv_frame:
 	jsr (%a3)
 	mvz.b %d3,%d1
 	cmp.l %d1,%d4
-	jcs .L43
+	jcs .L45
 	ext.w %d3
 	mvz.w %d3,%d3
 	lsl.l #6,%d3
 	tst.b 56(%a2,%d3.l)
-	jne .L43
+	jne .L45
 	mvz.b 57(%a2,%d3.l),%d4
 	mvz.b %d2,%d1
 	cmp.l %d4,%d1
-	jne .L43
+	jne .L45
 	move.l %d0,%a0
 	moveq #80,%d4
 	mvz.b 22(%a0),%d1
 	cmp.l %d1,%d4
-	jeq .L70
-.L43:
+	jeq .L72
+.L45:
 	mvz.b %d5,%d5
 	mvz.b %d2,%d2
 	clr.l %d0
 	lea mv_g,%a3
 	lea mv_value,%a6
 	move.l %d5,48(%sp)
-.L58:
+.L60:
 	move.b 56(%a2),%d1
-	jne .L48
+	jne .L50
 	mvz.b 57(%a2),%d3
 	cmp.l %d3,%d2
-	jne .L48
+	jne .L50
 	move.b 24(%a2),%d3
 	mvz.b 30(%a2),%d4
 	mov3q.l #2,%d5
 	cmp.l %d4,%d5
-	jcc .L51
+	jcc .L53
 	mov3q.l #2,%d4
-.L51:
+.L53:
 	mvz.b %d3,%d3
 	moveq #101,%d6
 	cmp.l %d3,%d6
-	jcc .L52
+	jcc .L54
 	moveq #101,%d3
-.L52:
+.L54:
 	moveq #102,%d5
 	muls.l %d5,%d4
 	move.l 48(%sp),%d6
 	lea (%a6,%d4.l),%a0
 	move.b (%a0,%d3.l),%d3
 	btst %d0,%d6
-	jne .L71
+	jne .L73
 	mvz.b %d3,%d5
 	mvz.b (%a3,%d0.l),%d4
 	move.l %d5,%a0
 	addq.l #1,%a0
 	cmp.l %d4,%a0
-	jeq .L72
+	jeq .L74
 	move.l %d3,%d4
 	addq.l #1,%d4
 	move.b %d4,(%a3,%d0.l)
@@ -289,7 +351,7 @@ mv_frame:
 	mov3q.l #1,%d6
 	clr.l %d7
 	lea mv_k,%a4
-.L55:
+.L57:
 	lea mv_start,%a0
 	mvz.w (%a0,%d5.l*2),%d5
 	add.l %d5,%d5
@@ -302,14 +364,14 @@ mv_frame:
 	addq.l #1,%a1
 	mvz.w %a1,%d5
 	cmp.l %a1,%d6
-	jcc .L60
+	jcc .L62
 	move.w (%a0,%d6.l*2),%a1
 	move.l %a1,%d6
 	lsr.l #8,%d6
 	move.w %d6,%a0
 	move.w %a1,%d6
 	move.b %d6,47(%sp)
-.L56:
+.L58:
 	move.b %d4,48(%a2)
 	move.b %d3,49(%a2)
 	move.w %a0,%d3
@@ -320,35 +382,35 @@ mv_frame:
 	move.b %d3,52(%a2)
 	move.b 47(%sp),53(%a2)
 	cmp.l %d5,%a5
-	jcc .L57
+	jcc .L59
 	move.l %d4,%d1
 	addq.l #1,%d1
-.L57:
+.L59:
 	move.b %d1,(%a4,%d0.l)
 	addq.l #1,%d0
 	lea (64,%a2),%a2
 	moveq #8,%d1
 	cmp.l %d0,%d1
-	jne .L58
-.L41:
+	jne .L60
+.L43:
 	movem.l (%sp),#31996
 	lea (52,%sp),%sp
 	rts
-.L48:
+.L50:
 	clr.b %d1
 	lea (64,%a2),%a2
 	move.b %d1,(%a3,%d0.l)
 	addq.l #1,%d0
 	moveq #8,%d1
 	cmp.l %d0,%d1
-	jne .L58
-	jra .L41
-.L60:
+	jne .L60
+	jra .L43
+.L62:
 	clr.b %d6
 	sub.l %a0,%a0
 	move.b %d6,47(%sp)
-	jra .L56
-.L71:
+	jra .L58
+.L73:
 	st %d1
 	addq.l #1,%d0
 	lea (64,%a2),%a2
@@ -361,9 +423,9 @@ mv_frame:
 	move.b %d3,-13(%a2)
 	move.b %d3,-14(%a2)
 	cmp.l %d0,%d1
-	jne .L58
-	jra .L41
-.L72:
+	jne .L60
+	jra .L43
+.L74:
 	lea mv_k,%a4
 	move.b (%a4,%d0.l),%d4
 	mvz.b %d4,%d7
@@ -373,25 +435,25 @@ mv_frame:
 	move.l %d6,%a5
 	addq.l #1,%d6
 	addq.l #2,%a5
-	jra .L55
-.L70:
+	jra .L57
+.L72:
 	mvz.b 23(%a0),%d1
 	moveq #82,%d6
 	cmp.l %d1,%d6
-	jne .L43
+	jne .L45
 	mvz.b 24(%a0),%d1
 	moveq #79,%d4
 	cmp.l %d1,%d4
-	jne .L43
+	jne .L45
 	mvz.b 25(%a0),%d1
 	moveq #71,%d6
 	cmp.l %d1,%d6
-	jne .L43
+	jne .L45
 	lea 30(%a2,%d3.l),%a0
 	mov3q.l #2,%d3
 	mvz.b (%a0),%d1
 	cmp.l %d1,%d3
-	jcs .L59
+	jcs .L61
 	mvz.b (%a0),%d1
 	moveq #102,%d4
 	move.w #102,%a1
@@ -402,16 +464,16 @@ mv_frame:
 	mvz.b (%a0),%d3
 	move.l %d1,%a0
 	add.l #mv_value+100,%a0
-.L45:
+.L47:
 	mvz.b (%a0),%d1
 	subq.l #1,%a0
 	cmp.l %d1,%d3
-	jne .L46
+	jne .L48
 	subq.l #1,%a1
 	mov3q.l #1,%d6
 	cmp.l %a1,%d6
-	jne .L45
-.L46:
+	jne .L47
+.L48:
 	mvz.b %d5,%d5
 	move.l %d0,%a0
 	clr.l %d0
@@ -420,8 +482,8 @@ mv_frame:
 	lea mv_g,%a3
 	lea mv_value,%a6
 	move.l %d5,48(%sp)
-	jra .L58
-.L59:
+	jra .L60
+.L61:
 	mov3q.l #2,%d1
 	moveq #102,%d4
 	muls.l %d1,%d4
@@ -432,7 +494,7 @@ mv_frame:
 	mvz.b (%a0),%d3
 	move.l %d1,%a0
 	add.l #mv_value+100,%a0
-	jra .L45
+	jra .L47
 	.size	mv_frame, .-mv_frame
 	.section	.rodata
 	.type	names.0, @object
@@ -27030,74 +27092,9 @@ mv_words:
 	.word	9228
 
 | SPDX-License-Identifier: MIT
-| Midiverb's program name in stock's message box when PROG turns, the bank's name when BANK does. The base's ev_knob_store take
-| (runtime.json) hands Midiverb the knob handler's store while the FX2 page is shown; the entry names the
-| program when the page's slot A is PROG (the page is known by its descriptor's slot name), then stores the
-| byte as stock does. Only a knob turn stores there: locks, LFOs and scenes never pop a name up. Stock
-| addresses: OS 1.40C.
+| Midiverb's detour into the frame interrupt. Stock addresses: OS 1.40C.
 
         .text
-        .equ    PAGE, 0x460d1684        | the page shown (long): 4 is FX2
-        .equ    NOTIFY, 0x4005a2b8      | stock's message box: (text, duration in 1/60 s)
-        .equ    PROG, 0x50524f47        | "PROG", slot A's name in our descriptor
-
-| claims(arg), C: take the knob handler's store while the FX2 page is shown.
-        .global mv_knob_claims
-mv_knob_claims:
-        moveq   #0,%d0
-        moveq   #4,%d1
-        cmp.l   PAGE,%d1
-        bne.s   1f
-        moveq   #1,%d0
-1:      rts
-
-| 0x40055170, the knob handler's store (jsr entry): d2 the clamped new value, d5 the slot, a3 the page
-| descriptor (slot names at +0x16), a2/a5 the Part byte and its SRAM mirror; the Part keeps a page's six
-| values together, so slot D's byte is slot A's + 3. Only d1 is free; the three instructions the site held
-| store d2 and load d1, and the flags they leave go back to stock.
-        .global mv_knob_entry
-mv_knob_entry:
-        move.l  0x16(%a3),%d1
-        cmpi.l  #PROG,%d1
-        bne.s   9f                      | not Midiverb's page: as stock
-        lea     -12(%sp),%sp
-        movem.l %d0/%a0-%a1,(%sp)
-        move.l  %a3,-(%sp)
-        jsr     mv_stage                | PROG's and BANK's staging (stream.c)
-        addq.l  #4,%sp
-        tst.l   %d5
-        beq.s   1f
-        moveq   #3,%d1
-        cmp.l   %d1,%d5
-        bne.s   8f                      | another slot: no name
-1:      moveq   #0,%d0                  | bank
-        moveq   #0,%d1                  | prog
-        tst.l   %d5
-        bne.s   2f
-        move.b  %d2,%d1                 | PROG turned: BANK from the Part
-        move.b  3(%a2),%d0
-        move.l  %d1,-(%sp)
-        move.l  %d0,-(%sp)
-        jsr     mv_name
-        addq.l  #8,%sp
-        bra.s   3f
-2:      move.b  %d2,%d0                 | BANK turned: its name
-        move.l  %d0,-(%sp)
-        jsr     mv_bank_name
-        addq.l  #4,%sp
-3:
-        moveq   #72,%d1                 | 1.2 s
-        move.l  %d1,-(%sp)
-        move.l  %d0,-(%sp)
-        jsr     NOTIFY
-        addq.l  #8,%sp
-8:      movem.l (%sp),%d0/%a0-%a1
-        lea     12(%sp),%sp
-9:      move.b  %d2,(%a2)               | displaced: the Part byte
-        move.b  %d2,(%a5)               | displaced: its mirror
-        move.w  %fp,%d1                 | displaced
-        rts
-
 | 0x4000d568, the frame interrupt once stock's parameter builder, scenes and LFOs have written the eight records
 | (Euclid's detour at 0x4000d562 returns here): stream each Midiverb track's program into its record, then the
 | displaced instruction. a1 (the next code's pointer) and every other register go back as found.
@@ -27110,8 +27107,3 @@ mv_frame_hook:
         lea     16(%sp),%sp
         move.l  #0x75180000,%d0         | displaced
         jmp     0x4000d56e
-
-| The take record (struct modwerk_take {claims, entry}).
-        .global mv_take_knob
-mv_take_knob:
-        .long   mv_knob_claims, mv_knob_entry

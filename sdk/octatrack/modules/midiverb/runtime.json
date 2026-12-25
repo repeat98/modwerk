@@ -5,6 +5,6 @@
  ],
  "subscribe": [
   {"event": "ev_tail_kill", "fn": "mv_tail_kill", "order": 50},
-  {"event": "ev_knob_store", "fn": "mv_take_knob", "order": 69}
+  {"event": "ev_knob_turned", "fn": "mv_knob_turned", "order": 50}
  ]
 }
