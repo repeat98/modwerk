@@ -195,7 +195,8 @@ static void cpu_note_played(void)
     if (booked != booked_seen) booked_moved = 0;
     booked_seen = booked;
 }
-void modwerk_status_cpu_entered(uint32_t mille) { epoch_check(); frame_adjust += (int32_t)mille, adjust_readings = 0, booked_moved = 1, played_since = 0; }
+static int32_t pick_more; /* what the pick judged last takes past its own cost: a woken module's rest and trig starts, less the sample it replaces */
+void modwerk_status_cpu_entered(uint32_t mille) { epoch_check(); frame_adjust += (int32_t)mille + pick_more, pick_more = 0, adjust_readings = 0, booked_moved = 1, played_since = 0; }
 void modwerk_status_cpu_left(uint32_t mille) { epoch_check(); frame_adjust -= (int32_t)mille, adjust_readings = 0, booked_moved = 1, played_since = 0; }
 /* The longest frame interrupt of each reading, per mille of a frame (machine_registry.c's mw_frame_window, cleared at
  * each read). The meter above is all of the ColdFire, averaged; the frame guard drops renders frame by frame, once a
@@ -604,12 +605,15 @@ static const uint16_t reserve_by_step[9] = {322u, 535u, 634u, 683u, 730u, 753u, 
  * though Amiga, SYNTIZ and FM Synth played there at 95 to 106 % with nothing dropped. */
 #define MEASURED_MARGIN 40u
 #define RESERVE_FLOOR 600u
-/* A machine takes a track that would otherwise play a sample, so it is booked net of that track's share. */
+/* A machine takes a track that would otherwise play a sample, so its first instance is booked net of that track's share,
+ * the ladder's step from one track to eight: (87.1 - 53.5 %) / 7. Checked on six heavy synths, each on T1 of eight sample
+ * tracks that trig together (owner's MKII, twin 062b5f39, 25 December 2026): each added its cost on the medium pattern
+ * less 3.1 to 6.3 %. */
 #ifndef MW_TRACK_STOCK
-#define MW_TRACK_STOCK 70u
+#define MW_TRACK_STOCK 48u
 #endif
 volatile uint32_t mw_stock_reserve = MW_STOCK_RESERVE, /* per mille of a frame, or RESERVE_ADAPTIVE */
-                  mw_track_stock = MW_TRACK_STOCK;     /* one sample track's share: (98.7 - 40.8 %) / 8 */
+                  mw_track_stock = MW_TRACK_STOCK;
 /* machine_registry.c: for the pattern that plays and the queued one, the most tracks that trig on one step and how
  * many trig at all */
 unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint16_t id[2]);
@@ -685,7 +689,7 @@ static uint32_t pattern_reserve(unsigned most, unsigned tracks, uint32_t margin)
  * the floor (modwerk-bd, twin 28: C03 with three Tape Echos played at 95.9 to 97.3 % while the ladder judged 108 and
  * refused a fourth). The ladder is samples on all eight tracks; a Part with empty slots plays lighter. Another pattern,
  * or the same one with other trigs, goes by the ladder until it has played. */
-#define MEASURED_SAMPLE 25u /* what a sample track's render was worth to a machine's first instance there, per mille */
+uint32_t modwerk_status_track_stock(void) { return tuned(TRACK_STOCK_ID, mw_track_stock); }
 static uint32_t shape_of(unsigned pattern) /* its busiest step << 4 | tracks that trig, while it plays; else all ones */
 {
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
@@ -736,15 +740,12 @@ static void note_stock(void)
     /* A hushed machine played silence: only what it costs silent is in the frames, so only that comes off
      * (machine_registry.c's paused_cost). shortcut: an effect bypassing dry (ev_frame_deadline's rest) still nets its
      * whole cost; only Tape Echo 0.1.9 can. */
-    uint32_t modules = modwerk_machine_frame_booked_but(modwerk_machine_silent_tracks(), MEASURED_SAMPLE) + effects_booked(16u) + modwerk_machine_rest_booked();
+    uint32_t modules = modwerk_machine_frame_booked_but(modwerk_machine_silent_tracks(), modwerk_status_track_stock()) + effects_booked(16u) + modwerk_machine_rest_booked();
     played_stock = frame_played > modules ? frame_played - modules : 0u;
     played_shape = shape_of(played_pattern);
     if (played_shape != 0xffffffffu) played_note(played_pattern, played_stock, played_shape);
 }
-/* `*measured` 1 when the figure is the pattern's own measured stock: a machine's first instance then nets what a sample
- * track's render was worth in it (MEASURED_SAMPLE), as on the measured figure, since that stock already holds the sample
- * its track played; the ladder's is a sample track's share (mw_track_stock). Twin 30: netting 7 off a measured stock
- * admitted a second Amiga that took C03 to 115.7 %. */
+/* `*measured` 1 when the figure is the pattern's own measured stock. */
 static uint32_t measured_stock(uint32_t stock, uint32_t ladder, int *measured) /* with the margin, floor to ladder */
 {
     uint32_t m = stock + tuned(MEASURED_MARGIN_ID, MEASURED_MARGIN), floor = tuned(RESERVE_FLOOR_ID, RESERVE_FLOOR);
@@ -761,8 +762,7 @@ static uint32_t pattern_stock(unsigned p, unsigned most, unsigned tracks, unsign
     return measured_stock(played_stock, v, measured);
 }
 static int reserve_measured; /* the last reserve was a pattern's own measured stock, not the ladder (diag.c's DETAIL) */
-/* The stock reserve; in *net (when given) what a machine's first instance nets against it. */
-static uint32_t stock_reserve(uint32_t *net)
+static uint32_t stock_reserve(void)
 {
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
     unsigned patterns = modwerk_machine_pattern_trigs(most, tracks, id);
@@ -773,7 +773,6 @@ static uint32_t stock_reserve(uint32_t *net)
             v = measured_stock(kept, v, &m); /* played before: its own figure, not the ladder */
         if (v > r || (!p && v == r)) r = v, from_measured = m;
     }
-    if (net) *net = from_measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock);
     reserve_measured = from_measured;
     return r;
 }
@@ -795,11 +794,9 @@ static uint32_t part_effects(const volatile uint8_t *ids, unsigned skip, int pre
     return sum;
 }
 static uint32_t effects_booked(unsigned skip) { return part_effects(LIVE, skip, 0); }
-static uint32_t reserved(unsigned machine_skip, unsigned effect_skip, uint32_t *net_out)
+static uint32_t reserved(unsigned machine_skip, unsigned effect_skip)
 {
-    uint32_t net, r = stock_reserve(&net);
-    if (net_out) *net_out = net;
-    return r + modwerk_machine_rest_booked() + modwerk_machine_frame_booked(machine_skip, net) + effects_booked(effect_skip);
+    return stock_reserve() + modwerk_machine_rest_booked() + modwerk_machine_frame_booked(machine_skip, modwerk_status_track_stock()) + effects_booked(effect_skip);
 }
 /* The predicted brake (owner, 22 November 2026): a pattern whose stock load, with the Part's modules and those at rest on
  * top (the reserve's own figure), passes the frame ceiling goes without only what it must: the Part's module machines,
@@ -840,11 +837,13 @@ static void hush_name(unsigned n, const char *name)
 static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned id, fx_set *fx, int named)
 {
     uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8]; int measured;
-    uint32_t fc[16], kept, load = pattern_stock(p, most, tracks, id, tuned(RESERVE_MARGIN_ID, RESERVE_MARGIN), &measured);
+    const uint32_t margin = tuned(RESERVE_MARGIN_ID, RESERVE_MARGIN), g = stream_factor();
+    const uint32_t ceiling = HUSH_CEILING + scaled(margin, g) - margin; /* the margin is not stretched: what the line let in is never silenced */
+    uint32_t fc[16], kept, load = pattern_stock(p, most, tracks, id, margin, &measured);
     if (!measured && mw_stock_reserve == RESERVE_ADAPTIVE && played_stock_of(id, most << 4 | tracks, 1, &kept))
         load = measured_stock(kept, load, &measured); /* played before, whole: its own figure from its first frame, else a chain hushed four seconds a pattern */
     load += modwerk_machine_rest_booked();
-    unsigned nm = modwerk_machine_part_machines(mt, mc, ms, ml, measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock)), fid[16], nf = 0;
+    unsigned nm = modwerk_machine_part_machines(mt, mc, ms, ml, modwerk_status_track_stock()), fid[16], nf = 0;
     /* A hushed machine still costs what it costs silent (ms): silencing it saves the rest, so the biggest saving goes
      * first (FM Synth 0.1.5 saves 12.8 of its 32.8, Amiga 21.2 of 26.6) and one that saves nothing stays. */
     for (unsigned k = 0; k < nm; ++k) load += mc[k], mc[k] -= ms[k] < mc[k] ? ms[k] : mc[k];
@@ -860,10 +859,9 @@ static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned i
         fc[j] += c;
     }
     unsigned hushed = 0, count = 0;
-    uint32_t g = stream_factor();
-    if (named) hush_usb = g > 1000u && scaled(load, g) > HUSH_CEILING && load <= HUSH_CEILING, hush_measured = measured;
+    if (named) hush_usb = g > 1000u && scaled(load, g) > ceiling && load <= HUSH_CEILING, hush_measured = measured;
     for (unsigned i = 0; i < 8u; ++i) fx->w[i % MODWERK_FX_WORDS] = 0;
-    while (scaled(load, g) > HUSH_CEILING) {
+    while (scaled(load, g) > ceiling) {
         unsigned best = 16u, machine = 0; uint32_t most_cost = 0;
         for (unsigned k = 0; k < nm; ++k) if (mc[k] > most_cost) most_cost = mc[k], best = k, machine = 1;
         if (!machine) for (unsigned k = 0; k < nf; ++k) if (fc[k] > most_cost) most_cost = fc[k], best = k;
@@ -905,7 +903,7 @@ uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
 }
 uint32_t modwerk_status_frame_load(void)
 {
-    uint32_t measured = measured_load(0), stock = scaled(reserved(8u, 16u, 0), stream_factor());
+    uint32_t measured = measured_load(0), stock = scaled(reserved(8u, 16u), stream_factor());
     return measured > stock ? measured : stock;
 }
 /* The memory after a module loads (owner, 11 October 2026): picked onto a track, or accepted over USB. A box with
@@ -1601,7 +1599,7 @@ MW_PAGE_SIZE static void memory_box(unsigned char *frame)
         label(23u, 34u, "MEM"), share_bar(frame, 45u, 34u, 40, 6, mem, mem > before ? mem - before : 0);
         plus(89u, 34u, mem > before ? mem - before : before - mem, mem < before);
         /* MODS: what modules use of their allowance (the line less the stock reserve), as CPU FULL gives it */
-        const uint32_t line = frame_line(), reserve = stock_reserve(0), allowed = line > reserve ? line - reserve : 1u;
+        const uint32_t line = frame_line(), reserve = stock_reserve(), allowed = line > reserve ? line - reserve : 1u;
         label(23u, 42u, "MODS"), bar(frame, 45u, 42u, 40, 6, share(pick_load > reserve ? pick_load - reserve : 0u, allowed), 0), percent(89u, 42u, allowed);
         return;
     }
@@ -1774,27 +1772,28 @@ uint32_t modwerk_status_module_rest(uint32_t module)
  * then not made and the box says so. Per mille of a frame. Stock's machines and effects and NONE are never judged, so a
  * busy unit can always be made lighter. The box gives both in percent of the line, as the pick box's CPU bar does. */
 #define NEAR_FREE 20u /* 2 %: Mini Verb's first 1.5, E-Verb's 0.7, Vibrato's 0 */
+#define FURTHER_TRIG 25u
 static uint32_t most16(uint32_t v) { return v < 0xffffu ? v : 0xffffu; }
 int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
 {
     /* A pick is not refused for load it does not add (owner, 22 November 2026): one adding at most NEAR_FREE is always
      * made. shortcut: one threshold for every pick; per module from the table if one ever reads wrong. */
+    pick_more = (int32_t)rest;
     if (add <= NEAR_FREE) return 0;
     unsigned further = machine == 2u; /* machine_registry.c: a further instance of a machine the Part runs */
     machine = machine != 0u;
     /* A further instance on a track that trigs brings its own trig starts: about 2.5 % over its each (a second Amiga on
      * C03 added 4.3, 5.7 and 7.4 against its each of 4, twins 27, 30 and 29). */
-    if (machine && further && slot < 8u && modwerk_machine_trigging() >> slot & 1u) add += MEASURED_SAMPLE;
-    uint32_t g = stream_factor(), stretched = scaled(add, g); /* what it takes beside a USB stream that runs now */
-    uint32_t measured = measured_load(gone) + stretched, line = frame_line();
-    /* A machine's first instance on a track that plays a sample takes that render's place in the measured frame too:
-     * 2.5 %, measured (twin 27, C03's T1: Amiga added 24.1 against its curve's 26.6 on an empty track), a further one
-     * nothing (the second added 4.3 against its each of 4; a machine's own trig starts cost about the sample's). The
-     * reserve's 7 % is the stacked ladder's, measured there. shortcut: one figure for every machine. */
-    if (machine && !further && !gone && slot < 8u && modwerk_machine_trigging() >> slot & 1u) measured = measured > scaled(MEASURED_SAMPLE, g) ? measured - scaled(MEASURED_SAMPLE, g) : 0u;
-    uint32_t sample, base = reserved(machine ? slot : 8u, machine ? 16u : slot, &sample);
-    uint32_t net = !machine || further ? add : add > sample ? add - sample : 0u; /* a first machine in a sample's place */
-    if (!reserve_measured) base += rest; /* the ladder books awake modules only; a pattern's own figure was made with the rest off it */
+    unsigned trigs = machine && slot < 8u && modwerk_machine_trigging() >> slot & 1u;
+    if (further && trigs) add += FURTHER_TRIG, pick_more += FURTHER_TRIG;
+    uint32_t g = stream_factor(), stretched = scaled(add, g), line = frame_line(); /* what it takes beside a USB stream that runs now */
+    /* Both figures get the same: the pick, less the sample whose place a machine's first instance takes, with what waking a
+     * resting module puts back. The ladder counts that sample wherever the machine goes; the measured frame holds one only on
+     * a track that trigs, and none where another machine leaves. shortcut: one share for every machine. */
+    uint32_t sample = modwerk_status_track_stock(), net = !machine || further ? add : add > sample ? add - sample : 0u;
+    uint32_t base = reserved(machine ? slot : 8u, machine ? 16u : slot) + rest, takes = trigs && !gone ? net : add;
+    uint32_t measured = measured_load(gone) + scaled(takes + rest, g);
+    pick_more -= (int32_t)(add - takes);
     uint32_t stock = scaled(base + net, g), load = measured > stock ? measured : stock;
     if (load < line) return 0;
     uint32_t before = load > stretched ? load - stretched : 0u;
@@ -1849,10 +1848,10 @@ int mw_part_frame_busy(const volatile uint8_t *was, const volatile uint8_t *part
     if (add <= gone + NEAR_FREE) return 0;
     if (further)
         for (unsigned mask = further & modwerk_machine_trigging(); mask; mask &= mask - 1u)
-            add += MEASURED_SAMPLE;
+            add += FURTHER_TRIG;
     uint32_t delta = add - gone, g = stream_factor(), line = frame_line();
     return measured_load(0) + scaled(delta, g) >= line ||
-           scaled(reserved(8u, 16u, 0) + delta, g) >= line;
+           scaled(reserved(8u, 16u) + delta, g) >= line;
 }
 static int runs_elsewhere(unsigned slot, unsigned id)
 {

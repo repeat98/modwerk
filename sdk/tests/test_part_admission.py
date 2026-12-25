@@ -20,10 +20,12 @@ typedef unsigned int u32;
 /* PICKERS */
 
 static int busy;
+static uint32_t judged_add, judged_gone, sample;
+uint32_t modwerk_status_track_stock(void) { return sample; }
 int mw_part_frame_busy(const Part *was, const Part *part, uint32_t add, uint32_t gone, unsigned further)
 {
     CHECK(was == part0() && part != part0());
-    (void)add; (void)gone; (void)further;
+    judged_add = add, judged_gone = gone; (void)further;
     return busy;
 }
 
@@ -90,6 +92,16 @@ int main(void)
     CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "PART IS BUSY"));
     busy = 0;
     CHECK(!mw_paste(clip, 0, 8, 0));
+    /* Judged as a pick is: the first FM Synth takes a sample's place, a further one does not, and one that leaves gives it back. */
+    { const uint32_t cost = 10u * meter_cost(&fm);
+      sample = 48;
+      CHECK(!mw_paste(clip, 0, 8, 0) && judged_add == cost - 48u && !judged_gone);
+      clip[0x22 + 1] = 1, memcpy(clip + SIG + 30, "FM\1", 3);
+      CHECK(!mw_paste(clip, 0, 8, 0) && judged_add == 2u * cost - 48u);
+      clip[0x22 + 1] = 0, memset(clip + SIG + 30, 0, 3);
+      memcpy((void *)part0(), clip, PART_STRIDE), memset(saved, 0, sizeof saved);
+      CHECK(!mw_paste(saved, 0, 8, 0) && !judged_add && judged_gone == cost - 48u);
+      memset((void *)part0(), 0, PART_STRIDE), sample = 0; }
     mw_cpu_allowance = 0;
     CHECK(!strcmp(mw_paste(clip, 0, 8, 0), "CPU FULL"));
 

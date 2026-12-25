@@ -71,6 +71,7 @@ void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t book
 /* status.c: 1, with the CPU FULL box, when the frame share past this pick would reach the line; per mille of a frame */
 int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest);
 int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake); /* status.c: the site's measured costs */
+uint32_t modwerk_status_track_stock(void); /* status.c: the share one sample track takes, which a machine in its place gives back */
 void modwerk_status_cpu_entered(uint32_t mille); /* status.c: a machine took a track; the share shows it after four seconds played */
 void modwerk_status_cpu_left(uint32_t mille);    /* status.c: a machine left a track */
 #ifndef MW_HOST
@@ -84,6 +85,7 @@ __attribute__((weak)) void modwerk_status_cpu_refused(unsigned track, const char
 __attribute__((weak)) int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
 { (void)slot; (void)machine; (void)label; (void)add; (void)gone; (void)dsp; (void)rest; return 0; }
 __attribute__((weak)) int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake) { (void)module; (void)use; (void)wake; return 0; }
+__attribute__((weak)) uint32_t modwerk_status_track_stock(void) { return 0; }
 __attribute__((weak)) void modwerk_status_cpu_entered(uint32_t mille) { (void)mille; }
 __attribute__((weak)) void modwerk_status_cpu_left(uint32_t mille) { (void)mille; }
 #endif
@@ -326,6 +328,7 @@ static uint32_t paused_cost(const Machine *who, uint32_t cost)
         return use < cost ? use : cost;
     return cost;
 }
+static uint32_t netted(uint32_t cost, int first, uint32_t net) { return !first ? cost : cost > net ? cost - net : 0u; }
 static uint32_t booked(unsigned skip, unsigned silent, uint32_t net)
 {
     if (!valid_bank()) return 0;
@@ -336,8 +339,7 @@ static uint32_t booked(unsigned skip, unsigned silent, uint32_t net)
         if (t == skip || !owner(m, n, part, t, &who[t])) { who[t] = 0; continue; }
         int first = 1;
         for (unsigned u = 0; u < t; ++u) if (who[u] == who[t]) first = 0;
-        uint32_t cost = frame_cost(who[t], first, 0);
-        cost = !first ? cost : cost > net ? cost - net : 0u;
+        uint32_t cost = netted(frame_cost(who[t], first, 0), first, net);
         sum += silent >> t & 1u ? paused_cost(who[t], cost) : cost;
     }
     return sum;
@@ -361,8 +363,7 @@ unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint
         unsigned j = 0;
         while (j < k && seen[j] != who) ++j;
         if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
-        uint32_t c = frame_cost(who, !tracks[j], 0);
-        c = tracks[j] ? c : c > net ? c - net : 0u;
+        uint32_t c = netted(frame_cost(who, !tracks[j], 0), !tracks[j], net);
         if (mw_cpu_refused >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
         cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }

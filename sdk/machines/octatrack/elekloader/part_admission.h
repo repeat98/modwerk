@@ -74,14 +74,16 @@ const char *mw_admit_part(const Part *was, const Part *candidate)
     if (reason) return reason;
     if (was == current_part()) {
         unsigned further = 0;
+        const uint32_t net = modwerk_status_track_stock(); /* as a pick: a machine's first instance takes a sample's place */
         for (unsigned t = 0; t < 8; ++t) {
             const Machine *who = owners[t], *old = previous[t];
             if (who) {
                 unsigned first = first_instance(owners, t);
-                add += frame_cost(who, first, first && asleep(who));
+                add += netted(frame_cost(who, first, first && asleep(who)), first, net);
                 if (!first && who != old) further |= 1u << t;
             }
-            if (old) gone += frame_cost(old, first_instance(previous, t), 0);
+            unsigned was_first = old && first_instance(previous, t);
+            if (old) gone += netted(frame_cost(old, was_first, 0), was_first, net);
         }
         if (mw_part_frame_busy(was, candidate, add, gone, further)) return "PART IS BUSY";
     }
