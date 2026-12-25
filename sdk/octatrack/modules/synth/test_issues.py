@@ -232,6 +232,49 @@ class Issues(unittest.TestCase):
                     self.assertEqual(m.render(start), plain.render(start), (voices, chord, key, frame))
                 self.assertEqual(m.notes(), plain.notes())
 
+    def test_777_a_legato_key_played_while_muted_does_not_take_over_a_later_note(self):
+        """LEG POLY: a key or MIDI note pressed while another is held posts no START, only a hand-over for the sounding chord.
+        With no chord sounding (the first note was dropped, or its HOLD has ended) nothing takes it, and the next note
+        must not be handed to a key let go long ago: it lost its HOLD, or ended at once."""
+        for chord in (0, MI72):
+            for muted in (True, False):
+                for key in (17, 0x80 | 67):
+                    m, plain = (Track(self.engine, 4, chord, attack=0, hold=20, release=0) for _ in range(2))
+                    for machine in (m, plain):
+                        machine.render(0)
+                        self.assertLess(machine.sounding(300), 300)
+                    if muted:
+                        m.answer(MUTED, 1 << T)
+                    m.render(0)
+                    m.sounding(300)
+                    m.call("po_legkey", d0=key, d2=T)
+                    for _ in range(40):
+                        self.assertFalse(any(m.render()))
+                    m.answer(MUTED, 0)
+                    self.assertEqual(m.render(0), plain.render(0))  # a trig; no key is down any more
+                    for frame in range(200):
+                        self.assertEqual(m.render(), plain.render(), (chord, muted, key, frame))
+                    self.assertFalse(m.on())
+
+    def test_a_legato_key_takes_over_the_sounding_chord_while_it_is_held(self):
+        """LEG POLY itself: the hand-over still reaches a sounding chord, for a key that is down and for a MIDI note."""
+        for chord in (0, MI72):
+            for key in (17, 0x80 | 67):
+                m = Track(self.engine, 4, chord, attack=0, hold=127, release=0)
+                m.render(0)
+                for _ in range(30):
+                    m.render()
+                before = m.notes()
+                if key & 0x80:
+                    m.call("po_mheld_add", d1=key, d2=T)
+                else:
+                    m.u.mem_write(m.sym["KEYS_AT"] + 8 + 4 * T, struct.pack(">I", 1 << (key - 1)))
+                m.call("po_legkey", d0=key, d2=T)
+                m.params[0] += 5  # the key's PTCH lock
+                for _ in range(12):
+                    m.render()
+                self.assertEqual(m.notes(), [n + 5 for n in before] if chord else [before[0] + 5])
+
     def test_3213_the_metronome_leaves_the_notes_alone(self):
         """0x46c80350 is the metronome's click word: with the metronome on stock writes it on every beat (3 on a bar's first,
         1 on the others), and the frame builder clears it at 0x4000b2c8. Nothing of this module may run there: not

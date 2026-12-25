@@ -1556,6 +1556,9 @@ po_fr_mgone1:
         bcs     po_fr_nolh
 po_fr_lh:
         clr.b   T_LEGKEY(%a5)
+        move.l  %d7,%d0                  | a key let go since: it was pressed with no chord sounding (its first note was
+        bsr     po_held                  | dropped, or had ended), so nothing took the hand-over, and this chord is a
+        beq     po_fr_nolh               | later note's (0.1.8, #777)
         bsr     fm_muted                 | a hand-over can start voices too (#777)
         bne     po_fr_nolh
         bsr     po_handover              | d7 = the identity (clobbers d0, d1, d3, d4, d6, d7, a0, a1, a2, a6)

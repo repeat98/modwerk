@@ -21,7 +21,7 @@
     {
       "path": "upstream/synth/poly.s",
       "previousSha256": "5f6e39e55c813cd351538d00e0b02eb56cc253f803f95ca9450e140442064d60",
-      "draftSha256": "f6556b8ba2aeeee11892d40f937c4f888206da0b6dae7107e465247a72551dae"
+      "draftSha256": "ddbc125e15ca1153a5b99e24b83edc5d357355d0e0ad60e5569c9b2e1a2c1321"
     },
     {
       "path": "upstream/quantizer/manifest.py",
@@ -69,7 +69,7 @@
     "A silent FM track (no voice of ours, or a released voice at silence) ships its silence without the FM loop; #1928's faster fm_frame. #1928's frame-prepare clock and LFO gate are dropped: the rest covers the case they were for.",
     "FM/1 tracks retire through the stock kill at mono and chord silence (#2030). Stop and pause release held voices, even at HOLD INF. Pitch-aware attacks, a shared oscillator loop and an exact pitch cache. The first pick seeds AMP in both Part copies and the live lane.",
     "0.1.8 (#590, #710, #777, #883): the frame's masks and clock on the LFO pass's first call, no step measured across a stop and a step from stock's tempo and the pattern's scale until one has been, the START asks ev_trig_muted, the envelope, VOIC and CHRD read the values the frame builder made (scenes and LFOs applied), an LFO on PTCH at FLEX's depth. After Tim Hastie's octatrick 2.18-2.21 and Jan Kolkmeier's #884.",
-    "0.1.8 (#3213): po_stop, its detour at 0x4000b2c8 and the ev_fm_transport_stop subscription are gone. The word cleared there is the metronome's click, not a STOP. After octatrick 2.12."
+    "0.1.8 (#3213): po_stop, its detour at 0x4000b2c8 and the ev_fm_transport_stop subscription are gone. The word cleared there is the metronome's click, not a STOP. After octatrick 2.12. A legato hand-over whose key is no longer held is dropped (po_frame)."
   ],
   "publication": "0.1.8-experimental: five engine fixes on 0.1.7 (24 and 25 December 2026); not yet run on a unit; needs the owner's approval. Before it, 0.1.7-experimental: a silent FM track leaves the engine's route (#2030), on 0.1.6's subscribing form (December 2026); not yet run on a unit. Before it, 0.1.6-experimental: 0.1.5's source in the subscribing form for base 0.8.6's FM engine hooks 69 to 90, with LIST on the machine row (9 December 2026). Before it, 0.1.5-experimental: #1928 and #1974 combined, then a silent-track path (22 November 2026) whose saving did not show on the unit (#2030); needs the owner's approval again. See TESTING.md."
 }
