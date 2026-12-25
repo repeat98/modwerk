@@ -3,9 +3,9 @@
 ## Four fixes, 24 December 2026
 
 **Not run on a unit.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
-computer. Package `eff053e81a9e4d354c5df9b5417db8012d2a6efaeeeebc230cbc992afc6918e1` (32,488 bytes), Modwerk base 0.8.10 built from this repository (identity `0541c8f4`),
-OS 1.40C, MKII panel. The package was installed over the emulated USB link, the machine picked on the panel, and the
-eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
+computer. Package `eff053e81a9e4d354c5df9b5417db8012d2a6efaeeeebc230cbc992afc6918e1` (32,488 bytes), Modwerk base
+0.8.10 built from this repository (identity `0541c8f4`), OS 1.40C, MKII panel. The package was installed over the
+emulated USB link, the machine picked on the panel, and the eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
 
 ### What was wrong, and what changed in `upstream/synth/poly.s`
 
@@ -24,7 +24,7 @@ first START, and G A C D on every pass on 0.1.8's.
 
 | Case | 0.1.7 | 0.1.8 |
 | --- | --- | --- |
-| T3, SCALE C LYDIAN, VOIC 4, CHRD MI72, first note after the pick | C D# F G#, then C D E G | C D E G each time |
+| T3, SCALE C LYDIAN, VOIC 4, CHRD MI72 on C, first note after the pick | C D# F G#, then C D E G | C D E G each time |
 | HOLD 20 at 120 BPM, the note on step 1 after PLAY | gate of 6,853 and 10,266 frames (2.5 and 3.7 s): it rang until the next trig | 421 frames (0.15 s), as on later passes |
 | HOLD 40 (0.4 s at 120 BPM), CHROMATIC keys after STOP | gate of about 0.2 s, depending on where STOP fell | 0.4 s |
 | LFO 1, square, on PTCH, DEP 10 | ±10.0 semitones | ±2.0, as the FLEX track beside it |
@@ -40,7 +40,7 @@ quarter second after the mute (full level is about 370 for one voice):
 | REL 90, so notes overlap | 0.1.7 | 0.1.8 |
 | --- | --- | --- |
 | DT-T, VOIC 1 | 374, 373, 375, 373, 376, 374, … | 266, 154, 91, 54, 34, 23, 15, 8, 1 |
-| OTFX-T, VOIC 1 | 374, 373, 375, 373, 376, 374, … | 159, 1, 1, … |
+| OTFX-T, VOIC 1 | 374, 373, 375, 373, 376, 374, … | 223, 1, 1, … |
 | DT-T, VOIC 4 with a chord | 687, 701, 536, 545, … | 397, 296, 127, 76, 59, 41, 19, 1 |
 | OTFX-T, VOIC 4 with a chord | 687, 701, 536, 545, … | 205, 1, 1, … |
 
