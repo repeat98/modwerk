@@ -32,7 +32,8 @@
     "RESET_MAIL_MONTHLY_LIMIT": "1200",
     "WELCOME_MAIL_DAILY_LIMIT": "500",
     "WELCOME_MAIL_MONTHLY_LIMIT": "6000",
-    "ACTIVITY_MAIL_DAILY_LIMIT": "1000",
+    // Held at 0 until the owner approves the module roundup; then back to 1000.
+    "ACTIVITY_MAIL_DAILY_LIMIT": "0",
     "ACTIVITY_MAIL_MONTHLY_LIMIT": "24000",
     "NEWS_MAIL_DAILY_LIMIT": "5000",
     "NEWS_MAIL_MONTHLY_LIMIT": "12000"
