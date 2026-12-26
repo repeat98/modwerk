@@ -483,10 +483,8 @@ sy_full:
         moveq   #16,%d1
         cmp.l   64(%sp),%d1              | the frame's second call?
         bne     sy_call
-        lea     NIBBLE,%a0
-        lea     (%a0,%d2.l),%a0
-        btst    #4,(%a0)                 | a voice starts this frame: resolve the marker
-        beq     sy_ison
+        bsr     fm_started
+        beq     sy_ison                  | no voice starts this frame, or its trig is muted; else resolve the marker
         bsr     sy_machine               | d0 := the track's machine (the Part's byte; clobbers d0, d1, a0)
         subq.l  #1,%d0
         bne     sy_no                    | not FLEX (a STATIC track, kind 0, comes here since 2.8): a sample, no marker scan
@@ -1471,9 +1469,7 @@ po_fr_lh:
         move.l  FP_PTR,%a4
 po_fr_nolh:
 | ---- a voice start this frame: the chord ------------------------------------
-        lea     NIBBLE,%a0
-        lea     (%a0,%d2.l),%a0
-        btst    #4,(%a0)
+        bsr     fm_started
         beq     po_fr_params
         bsr     po_start
 po_fr_params:
@@ -5701,6 +5697,33 @@ fm_is_native:
 fm_fr:
         .long   0
         .byte   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+
+| ---- fm_started: does a voice start on track d2 this frame? Z = no. -------------
+| Modwerk #777: this engine starts its note before stock binds the voice (ev_voice_bind), where a mute module drops a
+| muted track's trig, so it asks the base which trigs are dropped now (ev_trig_muted; 0 with no such module). A dropped
+| trig starts nothing and a note already sounding finishes. The key or MIDI notes posted for that START are spent with
+| it, or the next trig would play them. Clobbers d0, d1, a0, a1.
+fm_started:
+        lea     NIBBLE,%a0
+        lea     (%a0,%d2.l),%a0
+        btst    #4,(%a0)
+        beq.s   2f
+        move.l  raise_ev_trig_muted(%pc),%d0
+        beq.s   1f                       | no base entry: every trig plays
+        movea.l %d0,%a0
+        jsr     (%a0)                    | bit t: track t's new trigs are dropped
+        btst    %d2,%d0
+        beq.s   1f
+        bsr     po_mring_reset
+        lea     KEYS_AT,%a0
+        clr.b   (%a0,%d2.l)              | leaves Z set: nothing starts
+        rts
+1:      moveq   #1,%d0
+2:      rts
+        .balign 4
+        .global raise_ev_trig_muted
+raise_ev_trig_muted:
+        .long   0                        | the base's ev_trig_muted entry, written by the loader at install
 
 | fm_frame: the frame's masks. Track t goes to the engine this frame (FR_ROUTE) when it is an FM track (FR_NAT), or a
 | sample track while GLIDE is on (its pitch may slide: sy_sample), while a voice of ours still plays on it
