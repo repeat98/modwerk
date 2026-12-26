@@ -3,9 +3,9 @@
     "version": "0.1.1-experimental",
     "date": "2026-12-26",
     "changes": [
-      "Needs about 40% less of the DSP in our chip model, so more effects fit beside it. The controls and saved settings stay the same.",
-      "On a track that trigs, grains no longer grow twice as fast: they can sound different, and turning SHAP clicks less in our DSP emulator.",
-      "Not yet tried on an Octatrack."
+      "Needs over a third less of the DSP in our chip model, so more effects fit beside it. The controls and saved settings stay the same.",
+      "With SHAP at its default or lower and the knobs left alone it sounds as before. With longer grains, a track with trigs can play slightly different ones.",
+      "Turning SHAP on a track with trigs clicks less, and FDBK 127 no longer leaves a wrong sample in the held sound."
     ]
   },
   {

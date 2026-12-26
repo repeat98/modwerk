@@ -9,18 +9,18 @@ Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulat
 What changed:
 
 - The block is worked through one stage at a time: the input, each head, the levels, then the sound. The words between the stages sit in the slot's buffer after BLUR's lines.
-- The grain's length glides by the samples of a call, 16 a block. 0.1.0 moved it 16 a call, so a block that a trig splits let the grain grow 32 while the ring took in 16, and a head could run over the writer. The length glides when SHAP is turned. It also glides with no knob turned: a slow head caps it at once, and it grows back when the head is gone. So this version can sound different from 0.1.0 on any track that trigs.
-- A frozen ring (FDBK 127, or a long tail) is not written at all. 0.1.0 kept writing the word it rested on, which left one wrong sample in the held sound.
+- The grain's length glides by the samples of a call, 16 a block. 0.1.0 moved it 16 a call, so a block that a trig splits let the grain grow 32 while the ring took in 16, and a head could run over the writer. The length glides when SHAP is turned. It also glides with no knob turned: a slow head caps it at once, and it grows back when the head is gone. That needs a SHAP above about 46 and a head slower than normal speed, so the default setting is not affected.
+- A frozen ring (FDBK 127, or a long tail) is not written at all. 0.1.0 kept writing the word it rested on, which left one wrong sample in the held sound. While the ring is frozen the writer's address register rests outside the ring, so it steps linear there: the chip defines a modulo update only inside the ring. The emulator cannot show the difference.
 
 | | 0.1.0 | 0.1.1 |
 | --- | ---: | ---: |
-| Cycles a sample in the model, dearest block with a trig split | 686.9 | 405.7 |
-| The same without a split | 593.3 | 308.9 |
-| Executed instructions a sample, dearest block | 382.9 | 288.4 |
-| Program words | 1,815 | 1,657 |
+| Cycles a sample in the model, dearest block with a trig split | 686.9 | 424.5 |
+| The same without a split | 593.3 | 313.0 |
+| Executed instructions a sample, dearest block | 382.9 | 297.1 |
+| Program words | 1,815 | 1,659 |
 | State words | 130 | 130 |
 
-The model's blocks were picked from random moving settings, 24 and 36 runs of 2,200 blocks, so a dearer block may exist. The package can declare 292 executed instructions, which the base books as 511 cycles. Four copies a core beside a FILTER on every FX1 need a reading on a unit.
+The dearest blocks come from a hill climb over some 5,000 random patterns (`verify.climbed` replays the dearest: ORBIT and SPARK with SHAP 0, a trig split at 12), so a dearer block may exist. The package should declare 300 executed instructions, which the base books as 525 cycles. Four copies a core beside a FILTER on every FX1 need a reading on a unit.
 
 | Check | Result |
 | --- | --- |
@@ -43,6 +43,16 @@ How often random settings differ from 0.1.0, on loud test signals, with every bl
 | No split, knobs turning, FDBK 127 allowed | 8 of 30 |
 | Every block split, all knobs still, FDBK up to 126 | 14 of 35 |
 | Every block split, knobs turning, SHAP and FDBK still | 47 of 70 |
+
+One trig a 16th at 120 BPM, knobs still, 2 to 3 seconds a run, drums at five trig phases and TIMEs, a sweep and noise at one, against 0.1.0's engine:
+
+| SHAP | What differs |
+| ---: | --- |
+| 32 (default), 46 | nothing, in all 12 TYPE and VAR pairs |
+| 64 | ORBIT D, SPARK B and SPARK D. At most 24 % of the 20 ms windows of a run, -13 dBFS peak on drums |
+| 100, 127 | most pairs in some of the runs, ORBIT D and the SPARKs most often. Up to every window of a run, -4 dBFS peak on drums |
+
+These are other grains at the same level, not clicks. With 0.1.0's glide of 16 a call put back, which costs nothing, the same runs were all alike at SHAP 32, 64, 100 and 127; the clicks when SHAP is turned would come back with it.
 
 The split runs with still knobs all match once 0.1.0's engine is given the new glide and nothing else (0 of 35 different). The single unsplit run differs because the heads now read a call's samples before the ring takes them.
 

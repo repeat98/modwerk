@@ -153,7 +153,7 @@
       "FDBK 127 freezes the ring on purpose: the texture holds, even after the transport stops, until FDBK is turned down.",
       "Not run on a unit: Grainbox beside Sidechain Compressor (its key window starts right after the ring), and TIME 1/2 at 30 BPM; each is checked only in dsp_host.",
       "Analog BD currently requires stock DSP effects; Grainbox is declared incompatible with it like other custom DSP effects.",
-      "Up to 292 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 406 cycles a sample at worst (0.1.0: 687). No unit has timed this version."
+      "Up to 300 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 425 cycles a sample at worst (0.1.0: 687). No unit has timed this version."
     ],
     "effectId": 10
   },
@@ -161,20 +161,20 @@
     "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
-      "display": "1657 words / 130-word state",
+      "display": "1659 words / 130-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Assembled engine.asm: 1,657 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); it writes 15,831 words, +0..+15830 of the FX2 slot's 16K Y delay buffer and claims 15,870, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data in the last package (the effect's descriptor and menu, unchanged), no bss.",
+      "conditions": "Assembled engine.asm: 1,659 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); it writes 15,831 words, +0..+15830 of the FX2 slot's 16K Y delay buffer and claims 15,870, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data in the last package (the effect's descriptor and menu, unchanged), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "292 instructions/sample per instance",
+      "display": "300 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 288.4 executed instructions a sample, the dearest ORBIT setting with a trig split at 2; unsplit 223.9 to 238.6; the per-sample loops alone 172. Against SPRING REV 314.19 (0.92x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 405.7 cycles a sample with a trig split, 308.9 without. Not timed on a unit.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 297.1 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 12; unsplit 223.9 to 244.1; the per-sample loops alone 172. Against SPRING REV 314.19 (0.95x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 424.5 cycles a sample with a trig split, 313.0 without. Not timed on a unit.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -197,20 +197,20 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "288.4 executed instructions a sample worst case (0.92 of SPRING REV's 314.19, 0.87 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample, a stage at a time over the block. Four a core is 1,168 of 3,120. Chip timing of this version is unmeasured.",
+        "rationale": "297.1 executed instructions a sample worst case (0.95 of SPRING REV's 314.19, 0.90 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample, a stage at a time over the block. Four a core is 1,200 of 3,120. Chip timing of this version is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "1,657 program words once a core, 130 state words and the FX2 slot's own delay buffer per instance (15,870 words, which every stock reverb or delay on that slot would also take), 1,196 bytes of ColdFire code and data.",
+        "rationale": "1,659 program words once a core, 130 state words and the FX2 slot's own delay buffer per instance (15,870 words, which every stock reverb or delay on that slot would also take), 1,196 bytes of ColdFire code and data.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1: The grain's length now glides as slowly in a block a trig splits as in any other, so grains no longer outrun the writer there and click; on a track that trigs the grains can therefore differ from 0.1.0's, also with no knob turned. A frozen ring is not written. Without trigs or a freeze it sounds as 0.1.0. In the DSP emulator 42 instances, four a core, equal the model bit for bit (every TYPE and VAR, moving knobs, every trig split, both cores, state from two seeds), and 21 equal 0.1.0's engine where the sound was kept. It is not tested on a unit. Before it: On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"Everything power cycled fine, sounds great\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 378.9 instructions a sample, 1.21x SPRING REV (evidence/performance.json).",
+    "summary": "0.1.1: The grain's length now glides as slowly in a block a trig splits as in any other, so grains no longer outrun the writer there and click; on a track that trigs the grains can therefore differ from 0.1.0's, with no knob turned only at a SHAP above about 46. A frozen ring is not written. Without trigs or a freeze it sounds as 0.1.0. In the DSP emulator 42 instances, four a core, equal the model bit for bit (every TYPE and VAR, moving knobs, every trig split, both cores, state from two seeds), and 21 equal 0.1.0's engine where the sound was kept. It is not tested on a unit. Before it: On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"Everything power cycled fine, sounds great\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 378.9 instructions a sample, 1.21x SPRING REV (evidence/performance.json).",
     "hardwareStatus": "historical",
     "evidenceRevision": "aaae9e6116967287167d209a3ee0d9fcf7c31bb2",
     "gates": [

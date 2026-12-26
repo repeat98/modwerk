@@ -172,7 +172,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 255.8 executed instructions a sample, a jumping-knobs case (SLIDE A, a trig split at 9); unsplit 207.4 to 219.2; the per-sample loops alone 157. Against SPRING REV 314.19 (0.81x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 387.8 cycles a sample with a trig split, 306.3 without. Not timed on a unit.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 256.9 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 13; unsplit 207.4 to 219.2; the per-sample loops alone 157. Against SPRING REV 314.19 (0.82x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 387.8 cycles a sample with a trig split, 308.4 without. Not timed on a unit.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -195,7 +195,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "255.8 executed instructions a sample worst case (0.81 of SPRING REV's 314.19, 0.77 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample, a stage at a time over the block. Four a core is 1,028 of 3,120. Chip timing of this version is unmeasured.",
+        "rationale": "256.9 executed instructions a sample worst case (0.82 of SPRING REV's 314.19, 0.78 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample, a stage at a time over the block. Four a core is 1,028 of 3,120. Chip timing of this version is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {

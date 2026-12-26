@@ -938,14 +938,15 @@ gbel:
         move    x:(r7+$02),x0
         add     x0,a    #$2,n2
         move    a1,r4
+        move    #>$39ff,m4
         move    n4,b
         tst     b
         bne     gbwf
         move    x:(r7+$00),a
         add     #>15315,a
         move    a1,r4
+        move    #>$ffffff,m4            ; outside the ring's modulus, where the chip defines no modulo update, not even by 0
 gbwf:
-        move    #>$39ff,m4
         move    x:(r7+$58),r1
         move    #>$1d2,m1
         move    x:(r7+$59),r3

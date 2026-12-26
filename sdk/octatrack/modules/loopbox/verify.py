@@ -198,8 +198,15 @@ def gate_extent(gate, asm):
     gate(f"6 the X words above ${STATE_LAST:02x} stay as they were", blocks == 16 * BLOCKS and not bad, f"({blocks} blocks; written: {sorted(bad)})")
 
 
+def climbed(blocks):
+    """The dearest block a hill climb over some 2,000 random patterns found, with a trig split at 13: rows and tempo."""
+    dials = ((0, 0, 0, 5), (127, 127, 0), (0, 127), (0, 7), (127,), (64, 127), (0, 2), (127,), (0, 1, 2, 3), (0, 127), (127,), (64, 127))
+    q = random.Random(185176)
+    return {b: tuple(q.choice(d) for d in dials) for b in range(0, blocks, 2)}, 300
+
+
 def gate_cost(gate, asm):
-    n = 16 * 1200
+    n = 16 * 1500
     l, r = G.noise(n, 0.9, 5), G.noise(n, 0.9, 6)
     worst, rnd = (0, ""), random.Random(8)
     cases = {f"{R.TYPE_NAMES[t]} {R.VAR_NAMES[v]}": dict(knobs=knobs(R.DEAREST, type=t, var=v)) for t in range(3) for v in range(4)}
@@ -208,6 +215,9 @@ def gate_cost(gate, asm):
     for name, kw in cases.items():
         for split in (None, 1, 5, 8, 12, 15):
             worst = max(worst, (G.run(asm, [G.Instance(l, r, **kw)], split=split).meter, f"{name}, split {split or 0}"))
+    rows, bpm = climbed(1500)
+    meter = G.run(asm, [G.Instance(l, r, rows=rows)], split=13, pwords=[(0, 0x13, tempo(bpm))]).meter
+    worst = max(worst, (meter, "climbed, split 13"))
     gate(f"7 the dearest block stays within the {DECLARED} instructions a sample declared", worst[0] <= DECLARED, str(worst))
 
 

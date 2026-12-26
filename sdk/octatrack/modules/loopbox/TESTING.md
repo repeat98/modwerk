@@ -16,12 +16,12 @@ What changed on top of it:
 | | 0.1.1 | PR 2747 | 0.1.2 |
 | --- | ---: | ---: | ---: |
 | Cycles a sample in the model, dearest block with a trig split | 648.9 | 550.1 | 387.8 |
-| The same without a split | 590.6 | 493.7 | 306.3 |
-| Executed instructions a sample, dearest block | 362.7 | 320.8 | 255.8 |
+| The same without a split | 590.6 | 493.7 | 308.4 |
+| Executed instructions a sample, dearest block | 362.7 | 320.8 | 256.9 |
 | Program words | 1,854 | 1,376 | 1,533 |
 | State words | 123 | 123 | 132 |
 
-The model's blocks were picked from random moving settings, 12 to 36 runs of 2,200 blocks each, so a dearer block may exist. The package should declare 257 executed instructions, which the base books as 450 cycles. The state now ends at $83, the last word an effect may use.
+The model's blocks were picked from random moving settings, 12 to 36 runs of 2,200 blocks each. A hill climb over some 5,000 random patterns found 256.9 executed instructions (`verify.climbed` replays it) and no block above 387.8 cycles. A dearer block may exist. The package should declare 257 executed instructions, which the base books as 450 cycles. The state now ends at $83, the last word an effect may use.
 
 | Check | Result |
 | --- | --- |
@@ -33,6 +33,8 @@ The model's blocks were picked from random moving settings, 12 to 36 runs of 2,2
 | X words above the state | unchanged |
 | TYPE turned every 30 to 150 blocks on a sine, 60 runs with trig splits: samples whose second difference passes 2 % of full scale | 17,192 in 0.1.1, 17,108 now |
 | `perf.py --stress`, eight instances | 0 clobbers, 0 stray writes |
+
+The wait for DUB was also timed: TYPE turned from LAYER or SLIDE to DUB in a loop at TIME 1/16 began to record 23 to 25 ms later than in 0.1.1. A DUB that starts with a new loop, or at a slice boundary with the old heads silent, does not wait. The ring itself records the track all along, and every later pass of the loop records too. A TYPE lock of a single short step loses that part of its take.
 
 One difference to 0.1.1 is left. If TIME or RPT is turned while a loop plays, the window can grow under a head until it meets the writer. 0.1.1 jumps there too, and this version may jump up to 8 samples earlier or later. It showed in 1 of 45 random runs against 0.1.1 with TYPE held, for 16 samples (-10.8 dBFS on a full-scale sine). With TIME and RPT held too, 80 of 80 runs were the same. Against 0.1.1's engine with only the DUB change added, 1 of 40 runs with TYPE turned and 1 of 40 with every knob turned differed, for 4 samples each.
 

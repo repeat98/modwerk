@@ -11,7 +11,7 @@ static    the words of the per-sample loops, from the assembled symbols: the inp
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, DIRT, WIDE, RAND and
           DGRD at 127, RPT 8, VAR D) and a moving pattern (every slot swept by triangles, TYPE and VAR stepped,
-          everything jumped every 37 blocks) and two of random settings that jump every few blocks, each unsplit and with a trig split at every position 1-15.
+          everything jumped every 37 blocks) and two of random settings that jump every few blocks, and the dearest a hill climb found (verify.climbed), each unsplit and with a trig split at every position 1-15.
 stress    eight instances, four a core, each on its own stem (bursts, a full-scale square, a sweep, noise,
           impulses, DC steps, silence, a chord), all twelve parameter words given a new value every block,
           trig splits of 1, 3, 7, 8, 12 and 15 frames, under -guard 0x4000 -guard-shared and -dirty. dsp_host
@@ -110,6 +110,8 @@ def main():
             for seed in JUMPING:
                 rows, bpm = jumping(BLOCKS, seed)
                 cases[f"jumping, seed {seed}"] = dict(rows=rows, bpm=bpm)
+            rows, bpm = V.climbed(BLOCKS)
+            cases["climbed"] = dict(rows=rows, bpm=bpm)
             worst = (0.0, "")
             for name, knobs in cases.items():
                 found, words = {}, [(0, 0x13, V.tempo(knobs.pop("bpm")))] if "bpm" in knobs else None

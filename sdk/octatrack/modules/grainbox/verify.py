@@ -56,7 +56,7 @@ import reference as R  # noqa: E402
 SOURCE = HERE / "engine.asm"
 STATE_LAST = 0x81                       # the state the package declares ends here
 FORMS = ("x0,y1", "y0,x0", "y1,y0", "y1,x1", "x1,y0", "x1,x0", "y0,y0")   # signed products, as the disassembler writes them
-DECLARED = 292                           # executed instructions a sample, the dearest block (the package's --cycles)
+DECLARED = 300                           # executed instructions a sample, the dearest block (the package's --cycles)
 BUFFER_WORDS = 15831                     # of the slot's Y buffer, from its first word
 SHIPPED = """
 5126de368131 ecb43ea3243f c35f2323a91c 678e86030f57 5d7db470e785 2f1f479653c5 ac554611f32c
@@ -200,8 +200,15 @@ def gate_extent(gate, asm):
     gate(f"6 the X words above ${STATE_LAST:02x} stay as they were", blocks == 16 * BLOCKS and not bad, f"({blocks} blocks; written: {sorted(bad)})")
 
 
+def climbed(blocks):
+    """The dearest block a hill climb over some 2,000 random patterns found, with a trig split at 12: rows and tempo."""
+    dials = ((0, 5), (127, 127, 0), (0,), (0, 7), (126, 127), (0,), (1, 2), (127,), (0,), (0, 127), (0, 127), (126,))
+    q = random.Random(54489)
+    return {b: tuple(q.choice(d) for d in dials) for b in range(0, blocks, 20)}, 250
+
+
 def gate_cost(gate, asm):
-    n = 16 * 1200
+    n = 16 * 1500
     l, r = G.noise(n, 0.9, 5), G.noise(n, 0.9, 6)
     worst, rnd = (0, ""), random.Random(8)
     cases = {f"{R.TYPE_NAMES[t]} {R.VAR_NAMES[v]}": dict(knobs=knobs(R.DEAREST, type=t, var=v)) for t in range(3) for v in range(4)}
@@ -210,6 +217,9 @@ def gate_cost(gate, asm):
     for name, kw in cases.items():
         for split in (None, 1, 5, 8, 12, 15):
             worst = max(worst, (G.run(asm, [G.Instance(l, r, **kw)], split=split).meter, f"{name}, split {split or 0}"))
+    rows, bpm = climbed(1500)
+    meter = G.run(asm, [G.Instance(l, r, rows=rows)], split=12, pwords=[(0, 0x13, tempo(bpm))]).meter
+    worst = max(worst, (meter, "climbed, split 12"))
     gate(f"7 the dearest block stays within the {DECLARED} instructions a sample declared", worst[0] <= DECLARED, str(worst))
 
 
@@ -255,6 +265,10 @@ def main():
         # What it brought in that no unit has run since stays out.
         risky = [l.strip() for l in text.splitlines() if re.search(r"^\s+brk|^\s+(?!move)\w+\s+\S+\s.*\(r[0-7]\+n[0-7]\)|,[rnm]6\b|\(r6\)[+-]", l)]
         gate("1 no brk, no (Rn+Nn) beside an ALU operation and no write to r6, n6 or m6", not risky, "; ".join(risky[:4]))
+        # A frozen writer rests outside the ring's modulus; the chip defines a modulo update only inside it, and the
+        # emulator leaves the register alone, so no render can show it.
+        rest = text.partition("#>15315,a")[2].partition("gbwf:")[0]
+        gate("1 a frozen writer's address register steps linear", bool(re.search(r"#>\$ffffff,m4\b", rest)))
         offsets = G.state_offsets(SOURCE.read_text())
         gate("1 state inside X:(r7+$00..$81)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
 
