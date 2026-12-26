@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 3,
+  "id": "rotate-all-tracks",
+  "name": "Rotate All Tracks",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "ROTATE ALL",
+    "family": "Sequencer",
+    "summary": "Rotate every track's trigs by one step at once, for a live recording that grooves but sits a step off.",
+    "overview": "In GRID RECORDING stock's FUNC + LEFT and RIGHT rotate the active track. FUNC + UP and DOWN do the same to all twelve tracks and the FX track at once, and the screen says ROTATE ALL TRACKS. The opposite key takes it back.",
+    "highlights": [
+      "All twelve tracks and the FX track with one press.",
+      "Locks, conditions, retrigs, micro timing, accents and slides come along.",
+      "The pulses of Euclidean tracks come along too.",
+      "FUNC + LEFT and RIGHT still rotate the active track only."
+    ],
+    "usage": [
+      "Press RECORD for GRID RECORDING, with a pattern that has trigs on a few tracks.",
+      "Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later. Press other pads with TRK held to see that all the tracks moved.",
+      "Hold FUNC and press DOWN. Everything is back where it was.",
+      "Press PLAY and do it again while the pattern plays: all tracks move together."
+    ]
+  },
+  "access": {
+    "location": "The main screen, in GRID RECORDING.",
+    "steps": [
+      "Press RECORD for GRID RECORDING.",
+      "FUNC + UP rotates every track one step later, FUNC + DOWN one step earlier.",
+      "The screen says ROTATE ALL TRACKS. The opposite key takes it back."
+    ],
+    "screenshots": [
+      "media/rotate-banner.png"
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "In GRID RECORDING only. With a TRIG held and in CHROMATIC mode UP and DOWN stay stock's.",
+      "A track at another speed moves by one of its own steps.",
+      "While the pattern plays, rotating later repeats one step once and rotating earlier skips one.",
+      "There is no separate undo: the opposite key takes it back.",
+      "Not tested: SONG mode, external clock, rotating while a pad is held in recording."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:FUNC + UP and FUNC + DOWN in GRID RECORDING"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 1328,
+    "fastBytes": 0,
+    "load": {
+      "display": "None in the audio path: runs when FUNC + UP or DOWN is pressed",
+      "method": "static",
+      "conditions": "Static: the only site is the key routine of the sequencer's main view, on the UI task. Nothing is added to the audio, sequencer or tick paths. Not a measurement. Memory: link-image with the plain base, what the shared mod area has free alone less what it has with this module."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "rytm-emu on the plain Rytm base: every track against stock's own keys, Euclidean and FX tracks, playing, power cycle, random keys. An earlier build ran on the author's unit. See TESTING.md.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Press RECORD for GRID RECORDING, with a pattern that has trigs on a few tracks.",
+          "Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later. Press other pads with TRK held to see that all the tracks moved.",
+          "Hold FUNC and press DOWN. Everything is back where it was.",
+          "Press PLAY and do it again while the pattern plays: all tracks move together."
+        ]
+      },
+      "screenshots": [
+        "media/rotate-banner.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author, under GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Rotate All Tracks: every row moves one step",
+      "alt": "Four rows of trigs, each drawn faintly where it was and brightly one step later.",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/rotate-banner.png",
+      "kind": "screenshot",
+      "caption": "In GRID RECORDING hold FUNC and press UP or DOWN: every track rotates by a step.",
+      "alt": "The main screen with the message ROTATE ALL TRACKS over the knobs.",
+      "credit": "bgeorge77 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "842cbabb8c02a606e5db12f17de276aaaaa3325d22e2ae5f6f396d5272e31c22",
+        "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module, build RAT01. UI documentation only."
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: in GRID RECORDING, FUNC + UP rotates every track one step later and FUNC + DOWN one step earlier.",
+      "Locks, conditions, retrigs and micro timing come along, and so do the pulses of Euclidean tracks.",
+      "The opposite key takes it back."
+    ]
+  }
+]

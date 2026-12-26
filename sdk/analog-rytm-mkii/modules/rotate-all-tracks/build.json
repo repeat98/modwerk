@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:FUNC + UP and FUNC + DOWN in GRID RECORDING"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x401cc934",
+          "len": 4,
+          "stockSha256": "9c71e901561f98d769051c667997a1d43d60d458a78e415d1eb9adce2ddfbf03",
+          "op": "ptr",
+          "target": "rotate_all_key"
+        }
+      ]
+    }
+  }
+}

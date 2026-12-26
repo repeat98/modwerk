@@ -1,0 +1,136 @@
+{
+ "elemod": 2,
+ "id": "rotate-all-tracks",
+ "version": "0.1.0-experimental",
+ "title": "Rotate All Tracks",
+ "description": "Rotate every track's trigs by one step at once, for a live recording that grooves but sits a step off.",
+ "category": "playback",
+ "author": "bgeorge77",
+ "license": "GPL-3.0-or-later",
+ "target": {
+  "device": "analog-rytm-mk2",
+  "product": "Analog Rytm MKII",
+  "os": "1.74",
+  "syx_sha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+  "section3_sha256": "34cd0c4da8e4b810d1b25284475a99ea53821e2ab7d30a978bf15dc578251f3b",
+  "section3_len": 3005432
+ },
+ "sections": {
+  ".run": {
+   "align": 4,
+   "len": 1070,
+   "parts": [
+    [
+     "hex",
+     "4e56ffb0206e000c226e000848d70c0474012228000c20012d49ffcc0680ffffffbeb48064184cee0c04ffb02d48000c2d6effcc00084e5e4ef94003cc947003c0a8001057804a8066dc2269006c2f092d48ffc02d49ffc82d41ffc44eb94003625c588f206effc04a0067ba2f2effc84eb9400363bc588f206effc04a0066a62f2effc84eb9400367c6588f222effc4206effc04a00668e2279419f28f84a896754202900204a80674c2440226a00184a8967420680000000142d40ffc870212d41ffd0222effc82d48ffc85380b28967204a80671c206900084a88670c267c401e1394b7d06700018c226900044a8966da222effd07042b081670002f6327cffff2d49ffe04eb94017fa0a2f004eb9400af0ac588f42aeffc82d6effccfff02d40ffd42f2effc82f2effd44eb9400ab29e2f2effc82f2effd42d40ffcc4eb9400ab2c4266effcc20532f0b2d40ffd0206800284e904fef00144a806742242effd053822d42ffd8703fb0826532740cb4aeffc8670001402f2effd02f2effe02f2effcc4eb9400c1d7a4fef000c2f2effcc4eb9400c0e6e588f4a006600008252aeffc8700db0aeffc86600ff78487900000000486efff442a742a7486efffc42aefff842aefffc42aefff42d6efff0ffcc4eb9401859584fef00144aaefffc67322f3c401c5de0486efffc4eb940170c7642a7486efff82f2effcc2d40fff84eb940078684486efffc4eb940170bd84fef00184cee0c04ffb070014e5e4e75246effcc20522f0a206800284e90588f226effe0264071ab02cf41f108c1b1eeffd06c4c202effd04480b0886c4241e8003f2f082f2effcc4eb9400c11aa487800012f2effcc4eb9400c1a044fef00106000ff2e4cee0c04ffb0206effc82d6effcc00082d48000c4e5e4ef94003cc94307c003f2f082f2effcc4eb9400c11aa487800012f2effcc4eb9400c1a044fef00106000feec22532f0b226900284e91588f43f90000000020402d40ffe4203c0000000041e801802d49ffdc2d48ffec224890aeffe4206effe432187402246effdc52aeffdcc28213810800528914e9ffff1569003f003f1569007f007fb5fc0000000066d42f2effd02f2effe02f2effcc4eb9400c1d7a4fef000c206effe093c9203c000000002d6effe4ffbc246effbc3212080100016734528954aeffbcb3eeffd066e8226effcc205142a72f09206800104e90508f2f2effcc4eb9400c0e6e588f4a006700fe286000fea422094a3108006718d28874ffb4816756b2aeffd06d02428124404a32180066e847f90000000045f31800266effec2d4affe817929800246effe4d5c92d4affdc45f90000000047f21840246effdc155301c0246effe847ea0080246effdc155302006000ff68222effd824404a321800669660ac307c00012d48ffe04eb94017fa0a2f004eb9400af0ac588f42aeffc82d6effccfff02d40ffd46000fd0a524f5441544520414c4c20545241434b5300"
+    ]
+   ]
+  },
+  ".bss": {
+   "align": 4,
+   "size": 256
+  }
+ },
+ "symbols": {
+  "kept": [
+   ".bss",
+   64
+  ],
+  "had": [
+   ".bss",
+   0
+  ],
+  "rotate_all_key": [
+   ".run",
+   0
+  ]
+ },
+ "exports": [
+  "rotate_all_key"
+ ],
+ "imports": [],
+ "weak": [],
+ "relocs": [
+  [
+   ".run",
+   432,
+   "abs32",
+   "sec:.run",
+   1052
+  ],
+  [
+   ".run",
+   708,
+   "abs32",
+   "sec:.bss",
+   64
+  ],
+  [
+   ".run",
+   720,
+   "abs32",
+   "sec:.bss",
+   -384
+  ],
+  [
+   ".run",
+   784,
+   "abs32",
+   "sec:.bss",
+   128
+  ],
+  [
+   ".run",
+   820,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   928,
+   "abs32",
+   "sec:.bss",
+   64
+  ],
+  [
+   ".run",
+   960,
+   "abs32",
+   "sec:.bss",
+   64
+  ]
+ ],
+ "sites": [
+  {
+   "addr": "0x401cc934",
+   "len": 4,
+   "stock_sha256": "9c71e901561f98d769051c667997a1d43d60d458a78e415d1eb9adce2ddfbf03",
+   "new": "00000000",
+   "kind": "data",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:rotate_all_key",
+     0
+    ]
+   ]
+  }
+ ],
+ "collections": {},
+ "contribute": [],
+ "copied": [],
+ "resources": {
+  "regions": [],
+  "names": [
+   "ui:FUNC + UP and FUNC + DOWN in GRID RECORDING"
+  ],
+  "core": "0.7"
+ },
+ "requires": [
+  "core"
+ ],
+ "conflicts": [],
+ "signature": null
+}

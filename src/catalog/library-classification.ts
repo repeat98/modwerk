@@ -84,6 +84,7 @@ const modules: Readonly<Partial<Record<string, Classification>>> = {
   'analog-rytm-mkii/voice-dac': ['effects', 'Voice processing'],
   'analog-rytm-mkii/euclid-accents': ['sequencing', 'Rhythm generation'],
   'analog-rytm-mkii/slice-loop': ['sequencing', 'Pattern generation'],
+  'analog-rytm-mkii/rotate-all-tracks': ['sequencing', 'Pattern editing'],
   'analog-rytm-mkii/quick-fill-trig-condition': ['sequencing', 'Pattern editing'],
   'analog-rytm-mkii/kit-ab': ['system', 'Kits & parts'],
   'analog-rytm-mkii/ctrl-all': ['performance', 'Performance controls'],
