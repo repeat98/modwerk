@@ -37,7 +37,7 @@ in the emulator for as long as a key or a trig lasted, and given back before, 4,
 | The key held on, or a second MIDI note held | it plays, about 20 ms after the budget is back, and ends with the key | the same |
 | A slow attack (ATK 60 and 90), held back 15 ms | not run | the level rises as in a note that came in time |
 
-What ended the hanging note on 0.1.7: STOP at once while the pattern played, stock's own voice kill 0.75 s after a STOP pressed while stopped, or the next trig. With HOLD 40 it was a burst of 45 ms, with VOIC 4 one of 25 ms at most. This package is silent in both.
+What ended the hanging note on 0.1.7: STOP at once while the pattern played, stock's own voice kill 0.75 s after a STOP pressed while stopped, or the next trig. With HOLD 40 and REL 40 it was a burst of 45 to 60 ms after a PLAY and STOP, about 0.42 s before any PLAY, and more than 1.8 s at REL 100. With VOIC 4 it was a burst of 25 ms at most. This package is silent in all of them.
 
 **The main cases again**, this package on base 0.8.11, by the stems. T1 and T3 are FM SYNTH; T8 is a sample track with its LFOs at rest unless a row says otherwise.
 
