@@ -23498,7 +23498,7 @@
       "id": "songbook",
       "key": "SONGBOOK",
       "name": "Songbook",
-      "version": "0.2.5-experimental",
+      "version": "0.2.6-experimental",
       "category": "system",
       "access": {
         "location": "ARR > BOOKS and SETLSTS",
@@ -23585,10 +23585,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-21",
+        "recorded": "2026-12-25",
         "storage": {
           "label": "ColdFire code",
-          "display": "138620 bytes",
+          "display": "140508 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -23597,11 +23597,11 @@
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "13784150 cycles/event",
+          "display": "12508331 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,784,150 executed ColdFire instructions under ot_emu (package 35ea319a), of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 9,005,691. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
+          "conditions": "perf:audit record (evidence/performance.json): the dearest event, the card job posted once as ARR > BOOKS opens after a start or a load (the book in use to its files), 12,508,331 executed ColdFire instructions under ot_emu (package 23bd88a6, a copy of a real project with eight named arrangements), of a 26,600,000 budget (100 ms at 266 MHz); every switch then 4.2 to 5.9 million. Since 0.2.4 it runs in stock's arrangements-only card job (job 15) on the card task, never in the audio frame: a switch writes only the arrangements, not the project file or the bank (before 0.2.4 it ran in SYNC TO CARD's job). About 0.2 s on the developer's MKII with 0.2.4; 0.2.6 was not timed on a unit. At rest the unit's frame interrupt rose 0.1 % (evidence/cpu-price.json).",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -23626,12 +23626,12 @@
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-21",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin e8c97b33 of the developer's base 6627789e (0.8.10 with the FX page stock-widget fix); kept on the flashed base e05aee5b (0.8.6); 3 readings of 8 s a state. Frame interrupt 34 % before, 34 % installed and used nowhere; CPU meter 50.6 % before, 50.7 % at rest.",
+          "date": "2026-12-25",
+          "conditions": "ScRATCH, B16, Part 1, stopped; base development twin 8d7eda73 of local base cf0e6ea6 (0.8.11 with later base fixes), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 29 % before, 29.1 % installed and used nowhere; CPU meter 46.1 % before, 46.1 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -23639,7 +23639,7 @@
         "report": "TESTING.md",
         "summary": "0.2.4 (package 603a2f3e): host gate verify.py, 325 checks; on the developer's MKII (OS 1.40C), test:procedure steps 1-10 on the development twin 355cfdfa of base 0.8.6 (a trial rolled back), then by hand on the flashed base 0.8.6 with the package kept: fast switches each coming back on its arrangement, an edit surviving a switch away and back, the same book after a power cycle with nothing saved, books browsed over a setlist, as the developer reported them. A switch now writes only the arrangements (stock's card job 15), so edits to the project and its banks stay in RAM until SYNC TO CARD or SAVE PROJECT. Earlier versions: Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "0154ea0be6e20dd0de0657e478d3b54214092709",
+        "evidenceRevision": "cb5d5e69b30581f476847f275005d90bdbf8724d",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -23667,24 +23667,24 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.2.5-experimental",
-          "sourceSha256": "84ee2ae320989612a1ccb81db2903e92fd26d96e2f8ed01c8178269ca60faf67",
-          "imageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
+          "moduleVersion": "0.2.6-experimental",
+          "sourceSha256": "aca939ac725ae7cedf077d49d77eb7535c713dd8f1f541bfb4985782bc1c8e4c",
+          "imageSha256": "23bd88a6453a1d62d9f6a5bc606d665fed35ea416a38625f48508051b2de4cbc",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 13782211,
-              "maxConfiguration": 13782211,
+              "worstCase": 12508331,
+              "maxConfiguration": 12508331,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,782,211 instructions from the writer's entry (0x400915ac) to its return into stock's job 15 (0x40085a52) on book 1 to 2; book 2 to 1 (backup read back) 8,957,272. From 0.2.3 a slot whose fingerprint matches the file it came from is not written again; the emulator run starts from a fresh project, so every slot is still written here. On the MKII (timing builds, 13-14 Dec 2026) the whole switch takes about 0.2 s since 0.2.4 posts stock's arrangements-only job 15; under SYNC TO CARD's job before it, 1.3-1.6 s.",
+                "parameterExtremes": "The dearest event is the save the module posts once as ARR > BOOKS opens, stopped, after a start or a project load: stock's writer saves the book in use to its 8 files and, for book 1, the module its 8 backups. 12,483,803 to 12,508,331 executed instructions (34 file opens), from the writer's entry (0x400915ac) to its return into stock's job 15 (0x40085a52). Every switch after it: 4.2 to 5.9 million (9 opens). RIGHT pressed at once runs as a second job: 18.3 million for the save and the switch together. Measured on a copy of a real project; the figures up to 0.2.5 came from an almost empty one and do not compare. On the MKII no times were taken for 0.2.6: by hand, the first switch into each book after a cold start was slower than the later ones.",
                 "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped (over a setlist, YES on another book's arrangement), or one return after a project load.",
-                "modeSwitching": "Both directions measured; a switch between two other books writes and reads 8 files each and no backup, so it lies between the two.",
+                "modeSwitching": "Both directions measured; the save as the list opens is dearer than any of them.",
                 "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's arrangements-only card job 15 on the card task, refused while playing.",
-                "inputConditions": "Empty arrangements; the arrangement blocks are fixed-size, so their content does not change the writes, reads or the fingerprint. Executed instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
+                "inputConditions": "Eight named arrangements in book 1 of a copy of a real project; the arrangement blocks are fixed-size, so their content does not change the writes or reads. Executed instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
               },
               "report": "evidence/performance.json"
             }
@@ -23694,37 +23694,40 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 34328,
+                "words": 36888,
                 "wordBits": 8,
-                "bytes": 34328,
+                "bytes": 36888,
                 "scope": "shared"
               },
               {
                 "name": "ColdFire bss of the USB package",
                 "space": "cpu-ram",
-                "words": 103576,
+                "words": 103620,
                 "wordBits": 8,
-                "bytes": 103576,
+                "bytes": 103620,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 137904,
+            "sharedBytes": 140508,
             "maxInstances": 1,
-            "totalBytes": 137904,
-            "conditions": "The unit as the USB package 603a2f3e carries it: 34,328 bytes of code and data and 103,576 of bss (the package header; 90,432 of it the setlist's 16 song blocks and 2,048 the cache of the 16 books' arrangement names), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
+            "totalBytes": 140508,
+            "conditions": "The unit as the USB package 23bd88a6 carries it: 36,888 bytes of code and data and 103,620 of bss (the package header; 90,432 of it the setlist's 16 song blocks and 2,048 the cache of the 16 books' arrangement names), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-21",
+            "testedOn": "2026-12-25",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "0154ea0be6e20dd0de0657e478d3b54214092709",
-            "imageSha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433",
-            "summary": "On the developer's Octatrack MKII (OS 1.40C), package 35ea319a built from 0154ea0b: npm run test:procedure steps 1-10 passed on the development twin e8c97b33 of the developer's base 6627789e (0.8.10 with the FX page stock-widget fix), booted in RAM over it (emulator rehearsal, scripted pass, soak, cost at rest, put back). On the flashed base e05aee5b (0.8.6) the agent ran 120 s and 300 s RAM trials of 35ea319a with no crash, stall or freeze, then kept it in the developer's set of 9; after a power cycle it restored with no refusal. By hand during the 300 s trial: books switch as before and stay different; an edit survives a switch away and back; SAVE PROJECT then RELOAD PROJECT came back to the same book and arrangement; neither new notice appeared. Earlier versions' hand results are in TESTING.md.",
+            "sourceRevision": "cb5d5e69b30581f476847f275005d90bdbf8724d",
+            "imageSha256": "23bd88a6453a1d62d9f6a5bc606d665fed35ea416a38625f48508051b2de4cbc",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C), package 23bd88a6 built from cb5d5e69: npm run test:procedure steps 1-4 and 6-10 passed on 25 December 2026 on the development twin 8d7eda73 of the local base cf0e6ea6 (0.8.11 with later base fixes), booted in RAM: 12 of 12 Part switches, a 122 s soak, cost at rest, put back. The same day the package was kept beside ten other modules on the flashed base cf0e6ea6; after a power cycle all 11 were there and none was missing. By hand on that set: book 1 to 2 and back works and book 1 keeps its arrangements and names; after a Kit edit, a book change, SYNC TO CARD and a power cycle the unit came back in book 2 with the edit kept. By hand on 24 December, 15 minutes on base 80cbb6d4 in RAM: switches, RIGHT and PLAY right after the list opens, a setlist start. Earlier versions' hand results are in TESTING.md.",
             "limitations": [
+              "Step 5, the emulator rehearsal, was left out of this run: on this base's development twin it fails at the first Part switch, with 0.2.5 as well, while 0.2.6 passes it on twins 6731b5e7 and d324c269. The cause is not known; on the unit all 12 Part switches passed.",
+              "The soak made no pattern change, so changing patterns fast with the module installed was not soaked.",
+              "The first switch into each book after a cold start was slower by hand than the later ones; no times were taken.",
               "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
               "Book 1 overwritten by another book while the module was away (the 20 December 2026 loss) was not reproduced on the unit, since it would overwrite a real book 1: the host gate covers the notice, the restore and the kept backup.",
               "SAVE or RELOAD with no project open was not reproduced on the unit; the host gate checks that nothing is written.",
@@ -23754,9 +23757,9 @@
             "page": "ARR > BOOKS",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.5-experimental",
-            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+            "moduleVersion": "0.2.6-experimental",
+            "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
         },
         {
@@ -23771,9 +23774,9 @@
             "page": "ARR > BOOKS",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.5-experimental",
-            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+            "moduleVersion": "0.2.6-experimental",
+            "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
         },
         {
@@ -23788,9 +23791,9 @@
             "page": "SETLSTS",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.5-experimental",
-            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+            "moduleVersion": "0.2.6-experimental",
+            "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
         },
         {
@@ -23805,9 +23808,9 @@
             "page": "MAIN",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.5-experimental",
-            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+            "moduleVersion": "0.2.6-experimental",
+            "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
         },
         {
@@ -23822,9 +23825,9 @@
             "page": "MAIN",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.5-experimental",
-            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
-            "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+            "moduleVersion": "0.2.6-experimental",
+            "imageSha256": "203d82826115f6e4b8835bababf96e3e145c7be99cd12c635b1ee4570e5c6130",
+            "setup": "Headless ot_emu; MKI panel; transport running; a local combined Modwerk base 0.8.11 (60fa89cf) with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
         }
       ]

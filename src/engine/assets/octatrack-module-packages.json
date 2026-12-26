@@ -880,8 +880,8 @@
     {
       "id": "songbook",
       "octabam": true,
-      "version": "0.2.5-experimental",
-      "path": "octatrack-modules/songbook/0.2.5-experimental.mwrm",
+      "version": "0.2.6-experimental",
+      "path": "octatrack-modules/songbook/0.2.6-experimental.mwrm",
       "abi": 8,
       "features": 129,
       "sites": 16,
@@ -889,8 +889,8 @@
       "fills": 0,
       "name": "Songbook",
       "module": "008010d8",
-      "bytes": 37300,
-      "sha256": "35ea319ae3984651b5f03fc1c288dce8ef11b59e4c38103950922527006ff433"
+      "bytes": 39164,
+      "sha256": "23bd88a6453a1d62d9f6a5bc606d665fed35ea416a38625f48508051b2de4cbc"
     },
     {
       "id": "midiverb",
