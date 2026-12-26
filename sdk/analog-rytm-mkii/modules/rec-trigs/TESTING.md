@@ -9,9 +9,11 @@
 | 0.3.0 | RE04 | A looped player on the rec trig's own step crackles; almost none with the rec trig nudged -1/128 |
 | 0.5.0 (assumed, the build was not named) | combined | 25 December 2026: a drum loop on one track, REC with a straight trig, a third track playing the take: no crackle, slightly phasey beside the original |
 | 0.8.0 | RE10, combined | 26 December 2026: a REC track that also plays the sample it is taking, also reversed or pitched up: "sounding great". CPU spikes suspected, not measured |
-| **0.9.1** | RE14, alone | **Not reported yet** |
+| **0.9.1** | RE14, alone | 26 December 2026: "tested it, works well". Asked about each of these, "All of that, it works": a recording played from another track, ARM off for the whole track and for a single step, REC playing its own sample, a recording saved and there after power off and on. With SLOT moved on by hand at 107.9 BPM and LEN 16, 14 recordings before the first was gone, as the 33 seconds allow |
 
-Not reported from a unit: ARM, slot 48, the waiting message, SMPL WAVEFORM with a take, saving all takes, the list icon, AUDIO IN with a signal, SONG mode, external clock.
+An informal report: no duration was given, and neither load nor timing was measured. RE14 holds the plain Rytm base, this module's package and nothing else; its image and package are named below. `evidence.sourceSha256` in the manifest is the sha256 of the output of `sha256sum build.json src/ar2-1.74.h src/hooks.s src/main.c`: `62bd7b5d60b77e3380c580117e96f437317146d9820d423a7b287690460b570e`.
+
+Not reported from a unit: SAVE ALL with two or more takes, the waiting message, AUDIO IN and USB sources in 0.9.1, SCENE locks, SONG mode, external clock, a full +Drive, other modules beside 0.9.1.
 
 ## 0.9.1-experimental alone on Modwerk's base, 26 December 2026
 
@@ -35,7 +37,40 @@ New since 0.7.1: the REC track plays its own SMP, ARM on knob D, REC in machine 
 | Memory | 3,695,068 bytes of the mod area free with the base alone, 3,681,412 with the module: 13,656 |
 | Load | A rec trig on every step, SMP OFF: 2.89 million instructions in 3 s, about 640 a block. An emulator count, not a unit's |
 
-Not tested: a unit, SCENE locks on ARM, SONG mode, external clock, AUDIO IN with a signal, other modules beside this version.
+Not tested in the emulator: SCENE locks on ARM, SONG mode, external clock, AUDIO IN with a signal, other modules beside this version.
+
+## Test procedure, 0.9.1-experimental, package bbf00cfc (image f163c3c7, RE14), 26 December 2026
+
+`npm run test:procedure -- rec-trigs --package RE14.syx --no-unit --no-emulator`. Emulator results are not hardware evidence; only what the author ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks (`module:doctor`) | host | passed |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; 0.7.1 was linked and checked by hand beside five modules (below) |
+| 3 | Name the build | host | passed: f163c3c7 |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | no case files; the author's agent ran the checks above in rytm-emu with its own scripts |
+| 6, 7, 10 | Read the unit, scripted unit pass, put back | unit | not run: no development link was used |
+| 8 | Soak | unit | not run: no soak for the Rytm yet |
+| 9 | Cost on the unit | unit | not measured |
+| 11 | Agent by hand | unit | not run on a unit; the README's steps were run in rytm-emu |
+| 12 | Submitter's own stage | unit | bgeorge77, RE14: "tested it, works well"; what was tried is in the first table |
+
+#### Edge cases for this change
+
+| Case | Why it is a risk | How run | Result |
+| --- | --- | --- | --- |
+| REC tracks on the same step, or a rec trig during another's take | there is one recorder | rytm-emu | pass: the last track records; a later rec trig ends the running take |
+| The recorder's 33 seconds used up | a take must not run into another | RE14 on the unit, by the author; rytm-emu | pass: the oldest take is emptied, none overlap |
+| A player on the rec trig's own step | it reads where the recorder writes | rytm-emu; on the unit in 0.5.0, by the author | pass: it plays the take from the time before |
+| A take made by hand while rec trigs run | both want the recorder | rytm-emu | pass: rec trigs wait until it is saved or discarded |
+| ARM off for the track and for one step | it is the TRIG page's SYN | RE14 on the unit, by the author; rytm-emu | pass |
+| Saving, then power off and on | takes live in memory that is lost | RE14 on the unit, by the author; rytm-emu | pass |
+| A kit with REC on an OS without the module | machine 48 is a test machine there | rytm-emu | loads as DISABLE; saving the kit there loses REC |
+| SONG mode, external clock | the pattern or tempo can change during a take | - | not run |
+
+Tested on a unit: package bbf00cfc6ba9 (image f163c3c7110d), Analog Rytm MKII OS 1.74, no duration given, as reported by bgeorge77.
+Edge cases: the table above.
 
 ## 0.7.1-experimental alone on Modwerk's base, 26 December 2026
 

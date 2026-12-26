@@ -44,7 +44,16 @@ A trig later in the pattern than the rec trig plays the running take. A trig on 
 
 ### More than one take
 
-Each slot keeps its own take. Lock SLOT to 126 on a second rec trig and you have two loops, each played by its own track. There is still one recorder, so the takes have to follow each other: a rec trig for another slot ends the take that is running, and it stays as short as it was then. With LEN at 8, rec trigs on steps 1 and 9 give each slot half a bar. All slots share the recorder's 33 seconds; when they are used up, the takes that were recorded over are emptied.
+Each slot keeps its own take. Lock SLOT to 126 on a second rec trig and you have two loops, each played by its own track. There is still one recorder, so the takes have to follow each other: a rec trig for another slot ends the take that is running, and it stays as short as it was then. With LEN at 8, rec trigs on steps 1 and 9 give each slot half a bar. All slots share the recorder's 33 seconds. When they are used up, a new take pushes out those that were there first, and their slots are empty again. Save what you want to keep before that.
+
+This many recordings fit, each in its own slot:
+
+| LEN | 80 BPM | 90 | 100 | 120 | 130 | 140 | 160 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | 22 | 24 | 27 | 33 | 35 | 38 | 44 |
+| 16 | 11 | 12 | 13 | 16 | 17 | 19 | 22 |
+| 32 | 5 | 6 | 6 | 8 | 8 | 9 | 11 |
+| 64 | 2 | 3 | 3 | 4 | 4 | 4 | 5 |
 
 Turn ARM off, mute the REC track, or give its trigs the FILL condition, to hold on to a take while the pattern plays on. Tapping the REC track's pad also starts a recording. TRK + pad selects the track without one.
 

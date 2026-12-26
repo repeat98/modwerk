@@ -133,16 +133,29 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.9.1-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "sourceSha256": "62bd7b5d60b77e3380c580117e96f437317146d9820d423a7b287690460b570e",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-26",
+      "tester": "bgeorge77",
+      "durationMinutes": null,
+      "summary": "bgeorge77 (the author) flashed build RE14 (image f163c3c7…: OS 1.74, the plain Rytm base 8c2aecf9 and this package, bbf00cfc…, nothing else): \"tested it, works well\". Confirmed when asked: a recording played from another track, ARM off for the track and for a single step, REC playing its own sample, a recording saved and there after power off and on. 14 recordings of LEN 16 fit at 107.9 BPM before the first was gone.",
+      "limitations": [
+        "Informal report: no duration was given, and no load or timing was measured on the unit.",
+        "Not reported from a unit: SAVE ALL with two or more takes, the waiting message, AUDIO IN and USB sources in this version, SCENE locks, SONG mode, external clock, a full +Drive, other modules beside this version."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "rytm-emu on the plain Rytm base: recording, playing, ARM, two slots, saving, power cycle, random keys. Earlier versions ran on the author's unit. See TESTING.md.",
+    "summary": "The author's Rytm MKII with only this module: playing takes, ARM, REC's own sample, saving, power cycle. In rytm-emu on the same image: also two slots, takes by hand, random keys. See TESTING.md.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
