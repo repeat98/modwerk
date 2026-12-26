@@ -1,0 +1,24 @@
+[
+  {
+    "version": "0.5.2-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Uses a distinct generator ID so saved tracks cannot be mistaken for an older MIDI generator.",
+      "Earlier private Turing projects need TURING selected again; use fresh scratch projects for testing.",
+      "Locked LEN edits keep the same stored phrase prefix instead of rotating or overwriting the register.",
+      "Unlocked loops still vary pitch: flips can reach all bits of the played note window.",
+      "MODE is saved with the Part (FUNC+PART SAVE/RELOAD); patterns sharing a Part share it."
+    ]
+  },
+  {
+    "version": "0.5.1-experimental",
+    "date": "2026-12-05",
+    "changes": [
+      "Adds Turing phrases as a MIDI generator for Modwerk base 0.8.5.",
+      "WRITE keeps Arp Key Locks settings and saves its trigs with the project.",
+      "Legacy projects load safely; controls follow the displayed Part.",
+      "Release FUNC before SCALE/ROOT; WRITE requires the uncovered main AMP page.",
+      "Known issue: hardware and physical USB installation remain untested."
+    ]
+  }
+]

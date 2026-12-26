@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#138a7a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-turing-machine" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-turing-machine" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="81"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-turing-machine" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="91" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-turing-machine)">
+    <path class="k" d="M38 63V35Q38 26 47 26H251Q260 26 260 35V65H251V39Q251 35 247 35H51Q47 35 47 39V63Z"/>
+    <path class="k" d="M38 63L51 48L56 53L43 73Z"/>
+    <rect class="s" x="49" y="61" width="24" height="24" rx="5"/>
+    <rect fill="url(#sleeve-ht-turing-machine)" x="79" y="61" width="24" height="24" rx="5"/>
+    <rect class="s" x="109" y="61" width="24" height="24" rx="5"/>
+    <rect class="s" x="139" y="61" width="24" height="24" rx="5"/>
+    <rect fill="url(#sleeve-ht-turing-machine)" x="169" y="61" width="24" height="24" rx="5"/>
+    <rect class="s" x="199" y="61" width="24" height="24" rx="5"/>
+    <rect fill="url(#sleeve-ht-turing-machine)" x="229" y="61" width="24" height="24" rx="5"/>
+    <circle class="s" cx="151" cy="30" r="14"/>
+    <path class="k" d="M151 18L156 30L151 42L146 30Z"/>
+    <rect class="s" x="55" y="132" width="27" height="11" rx="5"/>
+    <rect class="s" x="84" y="116" width="22" height="11" rx="5"/>
+    <rect class="s" x="108" y="99" width="28" height="11" rx="5"/>
+    <rect class="s" x="138" y="113" width="28" height="11" rx="5"/>
+    <rect class="s" x="168" y="137" width="24" height="11" rx="5"/>
+    <rect class="s" x="194" y="106" width="29" height="11" rx="5"/>
+    <rect class="s" x="225" y="121" width="28" height="11" rx="5"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-turing-machine)"/>
+</svg>

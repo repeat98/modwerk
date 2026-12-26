@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 2,
+  "id": "turing-machine",
+  "key": "TURING MACHINE",
+  "name": "Turing Machine",
+  "version": "0.5.2-experimental",
+  "category": "midi-usb",
+  "author": {
+    "github": "pmsorhaindo",
+    "credits": [
+      "pmsorhaindo",
+      "octabam: Sam Banks; additional source attribution in SDK THIRD_PARTY.md",
+      "Shared scale SDK: Tim Hastie and Sam Banks (MIT), linked from the repository SDK."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "MIDI GENERATOR",
+    "family": "Sequencing",
+    "summary": "Looping registers write the notes of the Octatrack's MIDI tracks.",
+    "overview": "Live looping registers on MIDI tracks. Choose TURING in MIDI NOTE SETUP, then use AMP for MODE, LOCK, LEN, SCAL and DENS. FUNC+AMP opens SCALE and ROOT. Push encoder A to WRITE the phrase into ordinary trigs.",
+    "highlights": [
+      "The 64-bit phrase register stays per pattern and MIDI track.",
+      "MODE, LOCK, LEN, SCAL and DENS are shared by patterns using the same Part.",
+      "Own major/minor quantizer with twelve roots; SRC and the LFO stay stock.",
+      "Push encoder A to WRITE; the stock arpeggiator is replaced."
+    ],
+    "usage": [
+      "Select a MIDI track. Open FUNC+SRC, choose TURING with DOWN and YES, then close NOTE SETUP.",
+      "Press AMP and turn MODE on. B LOCK, C LEN, D SCAL and E DENS shape the phrase.",
+      "FUNC+AMP opens SCALE (A) and ROOT (B); release FUNC to edit; NO returns to the main page.",
+      "Push A to WRITE. MODE OFF plays the written trigs; choose ARP in NOTE SETUP to leave the generator."
+    ]
+  },
+  "controls": [
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 2,
+      "doc": "AMP A: per-Part Turing playback switch, saved with the Part; the Part must also choose TURING.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "name": "LOCK",
+      "default": 64,
+      "count": 128,
+      "doc": "AMP B: per-Part flip chance, one value per encoder tick.",
+      "labels": null
+    },
+    {
+      "name": "LEN",
+      "default": 16,
+      "count": 63,
+      "doc": "AMP C: selects the first 2–64 stored slots; a length edit starts at slot zero on the next evaluated step.",
+      "labels": null
+    },
+    {
+      "name": "SCAL",
+      "default": 64,
+      "count": 128,
+      "labels": null,
+      "doc": "AMP D: per-Part pitch range around stock NOTE, 0 to 48 semitones."
+    },
+    {
+      "name": "DENS",
+      "default": 64,
+      "count": 128,
+      "labels": null,
+      "doc": "AMP E: per-Part note density, 0 silent to 127 every step."
+    },
+    {
+      "name": "SCALE",
+      "default": 0,
+      "count": 3,
+      "labels": [
+        "OFF",
+        "MAJ",
+        "MIN"
+      ],
+      "doc": "FUNC+AMP A: per-Part quantizer, after TRAN; an out-of-key note snaps one semitone down. Release FUNC before editing."
+    },
+    {
+      "name": "ROOT",
+      "default": 0,
+      "count": 12,
+      "labels": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ],
+      "doc": "FUNC+AMP B: absolute per-Part root of the scale. Release FUNC before editing."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "MIDI tracks",
+    "conflicts": [],
+    "limitations": [
+      "Target Modwerk base 0.8.8 (identity 577e1747…), on stock OS 1.40C. Reported working on one MKII on 0.8.8 (20 December 2026); MKI untested; experimental draft.",
+      "One runtime package for both routes: a USB RAM trial, and a Kept set saved to the CF card and restored at power-on. Whole-image card firmware builds were retired.",
+      "Register anchors use DRAM plus saved-project comments. Unsaved changes are lost on power-cycle or reinstall.",
+      "MODE/LOCK/LEN/SCAL/DENS/SCALE/ROOT are per Part; patterns sharing a Part share those settings.",
+      "Release FUNC after FUNC+AMP before editing SCALE or ROOT. The former FUNC+LOCK snap shortcut is retired.",
+      "Replaces the arpeggiator. Existing Turing projects using arp MODE change; old FIRST is ignored.",
+      "Stock firmware can read saved projects, but the arp step mask and note offsets hold generator data.",
+      "SCALE remains OFF/MAJ/MIN with twelve roots, using the shared scale SDK and the historical down-one/drop rule.",
+      "Generator ID 42; earlier private ID 1 is not migrated. Use fresh scratch projects; VECTOR 0.3.0 stored ID 86.",
+      "Do not replace a Kept Turing in place; remove first. If physical trial Undo is refused, restart to restore the prior Kept module set; if removal is refused, restart before reopening Turing."
+    ],
+    "effectId": null,
+    "uiClaims": [
+      "key:PUSHA@MIDI AMP"
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-05",
+    "storage": {
+      "label": "Runtime memory",
+      "display": "178.0 KiB",
+      "value": 182124,
+      "unit": "bytes",
+      "method": "static",
+      "conditions": "19,708 initialized image bytes plus 162,416 bytes BSS in the documented 0.8.6 draft build, including module-owned WRITE-centre metadata. Within the base’s 256 KiB image and 512 KiB total caps. On the unit (base 0.8.8 --dev twin, 20 December 2026) the installed package took 184,480 bytes of the module pool. Whole-set headroom remains unmeasured.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "+0.1% CPU at rest",
+      "value": 0.1,
+      "unit": "%",
+      "method": "hardware",
+      "conditions": "Reported by pmsorhaindo: device:price --memory --write on an MKII, OS 1.40C, base 0.8.8 --dev twin 7d4db179…, package ab26f21b…, transport playing, 3 × 8 s readings, 20 December 2026 (evidence/cpu-price.json): installed at rest it adds CPU +0.1%, frame interrupt +0.0%, DSP 1–4 and 5–8 +0.0%; an earlier run that day read CPU +0.3%. Not a worst-case bound: TESTING.md also records bounded module instruction counts, excluding firmware cost, uncached bus latency and interrupt interference.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-20",
+      "conditions": "A01 Turing Machine MKII 1.40C; base Modwerk base 0.8.8 --dev twin (7d4db179d8b97a8e), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 25.8 % before, 25.8 % installed and used nowhere; CPU meter 39.9 % before, 40 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Reported by pmsorhaindo on an Octatrack MKII, OS 1.40C, base 0.8.8, 20 December 2026: package ab26f21b… (source cedd1ec0a) passed checklist steps 0 to 6: a RAM trial, the 10 s MIDI flood as a RAM trial and Kept, MODE and Part settings through Part and project save/reload, stock FX kept, a Keep restored after a power cycle beside Mute Modes and Mini Verb, and step 6: removal saved to the card, and after a power cycle the set restored without it, nothing missing, the project playing on stock trigs. CPU price 0 % of a frame (device:price --write on a base 0.8.8 --dev twin; CPU +0.1% at rest). test:procedure passed on source 81a1313b0 (same package, 306 s, exit 0): device:test, a 120 s soak with no crash, stall or skipped track, device:price and the put-back, with the three LCD captures read over USB. MKI, perf:audit and the formal qualification record are open; see TESTING.md. #46 and #29 remain open.",
+    "hardwareStatus": "reported",
+    "gates": [
+      "test_port.py: stable-slot oracle, previous LOCK/RNG/pitch mapping invariants and shared-scale wrapper",
+      "test_runtime.py: linked locked LEN prefix/storage, ownership, WRITE, overlay, load-race and quantizer regressions",
+      "test_import.py: parser, retry and supersession regressions",
+      "verify.py --base/--package: firmware reference, UI/S2, stock MIDI, WRITE/reload, Kept restore and project changes",
+      "test_midi_flood.py: the 10 s notes/CC/clock flood schedule and its run through the USB MIDI bridge's line handling",
+      "verify_beta.py: clean real-wire RAM trial use/Undo, Kept use/Undo/whole-set Sync removal, fresh boot and deliberate borrowed-call refusal control",
+      "test_generator_id.py: current sources/drafts and indexed published packages, historical IDs reserved"
+    ],
+    "evidenceRevision": "cedd1ec0a2d5db450719261c4e675c0c1c361a8a"
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original module source by pmsorhaindo under the MIT licence in LICENSE, built with octabam by Sam Banks. No Elektron firmware, extracted routines or tables are included; stock bytes are referenced by address, length and SHA-256. Current LCD captures are from the headless emulator, credited separately as UI documentation. Reviewer verification is required before publication and is not automatic legal clearance."
+  },
+  "media": [
+    {
+      "path": "media/turing-chooser.png",
+      "captureType": "hardware",
+      "caption": "Select a MIDI track, open FUNC+SRC and use DOWN then YES to choose TURING for its Part. Close NOTE SETUP and press AMP.",
+      "alt": "MIDI NOTE SETUP with TURING highlighted below ARP, and CHAN, BANK, PROG and SBNK off.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI NOTE SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.5.2-experimental",
+        "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
+        "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
+      }
+    },
+    {
+      "path": "media/turing-main.png",
+      "captureType": "hardware",
+      "caption": "On AMP turn MODE ON. Try LOCK 127 and turn LEN to 5 for a repeating five-note loop; adjust SCAL and DENS to change the range and rests. Push A on this uncovered page to WRITE.",
+      "alt": "MIDI ARPEGGIATOR page with MODE ON, LOCK 127, LEN 16, SCAL 64 and DENS 64.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI ARP page 1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.5.2-experimental",
+        "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
+        "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
+      }
+    },
+    {
+      "path": "media/turing-scale.png",
+      "captureType": "hardware",
+      "caption": "Press FUNC+AMP and release FUNC before editing. Turn A to MAJ for C major, then B to D for D major; NO returns to the main page.",
+      "alt": "Second MIDI ARPEGGIATOR page with SCALE MAJ and ROOT C.",
+      "credit": "Modwerk contributors (Octatrack MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "MIDI ARP page 2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.5.2-experimental",
+        "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
+        "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB."
+      }
+    }
+  ],
+  "access": {
+    "location": "MIDI NOTE SETUP: generator list; AMP: TURING; FUNC+AMP: SCALE/ROOT; encoder A push: WRITE.",
+    "steps": [
+      "Select a MIDI track. Open FUNC+SRC, choose TURING with DOWN and YES, then close NOTE SETUP.",
+      "Press AMP and turn MODE on. B LOCK, C LEN, D SCAL and E DENS shape the phrase.",
+      "FUNC+AMP opens SCALE (A) and ROOT (B); release FUNC to edit; NO returns to the main page.",
+      "Push A to WRITE. MODE OFF plays the written trigs; choose ARP in NOTE SETUP to leave the generator."
+    ],
+    "screenshots": [
+      "media/turing-chooser.png",
+      "media/turing-main.png",
+      "media/turing-scale.png"
+    ]
+  }
+}
