@@ -1,5 +1,185 @@
 # Kits testing
 
+## Kits 0.1.3-experimental after the code inspection, 23 to 26 December 2026
+
+The whole of `kits.s` was read before the release. Package SHA-256 prefix `5e7e0b17` replaces `8fef8e47`; the sections below are
+about `8fef8e47` and earlier. It is kept on the developer's MKII, checked there by hand and its CPU use read (below). **Not tried on an MKI unit.** The other results are from the emulator: MKII panel, base 0.8.11 with the FX page fix
+(`188dfd82`) and nine other modules in the silent emulator; the runs with sound on a development build of base 0.8.10, with
+Arr Rows, Mute Modes, Smart Reload and Songbook.
+
+| Case | `8fef8e47` | `5e7e0b17` |
+| --- | --- | --- |
+| Two patterns of a bank share a Kit, one is edited, other Kits are played in between, then the second pattern | Fail. The second plays the Kit as saved | Pass. Both play the edit |
+| Clear a Kit, paste on it, visit a pattern that uses it, undo the paste | Fail. That pattern's Part is left nearly empty | Pass. The Part keeps playing |
+| RELOAD PROJECT, kits.strd whole | Pass | Pass. The saved Kits are back |
+| RELOAD PROJECT, one byte of kits.strd damaged | Fail. Neither the saved nor the current Kits are left | Pass. The current Kits stay, KITS FILE ERROR shows when the project is loaded |
+| The same, kits.strd cut short, or missing | Not run | Pass. The current Kits stay |
+| Power off after each of these reloads | Pass, with what the reload left | Pass. Library and patterns the same |
+| Six patterns, six Kits with unsaved edits, switched stopped, playing, edited while playing, stopped | Not run | Pass. Every working Part compared byte by byte; one byte that differed was the test script's own knob turn, repeated on purpose |
+| Arrangement row D02 to D03, then arranger off, stopped and playing | Not run | Pass. The Parts change only in the scenes the rows set |
+
+Repeated on this package from the tables below, 24 December 2026, all with every pattern and slot on its Kit after the start: a Kit
+moved and power off before the write (the move is lost, nothing else), after the write (kept), and between the file and
+the battery-RAM copy (kept); the newest log damaged or cut short (the older one is used).
+
+**Test procedure**, `npm run test:procedure -- kits --no-unit`, 24 December 2026, on merged main: steps 1 to 4 passed. Step 5 was not
+run: its scripted pass switches stock Parts, which a timed trial leaves off (see below). Steps 6 to 10 wait for a unit.
+Cost in the emulator, executed instructions, measured again on 26 December: a Kit loaded with YES 58,560, the write after a move 795,133, the UI tick at rest 9, SAVE PROJECT with a changed library 52,507,180.
+
+25 December 2026, the same package beside the same nine modules on a private build of base 0.8.11 (`cf0e6ea6`), silent emulator:
+the install, the shared Kit's edits, the undone paste, the damaged kits.strd, and power off after a written move and
+between the file and the battery-RAM copy passed again. The base's memory reservation at power-up was not tested here with a full sample pool.
+
+**By hand on the developer's MKII**, 25 December 2026: `5e7e0b17` kept with ten other modules on a private build of base 0.8.11 (`cf0e6ea6`), as the developer reported:
+
+| Check | Result |
+| --- | --- |
+| Cold start | All eleven modules came up, no error window |
+| Two patterns of one bank on one Kit, a knob turned on the first | The edit sounds on the second |
+| A Kit moved with CUE+RIGHT and back with CUE+LEFT | The pattern sounds as before |
+| An arrangement playing for a couple of minutes | No problem noticed: Parts and sound did not change by themselves |
+| PART, stopped | Opens the Kit list |
+| A Kit edited, the Songbook book changed at once, SYNC TO CARD, power off and on | The edit was kept |
+
+Power-offs right after a move and without SYNC TO CARD were done by hand on `8fef8e47` only, and in the emulator on this package.
+`test:procedure` was not run on the unit: a timed trial leaves Kits waiting, so its unit steps would measure nothing.
+
+**CPU on the developer's MKII**, 26 December 2026: package `5e7e0b17` beside nine other modules, a private development build of base
+0.8.11 (`8d7eda73`) in RAM, one eight-track pattern playing at 70 BPM, three readings of 8 s each. Without Kits means a timed removal.
+
+| | CPU meter, mean | Frame interrupt | Longest frame |
+| --- | --- | --- | --- |
+| With Kits | 61.6, 62.4, 62.8 % | 53.4, 45.3, 44.9 % | 91.2, 85.6, 85.3 % |
+| Without Kits | 62.8, 61.7, 61.7 % | 45.8, 45.3, 45.5 % | 85.7, 87.1, 87.4 % |
+
+No measurable cost while playing, and no skipped track. The first reading with Kits (53.4 and 91.2 %) was the first play of the run and did not come back; its cause is not known. Loading and moving
+Kits and the card writes were not measured. The Kits, their patterns and the edits in memory were the same before and after.
+
+By code only: KITS FILE ERROR when the card fails between the check of kits.strd and its second reading.
+
+## Kits 0.1.3-experimental: Kits' own small card write, emulator only, 22 December 2026
+
+**What changed.** The automatic SYNC TO CARD of 0.1.2 is gone. After 300 quiet UI ticks with a changed Kit or pool entry,
+`kits_tick` posts a card job of Kits' own (stock's job type 15, detoured at 0x40085a18; any other record goes on to
+stock). It writes the tables and only the records changed since kits.work to kitslog1/2.work in turn, with CRCs and the
+number and CRC of the kits.work they add to. The battery-RAM copy names Kits as the card's files number them, and its sum
+holds the order's number. DUPLICATE KIT refuses a cleared Kit. SAVE TO NEW writes the library to the new folder.
+
+**Build.** Package SHA-256 `7fb442909a202e0b294323388d9a330f0a38e60ae5116aa5725ee67e946678e6`, ot_emu, MKI panel, base
+0.8.6 RAM twin, a project with 64 Kits, Kits restored from the card's saved set at boot.
+
+**How.** A power-off is a new emulator started from the card and the battery RAM (CS1) as they were at that moment. The
+base's stall counters in CS1 were cleared between boots: the emulator's DSP stalls at each boot, and the base stops
+restoring modules after repeated stalls. Each case read the whole library from memory before and after, and compared the
+Kit (name and record CRC) of all 256 patterns and 64 Part slots.
+
+| Case | Result |
+| --- | --- |
+| DUPLICATE KIT on 013 of 64, then 9 s quiet | Pass. 52 records, a 330 KB log; kits.work not rewritten |
+| Move a Kit, power off before the write | Pass. The old order, every pattern and slot on its Kit |
+| Move, write, power off | Pass. The new order, library and references identical |
+| Power off between the log and the battery-RAM copy | Pass. The log's own tables are used |
+| Newest log damaged, or cut short | Pass. The older log is used, every pattern and slot on its Kit |
+| Move, SYNC TO CARD, power off with old logs on the card (`fc253c6c`, the build before the SAVE TO NEW fix) | Pass. The old logs are ignored |
+| SAVE KIT, RENAME KIT, clear in the list, power off | Pass |
+| DUPLICATE KIT on a cleared Kit | Pass. NO KIT ON PATTERN, the library byte for byte unchanged |
+| SAVE, move, write, RELOAD PROJECT, power off | Pass. The saved library, before and after the power-off |
+| SAVE TO NEW with no other change, power off | Pass. The library is in the new folder (stock's FILE NOT FOUND there is the test card's missing samples: the same without Kits) |
+
+**UNDO KIT in Part Edit**, package SHA-256 prefix `1e26e91b`, the same setup: the list starts at Kit 001 with no UNDO
+KIT row; Part Edit shows five rows before a load and UNDO KIT as the sixth after one; UNDO KIT brought back the pattern's
+Kit, also after a move had changed the numbers, and was offered again as a redo; a pattern with no load showed five rows,
+and going back showed six. On this build the move cases with a power-off (before, after and inside the write) passed
+again, and so did every other row of the table.
+
+**More cases on `1e26e91b`**, the same setup unless named:
+
+| Case | Result |
+| --- | --- |
+| UNDO KIT after RELOAD KIT, pattern copy and paste, SAVE PROJECT, RELOAD PROJECT | Pass. RELOAD KIT and SAVE PROJECT keep it, a paste clears that pattern's, RELOAD PROJECT clears all |
+| DUPLICATE KIT on Kit 255 | Pass. NO EMPTY KIT, the library byte for byte unchanged |
+| Five patterns with five edited Kits, power off | Pass. The Kit set aside came back with its edit when its pattern was picked |
+| Card with 40 KB free: move, wait, power off | Every pattern and slot keeps its Kit, the move is lost. This build said nothing about it: see KITS NOT SAVED below |
+| FUNC+MIDI while Kits starts | Pass. KITS LOADING, then the list opens |
+| MKII panel, base 0.8.11 with the FX page fix of repeat98/modwerk#3125 (`188dfd82`) in RAM, with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload and Songbook | Pass. List, Part Edit, load, UNDO KIT, move; nothing written while playing, written after the stop; the library identical after a power-off |
+
+**KITS NOT SAVED**, package SHA-256 prefix `8fef8e47`, the same setup, the card filled to 40 KB free:
+
+| Case | Result |
+| --- | --- |
+| A move, then 9 s quiet | Pass. Stock's message window: KITS NOT SAVED, 'CARD FULL', KEPT UNTIL POWER OFF. YES and NO close it |
+| Left alone after it closes; another change | Pass. It does not come back by itself; the next failed write opens it again |
+| SAVE PROJECT, where two Kits files fail | Pass. kits.work is written and the window opens once |
+| Power off, room made on the card, a move | Pass. Patterns, slots and library as before the power-off; the move is written, no window |
+
+Every case of the two tables above ran again on this build and passed. By code only: the window waits while the sequencer
+plays, and an error at the close of a file counts as a failed write (it was ignored before).
+
+**Songbook 0.2.5 beside Kits** (both post the card task's job 15), the same package, the ten-module set on the MKII panel,
+base `188dfd82`: an arrangement edited, a Kit moved, then another book opened while Kits' write was due, once at once and once as
+the 5 s ran out. Pass. The edited arrangement, Songbook's book and the Kits log were each written; after a power-off the
+book opened as left, and the arrangement files and the whole library were the same.
+
+**Cost**, package `8fef8e47`, executed ColdFire instructions in the emulator (not chip cycles; `evidence/performance.json`,
+`npm run perf:audit -- check`):
+
+| Event | Instructions |
+|---|---|
+| A Kit loaded with YES | 57,878 |
+| The changes log, about 32 KB, five seconds after a move (card task) | 1,265,646 |
+| SAVE PROJECT with a changed library: both files whole, inside stock's SAVING PROJECT window (card task) | 52,326,278, over the 26,600,000 key-press budget |
+| UI tick at rest | 7 |
+| 20 cycles of PLAY, two loads and a move, STOP | no hang, no card error, all 64 Kits there |
+
+This package has 15,211 bytes of code, 408 of data and 40,532 of bss. Cost and card time on the unit: not measured.
+
+**Test procedure**, `npm run test:procedure -- kits --no-unit`, package `8fef8e47`, 22 December 2026:
+
+| Step | Result |
+|---|---|
+| 1. Software checks, 2. compatibility, 3. build, 4. DSP cost model | Passed |
+| 5. Emulator rehearsal, development twin `d324c269` of this branch's base | Stopped in the scripted pass: `Part 2 did not become active`. A timed trial leaves Kits waiting and stock Part switching off (README), and the pass switches stock Parts. The trial rolled back, no fault logged |
+| 6 to 10 on a unit | Not run: step 7 is the same scripted pass, and a timed trial does not run Kits' own code |
+| 11 and 12 | By hand, below and in the emulator tables above |
+
+**On a unit, by hand** (reported by the developer, 22 December 2026): MKII, base 0.8.10 (`6627789e`), package SHA-256
+prefix `8fef8e47`, kept with Arr Rows, Bus Comp, Defrost, Mute Modes, Play Modes, Push Pull, Sidechain Comp, Smart Reload
+and Songbook, a copy of a project.
+
+| Step | Reported |
+| --- | --- |
+| PART opens the list on the current Kit, YES loads | Works |
+| FUNC+PART: five actions, no UNDO KIT before a load | Works |
+| UNDO KIT after a load, not on another pattern | Works |
+| Songbook 0.2.5 beside Kits: a Kit moved, another book opened and an arrangement chosen at once, about 10 s, power off | Works: the Kit order, the book and the arrangements came back |
+| Five Kits on five patterns of one bank, an unsaved edit on each (the fifth sets one aside), stopped about 10 s, power off | Works: all five edits came back |
+| CUE+LEFT/RIGHT moves a Kit, the patterns sound as before | Works |
+| A move, about 10 s stopped, power off and on | The new order is kept |
+| A move, power off before 5 s | The move is lost, the rest seemed in place |
+| Playing across patterns with different Kits, and the write after a stop | No clicks, gaps or wrong sound noticed |
+
+**Not tested:** an MKI unit; card errors other than a full card; the time a write takes on a unit, measured; a change to a Kit inside a running write (the emulator's
+card finishes a write in under 1 ms, so no key lands in it); sound.
+
+## Kits 0.1.3-experimental, earlier builds, 15 and 20 December 2026
+
+**What changed.** One Kit list (PART; MKI FUNC+MIDI) with no title flash; FUNC+BANK in it opens the Part Edit window on
+the MKI; SAVE KIT saves at once, SAVE AS NEW, DUPLICATE KIT and CUE+LEFT/RIGHT moves are new; the automatic SYNC TO CARD
+of 0.1.2 is removed (developer's decision, 15 December: stock Parts have none either). `kits_tick` now only shows a
+deferred PART notice. On 20 December the owner's 0.1.2 startup fix (KITS WAITING / LOADING / NO RAM / FILE ERROR, READY
+after staging) was carried over from main's Kits folder.
+
+**Emulator, MKI panel** (ot_emu, base 0.8.6 RAM twin from the offline kit, card tree TESTSET; package SHA-256 prefix
+`eb58a148`, the same screens as the 15 December build): the list opens with no flash; FUNC+BANK opens Part Edit with five
+rows; SAVE KIT shows KIT SAVED; SAVE AS NEW opens the name editor on the current name and saves into Kit 065, which the
+pattern plays; DUPLICATE KIT on 003 made 004 a copy and moved 004 to 005, the status stayed 003; RELOAD KIT shows KIT
+RELOADED; RENAME KIT opens the editor; FUNC+BANK in the name editor cancels; CUE+LEFT/RIGHT swap Kits with the cursor
+and the pattern's status following; LEFT without CUE changes nothing. Reference remapping was read from the screens,
+not from memory peeks.
+
+These builds had no write of their own: found by reading, a move or duplicate followed by a power-off would have applied
+the battery RAM's new Kit numbers to the card's old library. The build above replaces them.
+
 ## Kits 0.1.2-experimental, PART at startup, 19 December 2026
 
 **Reproduction.** The base can announce MODULES LOADED before Kits has read the library.
