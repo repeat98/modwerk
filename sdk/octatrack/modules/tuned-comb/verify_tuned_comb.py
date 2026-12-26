@@ -185,7 +185,7 @@ def noise(n, seed, amp=0.3):
 def ref_render(Ls, Rs, events=None, **kw):
     k = dict(REF.TunedComb().k)
     k.update(kw)
-    c = REF.TunedComb(**k)
+    c = REF.TunedComb(**k, start=REF.START)
     ch = None
     if events:
         ch = {at: dict(v) for at, v in events.items()}
@@ -246,7 +246,7 @@ def state_compare(events, first, n):
     x = noise(n, 7, 0.05)
     _run(x, x, events=events, track=(0x1a, 0x06, 0x2d), **first)
     rows = _run.track
-    c = REF.TunedComb(**{**REF.TunedComb().k, **first})
+    c = REF.TunedComb(**{**REF.TunedComb().k, **first}, start=REF.START)
     trace = []
     for b in range(len(rows)):
         if events and b * FRAMES in events:
@@ -403,7 +403,7 @@ for name, f in mods.items():
         ev[b] = {k: int(round(v)) for k, v in ev[b].items()}   # (a paramfile carries whole knobs)
     dL, dg, same = state_compare(ev, ev[0], NB * FRAMES)
     dLm, dgm, samem = max(dLm, dL), max(dgm, dg), samem and same
-    c = REF.TunedComb(**ev[0])
+    c = REF.TunedComb(**ev[0], start=REF.START)
     w = m = 0.0
     for b in range(NB):
         c.set(**ev[b * FRAMES]); c.block()

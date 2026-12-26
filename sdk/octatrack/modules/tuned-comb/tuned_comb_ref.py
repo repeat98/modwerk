@@ -24,7 +24,7 @@ fixed-point steps, then one a block for six blocks (warm, from the last
 block's lr), then the solve is frozen until the next change. Two steps from
 cold are within 1.2 cents of the settled solve (0.2 at the 99th percentile),
 so a moving knob (a twist, an LFO) tracks to that; held knobs cost nothing. An
-instance's start is spread over START blocks. On the
+instance's start is spread over START blocks (TunedComb's start). On the
 unit circle (r = 1) this is the plain phase-delay correction; a damped pole
 lags more, which is why phase delay alone leaves a damped note flat.
 
@@ -376,7 +376,8 @@ def sat(v):
 
 
 class TunedComb:
-    def __init__(self, PTCH=47, FINE=64, LP=127, FB=112, MIX=127):
+    def __init__(self, PTCH=47, FINE=64, LP=127, FB=112, MIX=127, start=1):
+        self.blocks = start             # the start's blocks: START in the DSP, 1 is a comb live at once
         self.k = dict(PTCH=PTCH, FINE=FINE, LP=LP, FB=FB, MIX=MIX)
         self.lines = (Line(), Line())
         self.y = [0.0, 0.0]
@@ -395,7 +396,7 @@ class TunedComb:
         self.Lk = None                  # the knobs L is solved for
         self.mi = 0
         self.mstep_i = 0
-        self.start = 0                  # the start: blocks 1 .. START
+        self.start = 0                  # the start's blocks so far
         self.primed = False
         self.trace = []
 
@@ -461,7 +462,7 @@ class TunedComb:
                         self.L = finish(c, L0)
                     else:                          # LP closed: the iteration at that gain
                         self.capped, self.left = True, SETTLE
-            if sign != 0 and self.capped and change:
+            if sign != 0 and self.capped and change and (self.primed or self.blocks > 1):
                 # split (LP closed): the steps and L
                 # next block, b and g with them; this block keeps the last
                 self.pending = (setup(s, k["LP"], k["FB"], self.g), self.g, steps, dict(k))
@@ -484,7 +485,7 @@ class TunedComb:
             self.mi, self.mstep_i = mw, 0
         else:
             self.mstep_i = (mw - self.mi) >> 7
-        self.primed = self.start >= START
+        self.primed = self.start >= self.blocks
 
     def process(self, L, R, changes=None):
         outL, outR = [], []
