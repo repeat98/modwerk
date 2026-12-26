@@ -147,7 +147,7 @@ Build: revision `d3933462dfd4`, package SHA-256 `cb3195371bd7ca40f31b101b9676085
 | 9 | Cost on the unit | passed: +0 frame, -0.1 CPU at rest. The tool named the reading `ts` after the file; `evidence/cpu-price.json` has the id corrected by hand, the figures and package hash as read |
 | 10 | Put back | passed |
 | 11 | Agent by hand | the cases below, in four timed tests that rolled back (660, 780, 620 and 450 s) |
-| 12 | Developer's own stage | not done on 0.1.5: no listening, no Keep, no power cycle with it kept |
+| 12 | Developer's own stage | the hand trial below; no Keep and no power cycle with it kept |
 
 | Case | How run | Result |
 | --- | --- | --- |
@@ -160,6 +160,15 @@ Build: revision `d3933462dfd4`, package SHA-256 `cb3195371bd7ca40f31b101b9676085
 | Write | THR 90 GAP 400, stopped, 16.5 MB sample without slices | CREATE 37 SLICE after 306 s, YES, the markers drawn; DELETE ALL SLICES cleared them |
 
 No crash, stall, freeze or skipped render in any of them; the crash and stall records were unchanged.
+
+### Hand trial on the released base: 0.1.5-experimental, 26 December 2026
+
+The same package, `cb319537`, on the owner's MKII, OS 1.40C, on the flashed released base 0.8.10 `0541c8f4` after a power cycle, beside 31 installed modules: `node scripts/device.mjs test <package> --seconds 900`, rolled back. The test procedure cannot run on a released base, which answers no development requests, so this was by hand.
+
+- The developer followed a list: scan stopped, NO and then YES at the stock question, play the slices, open the popup while playing, STOP with it open. Their report: "works as expected". They gave no slice count.
+- The log shows the popup opened three times, each scan finishing in about 4 s; the second went on to the stock question.
+- Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
+- The developer asked why LEVEL does not move the cursor in this menu. Stock's menu gives no encoder a handler; the module does not change that.
 
 ### Test procedure: 0.1.2-experimental, 19 December 2026
 

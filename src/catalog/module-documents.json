@@ -29197,7 +29197,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the owner's MKII, 25 and 26 December 2026, RAM-booted development twin e9794944 of base 0.8.11, package cb319537 (0.1.5): npm run test:procedure's unit steps passed, with four timed tests by hand. A scan ran to the end stopped and wrote 37 slices; the popup opened and closed 20 times while playing; a scan ran on under notes, CCs and clock. No crash, stall or skipped render. Not listened to, not kept over a power cycle on 0.1.5, not run on an MKI.",
+        "summary": "On the owner's MKII, 25 and 26 December 2026, RAM-booted development twin e9794944 of base 0.8.11, package cb319537 (0.1.5): npm run test:procedure's unit steps passed, with four timed tests by hand. A scan ran to the end stopped and wrote 37 slices; the popup opened and closed 20 times while playing; a scan ran on under notes, CCs and clock. No crash, stall or skipped render. Then a 900 s hand trial of the same package on the flashed released base 0.8.10 beside 31 modules: worked as expected, no fault logged. Not kept over a power cycle on 0.1.5, not run on an MKI.",
         "hardwareStatus": "reported",
         "evidenceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
         "gates": [
@@ -29280,13 +29280,13 @@
             "tester": "jonathanwardle1992-beep",
             "sourceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
             "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
-            "summary": "On the owner's MKII, OS 1.40C, 26 December 2026: npm run test:procedure passed its unit steps on package cb319537 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). By hand: every tick of a scan timed; the popup opened and closed 20 times while playing; notes, CCs and 250 BPM clock during a scan; NO and YES at CREATE SLICES?, 37 slices written and cleared. Nothing crashed, stalled or skipped.",
+            "summary": "On the owner's MKII, OS 1.40C, 26 December 2026: npm run test:procedure passed its unit steps on package cb319537 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). By hand: every tick of a scan timed; the popup opened and closed 20 times while playing; notes, CCs and 250 BPM clock during a scan; NO and YES at CREATE SLICES?, 37 slices written and cleared. Nothing crashed, stalled or skipped. Then the same package ran 900 s by hand on the flashed released base 0.8.10 (0541c8f4) beside 31 installed modules; the developer reports it works as expected.",
             "limitations": [
-              "Run on a development twin of base 0.8.11, RAM-booted, in timed tests that roll back. On 0.1.5 it was not installed, kept or restored after a power cycle.",
-              "Not listened to: no audio was recorded, and whether a slice starts cleanly was not judged on 0.1.5.",
+              "Every run on 0.1.5 was a timed test that rolls back, on a development twin of 0.8.11 and on the released 0.8.10. It was not installed, kept or restored after a power cycle.",
+              "Slices were judged by ear in one hand trial, reported only as working as expected. No audio was recorded.",
               "PLAY or STOP while the popup is open closes it and loses a running scan.",
               "Notes were sent during a scan, but a note left sounding was not ruled out.",
-              "Tested alone, not beside the other modules kept on the unit. modules:compat finds no clash.",
+              "The measurements were taken with no other module installed. The hand trial ran beside 31 modules.",
               "Written slices were not saved and reloaded with the project on 0.1.5. They were cleared after the test.",
               "Not run on an MKI, and not rehearsed in the emulator."
             ],
