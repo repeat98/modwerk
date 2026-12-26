@@ -3,7 +3,7 @@
   "id": "bbd",
   "key": "BBD",
   "name": "BBD Delay",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "effects",
   "author": {
     "github": "JamCones",
@@ -109,37 +109,37 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Hardware: on the owner's MKII over USB (15 October 2026): install, both cores, two instances on core 1, Part switches, removal and reinstall, the stop kill and its release, chip load. MKI, MIDI load, project save and reload and a power cycle on this version, and the card build's stop-kill hook on hardware are untested.",
-      "On today's beta base a DSP core holds BBD's 1,112 words beside what the bank's Parts keep loaded there: core 0 (T5-T8) has 2,361 words, so a bank whose Parts keep DARK REV on T5-T8 refuses BBD there (DSP MEMORY FULL); core 1 (T1-T4) has 3,234. One instance a core fits the DSP budget beside seven stock effects; a second fits on core 1 only.",
+      "0.1.3 is not tested on a unit. 0.1.1 ran on the owner's MKII over USB (15 October 2026): install, both cores, two instances on core 1, Part switches, removal and reinstall, the stop kill and its release, chip load. MKI, MIDI load, project save and reload and a power cycle on that version, and the card build's stop-kill hook on hardware are untested.",
+      "On today's beta base a DSP core holds BBD's 1,065 words beside what the bank's Parts keep loaded there: core 0 (T5-T8) has 2,361 words, so a bank whose Parts keep DARK REV on T5-T8 refuses BBD there (DSP MEMORY FULL); core 1 (T1-T4) has 3,234. One instance a core fits the DSP budget beside seven stock effects; a second fits on core 1 only.",
       "Over USB it needs the Modwerk beta base with the ev_tail_kill event (ba89721d or later) and keeps its card effect id, 14: a set where another module holds id 14 is refused.",
       "FX2 only: the bucket line needs the 16K-word delay buffer the OS gives FX2 instances.",
-      "With stock DSP code built in, BBD's 1,112 words take the space of SPRING REV and PLATE REV, which leave the FX2 chooser (DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is placed from PLATE REV's start, clear of it); a saved project that uses either on FX2 plays that slot dry. Every other stock effect stays, DARK REV bit-identical to stock. Other modules in the same build can change the choice.",
+      "With stock DSP code built in, BBD's 1,065 words take the space of SPRING REV and PLATE REV, which leave the FX2 chooser (DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is placed from PLATE REV's start, clear of it); a saved project that uses either on FX2 plays that slot dry. Every other stock effect stays, DARK REV bit-identical to stock. Other modules in the same build can change the choice.",
       "Free-running TIME: the DSP side has no tempo word, so the delay does not follow tempo, track speed or swing.",
       "Mono bucket line: the wet is the same on both channels; the dry stays stereo.",
       "Aliasing is the bucket brigade's own: -44 dBc for a 1.1 kHz tone at the fastest clock, -37 dBc at the slowest.",
-      "Dearer than any stock effect: up to 400 executed instructions per sample with trig splits (SPRING REV 314, CHORUS 293, DJ EQ 331), 363 without splits. Four per core fit the static budget; real-chip headroom is not measured.",
+      "Up to 279 executed instructions per sample with trig splits in the stock benchmark, beside CHORUS 293, SPRING REV 314 and DJ EQ 331; 241 without splits. Its dearest block, counted alone, runs 284, and the cycle model gives it 354 cycles a sample (0.1.2: 405 and 594). No unit has timed this version.",
       "STGS, LIM and HPF are on the SETUP page: the OS does not lock, modulate or scene them."
     ],
     "effectId": 14
   },
   "resources": {
-    "recorded": "2026-10-15",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / buffer",
-      "display": "1,112 words / 4K ring",
+      "display": "1,065 words / 4K ring",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,112 assembled program words on each DSP core in the space of SPRING REV and PLATE REV; a 91-word X state block per instance (r7+$00..$5a); up to 4,095 ring words plus 58 coefficient words of the 16,384 Y words the OS allocates to every FX2 instance.",
+      "conditions": "1,065 assembled program words on each DSP core in the space of SPRING REV and PLATE REV; a 122-word X state block per instance (r7+$00..$79); 4,172 words written in one piece, +$1000..+$204b of the 16,384 Y words the OS allocates to every FX2 instance: the ring, then the filter coefficients and constants.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "400 instructions/sample per instance",
+      "display": "284 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with SPRING REV, CHORUS and DJ EQ through the same cases: worst case 399.31 with a trig split, 363.06 unsplit. Static loop count 378 cycles/sample. Executed instructions, not chip cycles.",
+      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with SPRING REV, CHORUS and DJ EQ through the same cases: worst case 278.69 with a trig split, 240.75 unsplit. The figure shown is the dearest block without the stub subtracted (LIM dividing on a loud loop, a STGS fade starting, a trig split): 283.25, 245.19 unsplit. Static loop count 228 cycles/sample. Executed instructions, not chip cycles; the cycle model's dearest split block is 354 cycles/sample.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -151,15 +151,15 @@
         "source": "TESTING.md"
       },
       "dsp": {
-        "level": "high",
+        "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "399.31 executed instructions/sample worst case with trig splits against SPRING REV 314.19, CHORUS 293.06 and DJ EQ 330.94 (the dearest stock effect) under the same cases; four per core are 1,512 of 3,120 static cycles. Chip timing is unmeasured.",
+        "rationale": "278.69 executed instructions/sample worst case with trig splits against SPRING REV 314.19, CHORUS 293.06 and DJ EQ 330.94 (the dearest stock effect) under the same cases (0.1.2: 399.31); four per core are 912 of 3,120 static cycles. Chip timing of this version is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "1,112 program words per core in the space of SPRING REV and PLATE REV, a 91-word X block per instance, the 16K-word FX2 delay buffer every delay already gets.",
+        "rationale": "1,065 program words per core in the space of SPRING REV and PLATE REV, a 122-word X block per instance, the 16K-word FX2 delay buffer every delay already gets.",
         "source": "TESTING.md"
       }
     },
@@ -175,14 +175,14 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 declares the 8,250 buffer words BBD uses instead of the whole 16,384-word FX2 slot (as octabam since #783), so it stays clear of the beta base's key bus in the first internal FX2 slot's tail; the DSP and ColdFire code and the native card image of BBD alone are unchanged from 0.1.1, whose render gates, benchmarks and stress runs stand. Reported working beside Sidechain Compressor 0.2.1 on an MKI from the card (30 October 2026).",
-    "hardwareStatus": "reported",
+    "summary": "0.1.3 is the same sound from about 40 % less DSP work in the cycle model: 48 instances in the DSP emulator equal 0.1.2 bit for bit (every trig split, both cores, four copies a core, moving knobs, STGS changes, the stop kill, memory filled from two seeds), and every older render gate passes. It is not tested on a unit. 0.1.2 was reported working beside Sidechain Compressor 0.2.1 on an MKI from the card (30 October 2026), and 0.1.1 ran over USB on the owner's MKII (15 October 2026).",
+    "hardwareStatus": "historical",
     "evidenceRevision": "1a37637a73c274d92c3b3f9e85e89dbe8dba67c9",
     "gates": [
-      "verify.py: init rules, static cycles, native placement, exact dry, reference match (HPF at 1, 64, 127), splits, stages (TIME still and moving), the stop-kill input, freeze, idle and LIM level, eight-instance isolation (-guard -dirty), garbage start, zipper census",
-      "evidence/performance.json: perf.py bench (stock benchmark under matched cases) and a 32 s eight-instance stress render",
+      "verify.py: init rules, static cycles, native placement, exact dry, reference match (HPF at 1, 64, 127), splits, stages (TIME still and moving), the stop-kill input, freeze, idle and LIM level, eight-instance isolation (-guard -dirty), garbage start, bit-identity with 0.1.2, buffer extent, dearest-block cost, zipper census",
+      "evidence/performance.json: perf.py bench (stock benchmark under matched cases) and a 2 s eight-instance stress render",
       "npm run module:verify: browser builder against native octabam",
-      "Hardware: the USB package on the owner's MKII (evidence/usb-hardware.md)."
+      "Hardware: 0.1.1's USB package on the owner's MKII (evidence/usb-hardware.md); nothing for 0.1.3 yet."
     ],
     "documentation": {
       "tutorial": {
@@ -199,144 +199,6 @@
         "media/ot-feedback.png"
       ],
       "screenshotStyle": "black-and-white"
-    },
-    "qualification": {
-      "moduleVersion": "0.1.2-experimental",
-      "sourceSha256": "4d3a63d0dc46429fc83a590afbc0a17b30e19f80d6139bd2a978fab9a1a9726b",
-      "imageSha256": "c234d13ce64efdf96a8843065feaf1c400f4d9ada081a680d557d639d112019f",
-      "cycles": [
-        {
-          "processor": "dsp",
-          "worstCase": 11248,
-          "maxConfiguration": 44992,
-          "maxInstances": 8,
-          "budget": 49920,
-          "unit": "cycles/block",
-          "method": "static",
-          "conditions": {
-            "parameterExtremes": "cycle_count.py prices the per-sample loop with the bucket tick taken and HPF on (378); the per-call bound charges every word outside the loop once, the clear and run paths together, all fixed-loop iterations, the nine-section rotation of a reset (in the clear call before it since 0.1.1), HPF's section and every helper call, so every knob endpoint is covered.",
-            "parameterModulation": "Two calls per 16-frame block cover trigger splits, each charged the full per-call bound. LFOs, locks, scenes and CC reach the same knob words. No contention or silicon wall-clock timing is claimed.",
-            "modeSwitching": "STGS changes (fade, clear, reset), FRZ 127, HPF on and off and the hidden stop-kill input (dry and clear) are inside the union bound.",
-            "maxLoad": "Eight FX2 instances, four per DSP core, at 44.1 kHz and 16 frames per block: 44,992 per core within the SDK 49,920 module allowance; the stock/scheduling reserve stays separate. Arbitrary companion load and real-chip contention are unmeasured. On the owner's MKII one instance measured 453-527 chip cycles a sample (evidence/usb-hardware.md).",
-            "inputConditions": "The word-span bound does not depend on sample values; the tick path, saturation, feedback, silence, impulses and full-scale inputs are covered. Render gates and the matched benchmark (at most 399.31 executed instructions/sample) are in TESTING.md."
-          },
-          "report": "evidence/release-bounds.md"
-        }
-      ],
-      "memory": {
-        "regions": [
-          {
-            "name": "Program payload A, P:0x01000..0x01458",
-            "space": "dsp-p",
-            "words": 1112,
-            "wordBits": 24,
-            "bytes": 3336,
-            "scope": "shared"
-          },
-          {
-            "name": "Program payload B, P:0x00dc0..0x01218",
-            "space": "dsp-p",
-            "words": 1112,
-            "wordBits": 24,
-            "bytes": 3336,
-            "scope": "shared"
-          },
-          {
-            "name": "Used and initialized stock X state, r7+0..0x5a",
-            "space": "dsp-x",
-            "words": 91,
-            "wordBits": 24,
-            "bytes": 273,
-            "scope": "instance"
-          },
-          {
-            "name": "Reserved remainder of 256-word stock X block",
-            "space": "dsp-x",
-            "words": 165,
-            "wordBits": 24,
-            "bytes": 495,
-            "scope": "instance"
-          },
-          {
-            "name": "Stock FX2 Y buffer it uses: ring up to 4,095 words at +$0, 58 coefficient words up to +$2039",
-            "space": "dsp-y",
-            "words": 8250,
-            "wordBits": 24,
-            "bytes": 24750,
-            "scope": "instance"
-          },
-          {
-            "name": "System stack, six entries of two words on both cores",
-            "space": "dsp-x",
-            "words": 24,
-            "wordBits": 24,
-            "bytes": 72,
-            "scope": "shared"
-          },
-          {
-            "name": "Cloned FX2 descriptor at 0x400D6B20",
-            "space": "cpu-flash",
-            "words": 416,
-            "wordBits": 8,
-            "bytes": 416,
-            "scope": "shared"
-          },
-          {
-            "name": "STGS label formatter at 0x400D6CC0",
-            "space": "cpu-flash",
-            "words": 54,
-            "wordBits": 8,
-            "bytes": 54,
-            "scope": "shared"
-          },
-          {
-            "name": "Stop-kill ColdFire code (card hook 32 bytes; USB handler 22 bytes)",
-            "space": "sdram",
-            "words": 32,
-            "wordBits": 8,
-            "bytes": 32,
-            "scope": "shared"
-          }
-        ],
-        "perInstanceBytes": 25518,
-        "sharedBytes": 7246,
-        "maxInstances": 8,
-        "totalBytes": 211390,
-        "conditions": "The stock 256-word X block per FX2 instance, including unused padding, and the 8,250 words of the stock 16,384-word FX2 Y buffer it uses (+$0..+$2039, since 0.1.2); code shared once per core. No authored heap or SDRAM arena; the stop kill's ColdFire code is a straight-line hook or event handler with no stack of its own. The system stack is bounded by the rotation's do, a bsr and its divide's do on each core. Logical 24-bit DSP words; flash descriptors use byte accounting. Guarded eight-instance software evidence does not claim hardware canaries.",
-        "report": "evidence/release-bounds.md"
-      },
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKI",
-        "testedOn": "2026-10-30",
-        "tester": "Zac Kyoti",
-        "sourceRevision": "1a37637a73c274d92c3b3f9e85e89dbe8dba67c9",
-        "imageSha256": "c234d13ce64efdf96a8843065feaf1c400f4d9ada081a680d557d639d112019f",
-        "summary": "Modwerk's native card image of BBD Delay 0.1.2 with Sidechain Compressor 0.2.1 (MAIN OS c234d13c, MW_BBDSC) on an Octatrack MKI, flashed and played by Sidechain Compressor's author: BBD on T1 and T5 FX2, the slots whose buffer tail now holds the key bus, and on T3 FX2, beside a keyed COMPRESSOR, at maximum TIME, STGS 4096 and FRZ: clean, no key-bus noise in the line, and the compressor still ducks. BBD's own firmware is unchanged by 0.1.2: its native card image alone is the same before and after (bd2015f2).",
-        "limitations": [
-          "A functional report by another module's author, confirmed as a whole; duration and material were not reported.",
-          "MKI and the card build only: the USB package and the beta base were not run on a unit in this version.",
-          "No project save and reload or power cycle on this version; no chip timing (0.1.1's measurements stand: the DSP code is unchanged)."
-        ],
-        "report": "evidence/sidechain-pair-hardware.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Quick tutorial",
-          "steps": [
-            "Select an audio track, hold FUNC and press FX2, turn LEVEL to BBD DELAY at the end of the effect list and press YES. Turn encoder A (STGS) to 4096.",
-            "Press FX2 for the main page. Turn encoder F (MIX) to 48 and encoder B (FDBK) to 70, play a sample and turn encoder A (TIME): repeats between 200 and 800 ms, darker the longer they get. Turn encoder D (TONE) left and sweep encoder E (FREQ) for resonant repeats; turn encoder C (FRZ) to 127 to loop the line.",
-            "Turn FDBK back to 0 and MIX to 0 to hear the exact dry signal, or set FX2 back to DELAY or NONE in FX2 SETUP to remove the effect."
-          ]
-        },
-        "screenshots": [
-          "media/ot-setup.png",
-          "media/ot-main.png",
-          "media/ot-feedback.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
     }
   },
   "license": {

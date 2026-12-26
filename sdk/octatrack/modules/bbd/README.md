@@ -1,6 +1,6 @@
 # BBD Delay
 
-Version: 0.1.2-experimental · author: @JamCones (Cam Jones)
+Version: 0.1.3-experimental · author: @JamCones (Cam Jones)
 
 A bucket-brigade delay for FX2: a compander, clock-tracking anti-alias and
 reconstruction filters at a third of the clock, a clocked bucket line with a
@@ -78,11 +78,11 @@ Put it on a track that plays something with transients or a melody, then:
 
 ## Compatibility and limitations
 
-Runs beside Sidechain Compressor since 0.1.2: BBD declares only the 8,250 words of its FX2 buffer it uses (+$0..+$2039), so it stays clear of Sidechain Compressor's cross-core key window (the last 514 words of the T3 and T7 slots) and of the base's key bus (the last 512 words of the T1 and T5 slots). 0.1.1 declared the whole 16K slot and was not offered beside it.
+Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 words of its FX2 buffer and writes +$1000..+$204b of them, so it stays clear of Sidechain Compressor's cross-core key window (the last 514 words of the T3 and T7 slots) and of the base's key bus (the last 512 words of the T1 and T5 slots). 0.1.1 declared the whole 16K slot and was not offered beside it.
 
 - Octatrack OS 1.40C, FX2 only: the line needs the 16,384-word delay buffer
   the OS gives every FX2 instance. An FX1 slot (3,072 words) is too small.
-- With the stock DSP code built in, BBD's 1,112 words take the space of SPRING
+- With the stock DSP code built in, BBD's 1,065 words take the space of SPRING
   REV and PLATE REV, which leave the FX2 chooser. SPRING REV alone would hold
   BBD, but DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is
   placed from PLATE REV's start, clear of it; DARK REV stays and renders
@@ -106,10 +106,12 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the 8,250 words 
 - **Headroom.** The wet passes a soft output stage: linear to half scale, then
   rounding to exactly full scale. Heavy feedback and a boosted TONE can push
   the wet there; LIM keeps self-oscillation well below it by default.
-- **Cost.** Up to 400 executed instructions per sample with trig splits (363
-  unsplit): dearer than every stock DSP effect (SPRING REV 314, CHORUS 293,
-  DJ EQ 331 under the same cases). Four per core fit the static budget
-  (4 × 378 of 3,120 cycles). Real-chip headroom is not measured.
+- **Cost.** Up to 279 executed instructions per sample with trig splits (241
+  unsplit) in the stock benchmark, where SPRING REV takes 314, CHORUS 293 and
+  DJ EQ 331 under the same cases and 0.1.2 took 399. Counted alone, its dearest
+  block (LIM holding a loud loop, STGS just turned) runs 284 (0.1.2: 405). Four per core fit the static budget (4 × 228 of 3,120
+  cycles). The cycle model prices the dearest block at 354 cycles a sample
+  (0.1.2: 594). No unit has timed 0.1.3.
 - **Over USB** it needs the Modwerk beta base with the `ev_tail_kill` event
   (`ba89721d…` or later) and keeps its card effect id, 14: a module set where
   another module holds id 14 refuses it.
@@ -133,7 +135,7 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the 8,250 words 
   the first call that plays audio updates only the last one, so the rotation
   goes on from the first. 0.1.0 built them in that first call, which a trig
   split could pair with a second full call in one block (439 instructions per
-  sample, now 400). The output is the same unless TIME moves across the reset,
+  sample, then 400). The output is the same unless TIME moves across the reset,
   when the sections start one block behind and catch up within nine calls.
 - The feedback tilt uses a 200 Hz split with cubic gain fits (±9 dB) and a
   unity-peak bandpass whose coefficients are polynomial fits over FREQ
@@ -143,6 +145,12 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the 8,250 words 
   Q23 words shared by `bbd.asm` and `bbd_ref.py`, so both tick on the same
   samples. Keep them exact: a rounded constant once put 8 % of ticks a sample
   late, a −16 dB residual against the model at TIME 0.
+- 0.1.3 keeps every sum of 0.1.2 and changes where the numbers live: the state,
+  the coefficients and the constants sit in the order the sample loop reads
+  them, so most reads ride along with a multiply, and two banks of filter
+  histories swap places each sample instead of moving the words. HPF's section
+  is in the loop, not a subroutine. The output is 0.1.2's bit for bit (the
+  `ident` gates).
 - LIM scales the loop by (threshold/envelope)², read from the expander's
   envelope once a call.
 - FRZ below 127 works through the feedback loop: the input into the line is
@@ -167,11 +175,12 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the 8,250 words 
 
 - **Render gates** (`verify.py` on a private native image): exact dry,
   reference match across every control, splits, stage changes, the stop-kill input,
-  freeze, idle tails, eight-instance isolation, garbage start and zipper.
+  freeze, idle tails, eight-instance isolation, garbage start, bit-identity
+  with 0.1.2, buffer extent and zipper.
 - **The audit**: the `fx:audit` tables.
 - **Performance**: the benchmark and stress records.
 
-Hardware: the author played the release image (BBDMW2, MAIN `bc53d1b3…`, the
+**0.1.3 is not tested on a unit.** Hardware, older versions: the author played the release image (BBDMW2, MAIN `bc53d1b3…`, the
 site's own build) on an Octatrack MKII for about ten minutes. DARK REV still
 works on FX2; two instances ran at once on T1 and T5 (one per DSP core); HPF
 and STGS work; a Part reload, a project save and reload and a power cycle all

@@ -1,5 +1,5 @@
 {
- "imageSha256": "e648cee078b70174f250ae61830f644a151ab07f3d553578ae6577c5a1ffa1b9",
+ "imageSha256": "1716024f47b579a1859a398fdc89d0e05494a5d4c0fee771e09d37e0c1528ff6",
  "seconds": 2.0,
  "tailSeconds": 2.0,
  "blocks": 11325,
@@ -496,10 +496,10 @@
  "bbdClobbers": 0,
  "allClobbers": 0,
  "guardedInstances": 16,
- "stockStrayRegions": 1564796,
+ "stockStrayRegions": 1564740,
  "peakPerCorePerSample": {
-  "0": 2695.4,
-  "1": 2697.9
+  "0": 2210.4,
+  "1": 2212.8
  },
- "wallSeconds": 104.3
+ "wallSeconds": 286.2
 }
