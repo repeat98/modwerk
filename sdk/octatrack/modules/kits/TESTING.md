@@ -3,7 +3,7 @@
 ## Kits 0.1.3-experimental after the code inspection, 23 to 26 December 2026
 
 The whole of `kits.s` was read before the release. Package SHA-256 prefix `5e7e0b17` replaces `8fef8e47`; the sections below are
-about `8fef8e47` and earlier. On a unit only its CPU use was read (MKII, below). **Not tested by hand on a unit yet**, neither MKI nor MKII. The other results are from the emulator: MKII panel, base 0.8.11 with the FX page fix
+about `8fef8e47` and earlier. It is kept on the developer's MKII, checked there by hand and its CPU use read (below). **Not tried on an MKI unit.** The other results are from the emulator: MKII panel, base 0.8.11 with the FX page fix
 (`188dfd82`) and nine other modules in the silent emulator; the runs with sound on a development build of base 0.8.10, with
 Arr Rows, Mute Modes, Smart Reload and Songbook.
 
@@ -24,21 +24,35 @@ the battery-RAM copy (kept); the newest log damaged or cut short (the older one 
 
 **Test procedure**, `npm run test:procedure -- kits --no-unit`, 24 December 2026, on merged main: steps 1 to 4 passed. Step 5 was not
 run: its scripted pass switches stock Parts, which a timed trial leaves off (see below). Steps 6 to 10 wait for a unit.
-The emulator's cost was not measured again: its readings below are of `8fef8e47`.
+Cost in the emulator, executed instructions, measured again on 26 December: a Kit loaded with YES 58,560, the write after a move 795,133, the UI tick at rest 9, SAVE PROJECT with a changed library 52,507,180.
 
 25 December 2026, the same package beside the same nine modules on a private build of base 0.8.11 (`cf0e6ea6`), silent emulator:
 the install, the shared Kit's edits, the undone paste, the damaged kits.strd, and power off after a written move and
 between the file and the battery-RAM copy passed again. The base's memory reservation at power-up was not tested here with a full sample pool.
 
+**By hand on the developer's MKII**, 25 December 2026: `5e7e0b17` kept with ten other modules on a private build of base 0.8.11 (`cf0e6ea6`), as the developer reported:
+
+| Check | Result |
+| --- | --- |
+| Cold start | All eleven modules came up, no error window |
+| Two patterns of one bank on one Kit, a knob turned on the first | The edit sounds on the second |
+| A Kit moved with CUE+RIGHT and back with CUE+LEFT | The pattern sounds as before |
+| An arrangement playing for a couple of minutes | No problem noticed: Parts and sound did not change by themselves |
+| PART, stopped | Opens the Kit list |
+| A Kit edited, the Songbook book changed at once, SYNC TO CARD, power off and on | The edit was kept |
+
+Power-offs right after a move and without SYNC TO CARD were done by hand on `8fef8e47` only, and in the emulator on this package.
+`test:procedure` was not run on the unit: a timed trial leaves Kits waiting, so its unit steps would measure nothing.
+
 **CPU on the developer's MKII**, 26 December 2026: package `5e7e0b17` beside nine other modules, a private development build of base
 0.8.11 (`8d7eda73`) in RAM, one eight-track pattern playing at 70 BPM, three readings of 8 s each. Without Kits means a timed removal.
 
-| | ColdFire mean | Longest frame |
-| --- | --- | --- |
-| With Kits | 61.6, 62.4, 62.8 % | 91.2, 85.6, 85.3 % |
-| Without Kits | 62.8, 61.7, 61.7 % | 85.7, 87.1, 87.4 % |
+| | CPU meter, mean | Frame interrupt | Longest frame |
+| --- | --- | --- | --- |
+| With Kits | 61.6, 62.4, 62.8 % | 53.4, 45.3, 44.9 % | 91.2, 85.6, 85.3 % |
+| Without Kits | 62.8, 61.7, 61.7 % | 45.8, 45.3, 45.5 % | 85.7, 87.1, 87.4 % |
 
-No measurable cost while playing, and no skipped track. The 91.2 % was the first play of the run and did not come back. Loading and moving
+No measurable cost while playing, and no skipped track. The first reading with Kits (53.4 and 91.2 %) was the first play of the run and did not come back; its cause is not known. Loading and moving
 Kits and the card writes were not measured. The Kits, their patterns and the edits in memory were the same before and after.
 
 By code only: KITS FILE ERROR when the card fails between the check of kits.strd and its second reading.

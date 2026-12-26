@@ -19,16 +19,16 @@
     "label": "255 Kits per project",
     "family": "Parts and Kits",
     "summary": "255 Kits per project instead of four Parts per bank: each pattern plays its own Kit, saved and loaded by name.",
-    "overview": "A Kit is a saved Part with a name: machines, samples by slot, effects, track and MIDI settings, LFOs and the 16 scenes. Kits keeps 255 of them per project and lets each pattern play its own, so patterns are no longer tied to their bank's four Parts. Press PART to load a Kit into the current pattern, FUNC+PART to save, reload or rename the pattern's Kit. Behind the scenes each pattern's Kit is copied into a free Part slot of its bank before the pattern plays, through the stock Part engine.",
+    "overview": "A Kit is a saved Part with a name: machines, samples by slot, effects, track and MIDI settings, LFOs and the 16 scenes. Kits keeps 255 of them per project and lets each pattern play its own, so patterns are no longer tied to their bank's four Parts. Press PART to load a Kit into the current pattern, FUNC+PART to save, duplicate, reload or rename the pattern's Kit. Behind the scenes each pattern's Kit is copied into a free Part slot of its bank before the pattern plays, through the stock Part engine.",
     "highlights": [
-      "A Kit list with the Kits' names, UNDO KIT for each pattern, and seven-character names.",
+      "One Kit list with names. CUE+LEFT/RIGHT moves a Kit, and every pattern keeps playing its own.",
       "Each pattern plays its Kit; copying and pasting a pattern carries its Kit.",
-      "Copy, paste and clear Kits in the list; FUNC+CUE reloads the pattern's Kit as saved.",
+      "Copy, paste and clear Kits in the list; FUNC+CUE reloads the pattern's Kit as saved, and UNDO KIT takes back a load, for each pattern.",
       "Projects without Kits are migrated: each stock Part becomes a Kit and its patterns keep playing it."
     ],
     "usage": [
       "Press PART (MKI: FUNC+MIDI): the list shows the 255 Kits. Choose one with YES: the current pattern plays it now.",
-      "Press FUNC+PART and YES on SAVE KIT (MKI: FUNC+MIDI, then FUNC+BANK). Choose a Kit with YES, name it and confirm: the current Part is saved into it and the pattern plays it.",
+      "Press FUNC+PART (MKI: FUNC+MIDI, then FUNC+BANK) for Part Edit. SAVE KIT saves into the pattern's Kit at once, SAVE AS NEW asks for a name, and DUPLICATE KIT adds a copy right after it.",
       "The status line shows the current pattern's Kit as NNN name."
     ]
   },
@@ -86,14 +86,14 @@
     ]
   },
   "resources": {
-    "recorded": "22 December 2026, from the assembled module",
+    "recorded": "26 December 2026, from the assembled module",
     "storage": {
       "label": "Storage",
       "display": "15 KB code, 40 KB buffers, 2 MB borrowed sample memory, 1.6 MB per kits.work",
-      "value": 56151,
+      "value": 56527,
       "unit": "bytes",
       "method": "static",
-      "conditions": "m68k-elf-size of kits.s: 15,211 bytes of code, 408 of data, 40,532 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
+      "conditions": "m68k-elf-size of kits.s: 15,583 bytes of code, 412 of data, 40,532 of bss. Sample memory: 331 pages of 6,144 bytes for the library (1,622,944 bytes) and the edit pool (405,632 bytes). Battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -110,7 +110,7 @@
       "cpu": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "Work happens at pattern requests and panel actions, not per sample or per step; not measured.",
+        "rationale": "Work happens at pattern requests and panel actions, not per sample or per step. A reading on an MKII showed no measurable cost while one pattern plays; loading a Kit is not measured on a unit.",
         "source": "TESTING.md"
       },
       "dsp": {
@@ -130,17 +130,17 @@
       "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
-      "tool": "npm run device:price",
-      "date": "2026-11-16",
-      "conditions": "MKII, a development twin of base 0.7.4 with ot_sample_memory (7250475e), the owner's project A01 playing, installed with its 331 pages taken and used nowhere, 8 s per reading: frame interrupt 28.7 % before and after, CPU meter 46.7 to 46.8 %. Six LOAD KIT loads while playing beside 14 kept modules moved the meter 0.3 points.",
+      "tool": "npm run device:price's guard reading, taken by hand with npm run device -- do (guard, 8 s, guard)",
+      "date": "2026-12-26",
+      "conditions": "MKII, a development build of base 0.8.11 (8d7eda73), Kits 5e7e0b17 from the kept set beside nine other modules, one eight-track pattern playing at 70 BPM, three readings of 8 s each way; without Kits is a timed removal. Frame interrupt with Kits 53.4, 45.3, 44.9 % (the first is the first play of the run), without 45.8, 45.3, 45.5 %. CPU meter 61.6 to 62.8 % with, 61.7 to 62.8 % without. The middle readings differ by -0.2 points, so 0. Loading or moving a Kit and card writes were not read.",
       "source": "TESTING.md"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Package 8fef8e47 kept with nine other modules on the developer's MKII (base 0.8.10): Kit list, load, UNDO KIT, moves and power-offs checked by hand. Card writes, damaged files, a full card and Songbook beside it in the emulator. Not tried on an MKI.",
+    "summary": "Package 5e7e0b17 kept with ten other modules on the developer's MKII (base 0.8.11): one Kit on two patterns, a Kit moved and back, an arrangement, and an edit kept after a power-off, by hand; CPU read with and without it. Card faults and power-offs around a write in the emulator. Not tried on an MKI.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "5ea761b9fe4cac49d543765cd265a1ac9ee8cc29",
+    "evidenceRevision": "896f7c4d4bc7dedb0bc14c37c479895cb512117d",
     "gates": [],
     "documentation": {
       "tutorial": {
@@ -161,20 +161,20 @@
     },
     "qualification": {
       "moduleVersion": "0.1.3-experimental",
-      "sourceSha256": "747faa1dbf062d11c07d412f12f40ca7a5c75369a1432513babc4adde61cd616",
+      "sourceSha256": "83c865f3d78755e8b7e2f8cf5f8ba995be1ea81934005e8f96997c5b851f27e6",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 1265646,
-          "maxConfiguration": 1265646,
+          "worstCase": 795133,
+          "maxConfiguration": 795133,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "The dearest of the module's own events: the changes log (about 32 KB) written five seconds after a Kit move, on the card task. A Kit loaded with YES takes 57,878. Not judged by this budget, and over it: stock's SAVE PROJECT with a changed library, where the module writes kits.work and kitsedit.work whole inside stock's SAVING PROJECT window, 52,326,278 instructions; the first write into a project without a kits.work writes the same files.",
+            "parameterExtremes": "A Kit moved in the list, then the changes log written five seconds later on the card task: 795,133. On the earlier package, whose log write is the same code, a longer log (about 32 KB) took 1,265,646. A Kit loaded with YES takes 58,560. Not judged by this budget, and over it: stock's SAVE PROJECT with a changed library, where the module writes kits.work and kitsedit.work whole inside stock's SAVING PROJECT window, 52,507,180 instructions; the first write into a project without a kits.work writes the same files.",
             "parameterModulation": "Not applicable: no parameters, locks, LFO destinations or MIDI CCs of its own.",
-            "modeSwitching": "20 cycles of PLAY, two Kit loads and a Kit move while playing, STOP twice under ot_emu: no hang (evidence/performance.json).",
+            "modeSwitching": "11 cycles of PLAY, two Kit loads while playing and STOP under ot_emu with sound frames running, 22 loads: no hang (evidence/performance.json).",
             "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in the window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Songbook's.",
             "inputConditions": "A project with 64 Kits. A log with many changed Kits costs more. Instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
           },
@@ -186,9 +186,9 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 15620,
+            "words": 15996,
             "wordBits": 8,
-            "bytes": 15620,
+            "bytes": 15996,
             "scope": "shared"
           },
           {
@@ -209,27 +209,27 @@
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 2089816,
+        "sharedBytes": 2090192,
         "maxInstances": 1,
-        "totalBytes": 2089816,
-        "conditions": "The unit as the USB package 8fef8e47 carries it: 15,620 bytes of code and data and 40,532 of bss (the package header), plus the borrowed sample memory (the library and the edit pool) and battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00. On the card: kits.work, kitsedit.work and two changes logs.",
+        "totalBytes": 2090192,
+        "conditions": "The unit as the USB package 5e7e0b17 carries it: 15,996 bytes of code and data and 40,532 of bss (the package header), plus the borrowed sample memory (the library and the edit pool) and battery RAM: 72 bytes at 0x100f85a0 and 256 at 0x100fbf00. On the card: kits.work, kitsedit.work and two changes logs.",
         "report": "TESTING.md"
       },
-      "imageSha256": "8fef8e47ebff58e8b1f0f83148ac8106459a06afc956edd8ecb8359c6aecf9a2",
+      "imageSha256": "5e7e0b17a3dca557323f068678ae412b0af834e3193483895b68156dab6ccc3d",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-22",
+        "testedOn": "2026-12-25",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "5ea761b9fe4cac49d543765cd265a1ac9ee8cc29",
-        "imageSha256": "8fef8e47ebff58e8b1f0f83148ac8106459a06afc956edd8ecb8359c6aecf9a2",
-        "summary": "On the developer's Octatrack MKII (OS 1.40C, base 0.8.10), package 8fef8e47 kept with nine other modules, by hand: the Kit list, load, Part Edit, UNDO KIT, Kit moves, power-offs before and after the card write, five unsaved edits on five patterns of one bank after a power-off, and a Songbook book switch while Kits' write was due. All as the README says; no clicks, gaps or wrong sound noticed while playing.",
+        "sourceRevision": "896f7c4d4bc7dedb0bc14c37c479895cb512117d",
+        "imageSha256": "5e7e0b17a3dca557323f068678ae412b0af834e3193483895b68156dab6ccc3d",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C, a private build of base 0.8.11), package 5e7e0b17 kept with ten other modules, by hand: an edit made on one pattern sounds on another pattern with the same Kit, a Kit moved and moved back, an arrangement for a couple of minutes without Parts changing by themselves, PART opening the Kit list, and an edited Kit kept after a book change, SYNC TO CARD and a power-off. CPU read on a development build: 61.6 to 62.8 % with Kits, 61.7 to 62.8 % without, one eight-track pattern.",
         "limitations": [
           "Reported by the developer; the steps are in TESTING.md.",
-          "Test procedure steps 6 to 10 (scripted pass, soak, cost on the unit) have not run: the scripted pass switches stock Parts, which Kits keeps off during a timed trial.",
+          "The test procedure's unit steps have not run: a timed trial leaves Kits waiting, so they would measure nothing.",
           "Not tried on an MKI unit; its keys and screens ran in the emulator.",
-          "Card errors other than a full card, and the time a write takes on a unit, are not tested."
+          "Power-offs right after a move were done by hand on the earlier package 8fef8e47 only. The cost of loading a Kit, card errors other than a full card, and the time a write takes are not tested on a unit."
         ],
         "report": "TESTING.md"
       },

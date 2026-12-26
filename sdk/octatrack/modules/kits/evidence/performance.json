@@ -7,14 +7,14 @@
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 1265646,
+    "measured": 795133,
     "budget": 26600000,
-    "method": "Executed ColdFire instructions, not chip cycles, counted under ot_emu (the adapted emulator, MKII panel, a RAM copy of base 0.8.11 with the FX page fix of repeat98/modwerk#3125, identity 188dfd82, package 8fef8e47 over the emulated USB; emulator, not hardware) with a PC watch from a routine's entry to its return, interrupts and other tasks in the window included, 22 December 2026. The changes log written five seconds after a move (log_write, on the card task, stopped): 1,265,646, a log of about 32 KB. A Kit loaded with YES in the list (load_yes): 57,878, of which the copy into the Part slot (load_into) 5,681. The UI tick at rest (kits_tick): 7. Over the key-press budget of 100 ms at 266 MHz: SAVE PROJECT with a changed library writes kits.work and kitsedit.work whole, 52,326,278 instructions (kits.work alone 41,747,210), on the card task inside stock's SAVING PROJECT window, stopped; the first write into a project without a kits.work writes the same files. A log with many changed Kits costs more than the one measured. The cost at rest on the unit (device:price) and card time on the unit are not measured yet."
+    "method": "Executed ColdFire instructions, not chip cycles, counted under ot_emu (the adapted emulator, silent, MKII panel, a private build of base 0.8.11, identity cf0e6ea6, package 5e7e0b17 beside nine other modules; emulator, not hardware) with a PC watch from a routine's entry to its return, interrupts and other tasks in the window included, 26 December 2026. The changes log written five seconds after a move (log_write, on the card task, stopped): 795,133; the same code took 1,265,646 for a log of about 32 KB on package 8fef8e47. A Kit loaded with YES in the list (load_yes): 58,560, of which the copy into the Part slot (load_into) 5,679. The UI tick at rest (kits_tick): 9. Over the key-press budget of 100 ms at 266 MHz: SAVE PROJECT with a changed library writes kits.work and kitsedit.work whole, 52,507,180 instructions (kits.work alone 41,893,593), on the card task inside stock's SAVING PROJECT window, stopped; the first write into a project without a kits.work writes the same files. On an MKII, playing: see resources.cpuPrice. Card time on the unit is not measured."
   },
   "stress": {
-    "events": 20,
+    "events": 22,
     "playing": true,
     "hangs": 0,
-    "method": "ot_emu (the adapted emulator, MKII panel, a RAM copy of base 0.8.11 with the FX page fix of repeat98/modwerk#3125, identity 188dfd82, package 8fef8e47 over the emulated USB; emulator, not hardware), 22 December 2026: 20 cycles of PLAY, two Kit loads from the list and a Kit move while playing, STOP twice; every fourth cycle left stopped long enough for the card write (5 log writes, no card error). The Kit list still opened at the end and all 64 Kits were there. No hang."
+    "method": "ot_emu with sound frames running (the adapted emulator, MKII panel, a development build of base 0.8.10, identity d324c269, package 5e7e0b17 beside Arr Rows, Mute Modes, Smart Reload and Songbook; emulator, not hardware), 26 December 2026: bank D pattern 2, 11 cycles of PLAY, two Kits loaded from the list with YES while playing, STOP. Kits 1 to 4 in turn, 22 loads; the unit reported playing before and after each. No hang. Pattern changes while playing ran in the same setup on 23 December. Kit moves with card writes: 20 cycles in the silent emulator, 5 log writes, no card error."
   }
 }
