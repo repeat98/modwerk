@@ -12,6 +12,7 @@ drift. Original code (MIT, see LICENSE); the design follows Tom Erbe's ICMC
 """
 import math
 import pathlib
+import re
 import sys
 
 # ---- design constants, layout and emit helpers ----------------------------------
@@ -67,43 +68,623 @@ for name, maxd in [('pre', PRE_MAX)] + [('ap%d' % i, a) for i, a in enumerate(A)
 RING_USED = -off
 assert RING_USED <= RING
 
-X = {}
-def xa(name, addr):
-    assert name not in X, name
-    assert addr not in X.values(), (name, hex(addr))
-    assert 0 <= addr <= 0x83, (name, hex(addr))
-    X[name] = addr
-LAYOUT = [
-    # stream 1, arm A: r1 reads it and r2 writes it, in this order
-    'dz0', 'dz1', 'gp', 'dp', 'jx', 'kosc', 'sx', 'cy', 'kn0', 'kn2',
-    'ct0', 'rn0', 'll0', 'lw0', 'ct1', 'rn1', 'll1', 'lw1', 'ct2', 'rn2', 'll2', 'lw2', 'ct3', 'rn3', 'll3', 'lw3',
-    'rold', 'kold', 'llo', 'lwo',
-    'po0', 'pf0', 'po1', 'pf1', 'po2', 'pf2', 'po3', 'pf3', 'po4', 'pf4', 'jy',
-    'yv0', 'yv1', 'yv2', 'yv3',
-    'lp0', 'lp1', 'dce0', 'dce1', 'dc0', 'dc1', 'lp2', 'lp3', 'f0', 'f1', 'f2', 'f3',
-    'jL0', 'wL', 'jL1', 'jR0', 'wR', 'jR1',
-    # stream 3: the ramps (value, delta) in the order the two arms use them
-    'v_dgm1', 'd_dgm1', 'v_S', 'd_S', 'v_c2', 'd_c2', 'v_e', 'd_e', 'v_clp', 'd_clp', 'v_G', 'd_G',
-    'v_dk', 'd_dk', 'v_prel', 'd_prel', 'v_gap', 'd_gap', 'v_t0', 'd_t0', 'v_t1', 'd_t1', 'v_t2', 'd_t2',
-    # stream 1, arm B
-    'dw0', 'dw1', 'rmode', 'rho', 'drho', 'dcinx', 'dcine', 'dcin', 'env',
-    'tlL', 'txL', 'thL', 'iL0', 'iL1', 'iL2', 'tlR', 'txR', 'thR', 'iR0', 'iR1', 'iR2',
-    # per call
-    'base', 'head', 'clr', 'ph', 'frac', 'left', 'grp', 'sigt', 'us', 'rng', 't_S', 'u_S', 'Ssv',
-]
-for i, n in enumerate(LAYOUT):
-    xa(n, i)
-nxt = len(LAYOUT)
-PARAMS = ['S', 'G', 'clp', 'c2', 'e', 'gap', 'prel', 't0', 't1', 't2', 'dgm1', 'dk']
-# B-arm and per-call temporaries share A-only words
-TEMPS = {'tt': 'po0', 'tm': 'pf0', 'tc': 'po1'}   # knob code only: arm A rewrites them before it reads them
-LAST = nxt - 1
-assert nxt <= 0x84, hex(nxt)
-assert X['v_dgm1'] == 0x3f
+# ---- the scheduled blocks ---------------------------------------------------------
+# Straight code between two branches, in execution order. @name is a state word read
+# through r3 (its reading order here IS the layout of that stream); @name^r1 is read
+# through r1 or written through r2 in the order of RW below, @name^r4 through r4.
+# A trailing - counts the pointer down, . leaves it, n adds its n register.
+BLOCKS = {
+    'FOLD': '''
+move r7,r1
+move #$3d,n1
+move #$2,n2
+move x:(r7+$34),x0
+move (r1)+n1
+move r1,r2
+move @v_dg^r1,b
+move @d_dg^r1,y0
+mac y0,x0,b | @v_c2^r1,a
+move @d_c2^r1,y1
+mac x0,y1,a | b,@v_dg^r2n
+move #$17,n1
+move @v_e^r1,b
+move @d_e^r1,x1
+mac x1,x0,b | a,@v_c2^r2n
+move @v_S^r1,a
+move @d_S^r1n,y1
+mac x0,y1,a | b,@v_e^r2n
+move x:(r7+$3b),b
+move a,y0
+move x:(r7+$3a),a
+sub b,a | y0,@v_S^r2
+asr #$3,a,a
+add a,b | #$5,n1
+move #$17,n2
+move b,x:(r7+$3b)
+sub y0,b | @v_clp^r1,a
+asr #$3,b,b
+move @d_clp^r1,x1
+mac x1,x0,a | b,@d_S^r2n
+move #$2,n2
+move @v_G^r1,b
+nop
+move @d_G^r1n,y0
+move a,@v_clp^r2n
+move #$6,n2
+move @v_dk^r1,a
+mac y0,x0,b | #$8,n1
+move @d_dk^r1,x1
+move b,@v_G^r2n
+move #$2,n2
+move @v_prel^r1,b
+mac x1,x0,a | @d_prel^r1n,x1
+move #$c,n1
+move a,@v_dk^r2n
+move #$9,n2
+move @v_gap^r1,a
+mac x1,x0,b | @d_gap^r1n,x1
+move #$2,n1
+move b,@v_prel^r2n
+mac x1,x0,a | #$d,n2
+move @v_t0^r1,b
+nop
+move @d_t0^r1n,y1
+move a,@v_gap^r2n
+mac x0,y1,b | #$3,n2
+move @v_t1^r1,a
+nop
+move @d_t1^r1n,y0
+move b,@v_t0^r2n
+move @v_t2^r1,b
+mac y0,x0,a | @d_t2^r1,y0
+mac y0,x0,b
+move a,@v_t1^r2n
+move b,@v_t2^r2.
+''',
+    'FRONT': '''
+move r6,x0
+move @v_dg,a
+move @d_dg,x1
+mac x1,x0,a
+move n6,x0
+mac x1,x0,a | a,x0
+move x:(r0)+,x1
+tfr x1,a | a,n7
+mac x1,x0,a
+add y1,a
+move x:(r0)-,y1
+tfr y1,a | a,x:(r0)+
+mac x0,y1,a
+add y0,a
+move b,@g^r2
+tfr x1,a | a,x:(r0)+
+add y1,a | @dz0^r1,y0
+asr a | @dz1^r1,x1
+move #>$24c882,x0
+sub x1,a | a,@dz0^r2
+move x:(r7+$DW1),y1
+tfr y0,a | a,x1
+mac x1,x0,a | #$80,y0
+sub y0,b | r6,x0
+add y1,a | a,@dz1^r2
+asr a | @v_c2,b b,y0
+move @d_c2,y1
+mac x0,y1,b | @v_e,a a,y:(r5)
+move @d_e,y1
+mac x0,y1,a | @v_S,b b,y1
+move @d_S,x1
+mac x1,x0,b | a,n0
+move @sx^r1,a
+move @cy^r1,x1
+move @kosc,x0
+mac -x1,x0,a | r5,r4
+tfr x1,b | b,n1
+tfr y0,a | a,x1
+mac x1,x0,b | x1,@sx^r2
+asr #$2,a,a
+mpy y1,x1,b | b,x0
+mpy x0,y1,a | a,n5
+tfr y1,b | b,x1
+add x1,b | x0,@cy^r2
+tfr y1,a | a,x0
+add x0,a | @pct,r5
+tfr y1,b | b,@ct0^r2
+sub x1,b | a,@ct1^r2
+mpy y0,y0,a | @kold,x1
+tfr y1,b | b,@ct2^r2
+sub x0,b | a,x0
+move n1,y1
+mpy y0,x0,b | b,@ct3^r2
+sub b,a | #>$7fffff,b
+asl a | n0,y0
+add x0,a | @rold,x0
+sub a,b | x:(r5),a
+mac y0,x0,a | n5,x0
+mpy y1,x1,b | b,n3
+tfr y1,a | @llo,x1 a,y0
+mac -y1,y0,a | #>$001000,y1
+sub b,a | @ct0^r1,b b,y0
+mac -y0,x0,a | n0,y0
+cmp y1,a | @rn0,x0
+tlt y1,a
+mac y0,x0,b | @kn0,x0
+move @lwo,a a,y0
+mac x1,y0,a | @pb0,b b,y1
+move n5,x1
+move a1,n4
+add x1,b | a0,a1
+lsr a | n1,x1
+mpy x1,x0,b | b,y0
+move (r4)+n4
+tfr x1,b | b,x0
+mpy y0,x0,a | a1,y0
+mac -y1,x1,b | y:(r4)+,x1
+tfr x1,a | a,x0 y:(r4)-n4,y1
+mac -x1,y0,a | #>$001000,x1
+mac y1,y0,a | @rn1,y1
+sub x0,b | n0,x0
+cmp x1,b | @ct1^r1,a a,y0
+tlt x1,b
+mac x0,y1,a | @ll0,x0
+move @lw0,b b,y1
+mac x0,y1,b | n1,x1
+tfr x1,a | @ll1,x0 a,y1
+mac -y1,x1,a | b1,n4
+move b0,b1
+lsr b | @lw1,a a,y1
+move n0,x1
+move (r4)+n4
+mac x0,y1,a | y:(r4)+,x0
+tfr x0,b | b1,y1
+mac -x0,y1,b | y:(r4)-n4,x0
+mac x0,y1,b | a1,n4
+move a0,a1
+move b,@yv0^r2
+lsr a | @rn2,x0
+move (r4)+n4
+move @ct2^r1,b y:(r4)+,y1
+mac x1,x0,b | n5,x0
+tfr y1,a | a1,x1
+mac -y1,x1,a | y:(r4)-n4,y1
+mac y1,x1,a | @pb2,b b,y1
+add x0,b | @kn2,x1
+move n1,x0
+mpy x1,x0,a | a,@yv1^r2
+tfr x0,b | b,x1
+mac -x0,y1,b | a,x0
+mpy x1,x0,a
+move @ll2,x1
+move @ct3^r1,a a,y1
+sub y1,b | #>$001000,y1
+cmp y1,b | @rn3,x0
+tlt y1,b
+move n0,y1
+mac x0,y1,a | @lw2,b b,y1
+mac y1,x1,b | n1,x0
+tfr x0,a | @ll3,x1 a,y1
+mac -x0,y1,a | b1,n4
+move b0,b1
+lsr b | @lw3,a a,y1
+move #$4,n5
+move (r4)+n4
+mac y1,x1,a | y:(r4)+,x0
+move y:(r4)-n4,x1
+move a1,n4
+tfr x0,b | b1,y1
+mac -x0,y1,b
+mac y1,x1,b | a0,a1
+lsr a | (r4)+n4
+move b,@yv2^r2 y:(r4)+,y1
+tfr y1,b | a1,x0
+mac -x0,y1,b | y:(r4)-n4,y1
+mac x0,y1,b | (r5)+n5
+nop
+tfr y0,a | b,@yv3^r2
+move x:(r5),x0
+sub x0,a | x:(r5),b
+move n3,x1
+move a,y0
+mac x1,y0,b
+nop
+move b,x:(r5)
+''',
+    'BACK': '''
+move r4,r5
+move r2,r4
+move r6,y1
+move @v_clp,b
+move @d_clp,x0
+mac x0,y1,b | #$9,n2
+move @lp0^r4,x1
+tfr x1,a | @v_G,b b,y0
+mac -x1,y0,a | @d_G,x0
+mac x0,y1,b | @yv0^r1,x0
+mac y0,x0,a | @lp1^r4,y1
+tfr y1,b | b,n0
+mac -y1,y0,b | @yv1^r1,x0
+mac y0,x0,b | a,@lp0^r2
+sub x1,a | @RDC,x0
+move b,@lp1^r2
+sub y1,b | @dce0^r4,a0
+move @dce1^r4,b0
+move @dc0^r4,x1
+mac x1,x0,a | @dc1^r4,x1
+mac x1,x0,b | @lp2^r4,x0
+move a0,@dce0^r2
+move b0,@dce1^r2
+move a,@dc0^r2
+tfr x0,a | b,@dc1^r2
+mac -y0,x0,a | @lp3^r4,x1
+move @yv2^r1,y1
+tfr x1,b | @yv3^r1,x0
+mac -x1,y0,b | (r1)+
+move (r1)+
+move (r1)+
+mac y1,y0,a | (r1)+
+move @dc0^r1,y1
+mac y0,x0,b | n0,x1
+mpy y1,x1,a | a,@lp2^r2
+asl #$4,a,a
+move @dc1^r1,y0
+mpy x1,y0,a | b,@lp3^r2 a,y0
+asl #$4,a,a
+mpy y0,y0,b | (r6)+n6
+move a,x0
+mpy x0,x0,b | b,y1
+mpy y1,y0,a | @K0^r4,y1
+mpy y1,y0,b | b,x1
+mpy x1,x0,a | @K1^r4-,x1 a,y0
+mac -x1,y0,b | n0,y0
+mpy x0,y1,a | @lp2^r1,x0 a,y1
+mac -y1,x1,a | @lp3^r1,x1 b,y1
+mpy x1,y0,b | (r2)+n2
+asl #$4,b,b
+mpy y0,x0,a | a,x1
+asl #$4,a,a
+tfr y1,b | b,x0
+sub x1,b | a,y0
+tfr y1,a | @K0^r4,y1
+mpy y0,y0,b | b,n5
+add x1,a
+mpy x0,x0,b | b,x1
+mpy x1,y0,a | a,n3
+mpy y1,y0,b | b,x1
+mpy x1,x0,a | @K1^r4.,x1 a,y0
+mac -x1,y0,b
+mpy x0,y1,a | a,y1
+mac -y1,x1,a | b,x0
+tfr x0,b | n5,y0
+tfr x0,a | a,x0
+add x0,a | n3,y1
+sub x0,b | (r1)+
+tfr y1,a | a,x0
+add x0,a | b,x1
+tfr y0,b | (r1)+
+add x1,b | a,@f0^r2
+tfr y1,a | @v_j1,y1
+sub x0,a | b,@f1^r2
+tfr y0,b | @d_j1,y0
+sub x1,b | a,@f2^r2
+move @odd,a
+tst a | b,@f3^r2
+''',
+    'BOUT': '''
+move x:(r0)+,x0
+tfr x0,b | n7,x1
+mac x1,x0,b | x0,a
+add y1,b | x:(r0)-,y1
+add y1,a | r1,r2
+asr a | b,x:(r0)+
+tfr y1,b | @dw0^r1,x0
+mac y1,x1,b | @dw1^r1,y1
+sub y1,a | a,@dw0^r2
+add y0,b | r6,x1
+move @v_dk,a a,y0
+move @d_dk,y1
+mac y1,x1,a | b,x:(r0)+
+tfr x0,b | #>$61f738,y1
+mac y1,y0,b | a,n0
+move @v_prel,a
+move b,@dw1^r2
+move @d_prel,y1
+mac y1,x1,a | @rmode,b
+tst b | r5,r4
+''',
+    'FWD': '''
+move a,y0
+mpyi #>$NPRE,y0,b
+sub #$5,b
+move (r1)+
+move b1,n4
+move b0,b1
+move (r2)+
+lsr b | (r2)+
+move (r4)+n4
+move y:(r4)+,x1
+tfr x1,b | b1,x0
+mac -x1,x0,b | y:(r4)-n4,x1
+mac x1,x0,b | (r4)+
+move (r1)+
+move b,x0
+''',
+    'REV': '''
+move #>$WMIN,y0
+cmp y0,a | @rho^r1,b
+tlt y0,a
+sub #>$WFOUR,a
+move @drho^r1,y1
+add y1,b | a,y0
+mpyi #>$NPRE,y0,a
+move b1,y1
+tfr y1,a | a1,x1
+lsr a | y1,b
+abs b | y1,@rho^r2
+move a1,y0
+mpy x1,y0,b | b,y0
+sub #$7,b
+tfr y1,a | #$40,x0
+lsr a | b1,n4
+eor x0,a
+move b0,b1
+lsr b | a1,y1
+mpy y0,y0,a | (r4)+n4
+move b1,x0
+mpy y1,x1,b | a,x1 y:(r4)+,y1
+sub #$8,b
+mac -x1,y0,a | y:(r4)-n4,y0
+asl a | b1,n4
+add x1,a | b0,b1
+lsr b
+tfr y1,a | a,n5
+mac -x0,y1,a | (r4)+n4
+mac y0,x0,a | y:(r4)+,y0
+tfr y0,b | b1,x0
+mac -y0,x0,b | a,x1 y:(r4)-n4,y0
+mac y0,x0,b | x1,a
+sub b,a
+move n5,x0
+move a,y1
+mac x0,y1,b
+move (r2)+
+move b,x0
+''',
+    'REST': '''
+move n1,x1
+move @Ac0,y1
+move @sg0,b
+mac y1,x1,b | @stP,n5
+move n0,y0
+mpy y0,x0,a | b1,n4
+move b0,b1
+move (r5)+n5
+lsr b | @dcinx^r1,x1
+move (r4)+n4
+move a,@dcinx^r2 y:(r4)+,y1
+tfr y1,b | b1,y0
+mac -y1,y0,b | y:(r4)-n4,y1
+mac y1,y0,b | n1,y1
+sub x1,a | @Ac1,x0
+move @sg1,b b,y0
+mac x0,y1,b | @stA0,n5
+move @dcine^r1,a0
+move b1,n4
+move @dcin^r1,x1
+move b0,b1
+lsr b | r6,x0
+maci #>$RDCIN,x1,a
+move (r4)+n4
+move a0,@dcine^r2
+move a,@dcin^r2 y:(r4)+,y1
+tfr y1,b | b1,x1
+mac -y1,x1,b | y:(r4)-n4,y1
+mac y1,x1,b | @v_gap,a a,y1
+move @d_gap,x1
+mac x1,x0,a | n1,x1
+move b,x0
+move a,n2
+mpyi #>$INJ,y1,a
+move @Ac2,y1
+move @sg2,b
+mac y1,x1,b | a,n0
+move @f0^r1,a
+move b1,n4
+move n0,y1
+add y1,a | n2,y1
+mac y1,y0,a | b0,b1
+lsr b | (r4)+n4
+tfr y0,a | a,x1 a,y:(r5)+n5
+mac -y1,x1,a | @stL0,n5
+move b1,y0
+move a,@f0^r2 y:(r4)+,y1
+tfr y1,b | y:(r4)-n4,x1
+mac -y1,y0,b | @sg3,a a,y:(r5)+n5
+mac x1,y0,b | n1,y0
+move @Ac3,x1
+move @f1^r1,b b,y1
+mac x1,y0,a | @stA1,n5
+move n0,x1
+add x1,b | n2,x1
+mac x1,x0,b | a1,n4
+move a0,a1
+tfr x0,b | b,x0 b,y:(r5)+n5
+mac -x1,x0,b | @stL1,n5
+lsr a | (r4)+n4
+move b,@f1^r2 y:(r4)+,y0
+tfr y0,a | a1,x0
+mac -y0,x0,a | @f2^r1,b b,y:(r5)+n5
+move n0,x1
+add x1,b | y:(r4)-n4,y0
+mac y0,x0,a | @stA2,n5
+move n2,x0
+mac x0,y1,b | @f3^r1,a a,y0
+move n0,x1
+add x1,a | b,x1 b,y:(r5)+n5
+tfr y1,b | @stL2,n5
+mac -x1,x0,b | n2,y1
+mac y1,y0,a | #$9,n4
+move b,@f2^r2
+tfr y0,b | a,x0 b,y:(r5)+n5
+mac -x0,y1,b | @stA3,n5
+move r6,y1
+move @px,r4
+move b,@f3^r2
+move @v_t0,a a,y:(r5)+n5
+move @d_t0,x1
+mac y1,x1,a | @stL3,n5
+move @f3^r4-,x0
+move a,n0
+move @v_t1,a
+move @d_t1,x1 b,y:(r5)+n5
+mac y1,x1,a | @f2^r4-,x1
+move @f1^r4-,b
+sub x1,b | a,n2
+asr b | @f0^r4-,a
+sub x0,a | (r4)-n4
+asr a | @lp3^r4-,y0
+sub y0,b | @lp2^r4-,x1
+sub x1,a | @dc1^r4-,x1
+add x1,b | @dc0^r4-,x1
+add x1,a | @pj,r4
+abs b | b,n5
+abs a | @env^r1,x0 a,y0
+add b,a | @v_t2,b
+sub x0,a | @d_t2,x1
+mac y1,x1,b | @tlL^r1,x1
+tfr x0,a | @txL^r1,x0 a,y1
+tfr y0,b | b,n7
+sub x0,b | n2,x0
+maci #>$KENV,y1,a
+tfr y0,b | b,y1
+sub x1,b | a,@env^r2
+mpyi #>$THG,y1,a
+tfr x1,b | @thL^r1,x1 b,y1
+maci #>$KTLO,y1,b
+move n7,y1
+move b,@tlL^r2
+maci #>$THC,x1,a
+move y0,@txL^r2
+move a,x1
+mpy y1,x1,b | a,@thL^r2 b,y1
+mac x0,y1,b | n0,x0
+mac y0,x0,b | @i0L^r1,a
+asl #$6,b,b
+move @i1L^r1,x0
+move b,x1
+tfr x1,b | x1,@i0L^r2
+sub x0,b | @v_j1^r4.,y0
+nop
+tfr x1,b | b,y1
+maci #>$HB0,y1,a
+sub y0,b | @i2L^r1,y1
+sub y1,a | a,@i1L^r2
+move @j0L^r1,b b,y0
+tfr x0,a | @tlR^r1,x0 a,y1
+maci #>$HB2,y1,a
+move n5,y1
+move a,@i2L^r2
+move x1,@j0L^r2
+tfr y1,a | a,x1
+sub x0,a | x1,n4
+maci #>$HB1,y0,b
+tfr y1,a | @txR^r1,x1 a,y0
+tfr x0,b | b,@v_j1^r4
+sub x1,a | @thR^r1,x1
+maci #>$KTLO,y0,b
+move n2,x0
+move b,@tlR^r2 a,y0
+mpyi #>$THG,y0,a
+move y1,@txR^r2
+maci #>$THC,x1,a
+move n7,x1
+move a,@thR^r2 a,y0
+mpy x1,y0,a | @i0R^r1,b b,y0
+mac y0,x0,a | n0,x1
+mac y1,x1,a | #$RLEN,n3
+asl #$6,a,a
+move (r6)+n6
+move @i1R^r1,x0 a,y1
+tfr y1,a | y1,@i0R^r2
+sub x0,a | (r3)-n3
+move @d_j1^r4.,y0
+tfr y1,a | a,x1
+maci #>$HB0,x1,b
+sub y0,a | @i2R^r1,x1
+sub x1,b | b,@i1R^r2
+move @j0R^r1,a a,y0
+maci #>$HB1,y0,a
+move @dp,x1
+tfr x0,a | a,@d_j1^r4 b,y0
+maci #>$HB2,y0,a
+move r7,r1
+move a,@i2R^r2
+move y1,@j0R^r2
+move r7,r2
+move @g^r1,b a,y0
+add x1,b | n4,y1
+''',
+}
+
+def words(name):
+    """the r3 stream of a block"""
+    return re.findall(r'@(\w+)(?![\w^])', BLOCKS[name])
+
+
+# r1 reads and r2 writes these in this order, arm A up to lp3 and f0..f3, arm B from dw0
+RW = ['g', 'dz0', 'dz1', 'sx', 'cy', 'ct0', 'ct1', 'ct2', 'ct3', 'yv0', 'yv1', 'yv2', 'yv3',
+      'lp0', 'lp1', 'dce0', 'dce1', 'dc0', 'dc1', 'lp2', 'lp3', 'K0', 'K1',
+      'dw0', 'dw1', 'rho', 'drho', 'dcinx', 'dcine', 'dcin', 'f0', 'f1', 'f2', 'f3', 'env',
+      'tlL', 'txL', 'thL', 'i0L', 'i1L', 'i2L', 'j0L', 'tlR', 'txR', 'thR', 'i0R', 'i1R', 'i2R', 'j0R']
+CALL = ['head', 'left', 'clr', 'frac', 'grp', 'jy', 'sigt', 'us', 'rng', 't_S', 'u_S']
+STREAM = ['dp'] + [w for n in ('FRONT', 'BACK', 'BOUT', 'REST') for w in words(n) if w != 'dp']
+LAYOUT = RW + CALL + STREAM
+assert len(LAYOUT) == len(set(LAYOUT)) <= 0x84, len(LAYOUT)
+X = {n: i for i, n in enumerate(LAYOUT)}
+PARAMS = ['S', 'G', 'clp', 'c2', 'e', 'gap', 'prel', 't0', 't1', 't2', 'dg', 'dk']
+# words arm A rewrites before it reads them: scratch for the knob code; ct0 holds S for arm B across two calls
+TEMPS = {'tt': 'ct1', 'tm': 'ct2', 'tc': 'ct3', 'Ssv': 'ct0'}
+LAST = len(LAYOUT) - 1
 
 
 def addr(name):
     return X[TEMPS.get(name, name)]
+
+
+CON = {'DW1': '%x' % addr('dw1'), 'NPRE': hx(-PRE)[1:], 'WMIN': fq(W_MIN / PRE)[1:], 'WFOUR': fq(4.0 / PRE)[1:], 'RDCIN': fq(RDCIN)[1:],
+       'INJ': fq(INJ / 4)[1:], 'KENV': fq(KENV)[1:], 'KTLO': fq(KTLO)[1:], 'THG': fq(THG)[1:], 'THC': fq(THC)[1:],
+       'HB0': fq(HB[0])[1:], 'HB1': fq(HB[1])[1:], 'HB2': fq(HB[2])[1:], 'RLEN': '%x' % len(STREAM)}
+ORDER = {'r1': RW, 'r2': RW, 'r3': STREAM}
+
+
+def scheduled(name):
+    """a block of BLOCKS as assembler lines, checked against the layout"""
+    at = {}
+    for l in BLOCKS[name].strip().split('\n'):
+        names = []
+
+        def ref(mo):
+            w, r, post = mo[1], mo[2] or 'r3', mo[3] or ''
+            names.append(w)
+            a = addr(w)
+            assert at.get(r, a) == a, (name, l, r, LAYOUT[at[r]] if at[r] <= LAST else at[r])
+            at[r] = a + {'': 1, '-': -1, '.': 0, 'n': 0}[post]
+            if post == 'n':
+                del at[r]
+            return 'x:(%s)%s' % (r, {'': '+', '-': '-', '.': '', 'n': '+n' + r[1]}[post])
+        for r in re.findall(r'(?<![:\w])\((r[0-7])\)\+(?!n)', l):    # a pointer stepped alone
+            if r in at:
+                at[r] += 1
+        for r in re.findall(r'\((r[0-7])\)[+-]n|,(r[0-7])$|,(r[0-7]) ', l):
+            for q in r:
+                at.pop(q, None)
+        t = re.sub(r'@(\w+)(?:\^(r\d)([-.n]?))?', ref, l)
+        for k, v in CON.items():
+            t = re.sub(r'\$%s\b' % k, '$' + v, t)
+        head, _, par = t.partition(' | ')
+        mn, _, args = head.partition(' ')
+        moves = args.split()
+        if not par and len(moves) > 1:
+            args, par = moves[0], ' '.join(moves[1:])
+        op(mn, args, '  '.join(par.split()), ' '.join(names))
 
 
 INLOOP = [False]
@@ -239,7 +820,6 @@ lab('ev_izro')
 ins('nop')
 mv('x:>$213', 'r4', "this instance's allocator entry")
 mv('x:(r4)', 'a')
-mv('a', m('base'))
 mv('a', m('head'))
 mv('#>%s' % hx(CLR_WAIT), 'a', '%d dry calls, the last %d clear 128 words each' % (CLR_WAIT, CLR_CALLS))
 mv('a', m('clr'))
@@ -249,17 +829,48 @@ mv('#>$5a5a5b', 'a', 'grain generator seed')
 mv('a', m('rng'))
 mv('#>%s' % fq(ONE), 'a', 'the reverse duck starts open')
 mv('a', m('v_dk'))
+mv('#$80', 'a', 'the grain clock counts a quarter turn from -1 up to 0')
+mv('a', m('g'))
+mv('#$40', 'a')
+mv('a', m('pb2'), 'phase offsets of the glides on lines 0 and 2')
+ins('lua', '(r7+$%x),r4' % addr('ct0'))
+mv('#>%s' % hx(seg['ln0']), 'a', 'line 0 is the first to keep an old head')
+mv('a', m('lwo'))
+mv('#>%s' % hx(-L[0]), 'a')
+mv('a', m('llo'))
+mv('r4', m('pct'))
+# the constants of the streams, in place (the ring offsets: every head read before leaves r4 one word up)
+CONST = {'K0': q23(HALF_SAT[0]), 'K1': q23(HALF_SAT[1]), 'RDC': q23(RDC), 'stP': seg['ap0'] - 5}
 for i in range(4):
-    mv('#>%s' % hx(seg['ln%d' % i]), 'a', 'line %d write offset' % i)
-    mv('a', m('lw%d' % i))
-    if i == 0:
-        mv('a', m('lwo'))
-    mv('#>%s' % hx(-L[i]), 'a', '-%d' % L[i])
-    mv('a', m('ll%d' % i))
-    if i == 0:
-        mv('a', m('llo'), 'line 0 is the first to keep an old head')
-mv('#>%s' % hx(X['ct0'] - X['kold']), 'a', 'ct_j seen from kold')
-mv('a', m('jx'))
+    CONST['ll%d' % i] = -L[i]
+    CONST['lw%d' % i] = seg['ln%d' % i] - i - 1
+    CONST['Ac%d' % i] = -A[i]
+    CONST['sg%d' % i] = seg['ap%d' % i] - 7 - i
+    CONST['stA%d' % i] = seg['ln%d' % i] - seg['ap%d' % i]
+    CONST['stL%d' % i] = (seg['ap%d' % (i + 1)] if i < 3 else 1) - seg['ln%d' % i]
+POINT = {'px': 'f3', 'pj': 'v_j1'}
+todo = sorted((addr(n), n) for n in list(CONST) + list(POINT))
+ins('lua', '(r7+$%x),r4' % addr('K0'))
+here = addr('K0')
+for a_, n in todo:
+    if a_ - here > 3:
+        mv('#$%x' % (a_ - here), 'n4')
+        ins('nop')
+        ins('nop')
+        ins('nop')
+        mv('(r4)+n4', '') if False else e('        move    (r4)+n4')
+    else:
+        for _ in range(a_ - here):
+            e('        move    (r4)+')
+    if n in CONST:
+        mv('#>%s' % hx(CONST[n]), 'a', n)
+        mv('a1', 'x:(r4)+')
+    else:
+        mv('r7', 'a', n)
+        ins('add', '#>$%06x,a' % addr(POINT[n]))
+        ins('nop')
+        mv('a1', 'x:(r4)+')
+    here = a_ + 1
 ins('rts')
 e('')
 
@@ -317,7 +928,7 @@ def sinq():
 
 
 lab('proc')
-op('move', 'a1,y0', comment="the dispatcher's flag: nonzero for a block's main call, 0 for a split sub-call")
+op('move', 'a1,n0', comment="the dispatcher's flag: nonzero for a block's main call, 0 for a split sub-call")
 L_('; Bounded clearing, 128 words per call: dry until the ring is clean.')
 op('move', '%s,a' % m('clr'))
 op('tst', 'a')
@@ -327,7 +938,7 @@ op('move', 'a,%s' % m('clr'))
 op('cmp', '#>%s,a' % hx(CLR_CALLS))
 op('bge', 'ev_clrx', comment='a dry call that clears nothing')
 op('asl', '#$7,a,a')
-op('move', '%s,x0' % m('base'))
+op('move', '%s,x0' % m('head'), comment='the head stays at the ring start until the clear is done')
 op('add', 'x0,a')
 op('move', 'a,r4')
 op('move', '#>%s,m4' % hx(RING - 1), comment='the first clearing call wraps two words to the ring start')
@@ -344,45 +955,13 @@ L_('; Smoothed values run v + delta*frac through a call (frac +1/32 per frame). 
 L_('; moves v to where the last one stopped; a main call then reads one of four knob')
 L_('; groups and sets those deltas to (target - v)/8. Values glide continuously, split')
 L_('; calls included, and every slope is refreshed every fourth block.')
+L_('; SIZE glides every delay, so its own glide is second order: u += (t - u)/8 follows the')
+L_('; target and the slope (u - v)/8 follows u, both on every call. A slope that changed only')
+L_('; every fourth block would step the pitch of every line there (a block-rate zipper).')
 op('move', '#>$ffffff,m1')
 op('move', '#>$ffffff,m2')
-op('move', '%s,y1' % m('frac'))
-op('clr', 'a')
-op('move', 'a,%s' % m('frac'))
-op('move', '#>$2,n2')
-for first, count in (('v_dgm1', 12),):
-    if addr(first) < 0x40:
-        op(*LUA(first, 'r1').split(None, 1))
-        op(*LUA(first, 'r2').split(None, 1))
-    else:
-        op('move', 'r7,r1')
-        op('move', '#>$%x,n1' % addr(first))
-        op('lua', '(r1+n1),r1')
-        op('move', 'r1,r2')
-    op('do', '#%d,>ev_fold' % (count // 2))
-    op('move', 'x:(r1)+,a')
-    op('move', 'x:(r1)+,x0')
-    op('mac', 'x0,y1,a', 'x:(r1)+,b')
-    op('move', 'x:(r1)+,x0')
-    op('mac', 'x0,y1,b', 'a,x:(r2)+n2')
-    op('nop')
-    op('move', 'b,x:(r2)+n2')
-    lab('ev_fold')
-L_('; SIZE glides every delay, so its own glide is second order: u follows the target')
-L_('; and the slope follows u, both on every call. A slope that changed only every fourth')
-L_('; block would step the pitch of every line there (a block-rate zipper while SIZE moves).')
-op('move', '%s,a' % m('u_S'))
-op('move', '%s,b' % m('t_S'))
-op('sub', 'a,b')
-op('asr', '#$3,b,b')
-op('add', 'b,a', comment='u += (t - u)/8')
-op('move', 'a,%s' % m('u_S'))
-op('tfr', 'a,b')
-op('move', '%s,a' % m('v_S'))
-op('sub', 'a,b')
-op('asr', '#$3,b,b')
-op('move', 'b,%s' % m('d_S'), comment='slope (u - v)/8')
-op('tfr', 'y0,a')
+scheduled('FOLD')
+op('move', 'n0,a')
 op('tst', 'a')
 op('beq', 'ev_loop', comment='a split sub-call continues the ramps')
 op('move', '%s,a' % m('grp'))
@@ -546,7 +1125,8 @@ ex2(3)
 op('move', 'a,x0', comment='f/256 Hz')
 op('mpyi', '%s,x0,a' % imm(2 * math.pi * 256 / FT))
 op('move', 'a,%s' % m('kosc'))
-op('mpyi', '#>%d,x0,a' % round((1 << 24) * 256 / FT))
+op('mpyi', '#>%d,x0,a' % (2 * round((1 << 24) * 256 / FT)))
+op('and', '#>$fffffe,a')
 op('move', 'a1,%s' % m('dp'))
 op('move', '%s,a' % m('sigt'))
 op('tst', 'a')
@@ -555,7 +1135,8 @@ op('move', '%s,x0' % m('us'))
 op('mpyi', '%s,x0,a' % imm(-0.75))
 ex2(3)
 op('move', 'a,x0', comment='2^(-6u)')
-op('mpyi', '#>%d,x0,a' % round((1 << 24) * 64 / (0.75 * L[2])))
+op('mpyi', '#>%d,x0,a' % (2 * round((1 << 24) * 64 / (0.75 * L[2]))))
+op('and', '#>$fffffe,a')
 op('move', 'a1,%s' % m('dp'))
 op('bra', 'ev_loop')
 
@@ -631,7 +1212,7 @@ op('sub', 'b,a', comment='1 - m')
 sinq()
 op('sub', '%s,a' % imm(ONE), comment='dg - 1')
 op('tfr', 'a,b')
-upd('dgm1', snap=True)
+upd('dg', snap=True)
 L_('; TILT (slot 6, SETUP A), t: lows below 250 Hz 2^(-2t) (+-12 dB), highs above 2 kHz 2^(4t)')
 L_('; (-+24 dB), mids untouched: t0 = k wg, t1 = t0 (gL - 1), t2 = t0 (gH - 1), k = 3.5/64')
 kt('x:(r6+$c)', 'hi')
@@ -669,43 +1250,29 @@ lab('ev_mxz')
 L_('; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the')
 L_('; full path computes there, for less: MIX 0 must not be the dearest setting)')
 op('clr', 'b')
-upd('dgm1', snap=True)
+upd('dg', snap=True)
 for p_ in ('t0', 't1', 't2'):
     op('clr', 'b')
     upd(p_, snap=True)
 lab('ev_mxc')
 L_('; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry')
-op('move', 'r7,r1')
-op('move', '#$%x,n1' % addr('v_t0'))
 op('clr', 'a')
-op('lua', '(r1+n1),r1')
-op('do', '#6,>ev_mya')
-op('move', 'x:(r1)+,b')
-op('abs', 'b')
-op('add', 'b,a')
-lab('ev_mya')
+for p_ in ('t0', 't1', 't2'):
+    for w_ in 'vd':
+        op('move', '%s,b' % m(w_ + '_' + p_))
+        op('abs', 'b')
+        op('add', 'b,a')
 op('tst', 'a')
 op('bne', 'ev_loop')
-op('lua', '(r7+$%x),r2' % addr('jL0'))
-op('move', 'r7,r1')
-op('move', '#$%x,n1' % addr('tlL'))
-op('clr', 'a')
-op('lua', '(r1+n1),r1')
-op('do', '#6,>ev_myc')
-op('move', 'a,x:(r2)+')
-lab('ev_myc')
-op('do', '#12,>ev_myi')
+op('move', 'a,%s' % m('v_j1'))
+op('move', 'a,%s' % m('d_j1'))
+op('lua', '(r7+$%x),r1' % addr('tlL'))
+op('do', '#14,>ev_myi')
 op('move', 'a,x:(r1)+')
 lab('ev_myi')
 # ---- the frame loop ----------------------------------------------------------------
-# One loop pass is a frame pair: arm A reads the tank, arm B writes it. r1 reads and r2 writes the state in
-# the order of LAYOUT, r3 reads the ramps, r4 the delay heads; the free slot after each arithmetic result
-# holds work of the next step, so the pipeline has nothing to wait for.
+# One loop pass is a frame pair: arm A reads the tank, arm B writes it.
 K0, K2 = 0.75 * L[2] / L[0], 0.75
-
-
-def D(name):
-    return 'x:(r7+$%x)' % addr(name) if addr(name) else 'x:(r7)'
 
 
 def B_(text):
@@ -723,735 +1290,236 @@ def B_(text):
         code, _, com = l.partition(' ;')
         ins_, _, par = code.partition('|')
         t = ins_.split()
-        op(t[0], t[1] if len(t) > 1 else '', par.strip(), com.strip())
+        op(t[0], t[1] if len(t) > 1 else '', '  '.join(par.split()) if par else '  '.join(t[2:]), com.strip())
 
 
-lab('ev_loop')
+STEP = '$040000'                  # 1/32 a frame
 B_(f'''
-move n7,{D('left')} ; kept: n7 is the arm-A-alone flag below
+ev_loop:
 move n7,a
 asl #$12,a,a ; frames / 32: where this call's ramps end
-move a1,{D('frac')}
-move {D('head')},r5
+move #>$ffffff,x0
+move x0,m3
+move a1,{m('frac')}
+move x0,m6
 move #>{hx(RING - 1)},x0
 move x0,m5
 move x0,m4
-move x0,m3
-move #>$ffffff,x0
-move x0,m1
-move x0,m2
-move x0,m6
-move #>$040000,n6
-move n6,r6 ; the ramp position: +1/32 a frame
-move #$4,n2
-lua (r7+{'$%x' % addr('v_dgm1')}),r3
-move r7,r1
-move r7,r2
-move {D('ph')},a
+move {m('head')},r5
+move #>{STEP},n6
+move {m('odd')},a
+move n6,r6 ; the ramp position
 tst a
 beq ev_even
 ; an odd split left arm B to run: point the streams at it and run it alone
-move r3,r1
-move #$17,n1
-move #$c,n3
-move {D('Ssv')},n4
-move {D('jL1')},y1
-move {D('jR1')},y0
-move (r3)+n3 ; -> v_dk
+move {m('v_dg')},a
+move {m('d_dg')},x0
+move n6,y1
+mac x0,y1,a
+move {m('Ssv')},n1
+lua (r7+{'$%x' % addr('dw0')}),r1
+move a,n7
+move r7,r3
+move #{'$%x' % addr(words('BOUT')[0])},n3
+move {m('v_j1')},y1 ; last tick's path 1
+move {m('d_j1')},y0
+move (r3)+n3
 bsr ev_armb
-move {D('left')},a
-sub #$1,a
+clr a
+move a,{m('odd')}
+move {m('frac')},a
+sub #>{STEP},a
 bra ev_pairs
 ev_even:
-move {D('iL2')},y1 ; last tick's path 0: this frame's wet
-move {D('iR2')},y0
-move {D('left')},a
+move {m('i2L')},y1 ; last tick's path 0: this frame's wet
+move {m('i2R')},y0
+move r7,r3
+move #{'$%x' % addr('dp')},n3
+move r7,r1
+move r7,r2
+move (r3)+n3
+move x:(r1)+,b ; g
+move x:(r3)+,x0 ; dp
+add x0,b
+move {m('frac')},a
 ev_pairs:
-move a1,x0
-asr a
+; a = the frames left / 32: whole pairs, then an odd one
+move a1,{m('left')}
+lsr #$13,a
+nop
 move a1,n0
 move n0,a
 tst a
-move x0,x1
 beq ev_nopr
-move x1,{D('left')}
-move #$0,n7
+tst b
 bsr ev_run
-move {D('left')},x1
 ev_nopr:
-btst #0,x1
+move {m('left')},x0
+btst #18,x0
 bcc ev_done
-move #$1,n7 ; an odd frame left: arm A alone
+move #>$1,a ; arm A alone; the flag turns it back at its end
+move a,{m('odd')}
+tst b
 bsr ev_arma
-move n4,{D('Ssv')}
-move #>$1,a
-bra ev_save
+move n1,{m('Ssv')}
 ev_done:
-clr a
-ev_save:
-move a,{D('ph')}
-move r5,{D('head')}
-''')
-INLOOP[0] = False
-# the caller's n7 back: frac holds it at bits 18 and up
-B_(f'''
-move {D('frac')},a
+move r5,{m('head')}
+move {m('frac')},a
 lsr #$12,a
-move a1,n7
 move #>$ffffff,x0
-move x0,m3
 move x0,m4
+move a1,n7
 move x0,m5
 rts
 ev_run:
 do n0,>ev_end
 ev_arma:
-; ==== A: out = dry (1 + dgm1) + wet of the last tick; decimator path 0 ====
-move x:(r3)+,b ; v_dgm1
-move x:(r3)+,x0
-move r6,x1
-mac x1,x0,b | x:(r0)+,x0 ; dgm1 ; L
-tfr x0,a
-move b,x1
-mac x1,x0,a | x:(r0)-,b ; R
-add y1,a
-add x0,b ; L + R
-move a,x:(r0)+
-asr b | x:(r0),x0 ; x ; R
-tfr x0,a
-mac x1,x0,a | x:(r1)+,x0 ; x[n-1]
-add y0,a | b,x:(r2)+
-move x:(r1)+,x1 ; out[n-1]
-move a,x:(r0)+
-sub x1,b | x0,a
-move #>{fq(HD[0])},y0
-move b,x0
-mac y0,x0,a | x:(r3)+,b ; path 0 ; v_S
-move r6,y1 ; ramp position
-move a,x:(r2)+
-move x:(r3)+,x0
-mac x0,y1,b | x:(r1)+,x0 ; S ; gp
-move x:(r1)+,y0 ; dp
-move b,x1 ; S
-tfr y0,b | x:(r1)+,n1 ; jx
-move {D('dw1')},y0 ; path 1 of the odd frame
-add x0,b ; gp'
-add y0,a
-asr a
-move b1,y0
-eor x0,b | y0,x:(r2)+ ; a new quarter? ; gp'
-move a,y:(r5) ; d: the pre-delay write
-and #>$c00000,b
-beq ev_nlat
-; a new quarter: line j keeps its old head and latches a random position (a gliding grain on 0 and 2)
-move x1,n0
-tfr y0,b
-lsr #$16,b
+; ==== A: gp counts a quarter turn; at its end the next line keeps its old head and latches a random position
+bmi ev_nlat
+move #$80,x0
+add x0,b
+move {m('jy')},a
+add #$1,a
+move b,n0 ; the clock, back at the start of a quarter
+and #>$000003,a
+move {m('rng')},b ; xorshift 5/9/11 (full period on 24 bits)
+move a1,x1
 move b1,x0
-move x0,{D('jy')} ; j
-asl #$2,b,b
-move b1,n4
-lua (r7+{'$%x' % addr('rn0')}),r4
-add #>{hx(X['ct0'] - X['kold'])},b
-move b1,n1
-move b1,{D('jx')}
+move x1,{m('jy')} ; j
+asl #$5,b,b
+eor x0,b
+asl #$15,a,a ; j quarter turns, in half steps
+move b1,x0
+move a1,{m('pb0')}
+lsr #$9,b
+eor x0,b
+move #$40,x0
+eor x0,a
+move b1,x0
+asl #$b,b,b
+eor x0,b
+move a1,{m('pb2')}
+lua (r7+{'$%x' % addr('ct0')}),r4
+move x1,n4
+move b1,{m('rng')}
 move (r4)+n4
-; xorshift 5/9/11 (full period on 24 bits)
-move {D('rng')},a
-move a1,x0
-asl #$5,a,a
-eor x0,a
-move a1,x0
-lsr #$9,a
-eor x0,a
-move a1,x0
-asl #$b,a,a
-eor x0,a
-move a1,{D('rng')}
-move a1,x1 ; r
-move {D('jy')},x0
-btst #0,x0 ; odd lines never glide
-bcs ev_lstt
-and #>$000fff,a
-asl #$b,a,a
-move a1,x0
-tfr x0,a
-move {D('sigt')},x0
+btst #0,x1
+move r4,{m('pct')}
+bcs ev_lodd
+''')
+
+
+def latch(j):
+    """line j keeps its old head; b1 = its new position"""
+    B_(f'''
+move {m('rn%d' % j)},x0
+move x0,{m('rold')}
+move b1,{m('rn%d' % j)}
+move #>{hx(-L[j])},x0
+move x0,{m('llo')}
+move #>{hx(seg['ln%d' % j])},x0
+move x0,{m('lwo')}
+''')
+
+
+def glide(j):
+    B_(f'''
+move {m('kn%d' % j)},x0
+move x0,{m('kold')}
+move a,{m('kn%d' % j)}
+''')
+
+
+B_(f'''
+; lines 0 and 2: a gliding grain (position 0, flag bit set, its glide factor) or a static one
+move b1,n1
+and #>$000fff,b
+move {m('sigt')},a
+asl #$b,b,b
+nop
+move b1,x0
 cmp x0,a
-blt ev_shfl
-ev_lstt:
-tfr x1,a
-lsr a
-and #>$fffffe,a ; a static grain: uniform position, flag clear
-clr b
+bgt ev_shfl
+move n1,b
+lsr b ; static: a uniform position, flag clear
+clr a
+and #>$fffffe,b
 bra ev_lpos
 ev_shfl:
-move #>{fq(K0)},b ; a gliding grain: position 0, flag bit set, its glide factor
-move {D('jy')},x0
-btst #1,x0
+move #>{fq(K0)},a
+btst #1,x1
 bcc ev_lk0
-move #>{fq(K2)},b
+move #>{fq(K2)},a
 ev_lk0:
-move #>$1,a
+move #>$1,b
 ev_lpos:
-move a1,x0
-move x:(r4),a
-move a,{D('rold')}
-move x0,x:(r4)+
-move x:(r4)+,a
-move a,{D('llo')}
-move x:(r4)+,a
-move a,{D('lwo')}
-move {D('jy')},x0
-clr a
-btst #0,x0
-bcs ev_lodd
-btst #1,x0
+btst #1,x1
 bcs ev_lln2
-move {D('kn0')},a
-move b,{D('kn0')}
-bra ev_lodd
+''')
+glide(0)
+latch(0)
+B_('''
+bra ev_ltch
 ev_lln2:
-move {D('kn2')},a
-move b,{D('kn2')}
+''')
+glide(2)
+latch(2)
+B_(f'''
+bra ev_ltch
 ev_lodd:
-move a,{D('kold')}
-move n0,x1
+lsr b ; odd lines never glide
+clr a
+and #>$fffffe,b
+move a,{m('kold')}
+btst #1,x1
+bcs ev_lln3
+''')
+latch(1)
+B_('''
+bra ev_ltch
+ev_lln3:
+''')
+latch(3)
+B_('''
+ev_ltch:
+move n0,b
 ev_nlat:
-; ramps c/2 and e; tau = frac(4 gp); 1 - w with w = 3 tau^2 - 2 tau^3; tau/4
-move x:(r3)+,a
-move x:(r3)+,x0
-mac x0,y1,a | x:(r3)+,b
-move x:(r3)+,x0
-mac x0,y1,b | a,y1 ; e ; c/2
-tfr y0,a
-asl #$2,a,a
-lsr a | b,n0 ; tau ; e
-move x1,n4 ; S, for arm B too
-move a1,x0
-mpy x0,x0,a | (r2)+
-tfr x0,b
-asr #$2,b,b
-move a,x1
-mpy x1,x0,b | b,r4 ; tau^3 ; tau/4
-sub b,a | (r2)+
-asl a | (r2)+
-add x1,a | x:(r1)+,x0 ; w ; k
-move #>{fq(ONE)},b
-sub a,b | x:(r1)+,a ; 1 - w ; sx
-move x:(r1)+,x1 ; cy
-move b,n3
-; cyclic quadrature rotation
-mac -x1,x0,a | x1,b ; sx -= k cy
-nop
-move a,x1
-mac x1,x0,b | a,x:(r2)+ ; cy += k sx
-mpy y1,x1,a ; c/2 sx
-move b,x1
-mpy y1,x1,b | b,x:(r2)+ ; c/2 cy
-move a,x0
-; ct_i = c/2 (1 +- s): lines take +sx, +cy, -sx, -cy
-tfr y1,a | b,x1
-add x0,a | (r2)+
-tfr y1,b | (r2)+
-add x1,b | a,x:(r2)+n2
-tfr y1,a
-sub x0,a | b,x:(r2)+n2
-tfr y1,b | x:(r1)+,x0 ; kn0
-sub x1,b | a,x:(r2)+n2
-move n4,x1 ; S
-move b,x:(r2)+n2
-; the glides of lines 0 and 2: kn S phase, kn = 0 unless the grain glides
-mpy x1,x0,a | x:(r1)+,x0 ; kn0 S ; kn2
-tfr y0,b
-lsr b | a,y1 ; phase 0
-mpy x1,x0,a ; kn2 S
-move b1,y0
-move #$40,x0
-eor x0,b ; phase 2, half a turn on
-mpy y1,y0,a | a,y1 ; g0
-move b1,y0
-mpy y1,y0,b ; g2
-move a,n5
-move n0,y1 ; e
-move b,n0
-; heads: m = ct + e r ; u = S - S m (- glide) ; offset = W - u L. A gliding line keeps u >= 2^-11
-move x:(r1)+,a ; line 0
-move x:(r1)+,x0
-mac x0,y1,a | x:(r1)+,y0
-tfr x1,b | (r2)+n2
-move a,x0
-mac -x1,x0,b | n5,x0
-sub x0,b | x:(r1)+,a
-move #>$001000,x0
-cmp x0,b
-tlt x0,b
-nop
-move b,x0
-mac y0,x0,a | x:(r1)+,b
-move x:(r1)+,x0 ; line 1
-mac x0,y1,b | a1,x:(r2)+
-move a0,x:(r2)+
-tfr x1,a | b,x0
-mac -x1,x0,a | x:(r1)+,y0
-move x:(r1)+,b
-move a,x0
-mac y0,x0,b | x:(r1)+,a
-move x:(r1)+,x0 ; line 2
-mac x0,y1,a | b1,x:(r2)+
-move b0,x:(r2)+
-tfr x1,b | a,x0
-mac -x1,x0,b | n0,x0
-sub x0,b | x:(r1)+,y0
-move #>$001000,x0
-cmp x0,b | x:(r1)+,a
-tlt x0,b
-nop
-move b,x0
-mac y0,x0,a | x:(r1)+,b
-move x:(r1)+,x0 ; line 3
-mac x0,y1,b | a1,x:(r2)+
-move a0,x:(r2)+
-tfr x1,a | b,x0
-mac -x1,x0,a | x:(r1)+,y0
-move x:(r1)+,b
-move a,x0
-mac y0,x0,b | x:(r1)+,x0 ; rold
-; the line in its quarter keeps its old head too: a fifth one
-move x:(r1+n1),a ; ct_j
-mac x0,y1,a | b1,x:(r2)+
-move b0,x:(r2)+
-tfr x1,b | a,x0
-mac -x1,x0,b | x:(r1)+,y0
-mpy x1,y0,a | r4,y1 ; K = kold S ; tau/4
-sub a,b | x:(r1)+,y0
-move a,x0
-mac -x0,y1,b | x:(r1)+,a ; - K tau/4: the old grain glides on
-move #>$001000,x0
-cmp x0,b | x:(r1)+,n5
-tlt x0,b
-nop
-move b,x0
-mac y0,x0,a
-clr b
-lua (r5+n5),r4
-move a1,x:(r2)+
-; read the five heads: psi in x0, s0 in y1, s1 in y0; b2 and b0 stay 0
-move x:(r1)+,b1
-lsr b | x:(r1)+,n5
-move y:(r4)+,y1
-move b,x0 | y:(r4),y0
-move a0,x:(r2)+
+; out = dry (1 + dg) + wet of the last tick; decimator path 0 and the pre-delay write; the ramps of S, c/2 and e;
+; tau, w = 3 tau^2 - 2 tau^3; the quadrature oscillator and its four offsets; then the five heads:
+; m = ct + e r, u = S - S m (- glide), offset = W - u L, linear interpolation. The old head comes first and
+; fades out by 1 - w. A gliding line keeps u >= 2^-11. Reading a head leaves r4 one word up.
 ''')
-B_(f'''
-move (r2)+
-do #4,>ev_hdz
-lua (r5+n5),r4
-mpy y0,x0,a | x:(r1)+,b1
-mac -x0,y1,a
-lsr b | x:(r1)+,n5
-add y1,a | y:(r4)+,y1
-move b,x0 | y:(r4),y0
-move a,x:(r2)+
-ev_hdz:
-''')
-B_(f'''
-mpy y0,x0,a | n5,n1 ; the old head, crossfaded out by 1 - w ; j
-mac -x0,y1,a | n3,x1
-add y1,a
-move x:(r1+n1),b
-sub b,a
-move r6,y1
-move a,x0
-mac x1,x0,b | x:(r3)+,a
-move x:(r3)+,x0
-move b,x:(r1+n1)
-move r2,r4
-mac x0,y1,a | x:(r3)+,b ; clp
-move x:(r3)+,x0
-mac x0,y1,b | a,y0 ; G ; clp
-; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead band)
-move x:(r4)+,x0
-tfr x0,a | x:(r1)+,x1
-mac -x0,y0,a | b,y1
-''' .replace('mac -x0,y0,a | b,y1', 'mac -y0,x0,a | b,y1') + f'''
-mac x1,y0,a | x:(r1)+,x1
-mpy x1,y0,b | x:(r4)+,x1
-sub x0,a | a,x:(r2)+
-mac -x1,y0,b | x:(r4)+,a0
-add x1,b | x:(r4)+,x0
-nop
-sub x1,b | b,x:(r2)+
-move x0,b0
-move x:(r4)+,x0
-move x:(r4)+,x1
-maci #>{fq(RDC)},x0,a
-maci #>{fq(RDC)},x1,b
-move a0,x:(r2)+
-move b0,x:(r2)+
-move a,x:(r2)+
-move b,x:(r2)+
-move x:(r4)+,x0
-tfr x0,a | x:(r1)+,x1
-mac -y0,x0,a | x:(r4)+,x0
-mac x1,y0,a | x:(r1)+,x1
-tfr x0,b
-mac -y0,x0,b | a,x:(r2)+
-; h = 16 G x, s/2 = (0.375 h - 0.125 h^3)/2, lines 2 and 3 side by side, then 0 and 1; butterflies between
-mac x1,y0,b | a,x0
-mpy x0,y1,a | (r1)+
-move b,x:(r2)+
-move b,x1
-mpy y1,x1,b | (r1)+
-asl #$4,a,a
-asl #$4,b,b
-move a,x0
-move b,y0
-mpy x0,x0,a | y1,n5
-mpy y0,y0,b | (r1)+
-move a,x1
-mpy x1,x0,a | b,y1
-mpy y1,y0,b | (r1)+
-move a,x1
-mpyi #>{fq(HALF_SAT[0])},x0,a
-move b,y1
-mpyi #>{fq(HALF_SAT[0])},y0,b
-maci #>{fq(-HALF_SAT[1])},x1,a
-maci #>{fq(-HALF_SAT[1])},y1,b
-move a,x0
-move b,x1
-tfr x0,a | n5,y1
-add x1,a
-tfr x0,b | x:(r1)+,x0
-sub x1,b | a,x:(r2)+
-mpy x0,y1,a | x:(r1)+,x1
-move b,x:(r2)+
-mpy y1,x1,b | (r1)+
-asl #$4,a,a
-asl #$4,b,b
-move a,x0
-move b,y0
-mpy x0,x0,a | (r2)-
-mpy y0,y0,b | (r2)-
-move a,x1
-mpy x1,x0,a | b,y1
-mpy y1,y0,b | (r1)+
-move a,x1
-mpyi #>{fq(HALF_SAT[0])},x0,a
-move b,y1
-mpyi #>{fq(HALF_SAT[0])},y0,b
-maci #>{fq(-HALF_SAT[1])},x1,a
-maci #>{fq(-HALF_SAT[1])},y1,b
-move a,x0
-move b,x1
-tfr x0,a | x:(r1)+,y0
-add x1,a | x:(r1)+,y1
-tfr x0,b | (r1)+
-sub x1,b | a,x0
-add y0,a | (r1)+
-move b,x1
-add y1,b | a,x:(r2)+
-tfr x0,a
-sub y0,a | b,x:(r2)+
-tfr x1,b | (r6)+n6
-sub y1,b | a,x:(r2)+
-; interpolator path 1 (c1) on last tick's wet: the odd frame's output, carried in y1 and y0
-move x:(r1)+,x0 ; x[n-1]
-move b,x:(r2)+
-move x:(r1)+,x1
-tfr x1,a | x:(r1)+,y1
-sub y1,a | x1,x:(r2)+
-tfr x0,b
-move #>{fq(HB[1])},y0
-move a,x0
-mac y0,x0,b | (r2)+
-move x:(r1)+,x0
-move b,x:(r2)+
-tfr x0,b | b,y1
-move x:(r1)+,x1
-tfr x1,a | x:(r1)+,x0
-sub x0,a | x1,x:(r2)+
-move #$17,n1
-move a,x0
-mac y0,x0,b | (r2)+
-move n7,a
-move b,y0
-tst a | b,x:(r2)+
+scheduled('FRONT')
+L_('; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead band); h = 16 G x,')
+L_('; s/2 = (0.375 h - 0.125 h^3)/2, two lines side by side; 4x4 Hadamard')
+scheduled('BACK')
+B_('''
 bne ev_tail
 ev_armb:
-; ==== B: out, decimator path 1 ====
-move x:(r1)+,b ; v_dgm1
-move x:(r1)+n1,x0
-move r6,x1
-mac x1,x0,b | x:(r0)+,x0
-tfr x0,a | r1,r2
-move b,x1
-mac x1,x0,a | x:(r0)-,b
-add y1,a
-add x0,b
-move a,x:(r0)+
-asr b | x:(r0),x0
-tfr x0,a
-mac x1,x0,a | x:(r1)+,x0
-add y0,a | b,x:(r2)+
-move x:(r1)+,x1
-move a,x:(r0)+
-sub x1,b | x0,a
-move #>{fq(HD[1])},y0
-move b,x0
-mac y0,x0,a | x:(r3)+,b ; path 1 ; v_dk
-move r6,y1
-move a,x:(r2)+
-move x:(r3)+,x0
-mac x0,y1,b | x:(r3)+,a ; duck
-move x:(r3)+,x0
-mac x0,y1,a | x:(r1)+,x0 ; pre-delay ; mode
-tfr x0,b | b,n0
-tst b
+; ==== B: out, decimator path 1, the duck and pre-delay ramps ====
+''')
+scheduled('BOUT')
+B_('''
 bne ev_rvrs
-; forward: D/{PRE}
-move a,x0
-mpyi #>{fq(-PRE / 8388608.0) if False else hx(-PRE)},x0,a
-clr b | (r1)+
-move a1,n5
-move a0,b1
-lsr b | (r1)+
-move b,x0
-lua (r5+n5),r4
-clr a | (r2)+
-clr a | (r2)+
-clr a | (r2)+
-move y:(r4)+,y1
-move y:(r4),y0
-mpy y0,x0,a
-mac -x0,y1,a
-add y1,a | n0,y1
-nop
-move a,x0 ; q ; duck
+; forward: one head at D
+''')
+scheduled('FWD')
+B_('''
 bra ev_pred
 ev_rvrs:
 ; reverse: two heads sweep back through W = max(D, 42 ms), smoothstep crossfade.
 ; head offset = -(2 + phase (W-4)), the phase a 24-bit wrap stepped 2/W per tick
-move #>{fq(W_MIN / PRE)},x0
-cmp x0,a | (r2)+
-tlt x0,a
-sub #>{fq(4.0 / PRE)},a
-move x:(r1)+,x1 ; rho
-move a,x0
-mpyi #>{hx(-PRE)},x0,a ; -(W - 4), whole samples
-move x:(r1)+,b
-add x1,b | a1,y1
-nop
-move b1,x1
-tfr x1,a | x1,x:(r2)+
-abs a | x1,b ; triangle
-lsr b
-move a,x0
-mpy x0,x0,a | b1,x1 ; head A phase
-mpy y1,x1,b | (r2)+
-move a,y0
-sub #$2,b
-mac -y0,x0,a
-asl a | b1,n5
-add y0,a | b0,x0 ; head A weight ; its fraction
-tfr x1,b
-move a,n1
-move #$40,y0
-eor y0,b
-lua (r5+n5),r4
-move b1,x1 ; head B phase
-mpy y1,x1,b
-tfr x0,a
-sub #$2,b
-lsr a | y:(r4)+,y1
-move b1,n5
-move a1,x0
-move y:(r4),y0
-mpy y0,x0,a | b0,x1
-mac -x0,y1,a
-lua (r5+n5),r4
-add y1,a
-tfr x1,b
-lsr b | a,x1
-move y:(r4)+,y1
-move b1,x0
-move y:(r4),y0
-mpy y0,x0,b
-mac -x0,y1,b
-add y1,b | n1,y0
-tfr x1,a
-sub b,a
-move n0,y1 ; duck
-move a,x0
-mac y0,x0,b ; q = B + wA (A - B)
-nop
-move b,x0
+''')
+scheduled('REV')
+B_('''
 ev_pred:
-; duck (REV switching), input DC block, qi = q/8 (the allpass inputs are quartered)
-mpy x0,y1,a | x:(r1)+,x0
-move x:(r1)+,y0
-sub x0,a | a,x:(r2)+
-move y0,a0
-move x:(r1)+,x0
-maci #>{fq(RDCIN)},x0,a
-move n4,x1 ; S
-move a0,x:(r2)+
-move a,x0
-move a,x:(r2)+
-mpyi #>{fq(INJ / 4)},x0,b ; qi
-; the four allpass heads at a_i S below their writes
-lua (r7+{'$%x' % addr('po0')}),r1
-move b,n1
-move r1,r2
-move #>{fq(-A[0] / 8388608.0)},y0
-mpy x1,y0,a
-move #>{fq(-A[1] / 8388608.0)},y0
-add #>{hx(seg['ap0'])},a
-mpy x1,y0,b
-move #>{fq(-A[2] / 8388608.0)},y0
-add #>{hx(seg['ap1'])},b
-move a1,x:(r2)+
-move a0,x:(r2)+
-mpy x1,y0,a | b1,x:(r2)+
-move b0,x:(r2)+
-add #>{hx(seg['ap2'])},a
-move #>{fq(-A[3] / 8388608.0)},y0
-mpy x1,y0,b | a1,x:(r2)+
-move a0,x:(r2)+
-add #>{hx(seg['ap3'])},b
-move r6,y1
-move b1,x:(r2)+
-move b0,x:(r2)+
-; ramps: diffusion g in x1, tilt gains t0 n0, t1 n2, t2 n4
-move x:(r3)+,a
-move x:(r3)+,x0
-mac x0,y1,a | x:(r3)+,b
-move x:(r3)+,x0
-mac x0,y1,b | a,x1
-move x:(r3)+,a
-move x:(r3)+,x0
-mac x0,y1,a | b,n0
-move x:(r3)+,b
-move x:(r3)+,x0
-mac x0,y1,b | a,n2
-lua (r7+{'$%x' % addr('f0')}),r2
-move b,n4
-; allpass i: W' = v/4 + g Wd ; y/4 = Wd - g W' into the line. r3 walks the eight write heads
-move #>{hx(seg['ap0'])},n3
-move r5,r3
-clr b | x:(r1)+,n5
-move x:(r1)+,b1
-lsr b
-move (r3)+n3
-lua (r5+n5),r4
-move #>{hx(seg['ln0'] - seg['ap0'])},n3
-move x:(r1)+,n5
+; duck (REV switching), input DC block, qi = q/8 (the allpass inputs are quartered); allpass i: Wd at a_i S,
+; W = v/4 + g Wd, y/4 = Wd - g W into the line; wet = taps + 0.5 (allpass outputs): L y0 - y3, R y1 - y2,
+; x0 - x2 and x1 - x3; envelope; per channel tilt lo += k (w - lo), hi = bilinear high-pass,
+; y = 64 (t0 w + t1 lo + t2 hi) and both halves of the interpolator; the next tick's grain clock
 ''')
-for i in range(4):
-    B_(f'''
-; line {i}
-move y:(r4)+,y1
-move b,x0 | y:(r4),y0
-mpy y0,x0,a | x:(r2),b
-mac -x0,y1,a | n1,x0
-add y1,a
-add x0,b
-move a,y0
-mac x1,y0,b
-tfr y0,a
-move b,y1
-mac -y1,x1,a | b,y:(r3)+n3
-''')
-    if i < 3:
-        B_(f'''
-move #>{hx(seg['ap%d' % (i + 1)] - seg['ln%d' % i])},n3
-lua (r5+n5),r4
-clr b | a,x:(r2)+
-move a,y:(r3)+n3
-move x:(r1)+,b1
-move #>{hx(seg['ln%d' % (i + 1)] - seg['ap%d' % (i + 1)])},n3
-lsr b {'| x:(r1)+,n5' if i < 2 else ''}
-''')
-B_(f'''
-move #$39,n1
-move a,x1
-move a,y:(r3)
-; wet = taps + 0.5 (allpass outputs): L takes y0 - y3, R y1 - y2; x0 - x2 and x1 - x3
-move (r2)-
-move x:(r2)-,x0
-move x:(r2)-,b
-sub x0,b | x:(r2)-,a
-sub x1,a | x:(r2)-,x0
-asr b | x:(r2)-,x1
-asr a | (r1)+n1
-sub x0,b | x:(r2)-,x0
-sub x1,a | x:(r2)-,x1
-add x0,b
-add x1,a | r1,r2
-move b,n5
-move a,y1 ; w, left
-abs a | x:(r1)+,x0 ; envelope
-abs b
-add b,a
-sub x0,a | x0,b
-nop
-move a,x0
-maci #>{fq(KENV)},x0,b
-nop
-move b,x:(r2)+
-; per channel: tilt lo += k (w - lo), hi = bilinear high-pass, y = 64 (t0 w + t1 lo + t2 hi), then
-; interpolator path 0 (c0, c2): the next even frame, carried in y1 and y0
-''')
-assert addr('env') - (addr('po0') + 8 - 1) == 0x3a, addr('env') - addr('po0') - 8
-B_(f'''
-lua (r7+{'$%x' % addr('wL')}),r4
-do #2,>ev_chz
-tfr y1,a | x:(r1)+,x0
-sub x0,a | x0,b
-move x:(r1)+,x1
-move a,x0
-maci #>{fq(KTLO)},x0,b
-tfr y1,a | x:(r1)+,y0
-sub x1,a | b,x:(r2)+
-move b,x1
-move a,x0
-mpyi #>{fq(THG)},x0,a
-move y1,x:(r2)+
-maci #>{fq(THC)},y0,a
-move n4,y0
-move a,x0
-mpy y0,x0,a | a,x:(r2)+
-move n2,y0
-mac x1,y0,a | n0,x0
-mac x0,y1,a | x:(r1)+,b
-asl #$6,a,a
-move x:(r1)+,y0
-move a,x1
-tfr x1,a | x1,x:(r4)+
-sub y0,a | x1,x:(r2)+
-move x:(r1)+,x1
-move a,x0
-maci #>{fq(HB[0])},x0,b
-tfr y0,a | (r4)+
-sub x1,b | b,x:(r2)+
-move n5,y1
-move b,x0
-maci #>{fq(HB[2])},x0,a
-move n3,n1
-move (r4)+
-move a,n3
-move a,x:(r2)+
-ev_chz:
-move n1,y1
-move n3,y0
-lua (r7+{'$%x' % addr('v_dgm1')}),r3
-''')
-B_(f'''
-move (r5)+ ; the ring head moves one tick
-move (r6)+n6
-move #$4,n2
-move r7,r1
-move r7,r2
+scheduled('REST')
+B_('''
 ev_end:
 rts
 ev_tail:
