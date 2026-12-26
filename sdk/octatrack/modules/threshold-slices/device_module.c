@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT
  * CREATE THRESHOLD SLICES. Instrument access is the shared sample-editor API.
- * Includes are relative to sdk/drafts/threshold-slices/.
+ * Includes are relative to sdk/octatrack/modules/threshold-slices/.
  */
-#include "../../runtime/loader/modwerk_module.h"
-#include "../../machines/octatrack/include/modwerk_sample_editor.h"
+#include "../../../runtime/loader/modwerk_module.h"
+#include "../../../machines/octatrack/include/modwerk_sample_editor.h"
 #include "threshold.h"
 #include "device_font.h"
 

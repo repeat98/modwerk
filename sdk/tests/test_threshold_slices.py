@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DRAFT = ROOT / 'sdk' / 'drafts' / 'threshold-slices'
+MODULE = ROOT / 'sdk' / 'octatrack' / 'modules' / 'threshold-slices'
 
 
 @unittest.skipUnless(shutil.which('cc'), 'host C compiler unavailable')
@@ -17,8 +17,8 @@ class ThresholdSlices(unittest.TestCase):
             executable = Path(folder) / 'threshold'
             result = subprocess.run([
                 shutil.which('cc'), '-std=c99', '-Wall', '-Wextra', '-Werror',
-                '-I', str(DRAFT),
-                str(DRAFT / 'test_threshold.c'), str(DRAFT / 'threshold.c'),
+                '-I', str(MODULE),
+                str(MODULE / 'test_threshold.c'), str(MODULE / 'threshold.c'),
                 '-o', str(executable),
             ], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -31,8 +31,8 @@ class ThresholdSlices(unittest.TestCase):
             executable = Path(folder) / 'popup'
             result = subprocess.run([
                 shutil.which('cc'), '-std=gnu99', '-Wall', '-Wextra', '-Werror',
-                '-I', str(DRAFT),
-                *(str(DRAFT / name) for name in ('test_popup.c', 'threshold.c', 'device_font.c')),
+                '-I', str(MODULE),
+                *(str(MODULE / name) for name in ('test_popup.c', 'threshold.c', 'device_font.c')),
                 '-o', str(executable),
             ], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -45,8 +45,8 @@ class ThresholdSlices(unittest.TestCase):
             executable = Path(folder) / 'reads'
             result = subprocess.run([
                 shutil.which('cc'), '-std=gnu99', '-Wall', '-Wextra', '-Werror',
-                '-I', str(DRAFT),
-                *(str(DRAFT / name) for name in ('test_reads.c', 'threshold.c', 'device_font.c')),
+                '-I', str(MODULE),
+                *(str(MODULE / name) for name in ('test_reads.c', 'threshold.c', 'device_font.c')),
                 '-o', str(executable),
             ], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)

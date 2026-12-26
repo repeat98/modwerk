@@ -5,6 +5,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 subprocess.run([sys.executable, '-B', '-m', 'unittest', 'sdk.tests.test_threshold_slices'], check=True, cwd=ROOT)
 print('[PASS] threshold-slices host scan')

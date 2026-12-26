@@ -1,6 +1,6 @@
 # Threshold Slices
 
-Version: `0.1.5-experimental` · author: @jonathanwardle1992-beep · draft.
+Version: `0.1.5-experimental` · author: @jonathanwardle1992-beep.
 
 ## Overview
 
