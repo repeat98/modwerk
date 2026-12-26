@@ -64,7 +64,7 @@
     "slow-lfo": "0.1.0-experimental",
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
-    "songbook": "0.2.5-experimental",
+    "songbook": "0.2.6-experimental",
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
@@ -107,8 +107,8 @@
       "sha256": "325731f3a162e92351eedb6e9ee5ae910bea4a5a210ee16714c0d2c6bdc5d1a8"
     },
     "requested-packages.json": {
-      "bytes": 1787469,
-      "sha256": "7b16da1b90180c0d1ccf5c142125a174b789b041eb2461b8e34e2ad1ecefb7a0"
+      "bytes": 1791333,
+      "sha256": "6d2181d56083411f20a02fe7085b1178b7f4924e534f537099b7722ebb67860e"
     },
     "utility-packages.json": {
       "bytes": 11735,
