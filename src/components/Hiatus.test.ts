@@ -41,7 +41,8 @@ it('opens the note as a page, keeps the four tabs in order and lets readers come
   window.history.replaceState(null, '', '/#hiatus')
   const backup = vi.fn()
   await act(() => root.render(createElement(SiteHiatus, null,
-    createElement(HiatusNotice, { machine: 'digitakt-ii' }),
+    createElement(HiatusNotice),
+    createElement('a', { href: '#restore/digitakt-ii' }),
     createElement(ConfigurationHandoff, { onExport: backup, exported: false }))))
   expect(container.querySelector('h1')?.textContent).toBe("We've completely lost the plot")
   expect(container.querySelector('dialog, [role=dialog], button')).toBeNull()
@@ -122,7 +123,8 @@ it('opens the interface on the home page, with installs, USB sync and a link to 
   const set = newConfiguration('Live', ['track-names'], undefined, undefined, 'digitakt-ii')
   const onInstall = vi.fn(), noop = () => {}
   const render = (view: 'setup' | 'set') => act(() => root.render(createElement(Site, { children: [
-    createElement(HiatusNotice, { key: 'note', machine: 'digitakt-ii' }),
+    createElement(HiatusNotice, { key: 'note' }),
+    createElement('a', { key: 'restore', href: '#restore/digitakt-ii' }),
     createElement(Dt2Hub, { key: 'hub', view, link: null, header: null, grid: null, sets: [set], selectedId: set.id,
       onSelect: noop, onNew: noop, onSetAction: noop, onInstall, onSync: noop }),
   ] })))

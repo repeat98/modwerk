@@ -6,14 +6,16 @@
   COL     128  theta of the 128 Colundi frequencies, ascending
   R        33  pole radius at DCAY 0, 4 ... 128 (T60 from 25 ms to 10 s); between them linear
   G        33  input gain (1 - r)^0.75 / 4 at the same points, matched to R
-  SEMI     56  four voice offsets in semitones per CHRD chord
-  CRATIO   56  the same offsets as frequency ratios / 32 (COLUN snaps those)
+  SEMI     14  per CHRD chord, four voice offsets in semitones, six bits a voice, voice 0 in the top bits
+  CRATIO   37  the frequency ratio / 32 of an offset of 0 ... 36 semitones (COLUN snaps those)
   TRATIO   56  eight partial ratios / 32 per TYPE; 0 leaves the partial out
   TAMP     56  eight partial levels per TYPE
-  VJ       32  for VOIC 1..4 and mode m: its voice (m mod n) times 8 plus its partial (m div n)
+  VJ        8  for VOIC n = 1..4, two words: each mode m's voice (m mod n), then its partial (m div n),
+               three bits a mode, mode 0 in the top bits
   TONEK    34  the exciter one-pole's coefficient at TONE 0, 4 ... 64 (low-pass corners, 64 the
                20 kHz end) and 64, 68 ... 128 (high-pass corners); between them linear
-  SNAP    120  per scale, the step from each pitch class to its nearest scale note
+  SNAP     10  per scale, the step from each pitch class to its nearest scale note, -1 ... 1, plus 1 in
+               two bits a pitch class, the key's own in the top bits
   KERNEL    6  sin(pi t) = t * P(t^2), P's Taylor coefficients / 8, highest first
   WMIX     33  the ring's mix gain sqrt(1 - d^2) at MIX 0, 4 ... 128, d = (1 - MIX/128)^2 the dry's:
                constant power; between them linear
@@ -80,8 +82,8 @@ KEYS = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 SCALE_LABELS = ("OFF",) + tuple(k + s for k in KEYS for s, _ in SCALES)
 assert len(SCALE_LABELS) == 121 and max(map(len, SCALE_LABELS)) <= 5
 
-SIZES = (("NOTE", 24), ("COL", 128), ("R", 33), ("G", 33), ("SEMI", 56), ("CRATIO", 56), ("TRATIO", 56),
-         ("TAMP", 56), ("VJ", 32), ("TONEK", 34), ("SNAP", 120), ("KERNEL", 6), ("WMIX", 33))
+SIZES = (("NOTE", 24), ("COL", 128), ("R", 33), ("G", 33), ("SEMI", 14), ("CRATIO", 37), ("TRATIO", 56),
+         ("TAMP", 56), ("VJ", 8), ("TONEK", 34), ("SNAP", 10), ("KERNEL", 6), ("WMIX", 33))
 STEP = 4   # R, G and TONEK hold every fourth value; the DSP interpolates linearly between them
 OFF = {name: sum(n for _, n in SIZES[:i]) for i, (name, _) in enumerate(SIZES)}
 
@@ -153,10 +155,10 @@ def voice_partial(voices, m):
     return m % voices, m // voices
 
 
-# What the DSP computes from the table (rnd is convergent, as Python's round): resonator.asm's rzntheta, rzdecay
-# (lerp_word on R and G) and rzlerp. verify.py holds them to the ideal curves for every knob value.
+# What the DSP computes from the table (rnd is convergent, as Python's round): resonator.asm's rznote
+# (note_word) and rzlerp. verify.py holds them to the ideal curves for every knob value.
 def note_word(n):
-    """rzntheta: the 48-bit theta of note 127 - r, shifted right k = (127 - n) div 12 times, rounded."""
+    """rznote: the 48-bit theta of note 127 - r, shifted right k = (127 - n) div 12 times, rounded."""
     k, r = divmod(127 - n, 12)
     hi, lo = TABLE[OFF["NOTE"] + 2 * r:][:2]
     return round((((hi << 24) | lo) >> k) / (1 << 24))
@@ -179,23 +181,24 @@ def dry_word(v):
 
 
 def table():
-    semi, cratio = [], []
-    for _, steps in CHORDS:
-        semi += [0] + list(steps)
-        cratio += [word(2 ** (s / 12) / 32) for s in (0,) + steps]
+    assert all(0 <= s <= 36 for _, steps in CHORDS for s in steps)
+    semi = [sum(s << 18 - 6 * v for v, s in enumerate((0,) + steps)) for _, steps in CHORDS]
+    cratio = [word(2 ** (s / 12) / 32) for s in range(37)]
     tratio, tamp = [], []
     for t in range(len(TYPES)):
         for r, level in partials(t):
             tratio.append(word(r / 32))
             tamp.append(word(level))
-    vj = [8 * voice_partial(n, m)[0] + voice_partial(n, m)[1] for n in range(1, 5) for m in range(MODES)]
+    vj = [sum(voice_partial(n, m)[f] << 21 - 3 * m for m in range(MODES)) for n in range(1, 5) for f in (0, 1)]
     tonek = ([word(tone_k(tone_hz(v, False))) for v in range(0, 65, STEP)]
              + [word(tone_k(tone_hz(v, True))) for v in range(64, 129, STEP)])
     note = []
     for r in range(12):
         v = round(2 * note_hz(127 - r) / FS * Q * (1 << 24))
         note += [v >> 24, v & 0xFFFFFF]
-    snap = [d & 0xFFFFFF for _, degrees in SCALES for d in snap_steps(degrees)]
+    assert all(-1 <= d <= 1 for _, degrees in SCALES for d in snap_steps(degrees))
+    snap = [sum(d + 1 << 22 - 2 * pc for pc, d in enumerate(snap_steps(degrees))) for _, degrees in SCALES]
+    assert all(w < 1 << 23 for w in snap)  # rzsnap's `lsl` leaves a2 alone, so the word it loads must be positive
     kernel = [word(c / 8) for c in reversed([(-1) ** j * math.pi ** (2 * j + 1) / math.factorial(2 * j + 1)
                                              for j in range(6)])]
     t = (note + [theta(hz) for hz in COLUNDI_HZ]
@@ -207,7 +210,7 @@ def table():
 
 
 TABLE = table()
-assert len(CHORDS) * 4 == 56 and len(TYPES) * MODES == 56
-assert OFF == {"NOTE": 0, "COL": 24, "R": 152, "G": 185, "SEMI": 218, "CRATIO": 274, "TRATIO": 330, "TAMP": 386,
-               "VJ": 442, "TONEK": 474, "SNAP": 508, "KERNEL": 628, "WMIX": 634}, OFF
-assert len(TABLE) == 667
+assert len(CHORDS) == 14 and len(TYPES) * MODES == 56
+assert OFF == {"NOTE": 0, "COL": 24, "R": 152, "G": 185, "SEMI": 218, "CRATIO": 232, "TRATIO": 269, "TAMP": 325,
+               "VJ": 381, "TONEK": 389, "SNAP": 423, "KERNEL": 433, "WMIX": 439}, OFF
+assert len(TABLE) == 472
