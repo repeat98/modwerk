@@ -49,9 +49,15 @@ void mw_led_runtime(const struct dt2_led_frame *frame, struct dt2_led_colours *c
     }
 }
 
+struct led_history {
+    uint8_t state[DT2_LED_SLOTS];
+    uint8_t dormant[DT2_LED_SLOTS];
+};
+
 static void render(const struct panel *p, dt2_led_handler const *linked, const volatile uintptr_t *row,
-                   uint8_t *previous)
+                   struct led_history *history)
 {
+    uint8_t *previous = history->state;
     struct dt2_led_frame frame;
     struct dt2_led_colours chosen;
     if (!linked[0] && !row[0]) {
@@ -83,12 +89,29 @@ static void render(const struct panel *p, dt2_led_handler const *linked, const v
     for (unsigned i = 1; i < DT2_LED_SLOTS; ++i) {
         unsigned k = p->physical[i];
         uint8_t c = chosen.colour[i];
-        if (p->active[k] || p->normal[k] != frame.value[i] || c == (frame.value[i] >> 4))
+        unsigned active = p->active[k];
+        if (active || p->normal[k] != frame.value[i] || c == (frame.value[i] >> 4))
             c = 0;
         /* Remember both nibbles so a new underlying colour also refreshes
          * the overlay if another native flush consumed its dirty bit. */
         uint8_t state = c ? (frame.value[i] & 0xf0) | c : 0;
-        if (state != previous[i]) p->dirty[k >> 3] |= 1u << (k & 7);
+        /* OS 1.17 writes a nonzero temporary byte before selecting it.
+         * Expiry clears only the selector and sends the normal colour.
+         * While overlaying, save and clear the dormant byte under lock:
+         * even an identical pulse between frames then leaves evidence.
+         * Never touch a selected byte or restore over a later stock write. */
+        unsigned refresh = state != previous[i];
+        if (state) {
+            uint8_t last = p->override[k];
+            if (!previous[i] || last) {
+                history->dormant[i] = last;
+                if (last) p->override[k] = 0;
+                refresh = 1;
+            }
+        } else if (previous[i] && !active && !p->override[k]) {
+            p->override[k] = history->dormant[i];
+        }
+        if (refresh) p->dirty[k >> 3] |= 1u << (k & 7);
         if (c && (p->dirty[k >> 3] & (1u << (k & 7))))
             p->normal[k] = (c << 4) | (frame.value[i] & 15);
         previous[i] = state;
@@ -109,7 +132,7 @@ extern void fw_led_flush(void);
 /* Tail jump from the UI finisher only. Timeout and temporary flushes stay native. */
 void mw_led_frame(void)
 {
-    static uint8_t previous[DT2_LED_SLOTS];
+    static struct led_history history;
     static const struct panel panel = {
         (const int32_t *)0x4020adb8, (volatile uint8_t *)0x47e283cc,
         (volatile uint8_t *)0x47e283fe, (volatile uint8_t *)0x47e28430,
@@ -117,5 +140,5 @@ void mw_led_frame(void)
         fw_led_take, fw_led_give, fw_led_flush
     };
     const volatile uintptr_t *row = mw_runtime_row(MW_ROW_LED_FRAME);
-    render(&panel, ev_led_frame, row, previous);
+    render(&panel, ev_led_frame, row, &history);
 }

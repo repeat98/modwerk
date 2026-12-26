@@ -7,7 +7,8 @@ dt2_led_handler const ev_led_frame[ROOM] = {0};
 static dt2_led_handler linked[ROOM + 2];
 static volatile uintptr_t usb[ROOM];
 static int32_t map[50];
-static uint8_t normal[50], temp[50], active[50], dirty[7], seen[50], previous[50];
+static uint8_t normal[50], temp[50], active[50], dirty[7], seen[50];
+static struct led_history history;
 static int locked, locks, flushes, packets, calls, race;
 const volatile uintptr_t *mw_runtime_row(unsigned index)
 {
@@ -54,7 +55,7 @@ static void tick(void)
 {
     const struct panel panel = {map, normal, temp, active, dirty, map, take, give, flush};
     int before = flushes;
-    render(&panel, linked, usb, previous);
+    render(&panel, linked, usb, &history);
     assert(!locked && flushes == before + 1 && normal[map[1]] == 0x11);
 }
 int main(void)
@@ -83,27 +84,47 @@ int main(void)
     tick();
     assert(packets == sent + 1 && seen[map[1]] == 0x71);
     assert(calls == 3);
+    /* An entire stock pulse, including its dirty flush, between frames.
+     * Identical successive pulses must both re-arm the same key. */
+    int key = map[1];
+    for (int n = 0; n < 2; ++n) {
+        temp[key] = 0x81;
+        active[key] = 1;
+        dirty[key >> 3] |= 1u << (key & 7);
+        flush();
+        assert(seen[key] == 0x81);
+        active[key] = 0;
+        dirty[key >> 3] |= 1u << (key & 7);
+        flush();
+        assert(seen[key] == 0x11);
+        sent = packets;
+        tick();
+        assert(seen[key] == 0x71 && packets == sent + 1);
+        tick();
+        assert(packets == sent + 1 && temp[map[6]] == 0x11);
+    }
+    assert(calls == 7);
     linked[0] = first;
     tick();
-    assert(calls == 5 && seen[map[1]] == 0x41 && seen[map[2]] == 0x71);
+    assert(calls == 9 && seen[map[1]] == 0x41 && seen[map[2]] == 0x71);
     usb[0] = 0;
     tick();
-    assert(calls == 6 && seen[map[1]] == 0x41 && seen[map[2]] == 0x21);
+    assert(calls == 10 && seen[map[1]] == 0x41 && seen[map[2]] == 0x21);
     linked[0] = 0;
     usb[0] = (uintptr_t)first;
     usb[1] = (uintptr_t)last;
     tick();
-    assert(calls == 8 && seen[map[1]] == 0x41 && seen[map[2]] == 0x71);
+    assert(calls == 12 && seen[map[1]] == 0x41 && seen[map[2]] == 0x71);
     usb[0] = usb[1] = 0;
     tick();
-    assert(calls == 8 && seen[map[1]] == 0x11 && seen[map[2]] == 0x21 && seen[map[49]] == 0x41);
+    assert(calls == 12 && temp[key] == 0x81 && seen[map[1]] == 0x11 && seen[map[2]] == 0x21 && seen[map[49]] == 0x41);
     sent = packets;
     tick();
-    assert(calls == 8 && packets == sent);
+    assert(calls == 12 && packets == sent);
     usb[0] = (uintptr_t)last;
     race = 1;
     tick();
-    assert(seen[map[1]] == 0x21 && seen[map[2]] == 0x41 && normal[map[2]] == 0x41);
+    assert(temp[key] == 0x21 && seen[map[1]] == 0x21 && seen[map[2]] == 0x41 && normal[map[2]] == 0x41);
     race = 0;
     active[map[1]] = 0;
     for (int i = 0; i < ROOM; ++i) {

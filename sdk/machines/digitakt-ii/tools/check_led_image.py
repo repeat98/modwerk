@@ -9,7 +9,8 @@ import subprocess
 import sys
 import zlib
 
-from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE, UC_HOOK_INTR, UC_PROT_READ, UC_PROT_EXEC
+from unicorn import (Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE, UC_HOOK_INTR,
+                     UC_HOOK_MEM_WRITE, UC_PROT_READ, UC_PROT_EXEC)
 from unicorn.m68k_const import (UC_CPU_M68K_CFV4E, UC_M68K_REG_PC, UC_M68K_REG_A7, UC_M68K_REG_D2,
                                UC_M68K_REG_D7, UC_M68K_REG_A2, UC_M68K_REG_A6)
 
@@ -17,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[4]
 ROM, SITE, DDR = 0x40000400, 0x400309f0, 0x47f00000
 TAKE, GIVE, FLUSH, MUTEX = 0x400015a0, 0x400016d2, 0x40133da4, 0x44e4ae88
 MAP, NORMAL, TEMP, ACTIVE, DIRTY = 0x4020adb8, 0x47e283cc, 0x47e283fe, 0x47e28430, 0x44e4ae80
+START, EXPIRE, TTL = 0x40133e58, 0x40133dd6, 0x44e4adb8
+TX_BEGIN, TX, TX_END = 0x4000241e, 0x4000220c, 0x4000242e
 SP, DONE, FIRST, SECOND = 0x4098f700, 0x400311be, 0x47f41000, 0x47f41020
 DECODE = """
 import {readFileSync} from 'node:fs'
@@ -88,7 +91,7 @@ def exercise(folder):
     for target, colour in ((FIRST, 2), (SECOND, 4)):
         cpu.mem_write(target, bytes.fromhex('206f0008 70%02x 11400001 4e75' % colour))
     events, trace, packets = [], [], []
-    locked = False
+    locked = transmitting = False
     trap = []
     sent = 0x11
     regs = [*range(UC_M68K_REG_D2, UC_M68K_REG_D7 + 1), *range(UC_M68K_REG_A2, UC_M68K_REG_A6 + 1)]
@@ -98,24 +101,32 @@ def exercise(folder):
         mu.emu_stop()
 
     def instruction(mu, pc, size, _):
-        nonlocal locked, sent
+        nonlocal locked, sent, transmitting
         trace.append(pc)
         sp = mu.reg_read(UC_M68K_REG_A7)
         if pc in (FIRST, SECOND):
-            check(not locked and byte(word(sp + 4) + 1) == (0x71 if byte(ACTIVE + k) else 0x11) and not any(mu.mem_read(word(sp + 8), 50)),
+            visible = byte(TEMP + k) if byte(ACTIVE + k) else 0x11
+            check(not locked and byte(word(sp + 4) + 1) == visible
+                  and not any(mu.mem_read(word(sp + 8), 50)),
                   'callback ABI, lock or snapshot')
             events.append('1' if pc == FIRST else '2')
             return
-        if pc not in (TAKE, GIVE, FLUSH):
-            check(pc == SITE or DDR <= pc < DDR + len(run) or FIRST <= pc < SECOND + 12,
-                  'unexpected PC %08x' % pc)
-            return
         if pc == FLUSH:
             events.append('F')
-            if byte(DIRTY + k // 8) & (1 << (k % 8)):
-                sent = byte((TEMP if byte(ACTIVE + k) else NORMAL) + k)
-                packets.append(sent)
-            mu.mem_write(DIRTY, bytes(7))
+        if pc not in (TAKE, GIVE, TX_BEGIN, TX, TX_END):
+            check(pc == SITE or DDR <= pc < DDR + len(run) or FIRST <= pc < SECOND + 12
+                  or 0x40133d00 <= pc < 0x40133ee8, 'unexpected PC %08x' % pc)
+            return
+        # Execute the OS setter, timeout, flush and packet construction.
+        # Only the mutex and the serial transport are simulated here.
+        if pc == TX:
+            check(transmitting and word(sp + 4) == 3, 'serial transaction')
+            opcode, key, sent = mu.mem_read(word(sp + 8), 3)
+            check(opcode == 0xb9 and key == k, 'wrong LED packet')
+            packets.append(sent)
+        elif pc in (TX_BEGIN, TX_END):
+            check(transmitting == (pc == TX_END), 'serial lock')
+            transmitting = pc == TX_BEGIN
         else:
             check(word(sp + 4) == MUTEX and locked == (pc == GIVE), 'mutex')
             locked = pc == TAKE
@@ -123,31 +134,52 @@ def exercise(folder):
         mu.reg_write(UC_M68K_REG_A7, sp + 4)
         mu.reg_write(UC_M68K_REG_PC, word(sp))
 
+    def panel_write(mu, access, at, size, value, _):
+        if DDR <= mu.reg_read(UC_M68K_REG_PC) < DDR + len(run):
+            check(locked and size == 1 and not byte(ACTIVE + k)
+                  and at in (NORMAL + k, TEMP + k), 'unsafe bank write')
+
+    cpu.hook_add(UC_HOOK_MEM_WRITE, panel_write, begin=NORMAL, end=ACTIVE + 49)
+    cpu.hook_add(UC_HOOK_MEM_WRITE, panel_write, begin=TTL, end=DIRTY - 1)
     cpu.hook_add(UC_HOOK_INTR, interrupt)
     cpu.hook_add(UC_HOOK_CODE, instruction)
 
-    def frame(name, expected, colour, count):
+    def invoke(entry, name, expected, colour, count, *args):
         events.clear()
         trace.clear()
         packets.clear()
         put(SP, DONE)
+        for i, arg in enumerate(args, 1):
+            put(SP + 4*i, arg)
         cpu.reg_write(UC_M68K_REG_A7, SP)
         for r in regs:
             cpu.reg_write(r, 0x12340000 + r)
-        cpu.emu_start(SITE, DONE, count=50000)
-        check(trace[:2] == [SITE, address('mw_led_frame')] and address('mw_runtime_row') in trace, 'entry')
+        cpu.emu_start(entry, DONE, count=50000)
+        if entry == SITE:
+            check(trace[:2] == [SITE, address('mw_led_frame')] and address('mw_runtime_row') in trace, 'entry')
         if trap:
             raise SystemExit('FAIL %s V%02x P%08X trace=%s' %
                              (name, *trap[0], ' '.join('%08x' % p for p in trace[-18:])))
         check(cpu.reg_read(UC_M68K_REG_PC) == DONE and cpu.reg_read(UC_M68K_REG_A7) == SP + 4
               and all(cpu.reg_read(r) == 0x12340000 + r for r in regs), 'return ABI')
-        check(''.join(events) == expected and not locked and byte(NORMAL + k) == 0x11,
+        check(''.join(events) == expected and not locked and not transmitting and byte(NORMAL + k) == 0x11,
               '%s sequence %s' % (name, events))
-        check(sent == colour and len(packets) == count, '%s panel %02x, packets %s' % (name, sent, packets))
+        check(sent == colour and len(packets) == count, 'FAIL %s expected=%02x panel=%02x packets=%s' % (name, colour, sent, packets))
         if '1' in expected or '2' in expected:
             check(all(address(n) in trace for n in ('mw_led_dispatch', 'mw_led_runtime')), 'runtime dispatch')
         check(cpu.mem_read(DDR, len(run)) == run, 'controller bytes changed')
         print('PASS', name, expected, 'panel=%02x packets=%d steps=%d return OK' % (sent, count, len(trace)))
+
+    def frame(name, expected, colour, count):
+        invoke(SITE, name, expected, colour, count)
+
+    def pulse(colour):
+        invoke(START, 'stock start', 'LFU', colour, 1, 1, 1, colour)
+        check(byte(ACTIVE + k) == 1 and word(TTL + k * 4) == 1 and byte(TEMP + k) == colour, 'start')
+
+    def expire():
+        invoke(EXPIRE, 'stock timeout', 'LFU', 0x11, 1)
+        check(not byte(ACTIVE + k) and not word(TTL + k * 4) and not any(cpu.mem_read(DIRTY, 7)), 'timeout')
 
     def dirty():
         set_byte(DIRTY + k // 8, 1 << (k % 8))
@@ -159,11 +191,10 @@ def exercise(folder):
     frame('stable', 'LU1LFU', 0x21, 0)
     put(row + 4, SECOND)
     frame('priority', 'LU12LFU', 0x21, 0)
-    set_byte(TEMP + k, 0x71)
-    set_byte(ACTIVE + k, 1)
-    dirty()
+    pulse(0x71)
     frame('temporary', 'LU12LFU', 0x71, 1)
-    set_byte(ACTIVE + k, 0)
+    check(byte(TEMP + k) == 0x71, 'active indication changed')
+    expire()
     frame('resume', 'LU12LFU', 0x21, 1)
     put(row, SECOND)
     put(row + 4, 0)
@@ -171,13 +202,30 @@ def exercise(folder):
     put(row, 0)
     frame('undo', 'LULFU', 0x11, 1)
     frame('plain again', 'F', 0x11, 0)
-    if '--between' in sys.argv[2:]:
-        put(row, FIRST)
-        frame('before pulse', 'LU1LFU', 0x21, 1)
-        # A native timeout sent the normal byte and cleared its dirty bit
-        # before the next UI tick. No callback saw the temporary selector.
-        sent = byte(NORMAL + k)
+    put(row, FIRST)
+    frame('before pulse', 'LU1LFU', 0x21, 1)
+    for colour in (0x71, 0x71, 0x01, 0x81, 0x5a, 0x41):
+        pulse(colour)
+        expire()
         frame('between', 'LU1LFU', 0x21, 1)
+        frame('stable again', 'LU1LFU', 0x21, 0)
+    put(row, 0)
+    frame('final undo', 'LULFU', 0x11, 1)
+    check(byte(TEMP + k) == 0x41, 'last dormant byte lost')
+    frame('final empty', 'F', 0x11, 0)
+    # Undo can coincide with a newer pulse or its expiry.
+    for during in (False, True):
+        put(row, FIRST)
+        frame('reinstall', 'LU1LFU', 0x21, 1)
+        pulse(0x1a)
+        if not during:
+            expire()
+        put(row, 0)
+        frame('pulse undo', 'LULFU', 0x1a if during else 0x11, 1)
+        check(byte(TEMP + k) == 0x1a, 'undo overwrote newer stock colour')
+        if during:
+            expire()
+        frame('empty after pulse', 'F', 0x11, 0)
 
 
 if __name__ == '__main__':
