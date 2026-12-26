@@ -616,6 +616,8 @@ dev twin (`82b9bef4`) ran for over 15 minutes (its log has loads) but never
 enumerated on the Mac: no Elektron device at all, not a dead bridge handle.
 Only a power cycle brought USB back. The same image had RAM-booted cleanly
 before and did again after.
+On 26 December 2026 the MKII went the same way on a RAM boot of the flashed 0.8.11
+image, started from the 0.8.12 release image: no device for over 15 minutes, cause open.
 
 **An unused setup slot is not free storage.** MIDI NOTE SETUP shows four values, but its window binds all six
 encoders: D and F edit the two `----` slots (setup record +0x03 and +0x05) unseen, and YES commits all six staged

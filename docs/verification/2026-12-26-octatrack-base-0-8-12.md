@@ -1,6 +1,6 @@
 # Octatrack base 0.8.12, 25 and 26 December 2026
 
-Module effects may use all four FX2 delay blocks of a DSP core, and those that a Part change brings in together start one a frame. The code ran on one MKII from RAM as a development build. The release image itself has not run on a unit, and nothing was flashed.
+Module effects may use all four FX2 delay blocks of a DSP core, and those that a Part change brings in together start one a frame. The code ran on one MKII from RAM as a development build. The release image has started there from RAM, but no pattern was played on it. Nothing was flashed.
 
 ## Comparison with 0.8.11
 
@@ -41,10 +41,29 @@ Peak DSP load read 97 to 99 % for single readings while effects were switched. T
 
 Afterwards the unit went back to the flashed 0.8.11 image from RAM, with all 27 modules and nothing missing.
 
+## The second session, 26 December 2026
+
+On the MKII, the same development build, metronome on (Cue volume 32, Main 64), tracks muted, bank D:
+
+| Playing | DSP peak T1–T4 / T5–T8 | Longest frame, USB streaming | Skipped |
+| --- | --- | --- | --- |
+| no module effect | 34.2 / 42.1 % | 102.6 % | 0 |
+| eight Mini Verbs on FX2 | 59.7 / 66.7 % | 99.7 % | 0 |
+| eight Echo Halls on FX2 | 68.0 / 76.7 % | 100.6 % | 0 |
+| the same with Resonator on every FX1 | 67.1 / 74.5 % | 101.5 % | 0 |
+
+The click itself cannot be recorded over USB: stock adds it after the point USB takes Main and Cue from. In `ot_emu`, with noise through eight Mini Verbs, the outputs held only the click ([details](../OCTATRACK_DSP_WINDOW.md#fx2-block-2-holds-module-buffers)). That is an emulator result, not a unit's.
+
+The release image `369c74e1…` (`.bin` SHA-256 `ea5809f4…`) started from RAM on the MKII. The owner's project loaded, the UI ticks ran on and 26 of 27 saved modules came back. Sidechain Compressor stayed out with refusal 0x102: its package is bound to the exact base and needs the next sync. A release image takes no key presses over USB, so no pattern was played. A `PLAY` step sent to it ended in an error.
+
+**After that the unit left USB.** The next step was a RAM boot of the flashed 0.8.11 image. The unit has not come back on USB since, 08:41. The cause is not known; the screen was not seen.
+
+A Part saved with the old versions, in the emulator: Johnson Johnson 0.1.1 and Resonator 0.1.2 on FX1 and FX2 of T1–T3 with changed knobs, taken out, then 0.1.2 and 0.1.3 loaded and played. Each kept its effect id and slots, and no byte of the Part changed.
+
 ## Not tested on a unit
 
-- The release image `369c74e1…`, from RAM or flash, and a power cycle on it.
-- The metronome sounding while all four FX2 slots of a core hold delays or reverbs. Its words share block 2.
-- Listening by ear. Projects saved on 0.8.11 opened on 0.8.12.
+- A pattern playing on the release image, the image from flash, and a power cycle on it.
+- The metronome's click heard or recorded at the outputs while all four FX2 slots of a core hold delays or reverbs.
+- Listening by ear. A project saved with the old module versions and opened with the new ones.
 - Midiverb, E-Verb and Air Chorus with an empty FX1, Tuned Comb, Cassettebox, and each effect's dearest settings on full slots.
 - A long soak, an external MIDI clock, and an MKI.

@@ -67,9 +67,14 @@ On the owner's MKII (25 and 26 December 2026, RAM-booted development twin `09e5b
 Echo Hall, Glitchbox, Scat Johnson and Dub Johnson each ran on FX2 of all eight tracks at once, with FILTER on every FX1; base
 0.8.11's twin admitted six Mini Verbs there. With Sidechain Compressor keyed on both cores the first three still ran on all eight.
 Eight Mini Verbs recorded over USB before the track levels: the four copies of T5-T8 are alike in level and tail, no click in the
-tails, and Main and Cue stayed at exact zero. Not tested: the metronome sounding with block 2 in use, and an MKI. What stock's
+tails, and Main and Cue stayed at exact zero. Not tested: an MKI. Core B's 16 words are the metronome's click. What stock's
 effects on T3 and T7 risk too when core B runs late: core A copies core B's mailbox (`$9b`-`$a2`) before it waits for core B
-(`$a3`), so it can take 16 words of the buffer for the metronome's, and core B can read core A's staging after the restore.
+(`$a3`), so it can take 16 words of the buffer for the click, and core B can read core A's staging after the restore.
+
+The click with block 2 in use (26 December 2026, `ot_emu --dsp`, twin `09e5b12b`, noise into eight THRU tracks, muted, each with
+Mini Verb on FX2): between clicks every Cue, Main and phones sample was 0, and no click differed more from the dry ones than
+those do from each other. On the MKII only the load with the metronome on was seen: USB Main and Cue leave the read-back
+(`P:$2df`, `$2e2`) before stock adds the click (`P:$2f2`), so no USB recording holds it.
 
 ## Module effects start one a frame
 
