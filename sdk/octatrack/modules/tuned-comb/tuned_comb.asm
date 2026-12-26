@@ -35,7 +35,7 @@
 ; (and its guard twin), out = x + m (s - x).
 ;
 ; The r7 block ($00..$3f, all zeroed at init):
-;   $00 write index (persistent)    $01 delay d, Q11.12 (persistent)
+;   $00 write index (persistent; g while the loop runs)    $01 delay d, Q11.12 (persistent)
 ;   $02 slope (per block)           $03/$04 L's input DC, high, low (persistent)
 ;   $05 b    $06 g                  $07 MIX run (persistent)  $08 MIX step
 ;   $09 primed                      $0a line base (init)      $0b FX2 flag (init)
@@ -602,7 +602,7 @@ tq08z:
 ; ---- the sample loop -------------------------------------------------------
 ; Loop-carried values live in address registers, so the loop reads none of
 ; them back: r3 = d (n3 its slope, stepped by the AGU), r2 = the MIX run (n2
-; its step), n0 = b, n7 = g and n1 = f (both per sample). r1 walks the state,
+; its step), n0 = b, x:(r7) = g, n7 = w and n1 = f (both per sample). r1 walks the state,
 ; $31..$38 = y L (high, low), L's input DC (high, low), then R's; r5 reads L's
 ; four taps then R's ($600 - 3 on), r4 and r6 write L's s and its twin then
 ; R's ($600 on). Each sample: i and f from d, j = w - i - 1 (wrapped), the
@@ -618,32 +618,33 @@ tq08z:
         lua     (r7+$38),r1             ; y L, and the seven steps back before its first use
         move    n7,x0                   ; the frame count
         move    x0,x:(r7+$30)           ; ... restored below
-        move    x:(r7+$06),n7           ; g
+        move    x:(r7),n7               ; w, the last index written
+        move    x:(r7+$06),x1
+        move    x1,x:(r7)               ; g, where a mac can load it
         move    (r3)+n3                 ; d for the first sample
         do      x0,>tq09z
 ; ---- shared: i, f, j, w' and the twin ------------------------------------
         move    r3,a                    ; d, Q11.12
         asr     #$c,a,a                 ; i; d's 12 fraction bits atop a0
-        move    x:(r7),x1               ; w, the last index written
+        move    n7,x1                   ; w
         move    a0,b
         lsr     b       (r2)+n2         ; f, Q23 (b1); the MIX run steps
         move    a1,y0                   ; i
         tfr     x1,a    (r1)-
         sub     y0,a    (r1)-           ; w - i
         move    #>$5fd,x0               ; N
-        move    b1,n1                   ; f (after r1's steps: the AGU set)
         add     #$2,a                   ; j + 3, j = w - i - 1
         cmp     #$3,a
         add     x0,a            iflt    ; j < 0: wrapped
         move    x:(r7+$0a),y1           ; the line base
-        add     y1,a                    ; L's TM (the taps read down)
+        add     y1,a    b1,n1           ; L's TM (the taps read down); f (after r1's steps)
         tfr     x1,b
         move    a1,r5
         add     #$1,b
         cmp     x0,b
         sub     x0,b            ifge    ; w' (N -> 0)
         tfr     b,a
-        move    b1,x:(r7)
+        move    b1,n7
         cmp     #$3,b
         add     x0,a            iflt    ; under 3: the twin at + N; else itself
         add     y1,a    y:(r5)-,y0      ; TM
@@ -696,8 +697,7 @@ tq08z:
         rnd     a                       ; ... halved
         move    a,x0
         mac     x0,y1,b
-        mac     x0,y1,b                 ; y + b (v - y), 48 bits
-        move    n7,y1                   ; g
+        mac     x0,y1,b x:(r7),y1       ; y + b (v - y), 48 bits; g
         move    b,x0                    ; y (limited)
         move    b1,x:(r1)+
         tfr     x1,a    b0,x:(r1)+
@@ -712,8 +712,7 @@ tq08z:
         mac     x0,y1,a b0,x:(r1)+      ; s = hp + g y, 56 bits
         move    r2,y1                   ; m
         abs     a       a,b             ; b = s: its sign
-        asl     b                       ; ... in the carry
-        move    a,x1                    ; |s|, floored (and limited)
+        asl     b       a,x1            ; ... in the carry; |s|, floored (and limited)
         tfr     x1,a
         neg     a               ifcs    ; s < 0: -|s|
         move    x:(r0),b                ; the dry
@@ -764,8 +763,7 @@ tq08z:
         rnd     a
         move    a,x0
         mac     x0,y1,b
-        mac     x0,y1,b
-        move    n7,y1
+        mac     x0,y1,b x:(r7),y1
         move    b,x0
         move    b1,x:(r1)+
         tfr     x1,a    b0,x:(r1)+
@@ -780,23 +778,21 @@ tq08z:
         mac     x0,y1,a b0,x:(r1)+
         move    r2,y1
         abs     a       a,b
-        asl     b
-        move    a,x1
+        asl     b       a,x1
         tfr     x1,a    (r1)-
         neg     a               ifcs
         move    x:(r0),b
         sub     b,a     a,x1
         asr     a
-        move    x1,y:(r4)
         move    a,x0
-        mac     x0,y1,b
-        mac     x0,y1,b
-        move    x1,y:(r6)
+        mac     x0,y1,b x1,y:(r4)+
+        mac     x0,y1,b x1,y:(r6)+
         move    b,x:(r0)+               ; out R
 tq09z:
         move    (r3)-n3                 ; (one step past)
         move    r3,x:(r7+$01)
         move    r2,x:(r7+$07)
+        move    n7,x:(r7+$00)
         move    x:(r7+$30),n7           ; the frame count back
         rts
 
