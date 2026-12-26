@@ -1,0 +1,6 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {"event": "ev_audio_frame_prepare", "fn": "mt_frame", "order": 50}
+ ]
+}
