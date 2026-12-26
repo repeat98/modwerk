@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-LOADER = HERE.parents[1] / 'runtime/loader'
+LOADER = next(p for up in HERE.parents if (p := up / 'runtime/loader').is_dir())
 CC = next((c for c in ('gcc', 'cc', 'clang') if shutil.which(c)), None)
 UP, LEVEL = 0x46c7d8de + 24 * 0x33, 0x46c7dede + 20 * 6
 WINDOW, MENU_LIST, FILE_LIST = 0x460e5e30, 0x460e5e38, 0x460e7086
