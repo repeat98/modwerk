@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Drivebox's render gate: engine.asm assembled and run in dsp_host, held to reference.py's model.
+
+    python3 -B verify.py                              (needs the DSP tools; a few minutes)
+    python3 -B verify.py --fx-audit PLAN RENDERS      (renders npm run fx:audit -- plan PLAN at the dearest
+                                                       setting into RENDERS, for npm run fx:audit -- check)
+    python3 -B verify.py --fx-audit PLAN RENDERS --mode N   (the same in mode N: 0 CRNCH, 1 SAW, 2 METAL, 3 TUBE)
+
+No firmware is read: the harness is sdk/octatrack/tools/dsp_gate.py, a synthetic image and dsp_host. Knobs
+arrive as value << 16; MODE is slot 6, in bits 16-23 of r6+$c. What this cannot see: the composed image, the
+real dispatcher, the panel and the sound on a unit.
+
+Gates:
+  1. Every instruction decodes as written: no mpysu/macsu, no rep, every product the signed mpy/mac x0,y1
+     form, no label a prefix of another, and the state inside X:(r7+$00..$4f).
+  2. Bit for bit the model: each mode at the defaults and at the dearest setting, every knob swept over its
+     range in each mode, MODE changed mid-render (the fade), a 5-frame trig split every block, a knob word
+     carrying an LFO's fraction bits, garbage in the state block before init, and two instances with their
+     own knobs and modes. The same output with the state filled from two seeds.
+  3. Silence in is exact silence out in every mode at the defaults, the dearest setting and every knob at 0;
+     a burst's tail ends in exact silence in every mode.
+  4. The cycle meter per mode, printed for TESTING.md and evidence/performance.json.
+"""
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+
+def _library():
+    """sdk/octatrack/tools, from the module folder, its mirror under sdk/octabam/modules or sdk/drafts."""
+    for base in HERE.parents:
+        if (base / "sdk/octatrack/tools/dsp_gate.py").is_file():
+            return base / "sdk/octatrack/tools"
+    sys.exit("[FAIL] sdk/octatrack/tools/dsp_gate.py not found: run this inside a Modwerk checkout")
+
+
+sys.path.insert(0, str(_library()))
+import dsp_gate as G  # noqa: E402
+import reference as R  # noqa: E402
+
+SOURCE = HERE / "engine.asm"
+STATE_LAST = 0x4f      # the last word of X:(r7+...) the module may use
+MODE_SLOT = 6
+
+
+def with_mode(knobs, mode):
+    row = list(knobs)
+    row[MODE_SLOT] = mode
+    return tuple(row)
+
+
+def rows_over_ranges(mode):
+    """Every knob swept over its range in one mode, one at a time, then a one-block step and back."""
+    base = with_mode(R.DEFAULTS, mode)
+    dear = with_mode(R.DEAREST, mode)
+    rows, block = {0: base}, 10
+    for slot in (0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11):
+        for value in (0, 127, 64):
+            row = list(base)
+            row[slot] = value
+            rows[block] = tuple(row)
+            block += 10
+    rows[block], rows[block + 1], rows[block + 2] = dear, base, dear
+    rows[block + 30] = base
+    return rows
+
+
+def rows_mode_changes():
+    """MODE changed while playing: each pair of modes, held long enough for the fade to finish, and once
+    changed back before the fade reaches zero."""
+    rows, block = {0: with_mode(R.DEFAULTS, 0)}, 20
+    for mode in (1, 2, 3, 0, 3, 1, 0):
+        rows[block] = with_mode(R.DEFAULTS, mode)
+        block += 120
+    rows[block] = with_mode(R.DEFAULTS, 2)
+    rows[block + 2] = with_mode(R.DEFAULTS, 0)
+    return rows
+
+
+def main():
+    G.require_tools(HERE)
+    gate = G.Gates("drivebox")
+    with G.workdir("drivebox-verify-") as tmp:
+        work = pathlib.Path(tmp)
+        asm = G.assemble(SOURCE, work)
+        if "--fx-audit" in sys.argv:
+            plan, renders = sys.argv[sys.argv.index("--fx-audit") + 1:][:2]
+            mode = int(sys.argv[sys.argv.index("--mode") + 1]) if "--mode" in sys.argv else 0
+            for path in G.render_fx_audit(asm, plan, renders, with_mode(R.DEAREST, mode)):
+                print(path.name, flush=True)
+            return
+
+        # 1. decodes as written
+        problems = G.trap_problems(asm, forms=("x0,y1",))
+        gate("1 decodes as written: signed mpy/mac x0,y1, no rep, no mpysu/macsu", not problems,
+             "; ".join(problems[:4]))
+        labels = re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", SOURCE.read_text(), re.M)
+        clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)]
+        gate("1 no label is a prefix of another (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
+        offsets = G.state_offsets(SOURCE.read_text())
+        gate("1 state inside X:(r7+$00..$4f)", bool(offsets) and offsets[-1] <= STATE_LAST,
+             f"(highest ${offsets[-1]:02x})" if offsets else "(no state)")
+
+        # 2. bit for bit the model
+        n = 16 * 160
+        nl, nr = G.noise(n, 0.7, 1), G.noise(n, 0.7, 2)
+        t = G.tone(440, 0.9, n)
+
+        def same(name, inst, raw=None, **kw):
+            r = G.run(asm, [inst], split=kw.get("split"), pwords=kw.get("pwords"), dirty=kw.get("dirty"))
+            rows = inst.rows or {0: inst.knobs}
+            want = R.render(inst.left, inst.right, rows, split=kw.get("split") or 0, raw=raw)
+            gate.same(name, r.outputs[0], want[:2])
+            return r
+
+        meters = {}
+        for mode, word in enumerate(R.MODE_NAMES):
+            same(f"2 {word} defaults, stereo noise", G.Instance(nl, nr, knobs=with_mode(R.DEFAULTS, mode)))
+            meters[word] = same(f"2 {word} dearest, a loud tone and noise",
+                                G.Instance(t, nl, knobs=with_mode(R.DEAREST, mode))).meter
+            same(f"2 {word} knob automation", G.Instance(nl, nr, rows=rows_over_ranges(mode)))
+        long_n = 16 * 900
+        ll, lr = G.noise(long_n, 0.5, 4), G.noise(long_n, 0.5, 5)
+        same("2 MODE changed while playing: the fade and the swap", G.Instance(ll, lr, rows=rows_mode_changes()))
+        same("2 MODE changed with a trig split every block: the swap waits for the fade", G.Instance(ll, lr, rows=rows_mode_changes()),
+             split=5)
+        burst = [v if (i // 4000) % 2 == 0 else v // 200 for i, v in enumerate(nl)]
+        gk = tuple(100 if i == 9 else v for i, v in enumerate(R.DEFAULTS))
+        same("2 GATE 100 on loud and near-silent stretches: the gate shuts and opens", G.Instance(burst, burst, knobs=gk))
+        sk = tuple(127 if i == 11 else v for i, v in enumerate(with_mode(R.DEAREST, 3)))
+        same("2 TUBE with SAG 127 on a loud tone: the bias and drive move with the level", G.Instance(t, t, knobs=sk))
+        rows = rows_over_ranges(0)
+        same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
+        word = (R.DEFAULTS[0] << 16) | 0xb700
+        same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=R.DEFAULTS),
+             pwords=[(0, 0, word)], raw={0: word})
+        mword = (1 << 16) | 0x5a00
+        same("2 a MODE word with companion bits set", G.Instance(nl, nr, knobs=R.DEFAULTS),
+             pwords=[(0, 0xc, mword)], raw={0xc: mword})
+        same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
+        gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
+                       asm, [G.Instance(nl, nr, rows=rows_mode_changes()),
+                             G.Instance(t, nl, knobs=with_mode(R.DEAREST, 3))])
+        ka, kb = with_mode(R.DEFAULTS, 1), with_mode(R.DEAREST, 3)
+        a, b = G.run(asm, [G.Instance(nl, nr, knobs=ka), G.Instance(t, t, knobs=kb)]).outputs
+        gate.same("2 two instances: the first", a, R.render(nl, nr, {0: ka})[:2])
+        gate.same("2 two instances: the second", b, R.render(t, t, {0: kb})[:2])
+
+        # 3. silence
+        z = [0] * n
+        for mode, word in enumerate(R.MODE_NAMES):
+            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 12), ("SAG and GATE at 127", tuple(127 if i in (9, 11) else v for i, v in enumerate(R.DEFAULTS)))):
+                (l, r), = G.run(asm, [G.Instance(z, z, knobs=with_mode(knobs, mode))], tag="zero").outputs
+                gate(f"3 {word}: silence in, silence out at {name}", not any(l + r))
+            m = G.FS * 2
+            x = G.burst(4410, m)
+            (l, r), = G.run(asm, [G.Instance(x, x, knobs=with_mode(R.DEAREST, mode))], tag="tail").outputs
+            gate(f"3 {word}: a burst's tail ends in silence", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
+
+        # 4. cost
+        print("[INFO] cycle meter at the dearest setting: "
+              + ", ".join(f"{k} {v}" for k, v in meters.items()) + " executed instructions a sample")
+        print(f"[INFO] dsp_gate.py {G.provenance(HERE)['dsp_gate.py']}")
+    gate.finish()
+
+
+if __name__ == "__main__":
+    main()
