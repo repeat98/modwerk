@@ -3,7 +3,7 @@
   "id": "fuzzbox",
   "key": "FUZZBOX",
   "name": "Fuzzbox",
-  "version": "0.2.1-experimental",
+  "version": "0.2.2-experimental",
   "category": "effects",
   "author": {
     "github": "jrs1717",
@@ -86,28 +86,28 @@
     "uiClaims": [],
     "limitations": [
       "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-      "Fuzzbox costs at most 283.7 executed DSP instructions a sample in dsp_host (SUST with a trig split; unsplit SUST 274, OCTV 258, VINT and CLIP 228), 0.90x stock SPRING REV's worst. It still declares 301 a sample, the room the base books for each pick, as 0.2.0 did, so no more instances fit at once than with 0.2.0. On the author's MKII (package 756c26df): 0 % of a frame at rest and in use, T1-T4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing."
+      "0.2.2 costs at most 195.5 executed DSP instructions a sample in dsp_host (SUST with a trig split and a MODE change; unsplit SUST 185, OCTV 177, VINT and CLIP 159), 0.62x stock SPRING REV's worst; it has not run on a unit. 0.2.1 on the author's MKII (package 756c26df): 0 % of a frame at rest and in use, T1-T4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-15",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
-      "display": "476 words / 80-word state",
+      "display": "457 words / 80-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The shipped USB package 091ab5ac (ABI 6): 547 program words on each DSP core it runs on; 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses; 656 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+      "conditions": "Assembled size: 457 program words on each DSP core it runs on (0.2.1: 476); 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses. The USB package of this version is not built yet; 0.2.1's (091ab5ac, ABI 6) had 656 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "284 instructions/sample per instance",
+      "display": "196 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 283.7 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 274.3 (OCTV 258.1, VINT 228.2, CLIP 228.8), static floor 272; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles. The package declares 301, the figure the base books for each pick. On the author's MKII (package 756c26df, 15 December 2026) the DSP load of T1-T4 rose 9.4 points with it on T1 FX2.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 195.5 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 184.9 (OCTV 176.8, VINT 158.7, CLIP 159.2), static floor 172; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 254.9 cycles a sample. Not read on a unit: 0.2.1, at 283.7 instructions, on the author's MKII (package 756c26df, 15 December 2026): the DSP load of T1-T4 rose 9.4 points with it on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -130,20 +130,20 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "283.7 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 0.98 of LO-FI (290.06) and 0.86 of DJ EQ (330.94); VINT and CLIP 0.82 of LO-FI. The base books the declared 301 a pick: four instances a core take 1,204, 39 % of a core's 3,120. Chip timing is unmeasured.",
+        "rationale": "195.5 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 0.67 of LO-FI (290.06) and 0.59 of DJ EQ (330.94); VINT and CLIP 0.59 of LO-FI. Chip timing is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "547 DSP program words shared on each core, 80 state words an instance, no buffer: 4,217 bytes with eight instances (tests.qualification.memory).",
+        "rationale": "457 DSP program words shared on each core (0.2.1's package: 547), 80 state words an instance, no buffer.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.1 on the author's MKII (OS 1.40C), package 756c26df (the bit-for-bit smaller program): npm run test:procedure on twin 117eb07f of base 0.8.5 (ddb56b72) passed steps 1-10 on 15 December 2026 (beside every other module, seven instances admitted at once, Part switches, a 120 s soak with 274 pattern changes, the price and curve: 0 % of a frame, the medium pattern admitted), and step 11 by hand (every control and screen on FX1 and FX2, all four modes, SPUT and MODE switched while playing, recorded over USB, two instances, trials that expire with a page open). The author kept 756c26df on the flashed base and power-cycled: \"everything loads\". verify.py bit-exact in dsp_host; perf:audit worst 283.7 instructions a sample, under the declared 301.",
+    "summary": "0.2.2 renders 0.2.1 bit for bit in the DSP emulator at a worst 195.5 instructions a sample instead of 283.7, and is not tested on a unit. 0.2.1 on the author's MKII (OS 1.40C), package 756c26df (the bit-for-bit smaller program): npm run test:procedure on twin 117eb07f of base 0.8.5 (ddb56b72) passed steps 1-10 on 15 December 2026 (beside every other module, seven instances admitted at once, Part switches, a 120 s soak with 274 pattern changes, the price and curve: 0 % of a frame, the medium pattern admitted), and step 11 by hand (every control and screen on FX1 and FX2, all four modes, SPUT and MODE switched while playing, recorded over USB, two instances, trials that expire with a page open). The author kept 756c26df on the flashed base and power-cycled: \"everything loads\". verify.py bit-exact in dsp_host; perf:audit worst 283.7 instructions a sample, under the declared 301.",
     "hardwareStatus": "reported",
     "evidenceRevision": "43af2e783ce53aaed00228ab4b54a35c89f647aa",
     "gates": [

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.2-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about 30% fewer DSP instructions than 0.2.1, counted in our DSP emulator, so more of them should fit at once.",
+      "The output is the same there, sample for sample, in all four modes. Not tested on an Octatrack yet."
+    ]
+  },
+  {
     "version": "0.2.1-experimental",
     "date": "2026-12-06",
     "changes": [

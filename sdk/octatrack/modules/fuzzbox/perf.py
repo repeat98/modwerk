@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fuzzbox's performance measurements for evidence/performance.json, in dsp_host.
 
-    python3 -B perf.py              (the tools verify.py finds; a few minutes)
+    python3 -B perf.py              (the tools verify.py finds; under a minute)
     python3 -B perf.py --stress     (the stress run only)
 
 static    the words SUST's per-sample loop executes, from the assembled listing: what both channels share (the
@@ -12,11 +12,11 @@ measured  executed instructions a sample from dsp_host's meter, one instance on 
           the defaults, the dearest setting in each mode and a moving pattern (DIST, TONE, VOL, MIX swept by
           triangles, MODE stepped through its four values, everything jumped every 37 blocks), each unsplit
           and with a trig split at every position 1-15.
-stress    eight instances, four a core, each on its own stem (bursts, a full-scale square, a sweep, noise,
+stress    eight instances on one core, then on the other, each on its own stem (bursts, a full-scale square, a sweep, noise,
           impulses, DC steps, silence, a chord), all twelve parameter words given a new value every block,
           trig splits of 1, 3, 7, 8, 12 and 15 frames, under -guard and -dirty. dsp_host itself writes a word a
-          block into the instance at core 1 position 2 (dsp_gate.HARNESS_WORD): its output from silence is
-          not the module's.
+          block into the seventh of eight on one core (dsp_gate.HARNESS_WORD with four a core): its output
+          from silence is not the module's.
 Then npm run perf:audit -- check evidence/performance.json --stamp (docs/MODULE_PERFORMANCE.md).
 """
 import math
@@ -102,15 +102,20 @@ def main():
             print(f"measured worst: {worst[0]:.2f} executed instructions a sample ({worst[1]})")
 
         n = G.FS * SECONDS * 2
-        insts = [G.Instance(s, s, rows=moving(n // 16, seed=k + 11, every_slot=True), split=split, core=k // 4)
-                 for k, (s, split) in enumerate(zip(stems(n, G.FS * SECONDS), (1, 3, 7, 8, 12, 15, 0, 0)))]
-        r = G.run(asm, insts, dirty=0x5a, guard=True, check=False, tag="stress", timeout=1800)
-        print(f"stress: dsp_host exit {r.returncode}; meters {r.meters}; clobbers {sum(r.clobbers)}, stray {sum(r.stray)}")
-        for k, (core, pos) in enumerate(r.layout):
-            note = " (dsp_host's own word lands here)" if r.harness_word(k) else ""
-            print(f"  instance {k}: core {core} pos {pos}, {r.per_instance[k]} a sample, {r.nonzero[k]} non-zero samples{note}")
-        if r.returncode:
-            print(r.stdout[-2000:])
+        for core in (0, 1):
+            stress(asm, n, core)
+
+
+def stress(asm, n, core):
+    insts = [G.Instance(s, s, rows=moving(n // 16, seed=k + 11, every_slot=True), split=split, core=core)
+             for k, (s, split) in enumerate(zip(stems(n, G.FS * SECONDS), (1, 3, 7, 8, 12, 15, 0, 0)))]
+    r = G.run(asm, insts, dirty=0x5a, guard=True, check=False, tag="stress", timeout=1800)
+    print(f"stress: dsp_host exit {r.returncode}; meters {r.meters}; clobbers {sum(r.clobbers)}, stray {sum(r.stray)}")
+    for k, (core, pos) in enumerate(r.layout):
+        note = " (dsp_host's own word lands here)" if k == 6 else ""
+        print(f"  instance {k}: core {core} pos {pos}, {r.per_instance[k]} a sample, {r.nonzero[k]} non-zero samples{note}")
+    if r.returncode:
+        print(r.stdout[-2000:])
 
 
 if __name__ == "__main__":
