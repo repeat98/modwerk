@@ -74,39 +74,32 @@ def xa(name, addr):
     assert 0 <= addr <= 0x83, (name, hex(addr))
     X[name] = addr
 LAYOUT = [
-    # scalars
-    'base', 'head', 'clr', 'ph', 'frac', 'gp', 'dp', 'jprev', 'rng', 'sigt', 'tau4', 'omw', 'grp', 'us',
-    # A input stream: decimator path 0, path 1 output, d, then the six frame values
-    'dz0', 'dz1', 'p1', 'd', 'fv0', 'fv1', 'fv2', 'fv3', 'fv4', 'fv5', 'fv6',
-    # A pairs (value, delta)
-    'v_S', 'd_S', 'v_G', 'd_G', 'v_clp', 'd_clp', 'v_c2', 'd_c2', 'v_e', 'd_e',
-    # cyclic oscillator
-    'kosc', 'sx', 'cy',
-    # per-line arrays (indexed by the line in its quarter: below 64)
-    'ct0', 'ct1', 'ct2', 'ct3', 'rnew0', 'rnew1', 'rnew2', 'rnew3', 'rold0', 'rold1', 'rold2', 'rold3',
-    'yv0', 'yv1', 'yv2', 'yv3', 'lw0', 'lw1', 'lw2', 'lw3', 'll0', 'll1', 'll2', 'll3',
-    # from 64
-    'er0', 'g0', 'er1', 'er2', 'g2', 'er3', 'lp0', 'lp1', 'lp2', 'lp3',
-    'dc0', 'dcx0', 'dce0', 'dc1', 'dcx1', 'dce1', 'f0', 'f1', 'f2', 'f3', 'sL', 'sR',
-    # B
-    'dw0', 'dw1',
-    'v_gap', 'd_gap', 'v_prel', 'd_prel', 'v_t0', 'd_t0', 'v_t1', 'd_t1', 'v_t2', 'd_t2', 'v_dk', 'd_dk',
-    'dcin', 'dcinx', 'dcine', 'wL', 'wR',
-    'tlL', 'txL', 'thL', 'tlR', 'txR', 'thR',
-    'iL0', 'iL1', 'iL2', 'iR0', 'iR1', 'iR2',
-    'jL0', 'jL1', 'jR0', 'jR1',
-    'v_dgm1', 'd_dgm1', 'rho', 'drho', 'rmode', 'env', 't_S', 'u_S',
+    # stream 1, arm A: r1 reads it and r2 writes it, in this order
+    'dz0', 'dz1', 'gp', 'dp', 'jx', 'kosc', 'sx', 'cy', 'kn0', 'kn2',
+    'ct0', 'rn0', 'll0', 'lw0', 'ct1', 'rn1', 'll1', 'lw1', 'ct2', 'rn2', 'll2', 'lw2', 'ct3', 'rn3', 'll3', 'lw3',
+    'rold', 'kold', 'llo', 'lwo',
+    'po0', 'pf0', 'po1', 'pf1', 'po2', 'pf2', 'po3', 'pf3', 'po4', 'pf4', 'jy',
+    'yv0', 'yv1', 'yv2', 'yv3',
+    'lp0', 'lp1', 'dce0', 'dce1', 'dc0', 'dc1', 'lp2', 'lp3', 'f0', 'f1', 'f2', 'f3',
+    'jL0', 'wL', 'jL1', 'jR0', 'wR', 'jR1',
+    # stream 3: the ramps (value, delta) in the order the two arms use them
+    'v_dgm1', 'd_dgm1', 'v_S', 'd_S', 'v_c2', 'd_c2', 'v_e', 'd_e', 'v_clp', 'd_clp', 'v_G', 'd_G',
+    'v_dk', 'd_dk', 'v_prel', 'd_prel', 'v_gap', 'd_gap', 'v_t0', 'd_t0', 'v_t1', 'd_t1', 'v_t2', 'd_t2',
+    # stream 1, arm B
+    'dw0', 'dw1', 'rmode', 'rho', 'drho', 'dcinx', 'dcine', 'dcin', 'env',
+    'tlL', 'txL', 'thL', 'iL0', 'iL1', 'iL2', 'tlR', 'txR', 'thR', 'iR0', 'iR1', 'iR2',
+    # per call
+    'base', 'head', 'clr', 'ph', 'frac', 'left', 'grp', 'sigt', 'us', 'rng', 't_S', 'u_S', 'Ssv',
 ]
 for i, n in enumerate(LAYOUT):
     xa(n, i)
 nxt = len(LAYOUT)
 PARAMS = ['S', 'G', 'clp', 'c2', 'e', 'gap', 'prel', 't0', 't1', 't2', 'dgm1', 'dk']
 # B-arm and per-call temporaries share A-only words
-TEMPS = {'ap0': 'ct0', 'ap1': 'ct1', 'ap2': 'ct2', 'ap3': 'ct3', 'q': 'g0', 'rA': 'er0', 'rB': 'er1', 'rw': 'er2',
-         'edcy': 'yv0', 'esiz': 'yv1', 'envn': 'yv2', 'tt': 'yv3', 'tm': 'er0', 'tc': 'er1', 'tS': 'er2'}
+TEMPS = {'tt': 'po0', 'tm': 'pf0', 'tc': 'po1'}   # knob code only: arm A rewrites them before it reads them
 LAST = nxt - 1
 assert nxt <= 0x84, hex(nxt)
-assert X['ll3'] < 0x40 and X['yv3'] < 0x40
+assert X['v_dgm1'] == 0x3f
 
 
 def addr(name):
@@ -259,8 +252,14 @@ mv('a', m('v_dk'))
 for i in range(4):
     mv('#>%s' % hx(seg['ln%d' % i]), 'a', 'line %d write offset' % i)
     mv('a', m('lw%d' % i))
+    if i == 0:
+        mv('a', m('lwo'))
     mv('#>%s' % hx(-L[i]), 'a', '-%d' % L[i])
     mv('a', m('ll%d' % i))
+    if i == 0:
+        mv('a', m('llo'), 'line 0 is the first to keep an old head')
+mv('#>%s' % hx(X['ct0'] - X['kold']), 'a', 'ct_j seen from kold')
+mv('a', m('jx'))
 ins('rts')
 e('')
 
@@ -275,7 +274,7 @@ def upd(p, snap=False):
     """b = target; v_p is current (re-based): d_p = (t - v)/8, or with snap land on t
     when within 2^-13. One shared subroutine (ev_upd, ev_usn), v_p's offset in n1."""
     assert addr('d_' + p) == addr('v_' + p) + 1, p
-    op('move', '#>$%x,n1' % addr('v_' + p))
+    op('move', '#$%x,n1' % addr('v_' + p))
     op('bsr', 'ev_usn' if snap else 'ev_upd')
 
 
@@ -297,23 +296,10 @@ def ku(src, field='p1'):
 
 def kt(src, field='p1'):
     """x0 = (v - 64)/63 limited to [-1, 1), a = the same."""
-    if field == 'p1':
-        op('move', '%s,a' % src)
-    else:
-        op('move', '%s,a' % src)
-        if field == 'hi':
-            op('and', '#>$ff0000,a')
-        else:
-            op('and', '#>$00ff00,a')
-            op('asl', '#$8,a,a')
-        op('move', 'a1,x0')
-        op('tfr', 'x0,a')
-    op('sub', '#>$400000,a', comment='v/128 - 1/2')
-    op('move', 'a,x0')
-    op('mpyi', '%s,x0,a' % imm(128.0 / 63.0 / 4.0))
-    op('asl', '#$2,a,a')
-    op('move', 'a,x0', comment='t, limited')
-    op('tfr', 'x0,a')
+    op('move', '%s,a' % src)
+    if field == 'lo':
+        op('asl', '#$8,a,a')
+    op('bsr', 'ev_ktp' if field == 'p1' else 'ev_kth')
 
 
 def ex2(sq):
@@ -364,7 +350,7 @@ op('move', '%s,y1' % m('frac'))
 op('clr', 'a')
 op('move', 'a,%s' % m('frac'))
 op('move', '#>$2,n2')
-for first, count in (('v_S', 5), ('v_gap', 6), ('v_dgm1', 1)):
+for first, count in (('v_dgm1', 12),):
     if addr(first) < 0x40:
         op(*LUA(first, 'r1').split(None, 1))
         op(*LUA(first, 'r2').split(None, 1))
@@ -373,16 +359,15 @@ for first, count in (('v_S', 5), ('v_gap', 6), ('v_dgm1', 1)):
         op('move', '#>$%x,n1' % addr(first))
         op('lua', '(r1+n1),r1')
         op('move', 'r1,r2')
-    for k in range(count):
-        acc, oth = ('a', 'b') if k % 2 == 0 else ('b', 'a')
-        if k == 0:
-            op('move', 'x:(r1)+,%s' % acc)
-        op('move', 'x:(r1)+,x0')
-        if k < count - 1:
-            op('mac', 'x0,y1,%s' % acc, 'x:(r1)+,%s' % oth)
-        else:
-            op('mac', 'x0,y1,%s' % acc)
-        op('move', '%s,x:(r2)+n2' % acc)
+    op('do', '#%d,>ev_fold' % (count // 2))
+    op('move', 'x:(r1)+,a')
+    op('move', 'x:(r1)+,x0')
+    op('mac', 'x0,y1,a', 'x:(r1)+,b')
+    op('move', 'x:(r1)+,x0')
+    op('mac', 'x0,y1,b', 'a,x:(r2)+n2')
+    op('nop')
+    op('move', 'b,x:(r2)+n2')
+    lab('ev_fold')
 L_('; SIZE glides every delay, so its own glide is second order: u follows the target')
 L_('; and the slope follows u, both on every call. A slope that changed only every fourth')
 L_('; block would step the pitch of every line there (a block-rate zipper while SIZE moves).')
@@ -690,641 +675,789 @@ for p_ in ('t0', 't1', 't2'):
     upd(p_, snap=True)
 lab('ev_mxc')
 L_('; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry')
-op('move', '%s,a' % m('v_t0'))
-op('abs', 'a')
-for w_ in ('d_t0', 'v_t1', 'd_t1', 'v_t2', 'd_t2'):
-    op('move', '%s,b' % m(w_))
-    op('abs', 'b')
-    op('add', 'b,a')
-op('tst', 'a')
-op('bne', 'ev_loop')
+op('move', 'r7,r1')
+op('move', '#$%x,n1' % addr('v_t0'))
 op('clr', 'a')
-for n in ['wL', 'wR', 'iL0', 'iL1', 'iL2', 'jL0', 'jL1', 'iR0', 'iR1', 'iR2', 'jR0', 'jR1', 'tlL', 'tlR', 'txL', 'txR', 'thL', 'thR']:
-    op('move', 'a,%s' % m(n))
-
-
-# ---- the per-frame loop: setup and arm A ---------------------------------------
-# The frame loop, hand-scheduled: pointer streams and parallel moves.
-
-
-# ---- loop setup -----------------------------------------------------------------
-lab('ev_loop')
-op('move', '%s,r5' % m('head'))
-op('move', '#>$ffffff,m1')
-op('move', '#>$ffffff,m2')
-op('move', '#>$ffffff,m3')
-op('move', '#>$ffffff,m6')
-op('move', '#>%s,m5' % hx(RING - 1))
-op('move', '#>%s,m4' % hx(RING - 1))
-op('move', '#>$1,n0')
-op('move', 'r7,r6')
-op('move', '#>$40,n6')
-op('move', '(r6)+n6', comment='r6 = r7 + 64: one-word access to the upper half')
-INLOOP[0] = True
-op('do', 'n7,>ev_end')
-op('move', '%s,a' % X_('frac'))
-op('add', '#>$040000,a', comment='frac += 1/32 per frame')
-op('move', 'a,%s' % X_('frac'))
-op('move', '%s,b' % X_('ph'))
-op('tst', 'b')
-L_('; MODEFORK_BEGIN -- even frames read the tank (A), odd frames write it (B)')
-op('bne', 'ev_armb')
-L_('; MODEFORK_MID -- A: decimator path 0, modulation, line reads, absorb, decay,')
-L_('; saturation, matrix; interpolator path 1')
-
-# ---- A1 input, decimator path 0 (one section), d --------------------------------------
-op('move', 'x:(r0),a')
-op('move', 'x:(r0+n0),x0')
-op('add', 'x0,a')
-op(*LUA('dz0', 'r1').split(None, 1))
-op('asr', 'a', 'x:(r1)+,b', 'x = (L+R)/2 ; x[n-1]')
-op(*LUA('dz0', 'r2').split(None, 1))
-op('move', 'x:(r1)+,x0', comment='out[n-1]')
-op('sub', 'x0,a', 'a,x:(r2)+', 'x - out[n-1] ; x[n-1] = x')
-op('move', 'a,x0')
-op('maci', '%s,x0,b' % imm(HD[0]), 'x:(r1)+,y0' if False else '', 'path 0')
-op('move', 'x:(r1)+,y0', comment='path 1 of the odd frame')
-op('add', 'y0,b', 'b,x:(r2)+', 'path 0 + path 1 ; out[n-1]')
-op('asr', 'b', '(r2)+', 'd ; skip p1')
-op('move', 'b,x:(r2)+', comment='d; r2 -> the frame values')
-# ---- A2 this frame's smoothed values: S, G, clp, c/2, e ------------------------------
-op('move', '%s,y1' % X_('frac'))
-op(*LUA('v_S', 'r1').split(None, 1))
-op('move', 'x:(r1)+,a')
-op('move', 'x:(r1)+,x0')
-op('mac', 'x0,y1,a', 'x:(r1)+,b', 'S')
-op('move', 'x:(r1)+,x0')
-op('mac', 'x0,y1,b', 'a,x:(r2)+', 'G ; S')
-op('move', 'x:(r1)+,a')
-op('move', 'x:(r1)+,x0')
-op('mac', 'x0,y1,a', 'b,x:(r2)+', 'clp ; G')
+op('lua', '(r1+n1),r1')
+op('do', '#6,>ev_mya')
 op('move', 'x:(r1)+,b')
-op('move', 'x:(r1)+,x0')
-op('mac', 'x0,y1,b', 'a,x:(r2)+', 'c/2 ; clp')
-op('move', 'x:(r1)+,a')
-op('move', 'x:(r1)+,x0')
-op('mac', 'x0,y1,a', 'b,x:(r2)+', 'e ; c/2')
-op('move', 'a,x:(r2)+', comment='e; r1 -> kosc')
-# ---- A3 cyclic quadrature rotation -------------------------------------------------
-op('move', 'x:(r1)+,y0', comment='k')
-op('move', 'x:(r1)+,a', comment='sx')
-op('move', 'x:(r1)-,x0', comment='cy')
-op('mac', '-y0,x0,a', 'x0,b', 'sx -= k cy ; b = cy')
-op('move', 'a,x0')
-op('mac', 'y0,x0,b', 'a,x:(r1)+', 'cy += k sx ; sx')
-op('move', 'b,x:(r1)+', comment='cy; r1 -> ct0')
-L_('; ct_i = c/2 (1 +- s): lines take +sx, +cy, -sx, -cy')
-op('move', '%s,y1' % X_('fv3'), comment='c/2')
-op('mpy', 'x0,y1,a', 'b,x0', 'c/2 sx ; cy')
-op('mpy', 'x0,y1,b', 'a,x1', 'c/2 cy ; c/2 sx')
-op('tfr', 'y1,a', 'b,y0')
-op('add', 'x1,a')
-op('tfr', 'y1,a', 'a,x:(r1)+', 'ct0')
-op('add', 'y0,a')
-op('tfr', 'y1,a', 'a,x:(r1)+', 'ct1')
-op('sub', 'x1,a')
-op('tfr', 'y1,a', 'a,x:(r1)+', 'ct2')
-op('sub', 'y0,a')
-op('move', 'a,x:(r1)+', comment='ct3')
-
-# ---- A4 grain clock --------------------------------------------------------------------
-L_('; grain clock gp (24-bit wrap): line j = gp>>22 crossfades during its quarter;')
-L_('; a new quarter latches a random position for line j (a gliding grain on 0 and 2).')
-op('move', '%s,a' % X_('gp'))
-op('move', '%s,x0' % X_('dp'))
-op('add', 'x0,a')
-op('move', 'a1,x1')
-op('move', 'x1,%s' % X_('gp'))
-op('tfr', 'x1,b')
-op('lsr', '#$16,b')
-op('move', 'b1,y0', comment='j')
-op('move', 'y0,n2')
-op('tfr', 'y0,b')
-op('move', '%s,x0' % X_('jprev'))
-op('cmp', 'x0,b')
-op('beq', 'ev_nlat')
-op('move', 'y0,%s' % X_('jprev'))
-op('move', 'r7,r2')
-op('lua', '(r2+n2),r2')
-L_('; xorshift 5/9/11 (full period on 24 bits)')
-op('move', '%s,a' % X_('rng'))
-op('move', 'a1,x0')
-op('asl', '#$5,a,a')
-op('eor', 'x0,a')
-op('move', 'a1,x0')
-op('lsr', '#$9,a')
-op('eor', 'x0,a')
-op('move', 'a1,x0')
-op('asl', '#$b,a,a')
-op('eor', 'x0,a')
-op('move', 'a1,%s' % X_('rng'))
-op('move', 'a1,x1', comment='r')
-op('btst', '#0,y0', comment='odd lines never glide')
-op('bcs', 'ev_lstt')
-op('and', '#>$000fff,a')
-op('asl', '#$b,a,a')
-op('move', 'a1,x0')
-op('tfr', 'x0,a')
-op('move', '%s,x0' % X_('sigt'))
-op('cmp', 'x0,a')
-op('blt', 'ev_shfl', comment='a gliding grain: position 0, flag bit set')
-lab('ev_lstt')
-op('tfr', 'x1,a')
-op('lsr', 'a')
-op('and', '#>$fffffe,a', comment='a static grain: uniform position, flag clear')
-op('bra', 'ev_lpos')
-lab('ev_shfl')
-op('move', '#>$1,a')
-lab('ev_lpos')
-op('move', 'a1,x0')
-op('move', '%s,a' % mi('rnew0'))
-op('move', 'a,%s' % mi('rold0'))
-op('move', 'x0,%s' % mi('rnew0'))
-lab('ev_nlat')
-L_('; tau = frac(4 gp); 1 - w with w = 3 tau^2 - 2 tau^3; tau/4')
-op('move', '%s,a' % X_('gp'))
-op('asl', '#$2,a,a')
-op('lsr', 'a')
-op('move', 'a1,x0', comment='tau')
-op('mpy', 'x0,x0,a')
-op('move', 'a,x1')
-op('mpy', 'x1,x0,b')
-op('sub', 'b,a')
-op('asl', 'a')
-op('add', 'x1,a', comment='w')
-op('neg', 'a')
-op('add', '%s,a' % imm(ONEQ))
-op('move', 'a,%s' % X_('omw'))
-op('tfr', 'x0,b')
-op('asr', '#$2,b,b')
-op('move', 'b,%s' % X_('tau4'))
-
-# ---- A5 e r_i and the glides, streamed [er0 g0 er1 er2 g2 er3] -----------------------
-op('move', '%s,y1' % X_('fv4'), comment='e')
-op(*LUA('rnew0', 'r1').split(None, 1))
-op(*LUA('er0', 'r2').split(None, 1))
-op('move', 'x:(r1)+,x0', comment='r0')
-op('mpy', 'x0,y1,a', 'x:(r1)+,x1', 'e r0 ; r1')
-op('move', 'a,x:(r2)+')
-L_('; a gliding grain on line 0 sheds K0 phase0 = 0.75 (L2/L0) S gp of the line')
-op('clr', 'b')
-op('btst', '#0,x0')
-op('bcc', 'ev_gz0')
-op('move', '%s,a' % X_('gp'))
-op('lsr', 'a')
-op('move', 'a1,x0', comment='line 0 phase')
-op('move', '%s,y0' % X_('fv0'), comment='S')
-op('mpyi', '%s,y0,b' % imm(0.75 * L[2] / L[0]))
-op('move', 'b,y0')
-op('mpy', 'y0,x0,b')
-lab('ev_gz0')
-op('move', 'b,x:(r2)+', comment='g0')
-op('mpy', 'y1,x1,a', 'x:(r1)+,x0', 'e r1 ; r2')
-op('mpy', 'x0,y1,b', 'a,x:(r2)+', 'e r2 ; er1')
-op('move', 'b,x:(r2)+', comment='er2')
-L_('; line 2: K2 phase2 = 0.75 S (gp - 1/2)')
-op('clr', 'b')
-op('btst', '#0,x0')
-op('bcc', 'ev_gz2')
-op('move', '%s,a' % X_('gp'))
-op('add', '#>$800000,a')
-op('move', 'a1,x0')
-op('tfr', 'x0,a')
-op('lsr', 'a')
-op('move', 'a1,x0', comment='line 2 phase')
-op('move', '%s,y0' % X_('fv0'))
-op('mpyi', '%s,y0,b' % imm(0.75))
-op('move', 'b,y0')
-op('mpy', 'y0,x0,b')
-lab('ev_gz2')
-op('move', 'x:(r1)+,x0', comment='r3')
-op('mpy', 'x0,y1,a', 'b,x:(r2)+', 'e r3 ; g2')
-op('move', 'a,x:(r2)+', comment='er3')
-
-# ---- A6 the four new heads ----------------------------------------------------------
-L_('; heads: m = ct + e r ; u = S - S m (- glide) ; offset = W - u L ; interpolate')
-op('move', '%s,x1' % X_('fv0'), comment='S, for all four')
-op(*LUA('ct0', 'r1').split(None, 1))
-op(*LUA('er0', 'r2').split(None, 1))
-op(*LUA('yv0', 'r3').split(None, 1))
-op('move', 'x:(r1)+,a', comment='ct0')
-op('move', 'x:(r2)+,y0', comment='e r0')
-for i in range(4):
-    P, Q = ('a', 'b') if i % 2 == 0 else ('b', 'a')
-    L_('; line %d' % i)
-    if i == 0:
-        op('add', 'y0,%s' % P, comment='m')
-    else:
-        op('add', 'y0,%s' % P, '%s,x:(r3)+' % Q, 'm ; line %d head' % (i - 1))
-    op('tfr', 'x1,%s' % Q, '%s,x0' % P, 'S ; m')
-    if i in (0, 2):
-        op('mac', '-x1,x0,%s' % Q, 'x:(r2)+,y0', 'S - S m ; glide')
-        op('sub', 'y0,%s' % Q, comment='u')
-        L_('; a glide never reads ahead of its line (cyclic depth can rise under it): u >= 2^-11')
-        op('move', '#>$001000,x0')
-        op('cmp', 'x0,%s' % Q)
-        op('tlt', 'x0,%s' % Q)
-    else:
-        op('mac', '-x1,x0,%s' % Q, comment='u')
-    op('move', '%s,x0' % Q)
-    op('move', '%s,y0' % imm(-L[i]))
-    op('mpy', 'y0,x0,%s' % P)
-    op('add', '%s,%s' % (imm(seg['ln%d' % i]), P))
-    op('move', '%s1,n5' % P)
-    op('move', '%s0,%s1' % (P, Q), comment='fraction (u >= 0 left the extension clear)')
-    op('lua', '(r5+n5),r4')
-    op('lsr', Q, 'y:(r4)+,y1', 'psi ; s0')
-    op('move', '%s,x0' % Q, 'y:(r4),y0', 'psi ; s1')
-    if i < 3:
-        op('mpy', 'y0,x0,%s' % P, 'x:(r1)+,%s' % Q, 'next ct')
-        op('mac', '-x0,y1,%s' % P, 'x:(r2)+,y0', 'next e r')
-    else:
-        op('mpy', 'y0,x0,%s' % P)
-        op('mac', '-x0,y1,%s' % P)
-    op('add', 'y1,%s' % P)
-op('move', 'b,x:(r3)+', comment='line 3 head')
-
-# ---- A7 the old head of line j ------------------------------------------------------
-L_('; the line in its quarter keeps its old head, crossfaded out by 1 - w')
-op('move', '%s,n2' % X_('jprev'))
-op('move', 'r7,r2')
-op('lua', '(r2+n2),r2')
-op('move', '%s,a' % mi('ct0'))
-op('move', '%s,y1' % X_('fv4'), comment='e')
-op('move', '%s,y0' % mi('rold0'))
-op('mac', 'y1,y0,a', comment='m old')
-op('tfr', 'x1,b', 'a,x0')
-op('mac', '-x1,x0,b', comment='u old')
-op('btst', '#0,y0', comment='was it a gliding grain?')
-op('bcc', 'ev_nko')
-op('move', '%s,y1' % X_('fv0'))
-op('mpyi', '%s,y1,a' % imm(0.75 * L[2] / L[0]))
-op('move', '%s,x0' % X_('jprev'))
-op('btst', '#1,x0')
-op('bcc', 'ev_kj0')
-op('mpyi', '%s,y1,a' % imm(0.75), comment='line 2')
-lab('ev_kj0')
-op('sub', 'a,b', comment='- K')
-op('move', 'a,x0')
-op('move', '%s,y0' % X_('tau4'))
-op('mac', '-y0,x0,b', comment='- K tau/4: the old grain glides on')
-lab('ev_nko')
-op('move', '#>$001000,x0')
-op('cmp', 'x0,b')
-op('tlt', 'x0,b', comment='u old >= 2^-11, as the new heads')
-op('move', 'b,x0')
-op('move', '%s,y0' % mi('ll0'))
-op('mpy', 'y0,x0,a')
-op('move', '%s,y0' % mi('lw0'))
-op('add', 'y0,a')
-interp_read('a', 'b', 'old head')
-op('move', '%s,b' % mi('yv0'))
-op('sub', 'b,a', comment='old - new')
-op('move', 'a,x0')
-op('move', '%s,y0' % X_('omw'))
-op('mac', 'y0,x0,b')
-op('move', 'b,%s' % mi('yv0'))
-
-# ---- A8 absorb, DC (lines 0, 1), decay, saturation -> f, taps -----------------------
-L_('; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead')
-L_('; band); h = 16 G x, s/2 = (0.375 h - 0.125 h^3)/2 into the matrix')
-op('move', '%s,y0' % X_('fv2'), comment='clp')
-op('move', '%s,y1' % X_('fv1'), comment='G')
-op(*LUA('yv0', 'r1').split(None, 1))
-op(*LUA('lp0', 'r2').split(None, 1))
-op(*LUA('f0', 'r3').split(None, 1))
-for i in range(4):
-    L_('; line %d' % i)
-    op('move', 'x:(r1),a', comment='x')
-    op('move', 'x:(r2),b', comment='lp')
-    op('sub', 'b,a')
-    op('move', 'a,x0')
-    op('mac', 'y0,x0,b', comment='lp')
-    if i < 2:
-        op('move', 'b,x:(r2)+')
-        op('move', '%s,x0' % X_('dcx%d' % i), comment='x[n-1]')
-        op('move', 'b,%s' % X_('dcx%d' % i))
-        op('sub', 'x0,b', comment='x - x[n-1]')
-        op('move', '%s,b0' % X_('dce%d' % i), comment='the remainder')
-        op('move', '%s,x0' % X_('dc%d' % i), comment='y[n-1]')
-        op('maci', '%s,x0,b' % imm(RDC))
-        op('move', 'b0,%s' % X_('dce%d' % i))
-        op('move', 'b,%s' % X_('dc%d' % i))
-        op('move', 'b,x0')
-        op('mpy', 'x0,y1,a', comment='G x')
-    else:
-        op('move', 'b,x0')
-        op('mpy', 'x0,y1,a', 'b,x:(r2)+', 'G x ; lp')
-    op('asl', '#$4,a,a', comment='h = 16 G x')
-    op('move', 'a,x0', comment='limits to +-1')
-    op('mpy', 'x0,x0,b', 'b,x:(r1)+', 'h^2 ; the tap')
-    op('move', 'b,x1')
-    op('mpy', 'x1,x0,b', comment='h^3')
-    op('move', 'b,x1')
-    op('mpyi', '%s,x0,a' % imm(HALF_SAT[0]))
-    op('maci', '%s,x1,a' % imm(-HALF_SAT[1]))
-    op('move', 'a,x:(r3)+', comment='s/2')
-L_('; stereo taps: L = x0 - x2, R = x1 - x3')
-op(*LUA('yv0', 'r1').split(None, 1))
-op('move', 'x:(r1)+,a')
-op('move', 'x:(r1)+,b')
-op('move', 'x:(r1)+,x0')
-op('sub', 'x0,a', 'x:(r1)+,x0')
-op('sub', 'x0,b', 'a,%s' % 'x:(r3)+', 'R ; L (r3 -> sL)')
-op('move', 'b,x:(r3)+', comment='R')
-L_('; 4x4 Hadamard / 2 (the halving is in s/2)')
-op(*LUA('f0', 'r1').split(None, 1))
-op(*LUA('f0', 'r2').split(None, 1))
-op('move', 'x:(r1)+,a', comment='s0')
-op('move', 'x:(r1)+,x0', comment='s1')
-op('tfr', 'a,b', 'x:(r1)+,y0', 's2')
-op('add', 'x0,a', 'x:(r1)+,y1', 'P = s0 + s1 ; s3')
-op('sub', 'x0,b', 'a,x1', 'Q = s0 - s1 ; P')
-op('tfr', 'y0,a', 'b,x0', 'Q')
-op('add', 'y1,a', comment='R = s2 + s3')
-op('tfr', 'y0,b', 'a,y0', 'R')
-op('sub', 'y1,b', comment='T = s2 - s3')
-op('tfr', 'x1,a', 'b,y1', 'T')
-op('add', 'y0,a', comment='f0 = P + R')
-op('tfr', 'x0,a', 'a,x:(r2)+')
-op('add', 'y1,a', comment='f1 = Q + T')
-op('tfr', 'x1,a', 'a,x:(r2)+')
-op('sub', 'y0,a', comment='f2 = P - R')
-op('tfr', 'x0,a', 'a,x:(r2)+')
-op('sub', 'y1,a', comment='f3 = Q - T')
-op('move', 'a,x:(r2)+')
-
-# ---- A9 interpolator path 1 (c1), last tick's wet ----------------------------------
-L_("; interpolator path 1 (c1) on last tick's wet: the odd frame's output")
-for ch in 'LR':
-    op('move', '%s,a' % X_('w' + ch))
-    op(*LUA('j%s0' % ch, 'r1').split(None, 1))
-    op(*LUA('j%s0' % ch, 'r2').split(None, 1))
-    op('move', 'x:(r1)+,b', comment='x[n-1]')
-    op('move', 'x:(r1)+,x0', comment='out[n-1]')
-    op('sub', 'x0,a', 'a,x:(r2)+', 'x - out[n-1] ; x[n-1]')
-    op('move', 'a,x0')
-    op('maci', '%s,x0,b' % imm(HB[1]))
-    op('move', 'b,x:(r2)+', comment='out (the odd frame reads it)')
-op('move', '#>$1,a')
-op('move', 'a,%s' % X_('ph'))
-op('move', '%s,x0' % X_('iL2'), comment='this frame: path 0 of the last tick')
-op('move', '%s,x1' % X_('iR2'))
-op('bra', 'ev_join')
-
-
-# ---- arm B, output and self-checks ---------------------------------------------
-# B arm and the per-frame mix.
-
-L_('; MODEFORK_MID -- B: decimator path 1, pre-delay or reverse, four allpasses and')
-L_('; line writes, early taps, envelope, tilt; interpolator path 0')
-lab('ev_armb')
-# ---- B1 input, decimator path 1 (c1) ---------------------------------------------------
-op('move', 'x:(r0),a')
-op('move', 'x:(r0+n0),x0')
-op('add', 'x0,a')
-op(*LUA('dw0', 'r1').split(None, 1))
-op('asr', 'a', 'x:(r1)+,b', 'x ; x[n-1]')
-op(*LUA('dw0', 'r2').split(None, 1))
-op('move', 'x:(r1)+,x0', comment='out[n-1]')
-op('sub', 'x0,a', 'a,x:(r2)+', 'x - out[n-1] ; x[n-1]')
-op('move', 'a,x0')
-op('maci', '%s,x0,b' % imm(HD[1]), comment='path 1')
-op('move', 'b,x:(r2)+')
-op('move', 'b,%s' % X_('p1'), comment='for the next even frame')
-# ---- B2 smoothed values: S (kept in x1), then gap prel t0 t1 t2 dk -> fv1..fv6 ----------
-op('move', '%s,y1' % X_('frac'))
-op(*LUA('v_gap', 'r1').split(None, 1))
-op(*LUA('fv1', 'r2').split(None, 1))
-op('move', 'x:(r1)+,a')
-op('move', 'x:(r1)+,x0')
-seq = ['gap', 'prel', 't0', 't1', 't2', 'dk']
-for k in range(6):
-    acc, oth = ('a', 'b') if k % 2 == 0 else ('b', 'a')
-    if k == 0:
-        op('mac', 'x0,y1,%s' % acc, 'x:(r1)+,%s' % oth, seq[k])
-    elif k < 5:
-        op('mac', 'x0,y1,%s' % acc, '%s,x:(r2)+' % oth, '%s ; %s' % (seq[k], seq[k - 1]))
-    else:
-        op('mac', 'x0,y1,%s' % acc, '%s,x:(r2)+' % oth, '%s ; %s' % (seq[k], seq[k - 1]))
-    if k < 5:
-        if k > 0:
-            op('move', 'x:(r1)+,%s' % oth)
-        op('move', 'x:(r1)+,x0')
-op('move', 'b,x:(r2)+', comment='dk')
-
-# ---- B3 pre-delay: write d, read it back after D, or reverse ---------------------------------
-op('move', '%s,a' % X_('d'))
-op('move', 'a,y:(r5)', comment='the pre-delay write')
-op('move', '%s,b' % X_('rmode'))
-op('tst', 'b')
-op('bne', 'ev_rvrs')
-op('move', '%s,x0' % X_('fv2'), comment='D/%d' % PRE)
-op('move', '%s,y0' % imm(-PRE))
-op('mpy', 'y0,x0,a')
-interp_read('a', 'b', 'q')
-op('bra', 'ev_pred')
-lab('ev_rvrs')
-L_('; reverse: two heads sweep back through W = max(D, 42 ms), smoothstep crossfade.')
-L_('; head offset = -(2 + phase (W-4)), the phase a 24-bit wrap stepped 2/W per tick')
-op('move', '%s,a' % X_('fv2'))
-op('move', '%s,x0' % imm(W_MIN / PRE))
-op('cmp', 'x0,a')
-op('tlt', 'x0,a')
-op('sub', '%s,a' % imm(4.0 / PRE), comment='uw = (W - 4)/%d' % PRE)
-op('move', 'a,x0')
-op('mpyi', '#>%s,x0,a' % hx(-PRE), comment='-(W - 4), whole samples')
-op('move', 'a1,%s' % X_('rw'))
-op('move', '%s,a' % X_('rho'))
-op('move', '%s,x0' % X_('drho'))
-op('add', 'x0,a')
-op('move', 'a1,x1', comment='rho')
-op('move', 'x1,%s' % X_('rho'))
-op('tfr', 'x1,a')
-op('abs', 'a', comment='triangle')
-op('move', 'a,x0', comment='limits at 1')
-op('mpy', 'x0,x0,a')
-op('move', 'a,y0')
-op('mpy', 'y0,x0,b')
-op('sub', 'b,a')
-op('asl', 'a')
-op('add', 'y0,a', comment='head A weight')
-op('move', 'a,%s' % X_('q'))
-for hd in 'AB':
-    if hd == 'A':
-        op('tfr', 'x1,a')
-    else:
-        op('move', '%s,a' % X_('rho'))
-        op('add', '#>$800000,a')
-        op('move', 'a1,x0')
-        op('tfr', 'x0,a')
-    op('lsr', 'a')
-    op('move', 'a1,x0', comment='head %s phase' % hd)
-    op('move', '%s,y1' % X_('rw'))
-    op('mpy', 'x0,y1,a', comment='-phase (W-4)')
-    op('sub', '#$2,a')
-    op('clr', 'b')
-    interp_read('a', 'b', 'head %s' % hd)
-    if hd == 'A':
-        op('move', 'a,%s' % X_('rA'))
-op('tfr', 'a,b', comment='B')
-op('move', '%s,a' % X_('rA'))
-op('sub', 'b,a', comment='A - B')
-op('move', 'a,x0')
-op('move', '%s,y0' % X_('q'))
-op('mac', 'y0,x0,b')
-op('tfr', 'b,a', comment='q = B + wA (A - B)')
-lab('ev_pred')
-L_('; duck (REV switching), input DC block, qi = q/8 (the allpass inputs are quartered)')
-op('move', 'a,x0')
-op('move', '%s,y0' % X_('fv6'), comment='duck')
-op('mpy', 'y0,x0,a')
-op('move', '%s,x0' % X_('dcinx'))
-op('move', 'a,%s' % X_('dcinx'))
-op('sub', 'x0,a')
-op('move', '%s,a0' % X_('dcine'))
-op('move', '%s,x0' % X_('dcin'))
-op('maci', '%s,x0,a' % imm(RDCIN))
-op('move', 'a0,%s' % X_('dcine'))
-op('move', 'a,%s' % X_('dcin'))
-op('move', 'a,x0')
-op('mpyi', '%s,x0,a' % imm(INJ / 4))
-op('move', '%s,x1' % X_('fv0'), comment='S from the even frame')
-op('move', 'a,%s' % X_('fv0'), comment='qi, beside g')
-
-# ---- B4 four allpasses (state stored /4) and line writes --------------------------------
-L_("; allpass i: Wd at a_i S; W' = v/4 + g Wd ; y/4 = Wd - g W' into the line")
-op(*LUA('f0', 'r1').split(None, 1))
-op(*LUA('ap0', 'r2').split(None, 1))
-op(*LUA('fv0', 'r3').split(None, 1))
-for i in range(4):
-    L_('; line %d' % i)
-    op('move', '%s,y0' % imm(-A[i]))
-    op('mpy', 'x1,y0,a', comment='-a S')
-    op('add', '%s,a' % imm(seg['ap%d' % i]))
-    op('clr', 'b')
-    op('move', 'a1,n5')
-    op('move', 'a0,b1')
-    op('lua', '(r5+n5),r4')
-    op('lsr', 'b', 'y:(r4)+,y1')
-    op('move', 'b,x0', 'y:(r4),y0')
-    op('mpy', 'y0,x0,a')
-    op('mac', '-x0,y1,a')
-    op('add', 'y1,a', 'x:(r3)+,x0', 'Wd ; qi')
-    op('move', 'x:(r1)+,b', 'a,y0', 'f/4 ; Wd')
-    op('add', 'x0,b', 'x:(r3)-,x0', 'v/4 ; g')
-    op('mac', 'y0,x0,b', comment="W'")
-    op('move', '%s,n5' % imm(seg['ap%d' % i]))
-    op('move', 'b,y:(r5+n5)')
-    op('tfr', 'y0,a', 'b,y1')
-    op('mac', '-x0,y1,a', comment='y/4')
-    op('move', '%s,n5' % imm(seg['ln%d' % i]))
-    op('move', 'a,y:(r5+n5)')
-    op('move', 'a,x:(r2)+', comment='early tap')
-
-# ---- B5 taps + early reflections, envelope ---------------------------------------------
-L_('; wet = taps + 0.5 (allpass outputs): L takes y0 - y3, R y1 - y2')
-op(*LUA('ap0', 'r1').split(None, 1))
-op('move', 'x:(r1)+,a', comment='y0')
-op('move', 'x:(r1)+,b', comment='y1')
-op('move', 'x:(r1)+,x0', comment='y2')
-op('sub', 'x0,b', 'x:(r1)+,x0', 'y1 - y2 ; y3')
-op('sub', 'x0,a', 'b,y1')
-op('move', 'a,y0')
-op('move', '%s,a' % X_('sL'))
-op('maci', '%s,y0,a' % imm(ER_G))
-op('move', '%s,b' % X_('sR'))
-op('maci', '%s,y1,b' % imm(ER_G))
-op('move', 'a,%s' % X_('wL'))
-op('move', 'b,%s' % X_('wR'))
-op('abs', 'a')
 op('abs', 'b')
 op('add', 'b,a')
-op('move', '%s,b' % X_('env'))
-op('sub', 'b,a')
-op('move', 'a,x0')
-op('maci', '%s,x0,b' % imm(KENV))
-op('move', 'b,%s' % X_('env'))
-
-# ---- B6 tilt and wet gain -----------------------------------------------------------
-L_('; tilt: lo += k (w - lo) ; hi = bilinear high-pass ; y = 64 (t0 w + t1 lo + t2 hi)')
-op(*LUA('tlL', 'r1').split(None, 1))
-op(*LUA('tlL', 'r2').split(None, 1))
-for ch in 'LR':
-    op('move', '%s,a' % X_('w' + ch))
-    op('move', 'x:(r1)+,b', comment='lo')
-    op('sub', 'b,a', 'a,y1', 'w - lo ; y1 = w')
-    op('move', 'a,x0')
-    op('maci', '%s,x0,b' % imm(KTLO), comment='lo')
-    op('tfr', 'y1,a', 'b,x:(r2)+', 'w ; lo')
-    op('move', 'x:(r1)+,x0', comment='x[n-1]')
-    op('sub', 'x0,a', 'y1,x:(r2)+', 'w - x[n-1] ; x[n-1] = w')
-    op('move', 'a,x0')
-    op('mpyi', '%s,x0,a' % imm(THG))
-    op('move', 'x:(r1)+,x0', comment='hi[n-1]')
-    op('maci', '%s,x0,a' % imm(THC), comment='hi')
-    op('move', 'a,x:(r2)+')
-    op('move', 'a,x0')
-    op('move', '%s,y0' % X_('fv5'), comment='t2')
-    op('mpy', 'y0,x0,a')
-    op('move', '%s,x0' % X_('fv3'), comment='t0')
-    op('mac', 'x0,y1,a', comment='+ t0 w')
-    op('move', 'b,x0', comment='lo')
-    op('move', '%s,y0' % X_('fv4'), comment='t1')
-    op('mac', 'y0,x0,a')
-    op('asl', '#$6,a,a')
-    op('move', 'a,%s' % X_('w' + ch), comment='the wet, limited')
-
-# ---- B7 interpolator path 0 (c0, c2) -----------------------------------------------------
-L_('; interpolator path 0 (c0, c2): the next even frame')
-for ch in 'LR':
-    op('move', '%s,a' % X_('w' + ch))
-    op(*LUA('i%s0' % ch, 'r1').split(None, 1))
-    op(*LUA('i%s0' % ch, 'r2').split(None, 1))
-    op('move', 'x:(r1)+,b')
-    op('move', 'x:(r1)+,x1')
-    op('sub', 'x1,a', 'a,x:(r2)+')
-    op('move', 'a,x0')
-    op('maci', '%s,x0,b' % imm(HB[0]))
-    op('move', 'x:(r1)+,x0')
-    op('tfr', 'x1,a', 'b,x:(r2)+')
-    op('sub', 'x0,b')
-    op('move', 'b,x0')
-    op('maci', '%s,x0,a' % imm(HB[2]))
-    op('move', 'a,x:(r2)+', comment='the even output')
-op('move', '(r5)+', comment='the ring head moves one tick')
+lab('ev_mya')
+op('tst', 'a')
+op('bne', 'ev_loop')
+op('lua', '(r7+$%x),r2' % addr('jL0'))
+op('move', 'r7,r1')
+op('move', '#$%x,n1' % addr('tlL'))
 op('clr', 'a')
-op('move', 'a,%s' % X_('ph'))
-op('move', '%s,x0' % X_('jL1'), comment='this frame: path 1 from the even frame')
-op('move', '%s,x1' % X_('jR1'))
-L_('; MODEFORK_END')
-lab('ev_join')
-L_('; out = dry (1 + dgm1) + wet, dgm1 ramped per frame')
-op('move', '%s,b' % X_('v_dgm1'))
-op('move', '%s,y0' % X_('d_dgm1'))
-op('move', '%s,y1' % X_('frac'))
-op('mac', 'y1,y0,b', 'x:(r0),y1', 'dgm1 ; L')
-op('tfr', 'y1,a', 'b,y0')
-op('mac', 'y1,y0,a')
-op('add', 'x0,a')
-op('move', 'a,x:(r0)+')
-op('move', 'x:(r0),y1')
-op('tfr', 'y1,a')
-op('mac', 'y1,y0,a')
-op('add', 'x1,a')
-op('move', 'a,x:(r0)+')
-lab('ev_end')
-op('nop')
-op('move', 'r5,%s' % m('head'))
-INLOOP[0] = False
-for reg in ('m1', 'm2', 'm3', 'm4', 'm5', 'm6'):
-    op('move', '#>$ffffff,%s' % reg)
-op('rts')
+op('lua', '(r1+n1),r1')
+op('do', '#6,>ev_myc')
+op('move', 'a,x:(r2)+')
+lab('ev_myc')
+op('do', '#12,>ev_myi')
+op('move', 'a,x:(r1)+')
+lab('ev_myi')
+# ---- the frame loop ----------------------------------------------------------------
+# One loop pass is a frame pair: arm A reads the tank, arm B writes it. r1 reads and r2 writes the state in
+# the order of LAYOUT, r3 reads the ramps, r4 the delay heads; the free slot after each arithmetic result
+# holds work of the next step, so the pipeline has nothing to wait for.
+K0, K2 = 0.75 * L[2] / L[0], 0.75
 
-# ---- per-call subroutines (after every caller: each bsr is a forward branch) ----------
-# Called only from the per-call knob groups, never from the per-frame loop, so
-# they cost a few cycles per call; the inline copies cost about 110 words.
-e('')
+
+def D(name):
+    return 'x:(r7+$%x)' % addr(name) if addr(name) else 'x:(r7)'
+
+
+def B_(text):
+    """'mnemonic args | parallel ; comment' lines"""
+    for l in text.strip('\n').split('\n'):
+        l = l.strip()
+        if not l:
+            continue
+        if l.startswith(';'):
+            L_(l)
+            continue
+        if l.endswith(':'):
+            lab(l[:-1])
+            continue
+        code, _, com = l.partition(' ;')
+        ins_, _, par = code.partition('|')
+        t = ins_.split()
+        op(t[0], t[1] if len(t) > 1 else '', par.strip(), com.strip())
+
+
+lab('ev_loop')
+B_(f'''
+move n7,{D('left')} ; kept: n7 is the arm-A-alone flag below
+move n7,a
+asl #$12,a,a ; frames / 32: where this call's ramps end
+move a1,{D('frac')}
+move {D('head')},r5
+move #>{hx(RING - 1)},x0
+move x0,m5
+move x0,m4
+move x0,m3
+move #>$ffffff,x0
+move x0,m1
+move x0,m2
+move x0,m6
+move #>$040000,n6
+move n6,r6 ; the ramp position: +1/32 a frame
+move #$4,n2
+lua (r7+{'$%x' % addr('v_dgm1')}),r3
+move r7,r1
+move r7,r2
+move {D('ph')},a
+tst a
+beq ev_even
+; an odd split left arm B to run: point the streams at it and run it alone
+move r3,r1
+move #$17,n1
+move #$c,n3
+move {D('Ssv')},n4
+move {D('jL1')},y1
+move {D('jR1')},y0
+move (r3)+n3 ; -> v_dk
+bsr ev_armb
+move {D('left')},a
+sub #$1,a
+bra ev_pairs
+ev_even:
+move {D('iL2')},y1 ; last tick's path 0: this frame's wet
+move {D('iR2')},y0
+move {D('left')},a
+ev_pairs:
+move a1,x0
+asr a
+move a1,n0
+move n0,a
+tst a
+move x0,x1
+beq ev_nopr
+move x1,{D('left')}
+move #$0,n7
+bsr ev_run
+move {D('left')},x1
+ev_nopr:
+btst #0,x1
+bcc ev_done
+move #$1,n7 ; an odd frame left: arm A alone
+bsr ev_arma
+move n4,{D('Ssv')}
+move #>$1,a
+bra ev_save
+ev_done:
+clr a
+ev_save:
+move a,{D('ph')}
+move r5,{D('head')}
+''')
+INLOOP[0] = False
+# the caller's n7 back: frac holds it at bits 18 and up
+B_(f'''
+move {D('frac')},a
+lsr #$12,a
+move a1,n7
+move #>$ffffff,x0
+move x0,m3
+move x0,m4
+move x0,m5
+rts
+ev_run:
+do n0,>ev_end
+ev_arma:
+; ==== A: out = dry (1 + dgm1) + wet of the last tick; decimator path 0 ====
+move x:(r3)+,b ; v_dgm1
+move x:(r3)+,x0
+move r6,x1
+mac x1,x0,b | x:(r0)+,x0 ; dgm1 ; L
+tfr x0,a
+move b,x1
+mac x1,x0,a | x:(r0)-,b ; R
+add y1,a
+add x0,b ; L + R
+move a,x:(r0)+
+asr b | x:(r0),x0 ; x ; R
+tfr x0,a
+mac x1,x0,a | x:(r1)+,x0 ; x[n-1]
+add y0,a | b,x:(r2)+
+move x:(r1)+,x1 ; out[n-1]
+move a,x:(r0)+
+sub x1,b | x0,a
+move #>{fq(HD[0])},y0
+move b,x0
+mac y0,x0,a | x:(r3)+,b ; path 0 ; v_S
+move r6,y1 ; ramp position
+move a,x:(r2)+
+move x:(r3)+,x0
+mac x0,y1,b | x:(r1)+,x0 ; S ; gp
+move x:(r1)+,y0 ; dp
+move b,x1 ; S
+tfr y0,b | x:(r1)+,n1 ; jx
+move {D('dw1')},y0 ; path 1 of the odd frame
+add x0,b ; gp'
+add y0,a
+asr a
+move b1,y0
+eor x0,b | y0,x:(r2)+ ; a new quarter? ; gp'
+move a,y:(r5) ; d: the pre-delay write
+and #>$c00000,b
+beq ev_nlat
+; a new quarter: line j keeps its old head and latches a random position (a gliding grain on 0 and 2)
+move x1,n0
+tfr y0,b
+lsr #$16,b
+move b1,x0
+move x0,{D('jy')} ; j
+asl #$2,b,b
+move b1,n4
+lua (r7+{'$%x' % addr('rn0')}),r4
+add #>{hx(X['ct0'] - X['kold'])},b
+move b1,n1
+move b1,{D('jx')}
+move (r4)+n4
+; xorshift 5/9/11 (full period on 24 bits)
+move {D('rng')},a
+move a1,x0
+asl #$5,a,a
+eor x0,a
+move a1,x0
+lsr #$9,a
+eor x0,a
+move a1,x0
+asl #$b,a,a
+eor x0,a
+move a1,{D('rng')}
+move a1,x1 ; r
+move {D('jy')},x0
+btst #0,x0 ; odd lines never glide
+bcs ev_lstt
+and #>$000fff,a
+asl #$b,a,a
+move a1,x0
+tfr x0,a
+move {D('sigt')},x0
+cmp x0,a
+blt ev_shfl
+ev_lstt:
+tfr x1,a
+lsr a
+and #>$fffffe,a ; a static grain: uniform position, flag clear
+clr b
+bra ev_lpos
+ev_shfl:
+move #>{fq(K0)},b ; a gliding grain: position 0, flag bit set, its glide factor
+move {D('jy')},x0
+btst #1,x0
+bcc ev_lk0
+move #>{fq(K2)},b
+ev_lk0:
+move #>$1,a
+ev_lpos:
+move a1,x0
+move x:(r4),a
+move a,{D('rold')}
+move x0,x:(r4)+
+move x:(r4)+,a
+move a,{D('llo')}
+move x:(r4)+,a
+move a,{D('lwo')}
+move {D('jy')},x0
+clr a
+btst #0,x0
+bcs ev_lodd
+btst #1,x0
+bcs ev_lln2
+move {D('kn0')},a
+move b,{D('kn0')}
+bra ev_lodd
+ev_lln2:
+move {D('kn2')},a
+move b,{D('kn2')}
+ev_lodd:
+move a,{D('kold')}
+move n0,x1
+ev_nlat:
+; ramps c/2 and e; tau = frac(4 gp); 1 - w with w = 3 tau^2 - 2 tau^3; tau/4
+move x:(r3)+,a
+move x:(r3)+,x0
+mac x0,y1,a | x:(r3)+,b
+move x:(r3)+,x0
+mac x0,y1,b | a,y1 ; e ; c/2
+tfr y0,a
+asl #$2,a,a
+lsr a | b,n0 ; tau ; e
+move x1,n4 ; S, for arm B too
+move a1,x0
+mpy x0,x0,a | (r2)+
+tfr x0,b
+asr #$2,b,b
+move a,x1
+mpy x1,x0,b | b,r4 ; tau^3 ; tau/4
+sub b,a | (r2)+
+asl a | (r2)+
+add x1,a | x:(r1)+,x0 ; w ; k
+move #>{fq(ONE)},b
+sub a,b | x:(r1)+,a ; 1 - w ; sx
+move x:(r1)+,x1 ; cy
+move b,n3
+; cyclic quadrature rotation
+mac -x1,x0,a | x1,b ; sx -= k cy
+nop
+move a,x1
+mac x1,x0,b | a,x:(r2)+ ; cy += k sx
+mpy y1,x1,a ; c/2 sx
+move b,x1
+mpy y1,x1,b | b,x:(r2)+ ; c/2 cy
+move a,x0
+; ct_i = c/2 (1 +- s): lines take +sx, +cy, -sx, -cy
+tfr y1,a | b,x1
+add x0,a | (r2)+
+tfr y1,b | (r2)+
+add x1,b | a,x:(r2)+n2
+tfr y1,a
+sub x0,a | b,x:(r2)+n2
+tfr y1,b | x:(r1)+,x0 ; kn0
+sub x1,b | a,x:(r2)+n2
+move n4,x1 ; S
+move b,x:(r2)+n2
+; the glides of lines 0 and 2: kn S phase, kn = 0 unless the grain glides
+mpy x1,x0,a | x:(r1)+,x0 ; kn0 S ; kn2
+tfr y0,b
+lsr b | a,y1 ; phase 0
+mpy x1,x0,a ; kn2 S
+move b1,y0
+move #$40,x0
+eor x0,b ; phase 2, half a turn on
+mpy y1,y0,a | a,y1 ; g0
+move b1,y0
+mpy y1,y0,b ; g2
+move a,n5
+move n0,y1 ; e
+move b,n0
+; heads: m = ct + e r ; u = S - S m (- glide) ; offset = W - u L. A gliding line keeps u >= 2^-11
+move x:(r1)+,a ; line 0
+move x:(r1)+,x0
+mac x0,y1,a | x:(r1)+,y0
+tfr x1,b | (r2)+n2
+move a,x0
+mac -x1,x0,b | n5,x0
+sub x0,b | x:(r1)+,a
+move #>$001000,x0
+cmp x0,b
+tlt x0,b
+nop
+move b,x0
+mac y0,x0,a | x:(r1)+,b
+move x:(r1)+,x0 ; line 1
+mac x0,y1,b | a1,x:(r2)+
+move a0,x:(r2)+
+tfr x1,a | b,x0
+mac -x1,x0,a | x:(r1)+,y0
+move x:(r1)+,b
+move a,x0
+mac y0,x0,b | x:(r1)+,a
+move x:(r1)+,x0 ; line 2
+mac x0,y1,a | b1,x:(r2)+
+move b0,x:(r2)+
+tfr x1,b | a,x0
+mac -x1,x0,b | n0,x0
+sub x0,b | x:(r1)+,y0
+move #>$001000,x0
+cmp x0,b | x:(r1)+,a
+tlt x0,b
+nop
+move b,x0
+mac y0,x0,a | x:(r1)+,b
+move x:(r1)+,x0 ; line 3
+mac x0,y1,b | a1,x:(r2)+
+move a0,x:(r2)+
+tfr x1,a | b,x0
+mac -x1,x0,a | x:(r1)+,y0
+move x:(r1)+,b
+move a,x0
+mac y0,x0,b | x:(r1)+,x0 ; rold
+; the line in its quarter keeps its old head too: a fifth one
+move x:(r1+n1),a ; ct_j
+mac x0,y1,a | b1,x:(r2)+
+move b0,x:(r2)+
+tfr x1,b | a,x0
+mac -x1,x0,b | x:(r1)+,y0
+mpy x1,y0,a | r4,y1 ; K = kold S ; tau/4
+sub a,b | x:(r1)+,y0
+move a,x0
+mac -x0,y1,b | x:(r1)+,a ; - K tau/4: the old grain glides on
+move #>$001000,x0
+cmp x0,b | x:(r1)+,n5
+tlt x0,b
+nop
+move b,x0
+mac y0,x0,a
+clr b
+lua (r5+n5),r4
+move a1,x:(r2)+
+; read the five heads: psi in x0, s0 in y1, s1 in y0; b2 and b0 stay 0
+move x:(r1)+,b1
+lsr b | x:(r1)+,n5
+move y:(r4)+,y1
+move b,x0 | y:(r4),y0
+move a0,x:(r2)+
+''')
+B_(f'''
+move (r2)+
+do #4,>ev_hdz
+lua (r5+n5),r4
+mpy y0,x0,a | x:(r1)+,b1
+mac -x0,y1,a
+lsr b | x:(r1)+,n5
+add y1,a | y:(r4)+,y1
+move b,x0 | y:(r4),y0
+move a,x:(r2)+
+ev_hdz:
+''')
+B_(f'''
+mpy y0,x0,a | n5,n1 ; the old head, crossfaded out by 1 - w ; j
+mac -x0,y1,a | n3,x1
+add y1,a
+move x:(r1+n1),b
+sub b,a
+move r6,y1
+move a,x0
+mac x1,x0,b | x:(r3)+,a
+move x:(r3)+,x0
+move b,x:(r1+n1)
+move r2,r4
+mac x0,y1,a | x:(r3)+,b ; clp
+move x:(r3)+,x0
+mac x0,y1,b | a,y0 ; G ; clp
+; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead band)
+move x:(r4)+,x0
+tfr x0,a | x:(r1)+,x1
+mac -x0,y0,a | b,y1
+''' .replace('mac -x0,y0,a | b,y1', 'mac -y0,x0,a | b,y1') + f'''
+mac x1,y0,a | x:(r1)+,x1
+mpy x1,y0,b | x:(r4)+,x1
+sub x0,a | a,x:(r2)+
+mac -x1,y0,b | x:(r4)+,a0
+add x1,b | x:(r4)+,x0
+nop
+sub x1,b | b,x:(r2)+
+move x0,b0
+move x:(r4)+,x0
+move x:(r4)+,x1
+maci #>{fq(RDC)},x0,a
+maci #>{fq(RDC)},x1,b
+move a0,x:(r2)+
+move b0,x:(r2)+
+move a,x:(r2)+
+move b,x:(r2)+
+move x:(r4)+,x0
+tfr x0,a | x:(r1)+,x1
+mac -y0,x0,a | x:(r4)+,x0
+mac x1,y0,a | x:(r1)+,x1
+tfr x0,b
+mac -y0,x0,b | a,x:(r2)+
+; h = 16 G x, s/2 = (0.375 h - 0.125 h^3)/2, lines 2 and 3 side by side, then 0 and 1; butterflies between
+mac x1,y0,b | a,x0
+mpy x0,y1,a | (r1)+
+move b,x:(r2)+
+move b,x1
+mpy y1,x1,b | (r1)+
+asl #$4,a,a
+asl #$4,b,b
+move a,x0
+move b,y0
+mpy x0,x0,a | y1,n5
+mpy y0,y0,b | (r1)+
+move a,x1
+mpy x1,x0,a | b,y1
+mpy y1,y0,b | (r1)+
+move a,x1
+mpyi #>{fq(HALF_SAT[0])},x0,a
+move b,y1
+mpyi #>{fq(HALF_SAT[0])},y0,b
+maci #>{fq(-HALF_SAT[1])},x1,a
+maci #>{fq(-HALF_SAT[1])},y1,b
+move a,x0
+move b,x1
+tfr x0,a | n5,y1
+add x1,a
+tfr x0,b | x:(r1)+,x0
+sub x1,b | a,x:(r2)+
+mpy x0,y1,a | x:(r1)+,x1
+move b,x:(r2)+
+mpy y1,x1,b | (r1)+
+asl #$4,a,a
+asl #$4,b,b
+move a,x0
+move b,y0
+mpy x0,x0,a | (r2)-
+mpy y0,y0,b | (r2)-
+move a,x1
+mpy x1,x0,a | b,y1
+mpy y1,y0,b | (r1)+
+move a,x1
+mpyi #>{fq(HALF_SAT[0])},x0,a
+move b,y1
+mpyi #>{fq(HALF_SAT[0])},y0,b
+maci #>{fq(-HALF_SAT[1])},x1,a
+maci #>{fq(-HALF_SAT[1])},y1,b
+move a,x0
+move b,x1
+tfr x0,a | x:(r1)+,y0
+add x1,a | x:(r1)+,y1
+tfr x0,b | (r1)+
+sub x1,b | a,x0
+add y0,a | (r1)+
+move b,x1
+add y1,b | a,x:(r2)+
+tfr x0,a
+sub y0,a | b,x:(r2)+
+tfr x1,b | (r6)+n6
+sub y1,b | a,x:(r2)+
+; interpolator path 1 (c1) on last tick's wet: the odd frame's output, carried in y1 and y0
+move x:(r1)+,x0 ; x[n-1]
+move b,x:(r2)+
+move x:(r1)+,x1
+tfr x1,a | x:(r1)+,y1
+sub y1,a | x1,x:(r2)+
+tfr x0,b
+move #>{fq(HB[1])},y0
+move a,x0
+mac y0,x0,b | (r2)+
+move x:(r1)+,x0
+move b,x:(r2)+
+tfr x0,b | b,y1
+move x:(r1)+,x1
+tfr x1,a | x:(r1)+,x0
+sub x0,a | x1,x:(r2)+
+move #$17,n1
+move a,x0
+mac y0,x0,b | (r2)+
+move n7,a
+move b,y0
+tst a | b,x:(r2)+
+bne ev_tail
+ev_armb:
+; ==== B: out, decimator path 1 ====
+move x:(r1)+,b ; v_dgm1
+move x:(r1)+n1,x0
+move r6,x1
+mac x1,x0,b | x:(r0)+,x0
+tfr x0,a | r1,r2
+move b,x1
+mac x1,x0,a | x:(r0)-,b
+add y1,a
+add x0,b
+move a,x:(r0)+
+asr b | x:(r0),x0
+tfr x0,a
+mac x1,x0,a | x:(r1)+,x0
+add y0,a | b,x:(r2)+
+move x:(r1)+,x1
+move a,x:(r0)+
+sub x1,b | x0,a
+move #>{fq(HD[1])},y0
+move b,x0
+mac y0,x0,a | x:(r3)+,b ; path 1 ; v_dk
+move r6,y1
+move a,x:(r2)+
+move x:(r3)+,x0
+mac x0,y1,b | x:(r3)+,a ; duck
+move x:(r3)+,x0
+mac x0,y1,a | x:(r1)+,x0 ; pre-delay ; mode
+tfr x0,b | b,n0
+tst b
+bne ev_rvrs
+; forward: D/{PRE}
+move a,x0
+mpyi #>{fq(-PRE / 8388608.0) if False else hx(-PRE)},x0,a
+clr b | (r1)+
+move a1,n5
+move a0,b1
+lsr b | (r1)+
+move b,x0
+lua (r5+n5),r4
+clr a | (r2)+
+clr a | (r2)+
+clr a | (r2)+
+move y:(r4)+,y1
+move y:(r4),y0
+mpy y0,x0,a
+mac -x0,y1,a
+add y1,a | n0,y1
+nop
+move a,x0 ; q ; duck
+bra ev_pred
+ev_rvrs:
+; reverse: two heads sweep back through W = max(D, 42 ms), smoothstep crossfade.
+; head offset = -(2 + phase (W-4)), the phase a 24-bit wrap stepped 2/W per tick
+move #>{fq(W_MIN / PRE)},x0
+cmp x0,a | (r2)+
+tlt x0,a
+sub #>{fq(4.0 / PRE)},a
+move x:(r1)+,x1 ; rho
+move a,x0
+mpyi #>{hx(-PRE)},x0,a ; -(W - 4), whole samples
+move x:(r1)+,b
+add x1,b | a1,y1
+nop
+move b1,x1
+tfr x1,a | x1,x:(r2)+
+abs a | x1,b ; triangle
+lsr b
+move a,x0
+mpy x0,x0,a | b1,x1 ; head A phase
+mpy y1,x1,b | (r2)+
+move a,y0
+sub #$2,b
+mac -y0,x0,a
+asl a | b1,n5
+add y0,a | b0,x0 ; head A weight ; its fraction
+tfr x1,b
+move a,n1
+move #$40,y0
+eor y0,b
+lua (r5+n5),r4
+move b1,x1 ; head B phase
+mpy y1,x1,b
+tfr x0,a
+sub #$2,b
+lsr a | y:(r4)+,y1
+move b1,n5
+move a1,x0
+move y:(r4),y0
+mpy y0,x0,a | b0,x1
+mac -x0,y1,a
+lua (r5+n5),r4
+add y1,a
+tfr x1,b
+lsr b | a,x1
+move y:(r4)+,y1
+move b1,x0
+move y:(r4),y0
+mpy y0,x0,b
+mac -x0,y1,b
+add y1,b | n1,y0
+tfr x1,a
+sub b,a
+move n0,y1 ; duck
+move a,x0
+mac y0,x0,b ; q = B + wA (A - B)
+nop
+move b,x0
+ev_pred:
+; duck (REV switching), input DC block, qi = q/8 (the allpass inputs are quartered)
+mpy x0,y1,a | x:(r1)+,x0
+move x:(r1)+,y0
+sub x0,a | a,x:(r2)+
+move y0,a0
+move x:(r1)+,x0
+maci #>{fq(RDCIN)},x0,a
+move n4,x1 ; S
+move a0,x:(r2)+
+move a,x0
+move a,x:(r2)+
+mpyi #>{fq(INJ / 4)},x0,b ; qi
+; the four allpass heads at a_i S below their writes
+lua (r7+{'$%x' % addr('po0')}),r1
+move b,n1
+move r1,r2
+move #>{fq(-A[0] / 8388608.0)},y0
+mpy x1,y0,a
+move #>{fq(-A[1] / 8388608.0)},y0
+add #>{hx(seg['ap0'])},a
+mpy x1,y0,b
+move #>{fq(-A[2] / 8388608.0)},y0
+add #>{hx(seg['ap1'])},b
+move a1,x:(r2)+
+move a0,x:(r2)+
+mpy x1,y0,a | b1,x:(r2)+
+move b0,x:(r2)+
+add #>{hx(seg['ap2'])},a
+move #>{fq(-A[3] / 8388608.0)},y0
+mpy x1,y0,b | a1,x:(r2)+
+move a0,x:(r2)+
+add #>{hx(seg['ap3'])},b
+move r6,y1
+move b1,x:(r2)+
+move b0,x:(r2)+
+; ramps: diffusion g in x1, tilt gains t0 n0, t1 n2, t2 n4
+move x:(r3)+,a
+move x:(r3)+,x0
+mac x0,y1,a | x:(r3)+,b
+move x:(r3)+,x0
+mac x0,y1,b | a,x1
+move x:(r3)+,a
+move x:(r3)+,x0
+mac x0,y1,a | b,n0
+move x:(r3)+,b
+move x:(r3)+,x0
+mac x0,y1,b | a,n2
+lua (r7+{'$%x' % addr('f0')}),r2
+move b,n4
+; allpass i: W' = v/4 + g Wd ; y/4 = Wd - g W' into the line. r3 walks the eight write heads
+move #>{hx(seg['ap0'])},n3
+move r5,r3
+clr b | x:(r1)+,n5
+move x:(r1)+,b1
+lsr b
+move (r3)+n3
+lua (r5+n5),r4
+move #>{hx(seg['ln0'] - seg['ap0'])},n3
+move x:(r1)+,n5
+''')
+for i in range(4):
+    B_(f'''
+; line {i}
+move y:(r4)+,y1
+move b,x0 | y:(r4),y0
+mpy y0,x0,a | x:(r2),b
+mac -x0,y1,a | n1,x0
+add y1,a
+add x0,b
+move a,y0
+mac x1,y0,b
+tfr y0,a
+move b,y1
+mac -y1,x1,a | b,y:(r3)+n3
+''')
+    if i < 3:
+        B_(f'''
+move #>{hx(seg['ap%d' % (i + 1)] - seg['ln%d' % i])},n3
+lua (r5+n5),r4
+clr b | a,x:(r2)+
+move a,y:(r3)+n3
+move x:(r1)+,b1
+move #>{hx(seg['ln%d' % (i + 1)] - seg['ap%d' % (i + 1)])},n3
+lsr b {'| x:(r1)+,n5' if i < 2 else ''}
+''')
+B_(f'''
+move #$39,n1
+move a,x1
+move a,y:(r3)
+; wet = taps + 0.5 (allpass outputs): L takes y0 - y3, R y1 - y2; x0 - x2 and x1 - x3
+move (r2)-
+move x:(r2)-,x0
+move x:(r2)-,b
+sub x0,b | x:(r2)-,a
+sub x1,a | x:(r2)-,x0
+asr b | x:(r2)-,x1
+asr a | (r1)+n1
+sub x0,b | x:(r2)-,x0
+sub x1,a | x:(r2)-,x1
+add x0,b
+add x1,a | r1,r2
+move b,n5
+move a,y1 ; w, left
+abs a | x:(r1)+,x0 ; envelope
+abs b
+add b,a
+sub x0,a | x0,b
+nop
+move a,x0
+maci #>{fq(KENV)},x0,b
+nop
+move b,x:(r2)+
+; per channel: tilt lo += k (w - lo), hi = bilinear high-pass, y = 64 (t0 w + t1 lo + t2 hi), then
+; interpolator path 0 (c0, c2): the next even frame, carried in y1 and y0
+''')
+assert addr('env') - (addr('po0') + 8 - 1) == 0x3a, addr('env') - addr('po0') - 8
+B_(f'''
+lua (r7+{'$%x' % addr('wL')}),r4
+do #2,>ev_chz
+tfr y1,a | x:(r1)+,x0
+sub x0,a | x0,b
+move x:(r1)+,x1
+move a,x0
+maci #>{fq(KTLO)},x0,b
+tfr y1,a | x:(r1)+,y0
+sub x1,a | b,x:(r2)+
+move b,x1
+move a,x0
+mpyi #>{fq(THG)},x0,a
+move y1,x:(r2)+
+maci #>{fq(THC)},y0,a
+move n4,y0
+move a,x0
+mpy y0,x0,a | a,x:(r2)+
+move n2,y0
+mac x1,y0,a | n0,x0
+mac x0,y1,a | x:(r1)+,b
+asl #$6,a,a
+move x:(r1)+,y0
+move a,x1
+tfr x1,a | x1,x:(r4)+
+sub y0,a | x1,x:(r2)+
+move x:(r1)+,x1
+move a,x0
+maci #>{fq(HB[0])},x0,b
+tfr y0,a | (r4)+
+sub x1,b | b,x:(r2)+
+move n5,y1
+move b,x0
+maci #>{fq(HB[2])},x0,a
+move n3,n1
+move (r4)+
+move a,n3
+move a,x:(r2)+
+ev_chz:
+move n1,y1
+move n3,y0
+lua (r7+{'$%x' % addr('v_dgm1')}),r3
+''')
+B_(f'''
+move (r5)+ ; the ring head moves one tick
+move (r6)+n6
+move #$4,n2
+move r7,r1
+move r7,r2
+ev_end:
+rts
+ev_tail:
+rts
+''')
+
 L_('; Per-call subroutines. Only the knob groups call these, never the frame loop.')
 L_('; ev_upd: b = target, n1 = the offset of v_p: d_p = (target - v_p)/8')
 lab('ev_upd')
@@ -1354,6 +1487,19 @@ lab('ev_uglid')
 op('tfr', 'x0,b')
 op('asr', '#$3,b,b')
 op('move', 'b,x:(r1+$1)')
+op('rts')
+L_('; ev_kth: a = a knob in the high byte (ev_ktp: a clean word) -> x0 = a = (v - 64)/63 limited to [-1, 1)')
+lab('ev_kth')
+op('and', '#>$ff0000,a')
+op('move', 'a1,x0')
+op('tfr', 'x0,a')
+lab('ev_ktp')
+op('sub', '#>$400000,a', comment='v/128 - 1/2')
+op('move', 'a,x0')
+op('mpyi', '%s,x0,a' % imm(128.0 / 63.0 / 4.0))
+op('asl', '#$2,a,a')
+op('move', 'a,x0', comment='t, limited')
+op('tfr', 'x0,a')
 op('rts')
 L_('; ev_exq: a = v in [-1.125, 0] -> a = (2^v)^4. Clobbers x0, y0.')
 lab('ev_exq')

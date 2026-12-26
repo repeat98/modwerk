@@ -26,23 +26,22 @@
 ;   ln2   writes at r5-11738
 ;   ln3   writes at r5-13978
 ;   15870 of 15870 words.
-; X block r7+0..126, every word cleared by init:
-;   0 base, 1 head, 2 clr, 3 ph, 4 frac, 5 gp, 6 dp, 7 jprev, 8 rng, 9 sigt
-;   10 tau4, 11 omw, 12 grp, 13 us, 14 dz0, 15 dz1, 16 p1, 17 d, 18 fv0
-;   19 fv1, 20 fv2, 21 fv3, 22 fv4, 23 fv5, 24 fv6, 25 v_S, 26 d_S, 27 v_G
-;   28 d_G, 29 v_clp, 30 d_clp, 31 v_c2, 32 d_c2, 33 v_e, 34 d_e, 35 kosc
-;   36 sx, 37 cy, 38 ct0, 39 ct1, 40 ct2, 41 ct3, 42 rnew0, 43 rnew1
-;   44 rnew2, 45 rnew3, 46 rold0, 47 rold1, 48 rold2, 49 rold3, 50 yv0
-;   51 yv1, 52 yv2, 53 yv3, 54 lw0, 55 lw1, 56 lw2, 57 lw3, 58 ll0, 59 ll1
-;   60 ll2, 61 ll3, 62 er0, 63 g0, 64 er1, 65 er2, 66 g2, 67 er3, 68 lp0
-;   69 lp1, 70 lp2, 71 lp3, 72 dc0, 73 dcx0, 74 dce0, 75 dc1, 76 dcx1
-;   77 dce1, 78 f0, 79 f1, 80 f2, 81 f3, 82 sL, 83 sR, 84 dw0, 85 dw1
-;   86 v_gap, 87 d_gap, 88 v_prel, 89 d_prel, 90 v_t0, 91 d_t0, 92 v_t1
-;   93 d_t1, 94 v_t2, 95 d_t2, 96 v_dk, 97 d_dk, 98 dcin, 99 dcinx
-;   100 dcine, 101 wL, 102 wR, 103 tlL, 104 txL, 105 thL, 106 tlR, 107 txR
-;   108 thR, 109 iL0, 110 iL1, 111 iL2, 112 iR0, 113 iR1, 114 iR2, 115 jL0
-;   116 jL1, 117 jR0, 118 jR1, 119 v_dgm1, 120 d_dgm1, 121 rho, 122 drho
-;   123 rmode, 124 env, 125 t_S, 126 u_S
+; X block r7+0..120, every word cleared by init:
+;   0 dz0, 1 dz1, 2 gp, 3 dp, 4 jx, 5 kosc, 6 sx, 7 cy, 8 kn0, 9 kn2, 10 ct0
+;   11 rn0, 12 ll0, 13 lw0, 14 ct1, 15 rn1, 16 ll1, 17 lw1, 18 ct2, 19 rn2
+;   20 ll2, 21 lw2, 22 ct3, 23 rn3, 24 ll3, 25 lw3, 26 rold, 27 kold, 28 llo
+;   29 lwo, 30 po0, 31 pf0, 32 po1, 33 pf1, 34 po2, 35 pf2, 36 po3, 37 pf3
+;   38 po4, 39 pf4, 40 jy, 41 yv0, 42 yv1, 43 yv2, 44 yv3, 45 lp0, 46 lp1
+;   47 dce0, 48 dce1, 49 dc0, 50 dc1, 51 lp2, 52 lp3, 53 f0, 54 f1, 55 f2
+;   56 f3, 57 jL0, 58 wL, 59 jL1, 60 jR0, 61 wR, 62 jR1, 63 v_dgm1
+;   64 d_dgm1, 65 v_S, 66 d_S, 67 v_c2, 68 d_c2, 69 v_e, 70 d_e, 71 v_clp
+;   72 d_clp, 73 v_G, 74 d_G, 75 v_dk, 76 d_dk, 77 v_prel, 78 d_prel
+;   79 v_gap, 80 d_gap, 81 v_t0, 82 d_t0, 83 v_t1, 84 d_t1, 85 v_t2, 86 d_t2
+;   87 dw0, 88 dw1, 89 rmode, 90 rho, 91 drho, 92 dcinx, 93 dcine, 94 dcin
+;   95 env, 96 tlL, 97 txL, 98 thL, 99 iL0, 100 iL1, 101 iL2, 102 tlR
+;   103 txR, 104 thR, 105 iR0, 106 iR1, 107 iR2, 108 base, 109 head, 110 clr
+;   111 ph, 112 frac, 113 left, 114 grp, 115 sigt, 116 us, 117 rng, 118 t_S
+;   119 u_S, 120 Ssv
 
 init:
         move    #>$ffffff,m4
@@ -54,46 +53,50 @@ ev_izro:
         nop
         move    x:>$213,r4              ; this instance's allocator entry
         move    x:(r4),a
-        move    a,x:(r7+$0)
-        move    a,x:(r7+$1)
+        move    a,x:(r7+$6c)
+        move    a,x:(r7+$6d)
         move    #>$000080,a             ; 128 dry calls, the last 124 clear 128 words each
-        move    a,x:(r7+$2)
+        move    a,x:(r7+$6e)
         move    #>$79999a,a             ; quadrature oscillator amplitude
-        move    a,x:(r7+$25)
+        move    a,x:(r7+$7)
         move    #>$5a5a5b,a             ; grain generator seed
-        move    a,x:(r7+$8)
+        move    a,x:(r7+$75)
         move    #>$7fffff,a             ; the reverse duck starts open
-        move    a,x:(r7+$60)
+        move    a,x:(r7+$4b)
         move    #>$ffe8ea,a             ; line 0 write offset
-        move    a,x:(r7+$36)
+        move    a,x:(r7+$d)
+        move    a,x:(r7+$1d)
         move    #>$fff3a5,a             ; -3163
-        move    a,x:(r7+$3a)
+        move    a,x:(r7+$c)
+        move    a,x:(r7+$1c)            ; line 0 is the first to keep an old head
         move    #>$ffdc8c,a             ; line 1 write offset
-        move    a,x:(r7+$37)
+        move    a,x:(r7+$11)
         move    #>$fff59d,a             ; -2659
-        move    a,x:(r7+$3b)
+        move    a,x:(r7+$10)
         move    #>$ffd226,a             ; line 2 write offset
-        move    a,x:(r7+$38)
+        move    a,x:(r7+$15)
         move    #>$fff743,a             ; -2237
-        move    a,x:(r7+$3c)
+        move    a,x:(r7+$14)
         move    #>$ffc966,a             ; line 3 write offset
-        move    a,x:(r7+$39)
+        move    a,x:(r7+$19)
         move    #>$fff89f,a             ; -1889
-        move    a,x:(r7+$3d)
+        move    a,x:(r7+$18)
+        move    #>$ffffef,a             ; ct_j seen from kold
+        move    a,x:(r7+$4)
         rts
 
 proc:
         move    a1,y0                           ; the dispatcher's flag: nonzero for a block's main call, 0 for a split sub-call
 ; Bounded clearing, 128 words per call: dry until the ring is clean.
-        move    x:(r7+$2),a
+        move    x:(r7+$6e),a
         tst     a
         beq     ev_ready
         sub     #$1,a
-        move    a,x:(r7+$2)
+        move    a,x:(r7+$6e)
         cmp     #>$00007c,a
         bge     ev_clrx                         ; a dry call that clears nothing
         asl     #$7,a,a
-        move    x:(r7+$0),x0
+        move    x:(r7+$6c),x0
         add     x0,a
         move    a,r4
         move    #>$003dfd,m4                    ; the first clearing call wraps two words to the ring start
@@ -112,80 +115,42 @@ ev_ready:
 ; calls included, and every slope is refreshed every fourth block.
         move    #>$ffffff,m1
         move    #>$ffffff,m2
-        move    x:(r7+$4),y1
+        move    x:(r7+$70),y1
         clr     a
-        move    a,x:(r7+$4)
+        move    a,x:(r7+$70)
         move    #>$2,n2
-        lua     (r7+$19),r1
-        lua     (r7+$19),r2
+        lua     (r7+$3f),r1
+        lua     (r7+$3f),r2
+        do      #6,>ev_fold
         move    x:(r1)+,a
         move    x:(r1)+,x0
         mac     x0,y1,a         x:(r1)+,b
-        move    a,x:(r2)+n2
         move    x:(r1)+,x0
-        mac     x0,y1,b         x:(r1)+,a
+        mac     x0,y1,b         a,x:(r2)+n2
+        nop
         move    b,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,a         x:(r1)+,b
-        move    a,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,b         x:(r1)+,a
-        move    b,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,a
-        move    a,x:(r2)+n2
-        move    r7,r1
-        move    #>$56,n1
-        lua     (r1+n1),r1
-        move    r1,r2
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a         x:(r1)+,b
-        move    a,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,b         x:(r1)+,a
-        move    b,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,a         x:(r1)+,b
-        move    a,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,b         x:(r1)+,a
-        move    b,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,a         x:(r1)+,b
-        move    a,x:(r2)+n2
-        move    x:(r1)+,x0
-        mac     x0,y1,b
-        move    b,x:(r2)+n2
-        move    r7,r1
-        move    #>$77,n1
-        lua     (r1+n1),r1
-        move    r1,r2
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a
-        move    a,x:(r2)+n2
+ev_fold:
 ; SIZE glides every delay, so its own glide is second order: u follows the target
 ; and the slope follows u, both on every call. A slope that changed only every fourth
 ; block would step the pitch of every line there (a block-rate zipper while SIZE moves).
-        move    x:(r7+$7e),a
-        move    x:(r7+$7d),b
+        move    x:(r7+$77),a
+        move    x:(r7+$76),b
         sub     a,b
         asr     #$3,b,b
         add     b,a                             ; u += (t - u)/8
-        move    a,x:(r7+$7e)
+        move    a,x:(r7+$77)
         tfr     a,b
-        move    x:(r7+$19),a
+        move    x:(r7+$41),a
         sub     a,b
         asr     #$3,b,b
-        move    b,x:(r7+$1a)                    ; slope (u - v)/8
+        move    b,x:(r7+$42)                    ; slope (u - v)/8
         tfr     y0,a
         tst     a
         beq     ev_loop                         ; a split sub-call continues the ramps
-        move    x:(r7+$c),a
+        move    x:(r7+$72),a
         add     #$1,a
         and     #>$000003,a
-        move    a1,x:(r7+$c)
+        move    a1,x:(r7+$72)
         move    a1,x0
         tfr     x0,a
         tst     a
@@ -197,53 +162,37 @@ ev_ready:
         bra     ev_gr3
 ev_gr0:
 ; envelope amounts: EDCY (slot 9), ESIZ (slot 10); envn = min(1, 4 env)
-        move    x:(r7+$7c),a
+        move    x:(r7+$5f),a
         asl     #$2,a,a
         move    a,y1                            ; envn, limited
         move    x:(r6+$e),a
-        and     #>$ff0000,a
-        move    a1,x0
-        tfr     x0,a
-        sub     #>$400000,a                     ; v/128 - 1/2
-        move    a,x0
-        mpyi    #>$410410,x0,a
-        asl     #$2,a,a
-        move    a,x0                            ; t, limited
-        tfr     x0,a
+        bsr     ev_kth
         mpy     x0,y1,b                         ; ESIZ env
-        move    b,x:(r7+$35)
+        move    b,x:(r7+$1e)
         move    x:(r6+$d),a
-        and     #>$00ff00,a
         asl     #$8,a,a
-        move    a1,x0
-        tfr     x0,a
-        sub     #>$400000,a                     ; v/128 - 1/2
-        move    a,x0
-        mpyi    #>$410410,x0,a
-        asl     #$2,a,a
-        move    a,x0                            ; t, limited
-        tfr     x0,a
+        bsr     ev_kth
         mpy     x0,y1,b                         ; EDCY env
-        move    b,x:(r7+$3e)
+        move    b,x:(r7+$1f)
 ; SIZE (slot 0): u + ESIZ env in [0,1] -> S = 2^(-6(1-u)), six octaves
         move    x:(r6),x0
         mpyi    #>$408102,x0,a
         asl     a                               ; v/127
-        move    x:(r7+$35),x0
+        move    x:(r7+$1e),x0
         add     x0,a
         tst     a
         bge     ev_szlo
         clr     a
 ev_szlo:
         move    a,x0                            ; u, limited at 1
-        move    x0,x:(r7+$d)
+        move    x0,x:(r7+$74)
         mpyi    #>$600000,x0,a
         sub     #>$600000,a                     ; v = 0.75u - 0.75
         bsr     ev_exq
         move    a,x0
         mpy     x0,x0,a
         tfr     a,b
-        move    b,x:(r7+$7d)                    ; the target; every call glides toward it
+        move    b,x:(r7+$76)                    ; the target; every call glides toward it
 ; DCY (slot 1): u + EDCY env; g = 1 - (1 - 1.2u)^2 to 100% at u = 5/6, then 1.2u
 ; to 120%; G = 2g/3 drives the saturator
         move    x:(r6+$1),x0
@@ -256,7 +205,7 @@ ev_szlo:
         cmp     x0,b
         tlt     x0,b                            ; max(u, 0.75)
         move    b,y1
-        move    x:(r7+$3e),x0
+        move    x:(r7+$1f),x0
         add     x0,a                            ; u + EDCY env
         cmp     y1,a
         tge     y1,a
@@ -279,7 +228,7 @@ ev_dclo:
         move    a,x0
         mpyi    #>$555555,x0,b
 ev_dcsz:
-        move    #>$1b,n1
+        move    #$49,n1
         bsr     ev_upd
         bra     ev_loop
 ev_gr1:
@@ -288,16 +237,16 @@ ev_gr1:
         move    x:(r6+$2),x0
         mpyi    #>$408102,x0,a
         asl     a                               ; v/127
-        move    a,x:(r7+$35)
+        move    a,x:(r7+$1e)
         move    a,x0
         mpyi    #>$555555,x0,b
         asl     #$2,b,b
         move    #>$666666,y1
         cmp     y1,b
         tge     y1,b
-        move    #>$56,n1
+        move    #$4f,n1
         bsr     ev_upd
-        move    x:(r7+$35),a
+        move    x:(r7+$1e),a
         sub     #>$266666,a
         tst     a
         bge     ev_dmlo
@@ -313,18 +262,13 @@ ev_dmlo:
         move    a,x0
         mpyi    #>$770a3d,x0,b
         add     #>$08f5c3,b
-        move    #>$1d,n1
+        move    #$47,n1
         bsr     ev_upd
 ; DPTH (slot 3), t: below 0 cyclic c = 0.9 t^2; to 0.75 ergodic e = 0.9 (t/0.75)^2;
 ; above, shimmer s = (t-0.75)/0.25 of the grains glide up an octave, e = 0.9 (1-s)
         move    x:(r6+$3),a
-        sub     #>$400000,a                     ; v/128 - 1/2
-        move    a,x0
-        mpyi    #>$410410,x0,a
-        asl     #$2,a,a
-        move    a,x0                            ; t, limited
-        tfr     x0,a
-        move    a,x:(r7+$35)
+        bsr     ev_ktp
+        move    a,x:(r7+$1e)
         clr     b
         tst     a
         bge     ev_cyc0
@@ -332,11 +276,11 @@ ev_dmlo:
         move    a,y0
         mpy     y0,x0,b                         ; c/2 = 0.45 t^2
 ev_cyc0:
-        move    #>$1f,n1
+        move    #$43,n1
         bsr     ev_usn
-        move    x:(r7+$35),a
+        move    x:(r7+$1e),a
         clr     b
-        move    b,x:(r7+$9)
+        move    b,x:(r7+$73)
         tst     a
         ble     ev_erg0
         cmp     #>$600000,a
@@ -355,16 +299,16 @@ ev_shim:
         move    a,x0                            ; s, limited at 1
 ; no new gliding grains until the cyclic depth has glided to exactly 0: a glide
 ; under a large cyclic offset would read ahead of its line
-        move    x:(r7+$1f),b
+        move    x:(r7+$43),b
         tst     b
         bne     ev_sblk
-        move    x0,x:(r7+$9)
+        move    x0,x:(r7+$73)
 ev_sblk:
         move    #>$733333,b
         mpyi    #>$733333,x0,a
         sub     a,b                             ; e = 0.9 (1 - s)
 ev_erg0:
-        move    #>$21,n1
+        move    #$45,n1
         bsr     ev_usn
 ; SPD (slot 4): f = 0.5 Hz 2^(9u): cyclic rotation and grain phase step; in the
 ; shimmer zone the grain lasts 0.75 L2 S ticks instead (SIZE sets it)
@@ -380,20 +324,20 @@ ev_erg0:
         mpy     x0,x0,a
         move    a,x0                            ; f/256 Hz
         mpyi    #>$095659,x0,a
-        move    a,x:(r7+$23)
+        move    a,x:(r7+$5)
         mpyi    #>194783,x0,a
-        move    a1,x:(r7+$6)
-        move    x:(r7+$9),a
+        move    a1,x:(r7+$3)
+        move    x:(r7+$73),a
         tst     a
         beq     ev_loop
-        move    x:(r7+$d),x0
+        move    x:(r7+$74),x0
         mpyi    #>$a00000,x0,a
         bsr     ev_exq
         move    a,x0
         mpy     x0,x0,a
         move    a,x0                            ; 2^(-6u)
         mpyi    #>639989,x0,a
-        move    a1,x:(r7+$6)
+        move    a1,x:(r7+$3)
         bra     ev_loop
 ev_gr2:
 ; PRE (slot 7): D = 154 * 2^(5.16u) samples (7..250 ms), as a fraction of 5512, at most 5008 (227 ms, from PRE 124)
@@ -403,7 +347,7 @@ ev_gr2:
         move    a1,x0
         mpyi    #>$408102,x0,a
         asl     a                               ; v/127
-        move    a,x:(r7+$35)
+        move    a,x:(r7+$1e)
         move    a,x0
         mpyi    #>$5295ce,x0,a
         sub     #>$5295ce,a
@@ -414,10 +358,10 @@ ev_gr2:
         cmp     x0,a
         tgt     x0,a                            ; D <= 5008
         tfr     a,b
-        move    #>$58,n1
+        move    #$4d,n1
         bsr     ev_upd
 ; reverse heads advance 2/W of the window per tick: drho = 2^25/154 * 2^(-5.16 max(u, u42))
-        move    x:(r7+$35),a
+        move    x:(r7+$1e),a
         move    #>$402e50,x0
         cmp     x0,a
         tlt     x0,a
@@ -431,7 +375,7 @@ ev_gr2:
         mpy     x0,x0,a
         move    a,x0
         mpyi    #>217886,x0,a
-        move    a1,x:(r7+$7a)
+        move    a1,x:(r7+$5b)
 ; REV (slot 8): a change ducks the pre-delay output, switches at silence, reopens
         move    x:(r6+$d),a
         and     #>$ff0000,a
@@ -440,23 +384,23 @@ ev_gr2:
         tst     a
         move    #>$1,x0
         tne     x0,a                            ; requested mode
-        move    x:(r7+$7b),x0
+        move    x:(r7+$59),x0
         cmp     x0,a
         beq     ev_rvok
         move    a,x1
-        move    x:(r7+$60),b
+        move    x:(r7+$4b),b
         cmp     #>$002000,b
         bge     ev_rvdk
-        move    x1,x:(r7+$7b)                   ; closed: switch
+        move    x1,x:(r7+$59)                   ; closed: switch
         clr     a
-        move    a,x:(r7+$79)
+        move    a,x:(r7+$5a)
 ev_rvdk:
         clr     b
         bra     ev_rvup
 ev_rvok:
         move    #>$7fffff,b
 ev_rvup:
-        move    #>$60,n1
+        move    #$4b,n1
         bsr     ev_upd
         bra     ev_loop
 ev_gr3:
@@ -464,215 +408,225 @@ ev_gr3:
         move    x:(r6+$5),x0
         mpyi    #>$408102,x0,a
         asl     a                               ; v/127
-        move    a,x:(r7+$3e)
+        move    a,x:(r7+$1f)
         tst     a
         beq     ev_mxz                          ; MIX 0: no wet gains or tilt to work out
         bsr     ev_sin
         move    a,x0                            ; wet gain, limited at 1
-        move    x0,x:(r7+$40)
-        move    x:(r7+$3e),b
+        move    x0,x:(r7+$20)
+        move    x:(r7+$1f),b
         move    #>$7fffff,a
         sub     b,a                             ; 1 - m
         bsr     ev_sin
         sub     #>$7fffff,a                     ; dg - 1
         tfr     a,b
-        move    #>$77,n1
+        move    #$3f,n1
         bsr     ev_usn
 ; TILT (slot 6, SETUP A), t: lows below 250 Hz 2^(-2t) (+-12 dB), highs above 2 kHz 2^(4t)
 ; (-+24 dB), mids untouched: t0 = k wg, t1 = t0 (gL - 1), t2 = t0 (gH - 1), k = 3.5/64
         move    x:(r6+$c),a
-        and     #>$ff0000,a
-        move    a1,x0
-        tfr     x0,a
-        sub     #>$400000,a                     ; v/128 - 1/2
-        move    a,x0
-        mpyi    #>$410410,x0,a
-        asl     #$2,a,a
-        move    a,x0                            ; t, limited
-        tfr     x0,a
-        move    a,x:(r7+$35)
+        bsr     ev_kth
+        move    a,x:(r7+$1e)
         sub     #>$7fffff,a
         asr     a
         bsr     ev_exq
         move    a,x0
         mpy     x0,x0,a
-        move    a,x:(r7+$3e)                    ; gH/16
-        move    x:(r7+$35),a
+        move    a,x:(r7+$1f)                    ; gH/16
+        move    x:(r7+$1e),a
         add     #>$7fffff,a
         asr     a
         neg     a
         bsr     ev_exq
-        move    a,x:(r7+$35)                    ; gL/4
-        move    x:(r7+$40),x0
+        move    a,x:(r7+$1e)                    ; gL/4
+        move    x:(r7+$20),x0
         mpyi    #>$070000,x0,b                  ; t0 = k wg
-        move    b,x:(r7+$40)
-        move    #>$5a,n1
+        move    b,x:(r7+$20)
+        move    #$51,n1
         bsr     ev_usn
-        move    x:(r7+$35),a
+        move    x:(r7+$1e),a
         sub     #>$200000,a                     ; (gL - 1)/4
         move    a,x0
-        move    x:(r7+$40),y0
+        move    x:(r7+$20),y0
         mpy     y0,x0,b
         asl     #$2,b,b
-        move    #>$5c,n1
+        move    #$53,n1
         bsr     ev_usn
-        move    x:(r7+$3e),a
+        move    x:(r7+$1f),a
         sub     #>$080000,a                     ; (gH - 1)/16
         move    a,x0
-        move    x:(r7+$40),y0
+        move    x:(r7+$20),y0
         mpy     y0,x0,b
         asl     #$4,b,b
-        move    #>$5e,n1
+        move    #$55,n1
         bsr     ev_usn
         bra     ev_mxc
 ev_mxz:
 ; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the
 ; full path computes there, for less: MIX 0 must not be the dearest setting)
         clr     b
-        move    #>$77,n1
+        move    #$3f,n1
         bsr     ev_usn
         clr     b
-        move    #>$5a,n1
+        move    #$51,n1
         bsr     ev_usn
         clr     b
-        move    #>$5c,n1
+        move    #$53,n1
         bsr     ev_usn
         clr     b
-        move    #>$5e,n1
+        move    #$55,n1
         bsr     ev_usn
 ev_mxc:
 ; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry
-        move    x:(r7+$5a),a
-        abs     a
-        move    x:(r7+$5b),b
+        move    r7,r1
+        move    #$51,n1
+        clr     a
+        lua     (r1+n1),r1
+        do      #6,>ev_mya
+        move    x:(r1)+,b
         abs     b
         add     b,a
-        move    x:(r7+$5c),b
-        abs     b
-        add     b,a
-        move    x:(r7+$5d),b
-        abs     b
-        add     b,a
-        move    x:(r7+$5e),b
-        abs     b
-        add     b,a
-        move    x:(r7+$5f),b
-        abs     b
-        add     b,a
+ev_mya:
         tst     a
         bne     ev_loop
+        lua     (r7+$39),r2
+        move    r7,r1
+        move    #$60,n1
         clr     a
-        move    a,x:(r7+$65)
-        move    a,x:(r7+$66)
-        move    a,x:(r7+$6d)
-        move    a,x:(r7+$6e)
-        move    a,x:(r7+$6f)
-        move    a,x:(r7+$73)
-        move    a,x:(r7+$74)
-        move    a,x:(r7+$70)
-        move    a,x:(r7+$71)
-        move    a,x:(r7+$72)
-        move    a,x:(r7+$75)
-        move    a,x:(r7+$76)
-        move    a,x:(r7+$67)
-        move    a,x:(r7+$6a)
-        move    a,x:(r7+$68)
-        move    a,x:(r7+$6b)
-        move    a,x:(r7+$69)
-        move    a,x:(r7+$6c)
+        lua     (r1+n1),r1
+        do      #6,>ev_myc
+        move    a,x:(r2)+
+ev_myc:
+        do      #12,>ev_myi
+        move    a,x:(r1)+
+ev_myi:
 ev_loop:
-        move    x:(r7+$1),r5
-        move    #>$ffffff,m1
-        move    #>$ffffff,m2
-        move    #>$ffffff,m3
-        move    #>$ffffff,m6
-        move    #>$003dfd,m5
-        move    #>$003dfd,m4
-        move    #>$1,n0
-        move    r7,r6
-        move    #>$40,n6
-        move    (r6)+n6                         ; r6 = r7 + 64: one-word access to the upper half
-        do      n7,>ev_end
-        move    x:(r7+$4),a
-        add     #>$040000,a                     ; frac += 1/32 per frame
-        move    a,x:(r7+$4)
-        move    x:(r7+$3),b
-        tst     b
-; MODEFORK_BEGIN -- even frames read the tank (A), odd frames write it (B)
-        bne     ev_armb
-; MODEFORK_MID -- A: decimator path 0, modulation, line reads, absorb, decay,
-; saturation, matrix; interpolator path 1
-        move    x:(r0),a
-        move    x:(r0+n0),x0
-        add     x0,a
-        lua     (r7+$e),r1
-        asr     a               x:(r1)+,b       ; x = (L+R)/2 ; x[n-1]
-        lua     (r7+$e),r2
-        move    x:(r1)+,x0                      ; out[n-1]
-        sub     x0,a            a,x:(r2)+       ; x - out[n-1] ; x[n-1] = x
-        move    a,x0
-        maci    #>$24c882,x0,b                  ; path 0
-        move    x:(r1)+,y0                      ; path 1 of the odd frame
-        add     y0,b            b,x:(r2)+       ; path 0 + path 1 ; out[n-1]
-        asr     b               (r2)+           ; d ; skip p1
-        move    b,x:(r2)+                       ; d; r2 -> the frame values
-        move    x:(r7+$4),y1
-        lua     (r7+$19),r1
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a         x:(r1)+,b       ; S
-        move    x:(r1)+,x0
-        mac     x0,y1,b         a,x:(r2)+       ; G ; S
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a         b,x:(r2)+       ; clp ; G
-        move    x:(r1)+,b
-        move    x:(r1)+,x0
-        mac     x0,y1,b         a,x:(r2)+       ; c/2 ; clp
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a         b,x:(r2)+       ; e ; c/2
-        move    a,x:(r2)+                       ; e; r1 -> kosc
-        move    x:(r1)+,y0                      ; k
-        move    x:(r1)+,a                       ; sx
-        move    x:(r1)-,x0                      ; cy
-        mac     -y0,x0,a        x0,b            ; sx -= k cy ; b = cy
-        move    a,x0
-        mac     y0,x0,b         a,x:(r1)+       ; cy += k sx ; sx
-        move    b,x:(r1)+                       ; cy; r1 -> ct0
-; ct_i = c/2 (1 +- s): lines take +sx, +cy, -sx, -cy
-        move    x:(r7+$15),y1                   ; c/2
-        mpy     x0,y1,a         b,x0            ; c/2 sx ; cy
-        mpy     x0,y1,b         a,x1            ; c/2 cy ; c/2 sx
-        tfr     y1,a            b,y0
-        add     x1,a
-        tfr     y1,a            a,x:(r1)+       ; ct0
-        add     y0,a
-        tfr     y1,a            a,x:(r1)+       ; ct1
-        sub     x1,a
-        tfr     y1,a            a,x:(r1)+       ; ct2
-        sub     y0,a
-        move    a,x:(r1)+                       ; ct3
-; grain clock gp (24-bit wrap): line j = gp>>22 crossfades during its quarter;
-; a new quarter latches a random position for line j (a gliding grain on 0 and 2).
-        move    x:(r7+$5),a
-        move    x:(r7+$6),x0
-        add     x0,a
-        move    a1,x1
-        move    x1,x:(r7+$5)
-        tfr     x1,b
-        lsr     #$16,b
-        move    b1,y0                           ; j
-        move    y0,n2
-        tfr     y0,b
-        move    x:(r7+$7),x0
-        cmp     x0,b
-        beq     ev_nlat
-        move    y0,x:(r7+$7)
+        move    n7,x:(r7+$71)                   ; kept: n7 is the arm-A-alone flag below
+        move    n7,a
+        asl     #$12,a,a                        ; frames / 32: where this call's ramps end
+        move    a1,x:(r7+$70)
+        move    x:(r7+$6d),r5
+        move    #>$003dfd,x0
+        move    x0,m5
+        move    x0,m4
+        move    x0,m3
+        move    #>$ffffff,x0
+        move    x0,m1
+        move    x0,m2
+        move    x0,m6
+        move    #>$040000,n6
+        move    n6,r6                           ; the ramp position: +1/32 a frame
+        move    #$4,n2
+        lua     (r7+$3f),r3
+        move    r7,r1
         move    r7,r2
-        lua     (r2+n2),r2
+        move    x:(r7+$6f),a
+        tst     a
+        beq     ev_even
+; an odd split left arm B to run: point the streams at it and run it alone
+        move    r3,r1
+        move    #$17,n1
+        move    #$c,n3
+        move    x:(r7+$78),n4
+        move    x:(r7+$3b),y1
+        move    x:(r7+$3e),y0
+        move    (r3)+n3                         ; -> v_dk
+        bsr     ev_armb
+        move    x:(r7+$71),a
+        sub     #$1,a
+        bra     ev_pairs
+ev_even:
+        move    x:(r7+$65),y1                   ; last tick's path 0: this frame's wet
+        move    x:(r7+$6b),y0
+        move    x:(r7+$71),a
+ev_pairs:
+        move    a1,x0
+        asr     a
+        move    a1,n0
+        move    n0,a
+        tst     a
+        move    x0,x1
+        beq     ev_nopr
+        move    x1,x:(r7+$71)
+        move    #$0,n7
+        bsr     ev_run
+        move    x:(r7+$71),x1
+ev_nopr:
+        btst    #0,x1
+        bcc     ev_done
+        move    #$1,n7                          ; an odd frame left: arm A alone
+        bsr     ev_arma
+        move    n4,x:(r7+$78)
+        move    #>$1,a
+        bra     ev_save
+ev_done:
+        clr     a
+ev_save:
+        move    a,x:(r7+$6f)
+        move    r5,x:(r7+$6d)
+        move    x:(r7+$70),a
+        lsr     #$12,a
+        move    a1,n7
+        move    #>$ffffff,x0
+        move    x0,m3
+        move    x0,m4
+        move    x0,m5
+        rts
+ev_run:
+        do      n0,>ev_end
+ev_arma:
+; ==== A: out = dry (1 + dgm1) + wet of the last tick; decimator path 0 ====
+        move    x:(r3)+,b                       ; v_dgm1
+        move    x:(r3)+,x0
+        move    r6,x1
+        mac     x1,x0,b         x:(r0)+,x0      ; dgm1 ; L
+        tfr     x0,a
+        move    b,x1
+        mac     x1,x0,a         x:(r0)-,b       ; R
+        add     y1,a
+        add     x0,b                            ; L + R
+        move    a,x:(r0)+
+        asr     b               x:(r0),x0       ; x ; R
+        tfr     x0,a
+        mac     x1,x0,a         x:(r1)+,x0      ; x[n-1]
+        add     y0,a            b,x:(r2)+
+        move    x:(r1)+,x1                      ; out[n-1]
+        move    a,x:(r0)+
+        sub     x1,b            x0,a
+        move    #>$24c882,y0
+        move    b,x0
+        mac     y0,x0,a         x:(r3)+,b       ; path 0 ; v_S
+        move    r6,y1                           ; ramp position
+        move    a,x:(r2)+
+        move    x:(r3)+,x0
+        mac     x0,y1,b         x:(r1)+,x0      ; S ; gp
+        move    x:(r1)+,y0                      ; dp
+        move    b,x1                            ; S
+        tfr     y0,b            x:(r1)+,n1      ; jx
+        move    x:(r7+$58),y0                   ; path 1 of the odd frame
+        add     x0,b                            ; gp'
+        add     y0,a
+        asr     a
+        move    b1,y0
+        eor     x0,b            y0,x:(r2)+      ; a new quarter? ; gp'
+        move    a,y:(r5)                        ; d: the pre-delay write
+        and     #>$c00000,b
+        beq     ev_nlat
+; a new quarter: line j keeps its old head and latches a random position (a gliding grain on 0 and 2)
+        move    x1,n0
+        tfr     y0,b
+        lsr     #$16,b
+        move    b1,x0
+        move    x0,x:(r7+$28)                   ; j
+        asl     #$2,b,b
+        move    b1,n4
+        lua     (r7+$b),r4
+        add     #>$ffffef,b
+        move    b1,n1
+        move    b1,x:(r7+$4)
+        move    (r4)+n4
 ; xorshift 5/9/11 (full period on 24 bits)
-        move    x:(r7+$8),a
+        move    x:(r7+$75),a
         move    a1,x0
         asl     #$5,a,a
         eor     x0,a
@@ -682,726 +636,627 @@ ev_loop:
         move    a1,x0
         asl     #$b,a,a
         eor     x0,a
-        move    a1,x:(r7+$8)
+        move    a1,x:(r7+$75)
         move    a1,x1                           ; r
-        btst    #0,y0                           ; odd lines never glide
+        move    x:(r7+$28),x0
+        btst    #0,x0                           ; odd lines never glide
         bcs     ev_lstt
         and     #>$000fff,a
         asl     #$b,a,a
         move    a1,x0
         tfr     x0,a
-        move    x:(r7+$9),x0
+        move    x:(r7+$73),x0
         cmp     x0,a
-        blt     ev_shfl                         ; a gliding grain: position 0, flag bit set
+        blt     ev_shfl
 ev_lstt:
         tfr     x1,a
         lsr     a
         and     #>$fffffe,a                     ; a static grain: uniform position, flag clear
+        clr     b
         bra     ev_lpos
 ev_shfl:
+        move    #>$43e521,b                     ; a gliding grain: position 0, flag bit set, its glide factor
+        move    x:(r7+$28),x0
+        btst    #1,x0
+        bcc     ev_lk0
+        move    #>$600000,b
+ev_lk0:
         move    #>$1,a
 ev_lpos:
         move    a1,x0
-        move    x:(r2+$2a),a
-        move    a,x:(r2+$2e)
-        move    x0,x:(r2+$2a)
+        move    x:(r4),a
+        move    a,x:(r7+$1a)
+        move    x0,x:(r4)+
+        move    x:(r4)+,a
+        move    a,x:(r7+$1c)
+        move    x:(r4)+,a
+        move    a,x:(r7+$1d)
+        move    x:(r7+$28),x0
+        clr     a
+        btst    #0,x0
+        bcs     ev_lodd
+        btst    #1,x0
+        bcs     ev_lln2
+        move    x:(r7+$8),a
+        move    b,x:(r7+$8)
+        bra     ev_lodd
+ev_lln2:
+        move    x:(r7+$9),a
+        move    b,x:(r7+$9)
+ev_lodd:
+        move    a,x:(r7+$1b)
+        move    n0,x1
 ev_nlat:
-; tau = frac(4 gp); 1 - w with w = 3 tau^2 - 2 tau^3; tau/4
-        move    x:(r7+$5),a
+; ramps c/2 and e; tau = frac(4 gp); 1 - w with w = 3 tau^2 - 2 tau^3; tau/4
+        move    x:(r3)+,a
+        move    x:(r3)+,x0
+        mac     x0,y1,a         x:(r3)+,b
+        move    x:(r3)+,x0
+        mac     x0,y1,b         a,y1            ; e ; c/2
+        tfr     y0,a
         asl     #$2,a,a
-        lsr     a
-        move    a1,x0                           ; tau
-        mpy     x0,x0,a
-        move    a,x1
-        mpy     x1,x0,b
-        sub     b,a
-        asl     a
-        add     x1,a                            ; w
-        neg     a
-        add     #>$7fffff,a
-        move    a,x:(r7+$b)
+        lsr     a               b,n0            ; tau ; e
+        move    x1,n4                           ; S, for arm B too
+        move    a1,x0
+        mpy     x0,x0,a         (r2)+
         tfr     x0,b
         asr     #$2,b,b
-        move    b,x:(r7+$a)
-        move    x:(r7+$16),y1                   ; e
-        lua     (r7+$2a),r1
-        lua     (r7+$3e),r2
-        move    x:(r1)+,x0                      ; r0
-        mpy     x0,y1,a         x:(r1)+,x1      ; e r0 ; r1
-        move    a,x:(r2)+
-; a gliding grain on line 0 sheds K0 phase0 = 0.75 (L2/L0) S gp of the line
-        clr     b
-        btst    #0,x0
-        bcc     ev_gz0
-        move    x:(r7+$5),a
-        lsr     a
-        move    a1,x0                           ; line 0 phase
-        move    x:(r7+$12),y0                   ; S
-        mpyi    #>$43e521,y0,b
-        move    b,y0
-        mpy     y0,x0,b
-ev_gz0:
-        move    b,x:(r2)+                       ; g0
-        mpy     y1,x1,a         x:(r1)+,x0      ; e r1 ; r2
-        mpy     x0,y1,b         a,x:(r2)+       ; e r2 ; er1
-        move    b,x:(r2)+                       ; er2
-; line 2: K2 phase2 = 0.75 S (gp - 1/2)
-        clr     b
-        btst    #0,x0
-        bcc     ev_gz2
-        move    x:(r7+$5),a
-        add     #>$800000,a
-        move    a1,x0
-        tfr     x0,a
-        lsr     a
-        move    a1,x0                           ; line 2 phase
-        move    x:(r7+$12),y0
-        mpyi    #>$600000,y0,b
-        move    b,y0
-        mpy     y0,x0,b
-ev_gz2:
-        move    x:(r1)+,x0                      ; r3
-        mpy     x0,y1,a         b,x:(r2)+       ; e r3 ; g2
-        move    a,x:(r2)+                       ; er3
-; heads: m = ct + e r ; u = S - S m (- glide) ; offset = W - u L ; interpolate
-        move    x:(r7+$12),x1                   ; S, for all four
-        lua     (r7+$26),r1
-        lua     (r7+$3e),r2
-        lua     (r7+$32),r3
-        move    x:(r1)+,a                       ; ct0
-        move    x:(r2)+,y0                      ; e r0
-; line 0
-        add     y0,a                            ; m
-        tfr     x1,b            a,x0            ; S ; m
-        mac     -x1,x0,b        x:(r2)+,y0      ; S - S m ; glide
-        sub     y0,b                            ; u
-; a glide never reads ahead of its line (cyclic depth can rise under it): u >= 2^-11
+        move    a,x1
+        mpy     x1,x0,b         b,r4            ; tau^3 ; tau/4
+        sub     b,a             (r2)+
+        asl     a               (r2)+
+        add     x1,a            x:(r1)+,x0      ; w ; k
+        move    #>$7fffff,b
+        sub     a,b             x:(r1)+,a       ; 1 - w ; sx
+        move    x:(r1)+,x1                      ; cy
+        move    b,n3
+; cyclic quadrature rotation
+        mac     -x1,x0,a        x1,b            ; sx -= k cy
+        nop
+        move    a,x1
+        mac     x1,x0,b         a,x:(r2)+       ; cy += k sx
+        mpy     y1,x1,a                         ; c/2 sx
+        move    b,x1
+        mpy     y1,x1,b         b,x:(r2)+       ; c/2 cy
+        move    a,x0
+; ct_i = c/2 (1 +- s): lines take +sx, +cy, -sx, -cy
+        tfr     y1,a            b,x1
+        add     x0,a            (r2)+
+        tfr     y1,b            (r2)+
+        add     x1,b            a,x:(r2)+n2
+        tfr     y1,a
+        sub     x0,a            b,x:(r2)+n2
+        tfr     y1,b            x:(r1)+,x0      ; kn0
+        sub     x1,b            a,x:(r2)+n2
+        move    n4,x1                           ; S
+        move    b,x:(r2)+n2
+; the glides of lines 0 and 2: kn S phase, kn = 0 unless the grain glides
+        mpy     x1,x0,a         x:(r1)+,x0      ; kn0 S ; kn2
+        tfr     y0,b
+        lsr     b               a,y1            ; phase 0
+        mpy     x1,x0,a                         ; kn2 S
+        move    b1,y0
+        move    #$40,x0
+        eor     x0,b                            ; phase 2, half a turn on
+        mpy     y1,y0,a         a,y1            ; g0
+        move    b1,y0
+        mpy     y1,y0,b                         ; g2
+        move    a,n5
+        move    n0,y1                           ; e
+        move    b,n0
+; heads: m = ct + e r ; u = S - S m (- glide) ; offset = W - u L. A gliding line keeps u >= 2^-11
+        move    x:(r1)+,a                       ; line 0
+        move    x:(r1)+,x0
+        mac     x0,y1,a         x:(r1)+,y0
+        tfr     x1,b            (r2)+n2
+        move    a,x0
+        mac     -x1,x0,b        n5,x0
+        sub     x0,b            x:(r1)+,a
         move    #>$001000,x0
         cmp     x0,b
         tlt     x0,b
+        nop
         move    b,x0
-        move    #>$fff3a5,y0
-        mpy     y0,x0,a
-        add     #>$ffe8ea,a
-        move    a1,n5
-        move    a0,b1                           ; fraction (u >= 0 left the extension clear)
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1      ; psi ; s0
-        move    b,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,a         x:(r1)+,b       ; next ct
-        mac     -x0,y1,a        x:(r2)+,y0      ; next e r
-        add     y1,a
-; line 1
-        add     y0,b            a,x:(r3)+       ; m ; line 0 head
-        tfr     x1,a            b,x0            ; S ; m
-        mac     -x1,x0,a                        ; u
+        mac     y0,x0,a         x:(r1)+,b
+        move    x:(r1)+,x0                      ; line 1
+        mac     x0,y1,b         a1,x:(r2)+
+        move    a0,x:(r2)+
+        tfr     x1,a            b,x0
+        mac     -x1,x0,a        x:(r1)+,y0
+        move    x:(r1)+,b
         move    a,x0
-        move    #>$fff59d,y0
-        mpy     y0,x0,b
-        add     #>$ffdc8c,b
-        move    b1,n5
-        move    b0,a1                           ; fraction (u >= 0 left the extension clear)
-        lua     (r5+n5),r4
-        lsr     a               y:(r4)+,y1      ; psi ; s0
-        move    a,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,b         x:(r1)+,a       ; next ct
-        mac     -x0,y1,b        x:(r2)+,y0      ; next e r
-        add     y1,b
-; line 2
-        add     y0,a            b,x:(r3)+       ; m ; line 1 head
-        tfr     x1,b            a,x0            ; S ; m
-        mac     -x1,x0,b        x:(r2)+,y0      ; S - S m ; glide
-        sub     y0,b                            ; u
-; a glide never reads ahead of its line (cyclic depth can rise under it): u >= 2^-11
-        move    #>$001000,x0
-        cmp     x0,b
-        tlt     x0,b
-        move    b,x0
-        move    #>$fff743,y0
-        mpy     y0,x0,a
-        add     #>$ffd226,a
-        move    a1,n5
-        move    a0,b1                           ; fraction (u >= 0 left the extension clear)
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1      ; psi ; s0
-        move    b,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,a         x:(r1)+,b       ; next ct
-        mac     -x0,y1,a        x:(r2)+,y0      ; next e r
-        add     y1,a
-; line 3
-        add     y0,b            a,x:(r3)+       ; m ; line 2 head
-        tfr     x1,a            b,x0            ; S ; m
-        mac     -x1,x0,a                        ; u
-        move    a,x0
-        move    #>$fff89f,y0
-        mpy     y0,x0,b
-        add     #>$ffc966,b
-        move    b1,n5
-        move    b0,a1                           ; fraction (u >= 0 left the extension clear)
-        lua     (r5+n5),r4
-        lsr     a               y:(r4)+,y1      ; psi ; s0
-        move    a,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,b
-        mac     -x0,y1,b
-        add     y1,b
-        move    b,x:(r3)+                       ; line 3 head
-; the line in its quarter keeps its old head, crossfaded out by 1 - w
-        move    x:(r7+$7),n2
-        move    r7,r2
-        lua     (r2+n2),r2
-        move    x:(r2+$26),a
-        move    x:(r7+$16),y1                   ; e
-        move    x:(r2+$2e),y0
-        mac     y1,y0,a                         ; m old
+        mac     y0,x0,b         x:(r1)+,a
+        move    x:(r1)+,x0                      ; line 2
+        mac     x0,y1,a         b1,x:(r2)+
+        move    b0,x:(r2)+
         tfr     x1,b            a,x0
-        mac     -x1,x0,b                        ; u old
-        btst    #0,y0                           ; was it a gliding grain?
-        bcc     ev_nko
-        move    x:(r7+$12),y1
-        mpyi    #>$43e521,y1,a
-        move    x:(r7+$7),x0
-        btst    #1,x0
-        bcc     ev_kj0
-        mpyi    #>$600000,y1,a                  ; line 2
-ev_kj0:
-        sub     a,b                             ; - K
-        move    a,x0
-        move    x:(r7+$a),y0
-        mac     -y0,x0,b                        ; - K tau/4: the old grain glides on
-ev_nko:
+        mac     -x1,x0,b        n0,x0
+        sub     x0,b            x:(r1)+,y0
         move    #>$001000,x0
-        cmp     x0,b
-        tlt     x0,b                            ; u old >= 2^-11, as the new heads
+        cmp     x0,b            x:(r1)+,a
+        tlt     x0,b
+        nop
         move    b,x0
-        move    x:(r2+$3a),y0
-        mpy     y0,x0,a
-        move    x:(r2+$36),y0
-        add     y0,a
-        move    a1,n5
-        move    a0,b1                           ; the fraction into a clean accumulator
+        mac     y0,x0,a         x:(r1)+,b
+        move    x:(r1)+,x0                      ; line 3
+        mac     x0,y1,b         a1,x:(r2)+
+        move    a0,x:(r2)+
+        tfr     x1,a            b,x0
+        mac     -x1,x0,a        x:(r1)+,y0
+        move    x:(r1)+,b
+        move    a,x0
+        mac     y0,x0,b         x:(r1)+,x0      ; rold
+; the line in its quarter keeps its old head too: a fifth one
+        move    x:(r1+n1),a                     ; ct_j
+        mac     x0,y1,a         b1,x:(r2)+
+        move    b0,x:(r2)+
+        tfr     x1,b            a,x0
+        mac     -x1,x0,b        x:(r1)+,y0
+        mpy     x1,y0,a         r4,y1           ; K = kold S ; tau/4
+        sub     a,b             x:(r1)+,y0
+        move    a,x0
+        mac     -x0,y1,b        x:(r1)+,a       ; - K tau/4: the old grain glides on
+        move    #>$001000,x0
+        cmp     x0,b            x:(r1)+,n5
+        tlt     x0,b
+        nop
+        move    b,x0
+        mac     y0,x0,a
+        clr     b
         lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1      ; psi ; s0
-        move    b,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,a
+        move    a1,x:(r2)+
+; read the five heads: psi in x0, s0 in y1, s1 in y0; b2 and b0 stay 0
+        move    x:(r1)+,b1
+        lsr     b               x:(r1)+,n5
+        move    y:(r4)+,y1
+        move    b,x0            y:(r4),y0
+        move    a0,x:(r2)+
+        move    (r2)+
+        do      #4,>ev_hdz
+        lua     (r5+n5),r4
+        mpy     y0,x0,a         x:(r1)+,b1
         mac     -x0,y1,a
-        add     y1,a                            ; old head
-        move    x:(r2+$32),b
-        sub     b,a                             ; old - new
-        move    a,x0
-        move    x:(r7+$b),y0
-        mac     y0,x0,b
-        move    b,x:(r2+$32)
-; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead
-; band); h = 16 G x, s/2 = (0.375 h - 0.125 h^3)/2 into the matrix
-        move    x:(r7+$14),y0                   ; clp
-        move    x:(r7+$13),y1                   ; G
-        lua     (r7+$32),r1
-        lua     (r6+$4),r2
-        lua     (r6+$e),r3
-; line 0
-        move    x:(r1),a                        ; x
-        move    x:(r2),b                        ; lp
-        sub     b,a
-        move    a,x0
-        mac     y0,x0,b                         ; lp
-        move    b,x:(r2)+
-        move    x:(r6+$9),x0                    ; x[n-1]
-        move    b,x:(r6+$9)
-        sub     x0,b                            ; x - x[n-1]
-        move    x:(r6+$a),b0                    ; the remainder
-        move    x:(r6+$8),x0                    ; y[n-1]
-        maci    #>$7fc7fa,x0,b
-        move    b0,x:(r6+$a)
-        move    b,x:(r6+$8)
-        move    b,x0
-        mpy     x0,y1,a                         ; G x
-        asl     #$4,a,a                         ; h = 16 G x
-        move    a,x0                            ; limits to +-1
-        mpy     x0,x0,b         b,x:(r1)+       ; h^2 ; the tap
-        move    b,x1
-        mpy     x1,x0,b                         ; h^3
-        move    b,x1
-        mpyi    #>$060000,x0,a
-        maci    #>$fe0000,x1,a
-        move    a,x:(r3)+                       ; s/2
-; line 1
-        move    x:(r1),a                        ; x
-        move    x:(r2),b                        ; lp
-        sub     b,a
-        move    a,x0
-        mac     y0,x0,b                         ; lp
-        move    b,x:(r2)+
-        move    x:(r6+$c),x0                    ; x[n-1]
-        move    b,x:(r6+$c)
-        sub     x0,b                            ; x - x[n-1]
-        move    x:(r6+$d),b0                    ; the remainder
-        move    x:(r6+$b),x0                    ; y[n-1]
-        maci    #>$7fc7fa,x0,b
-        move    b0,x:(r6+$d)
-        move    b,x:(r6+$b)
-        move    b,x0
-        mpy     x0,y1,a                         ; G x
-        asl     #$4,a,a                         ; h = 16 G x
-        move    a,x0                            ; limits to +-1
-        mpy     x0,x0,b         b,x:(r1)+       ; h^2 ; the tap
-        move    b,x1
-        mpy     x1,x0,b                         ; h^3
-        move    b,x1
-        mpyi    #>$060000,x0,a
-        maci    #>$fe0000,x1,a
-        move    a,x:(r3)+                       ; s/2
-; line 2
-        move    x:(r1),a                        ; x
-        move    x:(r2),b                        ; lp
-        sub     b,a
-        move    a,x0
-        mac     y0,x0,b                         ; lp
-        move    b,x0
-        mpy     x0,y1,a         b,x:(r2)+       ; G x ; lp
-        asl     #$4,a,a                         ; h = 16 G x
-        move    a,x0                            ; limits to +-1
-        mpy     x0,x0,b         b,x:(r1)+       ; h^2 ; the tap
-        move    b,x1
-        mpy     x1,x0,b                         ; h^3
-        move    b,x1
-        mpyi    #>$060000,x0,a
-        maci    #>$fe0000,x1,a
-        move    a,x:(r3)+                       ; s/2
-; line 3
-        move    x:(r1),a                        ; x
-        move    x:(r2),b                        ; lp
-        sub     b,a
-        move    a,x0
-        mac     y0,x0,b                         ; lp
-        move    b,x0
-        mpy     x0,y1,a         b,x:(r2)+       ; G x ; lp
-        asl     #$4,a,a                         ; h = 16 G x
-        move    a,x0                            ; limits to +-1
-        mpy     x0,x0,b         b,x:(r1)+       ; h^2 ; the tap
-        move    b,x1
-        mpy     x1,x0,b                         ; h^3
-        move    b,x1
-        mpyi    #>$060000,x0,a
-        maci    #>$fe0000,x1,a
-        move    a,x:(r3)+                       ; s/2
-; stereo taps: L = x0 - x2, R = x1 - x3
-        lua     (r7+$32),r1
-        move    x:(r1)+,a
-        move    x:(r1)+,b
-        move    x:(r1)+,x0
-        sub     x0,a            x:(r1)+,x0
-        sub     x0,b            a,x:(r3)+       ; R ; L (r3 -> sL)
-        move    b,x:(r3)+                       ; R
-; 4x4 Hadamard / 2 (the halving is in s/2)
-        lua     (r6+$e),r1
-        lua     (r6+$e),r2
-        move    x:(r1)+,a                       ; s0
-        move    x:(r1)+,x0                      ; s1
-        tfr     a,b             x:(r1)+,y0      ; s2
-        add     x0,a            x:(r1)+,y1      ; P = s0 + s1 ; s3
-        sub     x0,b            a,x1            ; Q = s0 - s1 ; P
-        tfr     y0,a            b,x0            ; Q
-        add     y1,a                            ; R = s2 + s3
-        tfr     y0,b            a,y0            ; R
-        sub     y1,b                            ; T = s2 - s3
-        tfr     x1,a            b,y1            ; T
-        add     y0,a                            ; f0 = P + R
-        tfr     x0,a            a,x:(r2)+
-        add     y1,a                            ; f1 = Q + T
-        tfr     x1,a            a,x:(r2)+
-        sub     y0,a                            ; f2 = P - R
-        tfr     x0,a            a,x:(r2)+
-        sub     y1,a                            ; f3 = Q - T
+        lsr     b               x:(r1)+,n5
+        add     y1,a            y:(r4)+,y1
+        move    b,x0            y:(r4),y0
         move    a,x:(r2)+
-; interpolator path 1 (c1) on last tick's wet: the odd frame's output
-        move    x:(r6+$25),a
-        lua     (r6+$33),r1
-        lua     (r6+$33),r2
-        move    x:(r1)+,b                       ; x[n-1]
-        move    x:(r1)+,x0                      ; out[n-1]
-        sub     x0,a            a,x:(r2)+       ; x - out[n-1] ; x[n-1]
+ev_hdz:
+        mpy     y0,x0,a         n5,n1           ; the old head, crossfaded out by 1 - w ; j
+        mac     -x0,y1,a        n3,x1
+        add     y1,a
+        move    x:(r1+n1),b
+        sub     b,a
+        move    r6,y1
         move    a,x0
-        maci    #>$3f88e3,x0,b
-        move    b,x:(r2)+                       ; out (the odd frame reads it)
-        move    x:(r6+$26),a
-        lua     (r6+$35),r1
-        lua     (r6+$35),r2
-        move    x:(r1)+,b                       ; x[n-1]
-        move    x:(r1)+,x0                      ; out[n-1]
-        sub     x0,a            a,x:(r2)+       ; x - out[n-1] ; x[n-1]
-        move    a,x0
-        maci    #>$3f88e3,x0,b
-        move    b,x:(r2)+                       ; out (the odd frame reads it)
-        move    #>$1,a
-        move    a,x:(r7+$3)
-        move    x:(r6+$2f),x0                   ; this frame: path 0 of the last tick
-        move    x:(r6+$32),x1
-        bra     ev_join
-; MODEFORK_MID -- B: decimator path 1, pre-delay or reverse, four allpasses and
-; line writes, early taps, envelope, tilt; interpolator path 0
-ev_armb:
-        move    x:(r0),a
-        move    x:(r0+n0),x0
-        add     x0,a
-        lua     (r6+$14),r1
-        asr     a               x:(r1)+,b       ; x ; x[n-1]
-        lua     (r6+$14),r2
-        move    x:(r1)+,x0                      ; out[n-1]
-        sub     x0,a            a,x:(r2)+       ; x - out[n-1] ; x[n-1]
-        move    a,x0
-        maci    #>$61f738,x0,b                  ; path 1
+        mac     x1,x0,b         x:(r3)+,a
+        move    x:(r3)+,x0
+        move    b,x:(r1+n1)
+        move    r2,r4
+        mac     x0,y1,a         x:(r3)+,b       ; clp
+        move    x:(r3)+,x0
+        mac     x0,y1,b         a,y0            ; G ; clp
+; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead band)
+        move    x:(r4)+,x0
+        tfr     x0,a            x:(r1)+,x1
+        mac     -y0,x0,a        b,y1
+        mac     x1,y0,a         x:(r1)+,x1
+        mpy     x1,y0,b         x:(r4)+,x1
+        sub     x0,a            a,x:(r2)+
+        mac     -x1,y0,b        x:(r4)+,a0
+        add     x1,b            x:(r4)+,x0
+        nop
+        sub     x1,b            b,x:(r2)+
+        move    x0,b0
+        move    x:(r4)+,x0
+        move    x:(r4)+,x1
+        maci    #>$7fc7fa,x0,a
+        maci    #>$7fc7fa,x1,b
+        move    a0,x:(r2)+
+        move    b0,x:(r2)+
+        move    a,x:(r2)+
         move    b,x:(r2)+
-        move    b,x:(r7+$10)                    ; for the next even frame
-        move    x:(r7+$4),y1
-        lua     (r6+$16),r1
-        lua     (r7+$13),r2
-        move    x:(r1)+,a
+        move    x:(r4)+,x0
+        tfr     x0,a            x:(r1)+,x1
+        mac     -y0,x0,a        x:(r4)+,x0
+        mac     x1,y0,a         x:(r1)+,x1
+        tfr     x0,b
+        mac     -y0,x0,b        a,x:(r2)+
+; h = 16 G x, s/2 = (0.375 h - 0.125 h^3)/2, lines 2 and 3 side by side, then 0 and 1; butterflies between
+        mac     x1,y0,b         a,x0
+        mpy     x0,y1,a         (r1)+
+        move    b,x:(r2)+
+        move    b,x1
+        mpy     y1,x1,b         (r1)+
+        asl     #$4,a,a
+        asl     #$4,b,b
+        move    a,x0
+        move    b,y0
+        mpy     x0,x0,a         y1,n5
+        mpy     y0,y0,b         (r1)+
+        move    a,x1
+        mpy     x1,x0,a         b,y1
+        mpy     y1,y0,b         (r1)+
+        move    a,x1
+        mpyi    #>$060000,x0,a
+        move    b,y1
+        mpyi    #>$060000,y0,b
+        maci    #>$fe0000,x1,a
+        maci    #>$fe0000,y1,b
+        move    a,x0
+        move    b,x1
+        tfr     x0,a            n5,y1
+        add     x1,a
+        tfr     x0,b            x:(r1)+,x0
+        sub     x1,b            a,x:(r2)+
+        mpy     x0,y1,a         x:(r1)+,x1
+        move    b,x:(r2)+
+        mpy     y1,x1,b         (r1)+
+        asl     #$4,a,a
+        asl     #$4,b,b
+        move    a,x0
+        move    b,y0
+        mpy     x0,x0,a         (r2)-
+        mpy     y0,y0,b         (r2)-
+        move    a,x1
+        mpy     x1,x0,a         b,y1
+        mpy     y1,y0,b         (r1)+
+        move    a,x1
+        mpyi    #>$060000,x0,a
+        move    b,y1
+        mpyi    #>$060000,y0,b
+        maci    #>$fe0000,x1,a
+        maci    #>$fe0000,y1,b
+        move    a,x0
+        move    b,x1
+        tfr     x0,a            x:(r1)+,y0
+        add     x1,a            x:(r1)+,y1
+        tfr     x0,b            (r1)+
+        sub     x1,b            a,x0
+        add     y0,a            (r1)+
+        move    b,x1
+        add     y1,b            a,x:(r2)+
+        tfr     x0,a
+        sub     y0,a            b,x:(r2)+
+        tfr     x1,b            (r6)+n6
+        sub     y1,b            a,x:(r2)+
+; interpolator path 1 (c1) on last tick's wet: the odd frame's output, carried in y1 and y0
+        move    x:(r1)+,x0                      ; x[n-1]
+        move    b,x:(r2)+
+        move    x:(r1)+,x1
+        tfr     x1,a            x:(r1)+,y1
+        sub     y1,a            x1,x:(r2)+
+        tfr     x0,b
+        move    #>$3f88e3,y0
+        move    a,x0
+        mac     y0,x0,b         (r2)+
         move    x:(r1)+,x0
-        mac     x0,y1,a         x:(r1)+,b       ; gap
-        move    x:(r1)+,x0
-        mac     x0,y1,b         a,x:(r2)+       ; prel ; gap
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a         b,x:(r2)+       ; t0 ; prel
-        move    x:(r1)+,b
-        move    x:(r1)+,x0
-        mac     x0,y1,b         a,x:(r2)+       ; t1 ; t0
-        move    x:(r1)+,a
-        move    x:(r1)+,x0
-        mac     x0,y1,a         b,x:(r2)+       ; t2 ; t1
-        move    x:(r1)+,b
-        move    x:(r1)+,x0
-        mac     x0,y1,b         a,x:(r2)+       ; dk ; t2
-        move    b,x:(r2)+                       ; dk
-        move    x:(r7+$11),a
-        move    a,y:(r5)                        ; the pre-delay write
-        move    x:(r6+$3b),b
+        move    b,x:(r2)+
+        tfr     x0,b            b,y1
+        move    x:(r1)+,x1
+        tfr     x1,a            x:(r1)+,x0
+        sub     x0,a            x1,x:(r2)+
+        move    #$17,n1
+        move    a,x0
+        mac     y0,x0,b         (r2)+
+        move    n7,a
+        move    b,y0
+        tst     a               b,x:(r2)+
+        bne     ev_tail
+ev_armb:
+; ==== B: out, decimator path 1 ====
+        move    x:(r1)+,b                       ; v_dgm1
+        move    x:(r1)+n1,x0
+        move    r6,x1
+        mac     x1,x0,b         x:(r0)+,x0
+        tfr     x0,a            r1,r2
+        move    b,x1
+        mac     x1,x0,a         x:(r0)-,b
+        add     y1,a
+        add     x0,b
+        move    a,x:(r0)+
+        asr     b               x:(r0),x0
+        tfr     x0,a
+        mac     x1,x0,a         x:(r1)+,x0
+        add     y0,a            b,x:(r2)+
+        move    x:(r1)+,x1
+        move    a,x:(r0)+
+        sub     x1,b            x0,a
+        move    #>$61f738,y0
+        move    b,x0
+        mac     y0,x0,a         x:(r3)+,b       ; path 1 ; v_dk
+        move    r6,y1
+        move    a,x:(r2)+
+        move    x:(r3)+,x0
+        mac     x0,y1,b         x:(r3)+,a       ; duck
+        move    x:(r3)+,x0
+        mac     x0,y1,a         x:(r1)+,x0      ; pre-delay ; mode
+        tfr     x0,b            b,n0
         tst     b
         bne     ev_rvrs
-        move    x:(r7+$14),x0                   ; D/5512
-        move    #>$ffea78,y0
-        mpy     y0,x0,a
+; forward: D/5512
+        move    a,x0
+        mpyi    #>$ffea78,x0,a
+        clr     b               (r1)+
         move    a1,n5
-        move    a0,b1                           ; the fraction into a clean accumulator
+        move    a0,b1
+        lsr     b               (r1)+
+        move    b,x0
         lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1      ; psi ; s0
-        move    b,x0            y:(r4),y0       ; psi ; s1
+        clr     a               (r2)+
+        clr     a               (r2)+
+        clr     a               (r2)+
+        move    y:(r4)+,y1
+        move    y:(r4),y0
         mpy     y0,x0,a
         mac     -x0,y1,a
-        add     y1,a                            ; q
+        add     y1,a            n0,y1
+        nop
+        move    a,x0                            ; q ; duck
         bra     ev_pred
 ev_rvrs:
 ; reverse: two heads sweep back through W = max(D, 42 ms), smoothstep crossfade.
 ; head offset = -(2 + phase (W-4)), the phase a 24-bit wrap stepped 2/W per tick
-        move    x:(r7+$14),a
         move    #>$1580ee,x0
-        cmp     x0,a
+        cmp     x0,a            (r2)+
         tlt     x0,a
-        sub     #>$0017c8,a                     ; uw = (W - 4)/5512
+        sub     #>$0017c8,a
+        move    x:(r1)+,x1                      ; rho
         move    a,x0
         mpyi    #>$ffea78,x0,a                  ; -(W - 4), whole samples
-        move    a1,x:(r6+$1)
-        move    x:(r6+$39),a
-        move    x:(r6+$3a),x0
-        add     x0,a
-        move    a1,x1                           ; rho
-        move    x1,x:(r6+$39)
-        tfr     x1,a
-        abs     a                               ; triangle
-        move    a,x0                            ; limits at 1
-        mpy     x0,x0,a
-        move    a,y0
-        mpy     y0,x0,b
-        sub     b,a
-        asl     a
-        add     y0,a                            ; head A weight
-        move    a,x:(r7+$3f)
-        tfr     x1,a
-        lsr     a
-        move    a1,x0                           ; head A phase
-        move    x:(r6+$1),y1
-        mpy     x0,y1,a                         ; -phase (W-4)
-        sub     #$2,a
-        clr     b
-        move    a1,n5
-        move    a0,b1                           ; the fraction into a clean accumulator
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1      ; psi ; s0
-        move    b,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,a
-        mac     -x0,y1,a
-        add     y1,a                            ; head A
-        move    a,x:(r7+$3e)
-        move    x:(r6+$39),a
-        add     #>$800000,a
-        move    a1,x0
-        tfr     x0,a
-        lsr     a
-        move    a1,x0                           ; head B phase
-        move    x:(r6+$1),y1
-        mpy     x0,y1,a                         ; -phase (W-4)
-        sub     #$2,a
-        clr     b
-        move    a1,n5
-        move    a0,b1                           ; the fraction into a clean accumulator
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1      ; psi ; s0
-        move    b,x0            y:(r4),y0       ; psi ; s1
-        mpy     y0,x0,a
-        mac     -x0,y1,a
-        add     y1,a                            ; head B
-        tfr     a,b                             ; B
-        move    x:(r7+$3e),a
-        sub     b,a                             ; A - B
+        move    x:(r1)+,b
+        add     x1,b            a1,y1
+        nop
+        move    b1,x1
+        tfr     x1,a            x1,x:(r2)+
+        abs     a               x1,b            ; triangle
+        lsr     b
         move    a,x0
-        move    x:(r7+$3f),y0
-        mac     y0,x0,b
-        tfr     b,a                             ; q = B + wA (A - B)
+        mpy     x0,x0,a         b1,x1           ; head A phase
+        mpy     y1,x1,b         (r2)+
+        move    a,y0
+        sub     #$2,b
+        mac     -y0,x0,a
+        asl     a               b1,n5
+        add     y0,a            b0,x0           ; head A weight ; its fraction
+        tfr     x1,b
+        move    a,n1
+        move    #$40,y0
+        eor     y0,b
+        lua     (r5+n5),r4
+        move    b1,x1                           ; head B phase
+        mpy     y1,x1,b
+        tfr     x0,a
+        sub     #$2,b
+        lsr     a               y:(r4)+,y1
+        move    b1,n5
+        move    a1,x0
+        move    y:(r4),y0
+        mpy     y0,x0,a         b0,x1
+        mac     -x0,y1,a
+        lua     (r5+n5),r4
+        add     y1,a
+        tfr     x1,b
+        lsr     b               a,x1
+        move    y:(r4)+,y1
+        move    b1,x0
+        move    y:(r4),y0
+        mpy     y0,x0,b
+        mac     -x0,y1,b
+        add     y1,b            n1,y0
+        tfr     x1,a
+        sub     b,a
+        move    n0,y1                           ; duck
+        move    a,x0
+        mac     y0,x0,b                         ; q = B + wA (A - B)
+        nop
+        move    b,x0
 ev_pred:
 ; duck (REV switching), input DC block, qi = q/8 (the allpass inputs are quartered)
-        move    a,x0
-        move    x:(r7+$18),y0                   ; duck
-        mpy     y0,x0,a
-        move    x:(r6+$23),x0
-        move    a,x:(r6+$23)
-        sub     x0,a
-        move    x:(r6+$24),a0
-        move    x:(r6+$22),x0
+        mpy     x0,y1,a         x:(r1)+,x0
+        move    x:(r1)+,y0
+        sub     x0,a            a,x:(r2)+
+        move    y0,a0
+        move    x:(r1)+,x0
         maci    #>$7fa2a1,x0,a
-        move    a0,x:(r6+$24)
-        move    a,x:(r6+$22)
+        move    n4,x1                           ; S
+        move    a0,x:(r2)+
         move    a,x0
-        mpyi    #>$100000,x0,a
-        move    x:(r7+$12),x1                   ; S from the even frame
-        move    a,x:(r7+$12)                    ; qi, beside g
-; allpass i: Wd at a_i S; W' = v/4 + g Wd ; y/4 = Wd - g W' into the line
-        lua     (r6+$e),r1
-        lua     (r7+$26),r2
-        lua     (r7+$12),r3
-; line 0
+        move    a,x:(r2)+
+        mpyi    #>$100000,x0,b                  ; qi
+; the four allpass heads at a_i S below their writes
+        lua     (r7+$1e),r1
+        move    b,n1
+        move    r1,r2
         move    #>$fffee7,y0
-        mpy     x1,y0,a                         ; -a S
-        add     #>$ffec68,a
-        clr     b
-        move    a1,n5
-        move    a0,b1
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1
-        move    b,x0            y:(r4),y0
-        mpy     y0,x0,a
-        mac     -x0,y1,a
-        add     y1,a            x:(r3)+,x0      ; Wd ; qi
-        move    x:(r1)+,b       a,y0            ; f/4 ; Wd
-        add     x0,b            x:(r3)-,x0      ; v/4 ; g
-        mac     y0,x0,b                         ; W'
-        move    #>$ffec68,n5
-        move    b,y:(r5+n5)
-        tfr     y0,a            b,y1
-        mac     -x0,y1,a                        ; y/4
-        move    #>$ffe8ea,n5
-        move    a,y:(r5+n5)
-        move    a,x:(r2)+                       ; early tap
-; line 1
+        mpy     x1,y0,a
         move    #>$ffff11,y0
-        mpy     x1,y0,a                         ; -a S
-        add     #>$ffeb4c,a
-        clr     b
-        move    a1,n5
-        move    a0,b1
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1
-        move    b,x0            y:(r4),y0
-        mpy     y0,x0,a
-        mac     -x0,y1,a
-        add     y1,a            x:(r3)+,x0      ; Wd ; qi
-        move    x:(r1)+,b       a,y0            ; f/4 ; Wd
-        add     x0,b            x:(r3)-,x0      ; v/4 ; g
-        mac     y0,x0,b                         ; W'
-        move    #>$ffeb4c,n5
-        move    b,y:(r5+n5)
-        tfr     y0,a            b,y1
-        mac     -x0,y1,a                        ; y/4
-        move    #>$ffdc8c,n5
-        move    a,y:(r5+n5)
-        move    a,x:(r2)+                       ; early tap
-; line 2
+        add     #>$ffec68,a
+        mpy     x1,y0,b
         move    #>$ffff39,y0
-        mpy     x1,y0,a                         ; -a S
+        add     #>$ffeb4c,b
+        move    a1,x:(r2)+
+        move    a0,x:(r2)+
+        mpy     x1,y0,a         b1,x:(r2)+
+        move    b0,x:(r2)+
         add     #>$ffea5a,a
-        clr     b
-        move    a1,n5
-        move    a0,b1
-        lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1
-        move    b,x0            y:(r4),y0
-        mpy     y0,x0,a
-        mac     -x0,y1,a
-        add     y1,a            x:(r3)+,x0      ; Wd ; qi
-        move    x:(r1)+,b       a,y0            ; f/4 ; Wd
-        add     x0,b            x:(r3)-,x0      ; v/4 ; g
-        mac     y0,x0,b                         ; W'
-        move    #>$ffea5a,n5
-        move    b,y:(r5+n5)
-        tfr     y0,a            b,y1
-        mac     -x0,y1,a                        ; y/4
-        move    #>$ffd226,n5
-        move    a,y:(r5+n5)
-        move    a,x:(r2)+                       ; early tap
-; line 3
         move    #>$ffff5d,y0
-        mpy     x1,y0,a                         ; -a S
-        add     #>$ffe990,a
-        clr     b
-        move    a1,n5
-        move    a0,b1
+        mpy     x1,y0,b         a1,x:(r2)+
+        move    a0,x:(r2)+
+        add     #>$ffe990,b
+        move    r6,y1
+        move    b1,x:(r2)+
+        move    b0,x:(r2)+
+; ramps: diffusion g in x1, tilt gains t0 n0, t1 n2, t2 n4
+        move    x:(r3)+,a
+        move    x:(r3)+,x0
+        mac     x0,y1,a         x:(r3)+,b
+        move    x:(r3)+,x0
+        mac     x0,y1,b         a,x1
+        move    x:(r3)+,a
+        move    x:(r3)+,x0
+        mac     x0,y1,a         b,n0
+        move    x:(r3)+,b
+        move    x:(r3)+,x0
+        mac     x0,y1,b         a,n2
+        lua     (r7+$35),r2
+        move    b,n4
+; allpass i: W' = v/4 + g Wd ; y/4 = Wd - g W' into the line. r3 walks the eight write heads
+        move    #>$ffec68,n3
+        move    r5,r3
+        clr     b               x:(r1)+,n5
+        move    x:(r1)+,b1
+        lsr     b
+        move    (r3)+n3
         lua     (r5+n5),r4
-        lsr     b               y:(r4)+,y1
+        move    #>$fffc82,n3
+        move    x:(r1)+,n5
+; line 0
+        move    y:(r4)+,y1
         move    b,x0            y:(r4),y0
-        mpy     y0,x0,a
-        mac     -x0,y1,a
-        add     y1,a            x:(r3)+,x0      ; Wd ; qi
-        move    x:(r1)+,b       a,y0            ; f/4 ; Wd
-        add     x0,b            x:(r3)-,x0      ; v/4 ; g
-        mac     y0,x0,b                         ; W'
-        move    #>$ffe990,n5
-        move    b,y:(r5+n5)
-        tfr     y0,a            b,y1
-        mac     -x0,y1,a                        ; y/4
-        move    #>$ffc966,n5
-        move    a,y:(r5+n5)
-        move    a,x:(r2)+                       ; early tap
-; wet = taps + 0.5 (allpass outputs): L takes y0 - y3, R y1 - y2
-        lua     (r7+$26),r1
-        move    x:(r1)+,a                       ; y0
-        move    x:(r1)+,b                       ; y1
-        move    x:(r1)+,x0                      ; y2
-        sub     x0,b            x:(r1)+,x0      ; y1 - y2 ; y3
-        sub     x0,a            b,y1
+        mpy     y0,x0,a         x:(r2),b
+        mac     -x0,y1,a        n1,x0
+        add     y1,a
+        add     x0,b
         move    a,y0
-        move    x:(r6+$12),a
-        maci    #>$400000,y0,a
-        move    x:(r6+$13),b
-        maci    #>$400000,y1,b
-        move    a,x:(r6+$25)
-        move    b,x:(r6+$26)
-        abs     a
+        mac     x1,y0,b
+        tfr     y0,a
+        move    b,y1
+        mac     -y1,x1,a        b,y:(r3)+n3
+        move    #>$000262,n3
+        lua     (r5+n5),r4
+        clr     b               a,x:(r2)+
+        move    a,y:(r3)+n3
+        move    x:(r1)+,b1
+        move    #>$fff140,n3
+        lsr     b               x:(r1)+,n5
+; line 1
+        move    y:(r4)+,y1
+        move    b,x0            y:(r4),y0
+        mpy     y0,x0,a         x:(r2),b
+        mac     -x0,y1,a        n1,x0
+        add     y1,a
+        add     x0,b
+        move    a,y0
+        mac     x1,y0,b
+        tfr     y0,a
+        move    b,y1
+        mac     -y1,x1,a        b,y:(r3)+n3
+        move    #>$000dce,n3
+        lua     (r5+n5),r4
+        clr     b               a,x:(r2)+
+        move    a,y:(r3)+n3
+        move    x:(r1)+,b1
+        move    #>$ffe7cc,n3
+        lsr     b               x:(r1)+,n5
+; line 2
+        move    y:(r4)+,y1
+        move    b,x0            y:(r4),y0
+        mpy     y0,x0,a         x:(r2),b
+        mac     -x0,y1,a        n1,x0
+        add     y1,a
+        add     x0,b
+        move    a,y0
+        mac     x1,y0,b
+        tfr     y0,a
+        move    b,y1
+        mac     -y1,x1,a        b,y:(r3)+n3
+        move    #>$00176a,n3
+        lua     (r5+n5),r4
+        clr     b               a,x:(r2)+
+        move    a,y:(r3)+n3
+        move    x:(r1)+,b1
+        move    #>$ffdfd6,n3
+        lsr     b
+; line 3
+        move    y:(r4)+,y1
+        move    b,x0            y:(r4),y0
+        mpy     y0,x0,a         x:(r2),b
+        mac     -x0,y1,a        n1,x0
+        add     y1,a
+        add     x0,b
+        move    a,y0
+        mac     x1,y0,b
+        tfr     y0,a
+        move    b,y1
+        mac     -y1,x1,a        b,y:(r3)+n3
+        move    #$39,n1
+        move    a,x1
+        move    a,y:(r3)
+; wet = taps + 0.5 (allpass outputs): L takes y0 - y3, R y1 - y2; x0 - x2 and x1 - x3
+        move    (r2)-
+        move    x:(r2)-,x0
+        move    x:(r2)-,b
+        sub     x0,b            x:(r2)-,a
+        sub     x1,a            x:(r2)-,x0
+        asr     b               x:(r2)-,x1
+        asr     a               (r1)+n1
+        sub     x0,b            x:(r2)-,x0
+        sub     x1,a            x:(r2)-,x1
+        add     x0,b
+        add     x1,a            r1,r2
+        move    b,n5
+        move    a,y1                            ; w, left
+        abs     a               x:(r1)+,x0      ; envelope
         abs     b
         add     b,a
-        move    x:(r6+$3c),b
-        sub     b,a
+        sub     x0,a            x0,b
+        nop
         move    a,x0
         maci    #>$002000,x0,b
-        move    b,x:(r6+$3c)
-; tilt: lo += k (w - lo) ; hi = bilinear high-pass ; y = 64 (t0 w + t1 lo + t2 hi)
-        lua     (r6+$27),r1
-        lua     (r6+$27),r2
-        move    x:(r6+$25),a
-        move    x:(r1)+,b                       ; lo
-        sub     b,a             a,y1            ; w - lo ; y1 = w
-        move    a,x0
-        maci    #>$08cd1e,x0,b                  ; lo
-        tfr     y1,a            b,x:(r2)+       ; w ; lo
-        move    x:(r1)+,x0                      ; x[n-1]
-        sub     x0,a            y1,x:(r2)+      ; w - x[n-1] ; x[n-1] = w
-        move    a,x0
-        mpyi    #>$63001f,x0,a
-        move    x:(r1)+,x0                      ; hi[n-1]
-        maci    #>$46003d,x0,a                  ; hi
-        move    a,x:(r2)+
-        move    a,x0
-        move    x:(r7+$17),y0                   ; t2
-        mpy     y0,x0,a
-        move    x:(r7+$15),x0                   ; t0
-        mac     x0,y1,a                         ; + t0 w
-        move    b,x0                            ; lo
-        move    x:(r7+$16),y0                   ; t1
-        mac     y0,x0,a
-        asl     #$6,a,a
-        move    a,x:(r6+$25)                    ; the wet, limited
-        move    x:(r6+$26),a
-        move    x:(r1)+,b                       ; lo
-        sub     b,a             a,y1            ; w - lo ; y1 = w
-        move    a,x0
-        maci    #>$08cd1e,x0,b                  ; lo
-        tfr     y1,a            b,x:(r2)+       ; w ; lo
-        move    x:(r1)+,x0                      ; x[n-1]
-        sub     x0,a            y1,x:(r2)+      ; w - x[n-1] ; x[n-1] = w
-        move    a,x0
-        mpyi    #>$63001f,x0,a
-        move    x:(r1)+,x0                      ; hi[n-1]
-        maci    #>$46003d,x0,a                  ; hi
-        move    a,x:(r2)+
-        move    a,x0
-        move    x:(r7+$17),y0                   ; t2
-        mpy     y0,x0,a
-        move    x:(r7+$15),x0                   ; t0
-        mac     x0,y1,a                         ; + t0 w
-        move    b,x0                            ; lo
-        move    x:(r7+$16),y0                   ; t1
-        mac     y0,x0,a
-        asl     #$6,a,a
-        move    a,x:(r6+$26)                    ; the wet, limited
-; interpolator path 0 (c0, c2): the next even frame
-        move    x:(r6+$25),a
-        lua     (r6+$2d),r1
-        lua     (r6+$2d),r2
-        move    x:(r1)+,b
-        move    x:(r1)+,x1
-        sub     x1,a            a,x:(r2)+
-        move    a,x0
-        maci    #>$1488ad,x0,b
-        move    x:(r1)+,x0
-        tfr     x1,a            b,x:(r2)+
-        sub     x0,b
-        move    b,x0
-        maci    #>$6a4e1e,x0,a
-        move    a,x:(r2)+                       ; the even output
-        move    x:(r6+$26),a
-        lua     (r6+$30),r1
-        lua     (r6+$30),r2
-        move    x:(r1)+,b
-        move    x:(r1)+,x1
-        sub     x1,a            a,x:(r2)+
-        move    a,x0
-        maci    #>$1488ad,x0,b
-        move    x:(r1)+,x0
-        tfr     x1,a            b,x:(r2)+
-        sub     x0,b
-        move    b,x0
-        maci    #>$6a4e1e,x0,a
-        move    a,x:(r2)+                       ; the even output
-        move    (r5)+                           ; the ring head moves one tick
-        clr     a
-        move    a,x:(r7+$3)
-        move    x:(r6+$34),x0                   ; this frame: path 1 from the even frame
-        move    x:(r6+$36),x1
-; MODEFORK_END
-ev_join:
-; out = dry (1 + dgm1) + wet, dgm1 ramped per frame
-        move    x:(r6+$37),b
-        move    x:(r6+$38),y0
-        move    x:(r7+$4),y1
-        mac     y1,y0,b         x:(r0),y1       ; dgm1 ; L
-        tfr     y1,a            b,y0
-        mac     y1,y0,a
-        add     x0,a
-        move    a,x:(r0)+
-        move    x:(r0),y1
-        tfr     y1,a
-        mac     y1,y0,a
-        add     x1,a
-        move    a,x:(r0)+
-ev_end:
         nop
-        move    r5,x:(r7+$1)
-        move    #>$ffffff,m1
-        move    #>$ffffff,m2
-        move    #>$ffffff,m3
-        move    #>$ffffff,m4
-        move    #>$ffffff,m5
-        move    #>$ffffff,m6
+        move    b,x:(r2)+
+; per channel: tilt lo += k (w - lo), hi = bilinear high-pass, y = 64 (t0 w + t1 lo + t2 hi), then
+; interpolator path 0 (c0, c2): the next even frame, carried in y1 and y0
+        lua     (r7+$3a),r4
+        do      #2,>ev_chz
+        tfr     y1,a            x:(r1)+,x0
+        sub     x0,a            x0,b
+        move    x:(r1)+,x1
+        move    a,x0
+        maci    #>$08cd1e,x0,b
+        tfr     y1,a            x:(r1)+,y0
+        sub     x1,a            b,x:(r2)+
+        move    b,x1
+        move    a,x0
+        mpyi    #>$63001f,x0,a
+        move    y1,x:(r2)+
+        maci    #>$46003d,y0,a
+        move    n4,y0
+        move    a,x0
+        mpy     y0,x0,a         a,x:(r2)+
+        move    n2,y0
+        mac     x1,y0,a         n0,x0
+        mac     x0,y1,a         x:(r1)+,b
+        asl     #$6,a,a
+        move    x:(r1)+,y0
+        move    a,x1
+        tfr     x1,a            x1,x:(r4)+
+        sub     y0,a            x1,x:(r2)+
+        move    x:(r1)+,x1
+        move    a,x0
+        maci    #>$1488ad,x0,b
+        tfr     y0,a            (r4)+
+        sub     x1,b            b,x:(r2)+
+        move    n5,y1
+        move    b,x0
+        maci    #>$6a4e1e,x0,a
+        move    n3,n1
+        move    (r4)+
+        move    a,n3
+        move    a,x:(r2)+
+ev_chz:
+        move    n1,y1
+        move    n3,y0
+        lua     (r7+$3f),r3
+        move    (r5)+                           ; the ring head moves one tick
+        move    (r6)+n6
+        move    #$4,n2
+        move    r7,r1
+        move    r7,r2
+ev_end:
         rts
-
+ev_tail:
+        rts
 ; Per-call subroutines. Only the knob groups call these, never the frame loop.
 ; ev_upd: b = target, n1 = the offset of v_p: d_p = (target - v_p)/8
 ev_upd:
@@ -1431,6 +1286,19 @@ ev_uglid:
         tfr     x0,b
         asr     #$3,b,b
         move    b,x:(r1+$1)
+        rts
+; ev_kth: a = a knob in the high byte (ev_ktp: a clean word) -> x0 = a = (v - 64)/63 limited to [-1, 1)
+ev_kth:
+        and     #>$ff0000,a
+        move    a1,x0
+        tfr     x0,a
+ev_ktp:
+        sub     #>$400000,a                     ; v/128 - 1/2
+        move    a,x0
+        mpyi    #>$410410,x0,a
+        asl     #$2,a,a
+        move    a,x0                            ; t, limited
+        tfr     x0,a
         rts
 ; ev_exq: a = v in [-1.125, 0] -> a = (2^v)^4. Clobbers x0, y0.
 ev_exq:
