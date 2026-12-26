@@ -406,6 +406,13 @@ describe('the vendored elekloader catalog', () => {
       missing: [],
     })
   })
+  it('plans PHASER LT, a send effect, from its pinned source-only package on the send-bus base', () => {
+    expect(planBuild('analog-rytm-mkii', '1.74', ['phaser-lite'])).toMatchObject({
+      core: { file: SEND_BUS, version: '0.7.1' },
+      mods: [{ id: 'phaser-lite', file: 'phaser-lite-0.3.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.3.0-experimental', needs_core: '0.7' }],
+      missing: [],
+    })
+  })
   it('plans WAVEFOLDER, a send effect, from its pinned source-only package on the send-bus base', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['wavefolder'])).toMatchObject({
       core: { file: SEND_BUS, version: '0.7.1' },
