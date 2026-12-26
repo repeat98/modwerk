@@ -247,7 +247,7 @@ neither build renders. The changed rig passes on 0.1.7's engine too.
 on revision `5a68f7f72`, package `2c3c51bf`: step 1 (software checks), step 2 (beside every other module: 88 modules,
 3,828 pairs), step 3 (the build named) and step 4 (DSP cost model) passed. Steps 6 to 12 need a unit and were not run.
 Step 1 passed in a scratch copy with a stand-in for the owner's approval and with 0.1.7's cost curve relabelled, neither
-of which is in this release: it stops without them, and both are still to come.
+of which is in this release: it stops without them, and both are still to come. After `5a68f7f72` only texts and the card packages' source stamp changed; the package is the same.
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
