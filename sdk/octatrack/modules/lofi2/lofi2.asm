@@ -43,9 +43,9 @@
 ; ---- how it runs (0.1.2) ---------------------------------------------------
 ; Each stage is its own pass over the block, in place in the track's buffer,
 ; with its values in registers: the MODE duck and MIX, the modulator with
-; the MIX crossfade, SRR, BRR, LPF. The arithmetic of every sample is that of the
-; one-loop engine it replaced (0.1.1), so the output is the same to the last
-; bit; verify_engine.py renders both and compares. Blocks hold at most 16
+; the MIX crossfade, SRR, BRR, LPF. The arithmetic of every sample is that
+; of the one-loop engine it replaced (0.1.1), so the output is the same to
+; the last bit; verify_engine.py renders both and compares. Blocks hold at most 16
 ; samples (the OS's frame, a trig split makes two shorter ones): $00-$2f has
 ; room for no more.
 ;
@@ -91,7 +91,7 @@ init:
 ; that init does not clear"). r5, never r1: the FX1 dispatcher keeps the
 ; effect id in r1 across this call (verify_init_regs). $00..$83 is the whole
 ; block, so no per-slot census can go stale. The smoothed shelf coefficient
-; at $08 starts at 0 and glides to its target over the first few hundred
+; at $34 starts at 0 and glides to its target over the first few hundred
 ; samples, which on silence produces nothing.
         clr     a
         move    r7,r5
@@ -157,7 +157,7 @@ proc:
 ; carrier, UP <-> DOWN),
 ; a step in the output. So the wet is ducked to dry over 5 ms, the running
 ; mode switches only once it is fully out, and the wet comes back over 5 ms.
-; Only the running mode ($10) reaches the flags below, never the knob. The
+; Only the running mode ($3a) reaches the tests below, never the knob. The
 ; switch waits for a block boundary, so the wet may sit out for up to one
 ; block (16 samples) longer. MIX then runs at m*(1-e), exactly m when e = 0.
 ; DOWN runs the carrier backwards (see FREQ). The step in use takes the new

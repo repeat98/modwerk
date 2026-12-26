@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "lofi2",
   "version": "0.1.2-experimental",
-  "sourceSha256": "b3ab5c8cb968660f94810fb58273e56e99b0402c47b92485341634a0ff649e21",
+  "sourceSha256": "eeabf4732b0d9c13271def7646c70128f61f34a110f939aa107df5e11bee9b9e",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

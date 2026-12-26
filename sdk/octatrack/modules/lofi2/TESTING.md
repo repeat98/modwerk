@@ -16,14 +16,14 @@ Not tested on a unit. Everything in this section ran in `dsp_host` on a computer
 
 | Item | SHA-256 |
 | --- | --- |
-| `lofi2.asm` | `ef5287c6318646a9a063ca9c3e997e8bb3dedc3ea268e965eec291e718096e0c` |
+| `lofi2.asm` | `dc5e8a9e82edd91cc5a83f2f37e1b65381dfbb2f39806b30d4d48d9eabd2487f` |
 | `upstream/modules/lofi2/lofi2.asm` (0.1.1's, the reference) | `bcd479e7426a27176e57bab5f4f0bb1d32f53dac3a9c58bcc462820946c930ac` |
 | `manifest.py` | `24989ab5186e6e6843ea050653dd93c95a0ebd728812f4373443a44e51ed1ccf` |
 | `verify_engine.py` (new) | `6e06adb813b1f06e524034436d58d99eb76951661f97c0885f97f9ea98541154` |
 | `verify_lofi2.py` (unchanged) | `ae21568a5fc225bae8bbbaa8eab61803a437375792241e2d43c769458bc5d10d` |
 | `sdk/octatrack/tools/dsp_gate.py` | `4c33a6acb89b845b9d90e4ff324f326791716ddb2ddb371cea2f38f33870cb96` |
 
-**Sample for sample.** `python3 verify_engine.py` renders both engines and compares every 24-bit output sample: RING, DOWN and UP with each knob at 0 and 127 and at random corners; a trig split at every position 1 to 15 in each mode with the knobs moving; MODE and RNGE switching; whole knob words with an LFO's fraction; silence, a full-scale square and noise that stops; 13-sample blocks. Eight copies at once, four a core, each case from two state seeds: 181 renders a seed, all identical. A changed glide constant and a changed GAIN constant (one LSB each) in a copy are caught. Beside it a random search, not committed: 416 renders of 0.15 to 0.18 s in eight-copy runs (moving knobs, split positions, block lengths 1, 2, 13, 15 and 16, LFO fractions, dirty state), 0 different. So there is no sound difference to measure.
+**Sample for sample.** `python3 verify_engine.py` renders both engines and compares every 24-bit output sample: RING, DOWN and UP with each knob at 0 and 127 and at random corners; a trig split at every position 1 to 15 in each mode with the knobs moving; MODE and RNGE switching; whole knob words with an LFO's fraction; silence, a full-scale square and noise that stops; 13-sample blocks. Eight copies at once, four a core, each case from two state seeds: 181 renders a seed, all identical. A changed glide constant and a changed GAIN constant (one LSB each) in a copy are caught. Beside it a random search, not committed: 640 renders of 0.15 to 0.18 s in eight-copy runs (moving knobs, split positions, block lengths 1, 2, 13, 15 and 16, LFO fractions, dirty state), 0 different. So there is no sound difference to measure.
 
 **The author's gate.** `verify_lofi2.py`: all 73 checks pass on the new source, against stock LO-FI from the tester's own image.
 
