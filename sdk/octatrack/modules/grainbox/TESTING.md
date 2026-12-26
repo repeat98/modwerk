@@ -49,10 +49,10 @@ One trig a 16th at 120 BPM, knobs still, 2 to 3 seconds a run, drums at five tri
 | SHAP | What differs |
 | ---: | --- |
 | 32 (default), 46 | nothing, in all 12 TYPE and VAR pairs |
-| 64 | ORBIT D, SPARK B and SPARK D. At most 24 % of the 20 ms windows of a run, -13 dBFS peak on drums |
+| 64 | mostly ORBIT D, SPARK B and SPARK D, other pairs seldom. At most 24 % of the 20 ms windows of a run, -13 dBFS peak on drums |
 | 100, 127 | most pairs in some of the runs, ORBIT D and the SPARKs most often. Up to every window of a run, -4 dBFS peak on drums |
 
-These are other grains at the same level, not clicks. With 0.1.0's glide of 16 a call put back, which costs nothing, the same runs were all alike at SHAP 32, 64, 100 and 127; the clicks when SHAP is turned would come back with it.
+These are other grains, not new clicks: on a 110 Hz sine, in the 41 of 108 runs at SHAP 64, 100 and 127 that differed, the level moved by at most 0.6 dB, and 5,380 samples had a second difference above 2 % of full scale against 5,378 in 0.1.0. With 0.1.0's glide of 16 a call put back, which costs nothing, the same runs were all alike at SHAP 32, 64, 100 and 127; the clicks when SHAP is turned would come back with it.
 
 The split runs with still knobs all match once 0.1.0's engine is given the new glide and nothing else (0 of 35 different). The single unsplit run differs because the heads now read a call's samples before the ring takes them.
 
