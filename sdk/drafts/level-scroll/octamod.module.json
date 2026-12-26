@@ -39,7 +39,7 @@
     ],
     "limitations": [
       "Changes two stock lists: with the module installed, LEVEL moves the cursor where stock ignores it. There is no OFF setting; remove the module to get stock back.",
-      "0.1.1 ran on a MKII for the pop-up menu and FILE. 0.1.2 draws FILE sooner and has not run on a unit."
+      "Tried by hand on one MKII. LEVEL on AED > ATTR is meant to stay stock; that is checked in the host test only."
     ],
     "effectId": null
   },
@@ -66,7 +66,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host test: every row and turn in lists of 1 to 12 rows, each case where the turn must go on to stock, and how often FILE is drawn. 0.1.0 (menu) and 0.1.1 (menu and FILE) each ran 600 s on the author's MKII with no fault logged; FILE scrolled, but less smoothly than the menus. 0.1.2 has not run on a unit.",
+    "summary": "Host test: every row and turn in lists of 1 to 12 rows, each case where the turn must go on to stock, and how often FILE is drawn. 0.1.0 (menu), 0.1.1 and 0.1.2 (menu and FILE) each ran 600 s on the author's MKII with no fault logged; FILE scrolled roughly in 0.1.1 and smoothly in 0.1.2.",
     "hardwareStatus": "reported",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

@@ -7,7 +7,7 @@ the module sets the row with stock's list routine 0x4007edb0 and draws as stock
 does: 0x4006d784 for the menu, 0x4006df20 for the page, or 0x4006dbdc to have
 stock draw it when a turn follows another within 16 ms.
 
-Read from the OS 1.40C code. The menu and FILE ran on a MKII with 0.1.1.
+Read from the OS 1.40C code. 0.1.2 ran on a MKII, by hand.
 """
 from remix.schema import Category, Gate, Kind, Module, Proof
 
@@ -19,7 +19,7 @@ MODULE = Module(
     author="jonathanwardle1992-beep",
     author_url="https://github.com/jonathanwardle1992-beep",
     proof=Proof.UNTESTED,
-    proof_note="0.1.1 ran on a MKII; 0.1.2 has not run on a unit yet.",
+    proof_note="0.1.2 ran on a MKII by hand for 600 s, no fault logged.",
     doc="LEVEL moves the cursor in stock's pop-up action menus, such as AED > SLICE > YES, and on AED > FILE.",
     gates=(Gate("modules/level-scroll/verify.py", remix_arg=False),),
 )

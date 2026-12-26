@@ -33,9 +33,16 @@ Package sha256 `35efa4b835d9b3fd602cb3e9b1ea59a3a43d756e548a2ce5fb859d6c4d72ae9e
 - 0.1.1 asked for stock's timed draw, which explains the coarse look. 0.1.2 draws the page at once.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 
+## Hand trial: 0.1.2-experimental, 26 December 2026
+
+Package sha256 `f735a2252b30c0d6cdd198a89a382d8c5fcf97d008262b90f7254b505bfdcbcd`, the same unit, base and 31 modules, `--seconds 600`, rolled back.
+
+- The author's report: LEVEL scrolls FILE smoothly now. They did not report on ATTR, the ends, listening while playing, or the pop-up menu on this version.
+- Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
+
 ## On the unit
 
-0.1.2 has not run. The plan:
+Only the smoothness of FILE is reported for 0.1.2. The full list for a release run:
 
 | Case | What should happen |
 | --- | --- |
