@@ -169,7 +169,7 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
     /* While not connected, Screen gives its own detail beside the preview, so the hint stays off it. */
     hint={(!screenView || connected) && hint} facts={facts} action={!screenView && action}
     below={state.notice?.tone === 'error' && hint === state.notice.text && <SupportActions link={link} what="USB link" error={state.notice.text} />}
-    views={UNIT_VIEWS} inNav={item => item.view !== 'samples' /* unfinished: its panel stays (and keeps its tests), but nothing leads to it yet */} view={view} sets={sets} selected={selected} contents={set => set.moduleIds.map(moduleName).join(' · ')}
+    views={UNIT_VIEWS} view={view} sets={sets} selected={selected} contents={set => set.moduleIds.map(moduleName).join(' · ')}
     setState={set => { const on = same(set); return { on: on && connected, label: on ? (connected ? 'On your Octatrack' : 'Last seen on your Octatrack') : undefined } }}
     onSelect={onSelect} onNew={onNew} onImport={onImport} onSetAction={onSetAction}
     panels={{
