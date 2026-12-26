@@ -512,6 +512,11 @@
    "event": "ev_lfo_setup_store",
    "kind": "take",
    "room": 8
+  },
+  {
+   "index": 93,
+   "event": "ev_midi_knob_label",
+   "kind": "call"
   }
  ]
 }

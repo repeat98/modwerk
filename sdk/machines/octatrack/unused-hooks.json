@@ -9,6 +9,7 @@
   "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_knob_turned": "added for LFO Learn (#2690), which remembers each track's last-turned parameter; it subscribes once a base ships this hook",
   "ev_frame_deadline": "Tape Echo subscribed it up to 0.1.9; 0.2.0 renders on the DSP and no longer needs it. Kept so installed older versions still load",
-  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook"
+  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook",
+  "ev_midi_knob_label": "added for Rename MIDI Parameters (#3200), which names the knobs of MIDI CONTROL 1 and 2; it subscribes once a base ships this hook"
  }
 }
