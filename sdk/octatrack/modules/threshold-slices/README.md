@@ -24,15 +24,17 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 
 ## Usage
 
-1. Stop recording into the buffer you are editing. Playback of the pattern can continue.
+1. Stop recording into the buffer you are editing. Press STOP before you open the popup: starting or stopping the pattern closes it.
 2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes minutes: about five and a half for a 16.5 MB one. Turning THR or GAP during a scan does not start it again, and after it the answer usually changes at once. Turning CH starts the scan again, and a low THR on a long, busy sample reads it a second time.
 3. Press YES, then YES at the stock question. Play the slices with slice mode on. DELETE SLICE and DELETE ALL SLICES clear them the usual way.
 
 ### Quick tutorial: chop a loop on its hits
 
-1. Load a Flex or Static loop, open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.
-2. Leave the threshold at 40 and the gap at 50 ms. Wait until the right side says CREATE or REPLACE and shows a slice count.
-3. Press YES, then YES at the stock question. Trigger the slices. Press NO at the question if you want the old slices left alone.
+1. Press STOP. Pick a Flex or Static sample, or a finished recorder buffer that is not recording.
+2. Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES. The scan starts and shows its progress.
+3. Turn A for THR, B for GAP and C for CH. For example, raise GAP to 200 for fewer, longer slices.
+4. When the popup shows CREATE or REPLACE and a count, press YES, then YES at the stock question. The markers appear on the waveform.
+5. Press NO to leave without writing. DELETE ALL SLICES in the same menu clears them.
 
 ## Compatibility and limitations
 
@@ -40,13 +42,14 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - At most 64 slices. A result past that is refused.
 - Replacing slices can change the slice numbers parameter locks point at, on every track that uses the sample.
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
+- PLAY and STOP close the popup and drop a running scan, and so does NO at the stock question. Press STOP before you open it.
 - A start on a rise can still click. Nothing is saved on its own.
 - A scan adds a few points to the CPU meter (about 1 quiet and 3 to 4 under heavy MIDI on a MKII). The editor page itself already reads about 77 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
 - Tried by hand on a MKII only, never kept, and not on the MKI. Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements
 
-Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. Hand trials on a MKII are in [TESTING.md](TESTING.md). They include a timing run of the scan; no worst single tick was measured.
+Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. Hand trials on a MKII are in [TESTING.md](TESTING.md). They include timing runs of the scan, its dearest single tick and `npm run test:procedure` on this version.
 
 ## Authorship and licences
 

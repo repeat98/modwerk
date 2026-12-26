@@ -2,33 +2,28 @@
   "schema": 1,
   "module": "threshold-slices",
   "version": "0.1.5-experimental",
+  "sourceSha256": "4bfedf14ab1fced241d04c1c29ea896c428fc34caeb0070514d18e3c1eb83050",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": null,
-    "budget": null,
-    "method": "NOT MEASURED as a worst event. The base's profile step gives means only: the module runtime took 0.69 to 0.75 ms a UI tick over four 10 s windows of a scan, about 4.5 % of a 16.5 ms tick. The dearest single tick and a static bound are missing."
+    "measured": 2263589,
+    "budget": 4356000,
+    "method": "No MIDI path and no frame-interrupt work: the module runs in the UI task, and only while the popup a menu press opened is up. An event is one UI tick of it, the dearest seen. Owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, package cb319537: modwerk_cost[1] (the runtime's tick, DTCN3 at 132 MHz) read back to back about every 3 ms, so 9,566 ticks were timed one by one over a scan of a 16.5 MB sample, THR and GAP turned during and after it, the finished result and a second read. Dearest 8,574 us, 2,263,589 cycles at 264 MHz; mean of the scan 585 to 708 us. Wall-clock time: it holds the frame interrupt and any other task that ran meanwhile. The base's own hooks also reach 8,000 us with the popup closed, so the module's own share is smaller and was not separated. The dearest draw read 8,424 us the same way, mean 53 to 74 us. Budget: one UI tick, 16.5 ms. No static bound was counted."
   },
   "load": {
     "frameUs": 362.8,
     "stockLongestUs": 224.2,
     "moduleLongestUs": 208.6,
     "stockIdlePercent": 12.5,
-    "moduleIdlePercent": 9.0,
+    "moduleIdlePercent": 9,
     "method": "Owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, no other module, same Flex sample on the audio editor SLICE page, pattern playing, same MIDI stream (1,000 messages a second, clock 250 BPM). Stock is the twin without the module; the module is scanning. Longest frame from guard (61.8 and 57.5 % of a frame), idle as 100 minus the mean of the stats CPU meter: 6 runs of 40 readings each, the meter swinging in cycles of about three minutes."
   },
   "stress": {
-    "floodMessagesPerSecond": 1000,
-    "clockBpm": 250,
-    "seconds": 420,
-    "stuckNotes": null,
+    "events": 20,
+    "playing": true,
     "hangs": 0,
-    "dropped": null,
-    "droppedExplanation": "The stream held crossfader and unmapped control changes, active sensing and clock, no notes, so stuck notes were not tested. Messages the unit dropped were not counted; the computer's MIDI port refused none."
+    "method": "Owner's MKII, the same twin and package in a 780 s timed test that rolled back, 26 December 2026: CREATE THRESHOLD SLICES opened (the scan starts) and closed with NO 20 times while the pattern played, 10 before and 10 after STOP, Part 2, PLAY, STOP, Part 1, PLAY. Screenshots at the 10th and 20th show the popup scanning. Health afterwards: 0 loader stalls and errors, no new crash or stall record; longest frame 56 %, none skipped."
   },
-  "scope": {
-    "packageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
-    "hardware": "MKII only"
-  }
+  "trigger": "key"
 }

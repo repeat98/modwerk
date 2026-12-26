@@ -93,7 +93,7 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-25",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "ColdFire code",
       "display": "11308 bytes",
@@ -104,12 +104,12 @@
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU load",
-      "display": "About 0.7 ms a screen update while it scans",
-      "value": 750,
-      "unit": "us",
+      "label": "ColdFire worst event",
+      "display": "8.6 ms, dearest UI tick",
+      "value": null,
+      "unit": "see display",
       "method": "hardware",
-      "conditions": "The owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, pattern playing: the module's own work took 0.69 to 0.75 ms a UI tick (16.5 ms) during a scan, means over 10 s windows, and 0.01 ms once the scan had finished. The CPU meter rose by about 1 point, and by 3.5 under 1,000 MIDI messages a second. The dearest single tick was not measured. Nothing runs with the popup closed.",
+      "conditions": "The owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, pattern playing. The dearest of 9,566 UI ticks timed one by one took 8.6 ms of 16.5 ms, wall-clock, so other tasks that ran meanwhile are in it. During a scan the mean was 0.59 to 0.75 ms, and 0.01 ms once it had finished. The CPU meter rose by about 1 point, and by 3.5 under 1,000 MIDI messages a second. Nothing runs with the popup closed.",
       "source": "TESTING.md"
     },
     "cpuPrice": {
@@ -117,8 +117,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-19",
-      "conditions": "the bank, pattern and Part the unit was on, its pattern playing during each reading (the transport stopped before and after, test:procedure); base development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII; 3 readings of 8 s a state. Frame interrupt 37.5 % before, 37.5 % installed and used nowhere; CPU meter 53.1 % before, 53.1 % at rest.",
+      "date": "2026-12-26",
+      "conditions": "A01, Part 1, scratch project, its pattern playing during each reading; base development twin e9794944 of base 0.8.11, the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26 % before, 26 % installed and used nowhere; CPU meter 43.1 % before, 43 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -126,7 +126,7 @@
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "Only while its popup scans: 0.69 to 0.75 ms of each 16.5 ms UI tick on average (about 4.5 %), dearer than Beat Slicer's popup (0.2 ms). The CPU meter rose by about 1 point, and by 3.5 under heavy MIDI; the longest frame interrupt did not grow. A finished scan costs 0.01 ms a tick. The dearest single tick was not measured.",
+        "rationale": "Only while its popup scans: 0.69 to 0.75 ms of each 16.5 ms UI tick on average (about 4.5 %), dearer than Beat Slicer's popup (0.2 ms). The CPU meter rose by about 1 point, and by 3.5 under heavy MIDI; the longest frame interrupt did not grow. A finished scan costs 0.01 ms a tick. The dearest single tick took 8.6 ms, other tasks included.",
         "source": "TESTING.md"
       },
       "dsp": {
@@ -158,14 +158,102 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the owner's MKII, 25 and 26 December 2026, development twin e9794944 of base 0.8.11, package cb319537 (0.1.5): two timed RAM trials of 900 and 520 s that rolled back, with a pattern playing, quiet and under 1,000 MIDI messages a second: no crash, stall, freeze or skipped render, the longest frame interrupt no longer than without the module. Earlier versions: npm run test:procedure passed on 0.1.2 (19 December), every screen was checked against the README, and slices written with 0.1.3 were still there after a Part reload, a project reload and a power cycle. Not run on 0.1.5: the test procedure, Keep and removal, notes under the MIDI stream, the MKI.",
+    "summary": "On the owner's MKII, 25 and 26 December 2026, RAM-booted development twin e9794944 of base 0.8.11, package cb319537 (0.1.5): npm run test:procedure's unit steps passed, with four timed tests by hand. A scan ran to the end stopped and wrote 37 slices; the popup opened and closed 20 times while playing; a scan ran on under notes, CCs and clock. No crash, stall or skipped render. Not listened to, not kept over a power cycle on 0.1.5, not run on an MKI.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "ec71df0e9dcd7a5fab45d61adba33b8b1eabf649",
+    "evidenceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.5-experimental",
+      "sourceSha256": "1b5ae19cb7a91dddfa7ee13e1241a4eff791e03bea4b03cc573b3ea736e73353",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 2263589,
+          "maxConfiguration": 2263589,
+          "maxInstances": 1,
+          "budget": 4356000,
+          "unit": "cycles/event",
+          "method": "hardware",
+          "conditions": {
+            "parameterExtremes": "THR 40, 50 and 90 and GAP 50, 200 and 400 ms were timed, L+R only. The block read in a tick does not depend on them; they decide which hits are kept, at most 64. Both ends of each knob, and CH on L or R, were not timed one by one.",
+            "parameterModulation": "Nothing can modulate it: no LFO, p-lock, scene or MIDI CC reaches the popup's three values. The equivalent path, the knobs, was turned during a scan and on a finished result, which starts a second read; those ticks are in the maximum.",
+            "modeSwitching": "The popup was opened and closed 20 times while playing, with STOP and a Part change between. PLAY and STOP close it and drop the scan. Those presses were checked for hangs, not timed tick by tick.",
+            "maxLoad": "One popup at a time, so one instance. Timed while pattern A01 played, no other module installed. The figure is wall-clock on the unit, so it includes the frame interrupt and other tasks. The notes, CC and clock stream ran in a separate test that was not timed tick by tick.",
+            "inputConditions": "One 16.5 MB Flex sample, start to end, with loud and quiet passages. Cost depends on the sound: the envelope follower divides twice on a frame where the level falls, and not on a rise. Silence, a steady full-scale tone, long decays and 24-bit samples were not timed on their own."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 6628,
+            "wordBits": 8,
+            "bytes": 6628,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 4680,
+            "wordBits": 8,
+            "bytes": 4680,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 11308,
+        "maxInstances": 1,
+        "totalBytes": 11308,
+        "conditions": "From the header of USB package cb319537 (ABI 8): code, data and bss, all shared, since only one popup exists. The bss holds the hits (2,048 bytes) and the copied popup (1,024). It allocates nothing at run time and uses no DSP memory. The slices are written to the sample's own stock table. Its use of the stock UI task's stack was not measured.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-26",
+        "tester": "jonathanwardle1992-beep",
+        "sourceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
+        "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+        "summary": "On the owner's MKII, OS 1.40C, 26 December 2026: npm run test:procedure passed its unit steps on package cb319537 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). By hand: every tick of a scan timed; the popup opened and closed 20 times while playing; notes, CCs and 250 BPM clock during a scan; NO and YES at CREATE SLICES?, 37 slices written and cleared. Nothing crashed, stalled or skipped.",
+        "limitations": [
+          "Run on a development twin of base 0.8.11, RAM-booted, in timed tests that roll back. On 0.1.5 it was not installed, kept or restored after a power cycle.",
+          "Not listened to: no audio was recorded, and whether a slice starts cleanly was not judged on 0.1.5.",
+          "PLAY or STOP while the popup is open closes it and loses a running scan.",
+          "Notes were sent during a scan, but a note left sounding was not ruled out.",
+          "Tested alone, not beside the other modules kept on the unit. modules:compat finds no clash.",
+          "Written slices were not saved and reloaded with the project on 0.1.5. They were cleared after the test.",
+          "Not run on an MKI, and not rehearsed in the emulator."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial: chop a loop on its hits",
+          "steps": [
+            "Press STOP. Pick a Flex or Static sample, or a finished recorder buffer that is not recording.",
+            "Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES. The scan starts and shows its progress.",
+            "Turn A for THR, B for GAP and C for CH. For example, raise GAP to 200 for fewer, longer slices.",
+            "When the popup shows CREATE or REPLACE and a count, press YES, then YES at the stock question. The markers appear on the waveform.",
+            "Press NO to leave without writing. DELETE ALL SLICES in the same menu clears them."
+          ]
+        },
+        "screenshots": [
+          "media/ot-threshold-slices-menu.png",
+          "media/ot-threshold-slices-scan.png",
+          "media/ot-threshold-slices-result.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",

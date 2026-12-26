@@ -12,10 +12,10 @@ Timing run on the owner's MKII, 25 and 26 December 2026: the same twin `e9794944
 | Scanning, stream | 91.0 % (94, 85, 94, 94, 84, 96) | 57.5 % |
 
 - The meter swings by about 15 points in a cycle of about three minutes, with or without the module, so only runs that cover a whole cycle compare. Two stream runs of a scan alone read 93 and 95 %, and the finished popup read 89 % in its one run while the module's tick work was 0.01 ms: both fell in the high part.
-- The module runtime took 0.69 to 0.75 ms a UI tick during a scan (0.1.4: 1.8 to 2.3), about 4.5 % of a tick. The dearest single tick was not measured.
+- The module runtime took 0.69 to 0.75 ms a UI tick during a scan (0.1.4: 1.8 to 2.3), about 4.5 % of a tick. The dearest single tick is in the release run below.
 - The scan took 338 s for the whole sample (0.1.4: about 270 s).
 - THR turned to 90 after the scan answered at once with CREATE 37 SLICE, the same 37 as the five-tick build below. On this sample a THR of 70 or lower reads it a second time, since more hits pass than are remembered. THR and GAP turned during the scan did not restart it.
-- `evidence/performance.json` holds the matched load figures, which pass the audit. It is not complete: no worst single tick or static bound, and the stream had no notes, so stuck and lost messages were not counted.
+- `evidence/performance.json` holds the matched load figures and, from the release run below, the dearest tick and the presses.
 - An earlier 0.1.5 build that asked every five ticks (`0f3c2f74…`, 1300 s, rolled back, no fault) took 581 s for the sample at 0.45 ms a tick, so the shipped one asks every three.
 
 - Why 0.1.4 was dear, from the source: every call to the base's `read()` checks the whole source again, all 64 slice records included, and the base holds one block at a time, so the module mostly asked for blocks that were not ready. The sample was also read twice, once for the peak and once for the hits.
@@ -128,7 +128,38 @@ The 0.1.5 USB package `cb319537`: 6628 bytes of ColdFire code and data and 4680 
 
 ## Hardware
 
-See "Hardware and audio quality". Not yet run: the dearest single tick while the page scans, a run on the MKI, and an audio capture.
+See "Hardware and audio quality". Not yet run: the MKI and an audio capture.
+
+### Test procedure: threshold-slices 0.1.5-experimental, 26 December 2026
+
+Build: revision `d3933462dfd4`, package SHA-256 `cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d`. `npm run test:procedure -- threshold-slices --share 47813 --no-emulator --package <that package>`, 309 s, on the owner's MKII, OS 1.40C, RAM-booted on development twin `e9794944` of base 0.8.11, a scratch project, A01. The listing's build of the package, from this folder, is byte-identical.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run by the procedure (a draft); `npm run modules:compat` with it listed: 0 problems |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (`--no-emulator`) |
+| 6 | Read the unit | passed: Part 1 on A01, working = saved |
+| 7 | Scripted unit pass | passed |
+| 8 | Soak | passed: 2,400 MIDI operations in 122 s, 0 pattern changes; the Part put back |
+| 9 | Cost on the unit | passed: +0 frame, -0.1 CPU at rest. The tool named the reading `ts` after the file; `evidence/cpu-price.json` has the id corrected by hand, the figures and package hash as read |
+| 10 | Put back | passed |
+| 11 | Agent by hand | the cases below, in four timed tests that rolled back (660, 780, 620 and 450 s) |
+| 12 | Developer's own stage | not done on 0.1.5: no listening, no Keep, no power cycle with it kept |
+
+| Case | How run | Result |
+| --- | --- | --- |
+| The dearest UI tick | 9,566 ticks timed one by one over a scan, knob turns, the result and a second read | 8.6 ms of 16.5, wall-clock, other tasks included |
+| Popup opened and closed while playing | 20 times, a STOP and a Part change between | answered every time, nothing skipped |
+| Notes during a scan | notes 72 to 95 with offs on channels 1 to 8, crossfader CC and clock at 250 BPM, 900 messages a second for 60 s | the scan ran on, nothing skipped, latest frame entry 11 us; STOP with eight notes held: no fault. Not heard, so a note left sounding was not ruled out |
+| Other notes | the same with notes 48 to 71, which the unit takes as commands | the popup closed at once: they move the editor to another source |
+| PLAY or STOP with the popup open | pressed once each | the popup closes and the scan is lost. README updated |
+| NO at CREATE SLICES? | after a scan with 37 slices | back in the editor, nothing written, the result dropped |
+| Write | THR 90 GAP 400, stopped, 16.5 MB sample without slices | CREATE 37 SLICE after 306 s, YES, the markers drawn; DELETE ALL SLICES cleared them |
+
+No crash, stall, freeze or skipped render in any of them; the crash and stall records were unchanged.
 
 ### Test procedure: 0.1.2-experimental, 19 December 2026
 
