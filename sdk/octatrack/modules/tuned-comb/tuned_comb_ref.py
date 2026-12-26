@@ -68,7 +68,7 @@ P0 = FS / F_A_SHARP_0            # 1513.6 samples
 RELAX = 0.1
 CHANGE_STEPS = 2    # on a change to PTCH FINE LP or FB: a cold start (lr = 0), two steps
 SETTLE = 6          # ... then one warm step a block for six blocks, then frozen
-START = 4           # an instance's first blocks: solved in two, its lines cleared in two; silent until the last
+START = 6           # an instance's first blocks: solved in two, its lines cleared in four; silent until the last
 HERM_FIX = True
 RHO_MAX = 0x7FF000 / Q23         # rho stays under 1 (dead notes only)
 G_MIN = 1 / 128                  # |g| floor for the log
@@ -418,8 +418,8 @@ class TunedComb:
             change = False
             steps = 0
         else:
-            # the start: block 1 solves the gain, 2 the steps (LP closed), 3 and 4
-            # clear the lines; the knobs are read again from the next
+            # the start: block 1 solves the gain, 2 the steps (LP closed), the
+            # others clear the lines; the knobs are read again from the next
             change = words != self.words if self.primed else self.start == 1
         if change:
             # a small change (each knob's move over its limit -- PTCH 1

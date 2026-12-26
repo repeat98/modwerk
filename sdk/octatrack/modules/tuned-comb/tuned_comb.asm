@@ -6,9 +6,9 @@
 ;
 ; Insert contract (frames in place at x:(r0), L then R, n7 of them; knobs
 ; from r6; state in the r7 block). Init reads the allocator base (X:0x213 ->
-; this instance's entry); a base >= 0x4000 is an FX2 slot and, unless SLOTS
-; is FX1+FX2, proc returns at once, writing nothing. Two lines of 1,536
-; words out of the FX1 slot's 3,072: L at the base, R at base + 1,536; each
+; this instance's entry); a base >= 0x4000 is an FX2 slot, whose lines start
+; 128 words in ($80 .. $c7f; $0 .. $bff on FX1). Two lines of 1,536 words,
+; the FX1 slot's 3,072: L at the line base, R at line base + 1,536; each
 ; is N = 1,533 data words plus 3 guard words that mirror words 0..2, so the
 ; four Hermite taps never wrap (they read descending, from TM). FX1 bases are not
 ; all 2048-aligned, so the lines are linear: the write index wraps by
@@ -35,23 +35,25 @@
 ; (and its guard twin), out = x + m (s - x).
 ;
 ; The r7 block ($00..$3f, all zeroed at init):
-;   $00 write index (persistent; g while the loop runs)    $01 delay d, Q11.12 (persistent)
-;   $02 slope (per block)           $03/$04 L's input DC, high, low (persistent)
-;   $05 b    $06 g                  $07 MIX run (persistent)  $08 MIX step
-;   $09 primed                      $0a line base (init)      $0b FX2 flag (init)
-;   $0c P table base                $0d P, Q12.11             $0e phi0
+;   $00 write index (persistent; g while the loop runs)
+;   $01 delay d, Q11.12 (persistent) $02 slope (per block)
+;   $03/$04 free                    $05 b    $06 g
+;   $07 MIX run (persistent)        $08 MIX step
+;   $09 primed (the start is over)  $0a line base (init)
+;   $0b the start's blocks so far   $0c P table base
+;   $0d P, Q12.11                   $0e phi0
 ;   $0f phis                        $10 sin   $11 cos         $12 a = 1 - b
 ;   $13 log2(|g| b)/32              $14 k - 1 (0 or 1)        $15 rho
 ;   $16 psi   $18 lr (persistent)   $19 1/L
 ;   $1a L, Q12.11                   $1b f (the per-block Hermite's)
-;   $1c..$24 scratch (per block)    $25/$26 R's input DC, high, low (persistent)
-
+;   $1c..$24 scratch (per block)    $25 b, pending            $26 free
 ;   $27..$2a the last PTCH/TUNE/LP/FB words   $2b warm steps left   $2c steps this block
 ;   $2d iterating (LP closed)   $2e FB - 64 (2^-16)   $2f lr1 x 128
 ;   $30 scratch (per block; the frame count across the loop)
-;   $31..$34 lowpass y L high, L low, R high, R low (persistent)
-;   $35 PTCH, TUNE or FB moved this block   $36 warm change (per block)
-;   $37 the steps pending   $38/$39 b, g pending   $3a..$3c b, g, L kept   $3d..$3f free
+;   $31..$34 L: lowpass y high, low, input DC high, low (persistent)
+;   $35..$38 R: the same            $39 g, pending
+;   $3a..$3c b, g, L kept           $3d PTCH, TUNE or FB moved this block
+;   $3e warm change (per block)     $3f the steps pending
 ;
 ; Every mpy/mac is `x0,y1`, the order dsp_asm encodes signed (AGENTS.md).
 ; AND and ASL leave A2 stale: every value passing through one leaves via a1.
@@ -78,7 +80,7 @@ tq01z:
         nop
         move    a1,x:(r7+$0a)           ; the line base
 ; ---- the head of both lines cleared, 64 words each; proc clears the rest over its
-; third and fourth frame, so an effect that starts never takes one long frame -----
+; third to sixth frame, so an effect that starts never takes one long frame -----
         move    a1,r5                   ; L
         add     #>$600,a
         move    a1,r4                   ; R
@@ -109,16 +111,16 @@ proc:
         move    x:(r7+$09),b
         tst     b
         bne     tq70_run
-; ---- the start: four main calls (b held at 0 in the first three: the loop is silent, the
+; ---- the start: six main calls (b held at 0 in the first five: the loop is silent, the
 ; dry, faded into MIX as ever, passes) -- the setup and the gain; the steps, with LP
-; closed; the rest of both lines cleared, a half each. Eight copies that start in one
+; closed; the rest of both lines cleared, a quarter each. Eight copies that start in one
 ; frame stay inside it (README "Load").
         move    x:(r7+$0b),a
         add     #$1,a
-        move    a1,x:(r7+$0b)           ; 1 .. 4
+        move    a1,x:(r7+$0b)           ; 1 .. 6
         cmp     #$2,a
         blt     tq99_go                 ; 1: a cold change
-        bgt     tq71_clear              ; 3, 4: the lines
+        bgt     tq71_clear              ; 3 .. 6: the lines
         move    x:(r7+$3f),b            ; 2: its steps, if any
         tst     b
         bne     tq58_b
@@ -227,17 +229,21 @@ tq57_ptr:
         move    a1,n0                   ;   SH (+164)
         bra     tq50_iter
 tq71_clear:
-        move    x:(r7+$0a),b
-        add     #>$40,b                 ; 3: words 64 .. 799 of each line
-        cmp     #$3,a
-        move    #>$2e0,x0
-        beq     tq72z
-        move    a1,x:(r7+$09)           ; 4: words 800 .. 1,535, and primed
-        add     x0,b
+        move    a1,x0                   ; block n, 3 .. 6: words 64 + 368 (n - 3) on, 368 a line
+        move    #>$b8,y1
+        mpy     x0,y1,b                 ; 368 n (b0)
+        cmp     #$6,a
+        blt     tq72z
+        move    a1,x:(r7+$09)           ; the last: primed
 tq72z:
+        move    b0,x0
+        move    x:(r7+$0a),a
+        add     x0,a
+        sub     #>$410,a                ; + 64 - 3 x 368
+        move    a1,r4
         clr     a
-        move    b1,r4
-        move    #>$320,n4
+        move    #>$490,n4
+        move    #>$170,x0
         do      x0,>tq73z
         move    a,y:(r4)+
 tq73z:

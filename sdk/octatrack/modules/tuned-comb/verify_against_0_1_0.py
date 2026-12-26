@@ -8,7 +8,7 @@ Modwerk's tool, not part of Bryan T's module. 0.1.0's tuned_comb.asm is read fro
 
 held    settings held from the start: every note's extremes, both polarities, LP open to closed, FINE, MIX 0 to
         127, on FX1 and FX2 bases and both cores, silence, noise, full scale: bit-identical once the start is over
-        (0.75 ms of silence leads each render in).
+        (LEAD frames of silence lead each render in).
 moving  knobs that jump or glide every frame, unsplit: bit-identical.
 split   a trig at every position 1..15. Knobs held: bit-identical. Moving: 0.1.0 solved the pitch in both of the
         frame's calls; this engine solves in the main call only, so a move lands at most one frame later (16
