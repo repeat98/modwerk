@@ -120,6 +120,27 @@
       "date": "2026-12-19",
       "conditions": "the bank, pattern and Part the unit was on, its pattern playing during each reading (the transport stopped before and after, test:procedure); base development twin a96505574f6d9019 (build_core.py --dev, the beta flags without --stream-channel, from main at 07139b44), RAM-booted on the owner's MKII; 3 readings of 8 s a state. Frame interrupt 37.5 % before, 37.5 % installed and used nowhere; CPU meter 53.1 % before, 53.1 % at rest.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "The CREATE THRESHOLD SLICES popup open and scanning a 16.5 MB Flex sample while a pattern played, no other module installed (the owner's MKII, 26 December 2026). With the popup closed nothing runs.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "Only while its popup scans: 0.69 to 0.75 ms of each 16.5 ms UI tick on average (about 4.5 %), dearer than Beat Slicer's popup (0.2 ms). The CPU meter rose by about 1 point, and by 3.5 under heavy MIDI; the longest frame interrupt did not grow. A finished scan costs 0.01 ms a tick. The dearest single tick was not measured.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code and no change to the DSP programs.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "11,308 bytes of ColdFire RAM from the package header: 6,628 of code and data and 4,680 of bss, of which 2,048 remember the hits and 1,024 hold the copied popup. The slice table it fills is the sample's own.",
+        "source": "TESTING.md"
+      }
     }
   },
   "access": {
