@@ -112,7 +112,7 @@ Not run on this package on a unit: a Part saved with PUSH PULL's values and relo
 
 ## The current package 090c102b: gliding knobs, KPS as a switch (23 and 24 December 2026)
 
-A code review by a fresh agent found that TUBE kept its DC blocker's memory while off (a -8.5 dBFS thump when set again over silence) and that HBA, HQ, KPS and TUBE stepped. The source now glides every setting, blocks DC on TUBE's harmonics alone and works the knobs out once a block. KPS is now stock's seven-position switch (`STEPPED`). Every hardware result above is of an earlier package. **On a unit: not tested.**
+A code review by a fresh agent found that TUBE kept its DC blocker's memory while off (a -8.5 dBFS thump when set again over silence) and that HBA, HQ, KPS and TUBE stepped. The source now glides every setting, blocks DC on TUBE's harmonics alone and works the knobs out once a block. KPS is now stock's seven-position switch (`STEPPED`). Every hardware result above is of an earlier package; this one's is at the end of this section.
 
 - `verify.py`: passes. New checks by number: eight knob jumps without a click, TUBE set again over silence silent, TUBE's harmonics, four gains, and the budget. With TUBE_H2 cut to 0.05 or HIGH_CUT to 0 it now fails; before, it passed.
 - Cycles (`-meter`, every trig split): dearest setting 362.8 unsplit, 363.9 worst (was 320.0 and 365.5); defaults 296.4 (was 247.2). A first version declaring 417 was refused by the base in the emulator (RUNTIME_CYCLES; an executed figure may be at most 414).
@@ -126,6 +126,16 @@ Emulator, package 090c102b on a development twin of the unreleased combined base
 - Part saved, TUBE, LBA and KPS turned, Part reloaded: no difference.
 - Beside Songbook, Arr Rows, Smart Reload, Mute Modes, Play Modes, Kits, Defrost and Bus Comp: project saved, power cycle, all nine modules back; LBA, KPS, HBA, TUBE, DELTA and a KPS lock on step 1 unchanged.
 
+On the unit (26 December 2026, MKII, OS 1.40C, RAM-booted development twin 8d7eda73 of the author's personal base 0.8.11 `cf0e6ea6`, package 090c102b the only module, trials only, nothing kept):
+
+`npm run test:procedure -- push-pull --package … --no-emulator --pick-pattern 6 --measure-pattern 3`, one run, revision 0416f0ff5, F06: steps 1-4 and 6-10 passed, step 5 left out.
+
+- Scripted pass: picked on FX2 of T1 and T5 alone (peaks 566 and 499 per mille of a frame), then on six tracks at once, refused on T4 and T7 by admission; longest frame 412 µs; 12 of 12 Part switches.
+- Soak of 122 s: 2400 operations, 265 pattern changes, no crash, stall, freeze or skipped track.
+- `device:price`: at rest frame +0, CPU -0.3; in use on T1 frame -0.3, CPU -4.4 (lower with it on, not explained; not a saving), DSP +10.3 on its core. Curve -4.3, -1.1, +1.1, -3.0: first 1.1, each 1.1. Admitted on F06 (longest frame 40.2 %) and F03 (78.2 %), 0 dropped, 0 stalls.
+- Bank F read before and after: all 16 patterns and four Parts the same.
+- Not run with this package on a unit: listening, every control by hand, `rec`, MIDI and scenes, other modules beside it, a saved Part or project reloaded, a Keep, a power cycle.
+
 ## Stock flows
 
 Not tested.
@@ -134,11 +144,11 @@ Not tested.
 
 The earlier package 83cfa048: The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
 
-This package needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
+Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's personal base 0.8.11; the released 0.8.11: not tested. It needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
 
 ## Performance
 
-`evidence/performance.json` (24 December 2026, source 4696950fb1af…, stamped by `npm run perf:audit -- check sdk/octatrack/modules/push-pull/evidence/performance.json --stamp`). The stock figures are of 14 December, and the CPU price and the unit figures below are of the earlier package named there:
+`evidence/performance.json` (24 December 2026, source 4696950fb1af…, stamped by `npm run perf:audit -- check sdk/octatrack/modules/push-pull/evidence/performance.json --stamp`). The stock figures are of 14 December:
 
 | check | result |
 | --- | --- |
@@ -149,7 +159,8 @@ This package needs a base with the FX page fix of #3125. DELTA names stock's two
 
 - Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 296.4 unsplit, 297.5 worst (split 1); dearest setting 362.8 unsplit, 363.9 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
 - Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1454.6 a sample (block 0, the inits).
-- CPU price, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0, `evidence/frame-cost.json`); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
+- CPU price of this package (`resources.cpuPrice`, `evidence/cpu-price.json`, `evidence/frame-cost.json`): the 26 December run above, 0 % of a frame.
+- The earlier package's, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame; at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
 - On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
 
 ## Screenshots (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, a 110 s trial)

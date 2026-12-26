@@ -1,10 +1,10 @@
 {
   "module": "push-pull",
   "version": "0.1.0-experimental",
-  "base": "development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C",
-  "scene": "the bank and Part the unit was on (pattern 1 grid-recorded as the medium pattern if lighter), transport stopped",
+  "base": "development twin 8d7eda73 of the author's personal base 0.8.11 (cf0e6ea6), MKII, OS 1.40C",
+  "scene": "ScRATCH, F06, Part 1, stopped",
   "seconds": 8,
-  "measuredAt": "2026-12-14T13:42:07.930Z",
+  "measuredAt": "2026-12-26T00:26:07.601Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,41 +12,41 @@
     "T7"
   ],
   "rest": 0,
-  "first": 0.8,
-  "each": 0,
+  "first": 1.1,
+  "each": 1.1,
   "points": [
-    98.6,
-    99.4,
-    96.9,
-    96.3,
-    95.3
+    81.1,
+    76.8,
+    80,
+    82.2,
+    78.1
   ],
   "adds": [
-    0.8,
-    -1.7,
-    -2.3,
-    -3.3
+    -4.3,
+    -1.1,
+    1.1,
+    -3
   ],
   "admission": [
     {
       "pattern": "empty",
-      "number": 2,
+      "number": 6,
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 93.7,
-      "frame": 60,
+      "frameMax": 40.2,
+      "frame": 28.4,
       "dropped": 0,
       "stalls": 0
     },
     {
       "pattern": "medium",
-      "number": 1,
+      "number": 3,
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 98.2,
-      "frame": 62.3,
+      "frameMax": 78.2,
+      "frame": 38.9,
       "dropped": 0,
       "stalls": 0
     }

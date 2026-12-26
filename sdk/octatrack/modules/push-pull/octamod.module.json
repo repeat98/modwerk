@@ -117,7 +117,7 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-14",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
       "display": "1494 words / 92-word state",
@@ -129,7 +129,7 @@
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "366 instructions/sample per instance",
+      "display": "364 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -137,12 +137,12 @@
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 0.2,
+      "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-14",
-      "conditions": "the bank and Part the unit was on (pattern 1 grid-recorded as the medium pattern if lighter), transport stopped; base development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 62.3 % before, 62.1 % installed and used nowhere, 62.5 % on T1 FX2; CPU meter 71.1 % before, 70.9 % at rest, 71.1 % in use.",
+      "date": "2026-12-26",
+      "conditions": "ScRATCH, F06, Part 1, stopped; base development twin 8d7eda73 of the author's personal base 0.8.11 (cf0e6ea6), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 39.5 % before, 39.5 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 59.9 % before, 59.6 % at rest, 55.5 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -169,9 +169,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII, 14 December 2026: test:procedure on package fdd6a9f8 (5 of 5 unit steps passed), device:qualify on the release package 83cfa048 (Keeps, six instances, 12 Part switches, passed), a Keep and a power cycle with the knobs restored, by-ear checks by the author. The current package 090c102b (gliding knobs, KPS as a switch) has not run on a unit; perf:audit worst 363.9 instructions a sample.",
+    "summary": "MKII, 26 December 2026, package 090c102b: test:procedure steps 1-4 and 6-10 passed on a development twin of base 0.8.11 (six instances, 12 Part switches, 122 s soak). Its sound, a Keep and a power cycle are checked in the emulator only. perf:audit worst 363.9 instructions a sample.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "1e0aca80a059585369b825c4ab2274350541753d",
+    "evidenceRevision": "0416f0ff5aa8b5021a2d7c5a7e671a2f0f39079d",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -179,7 +179,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "8d1506392cbe8bf34d829d2fd9200787258d626425c4a05be79da0b98bd08b53",
+      "sourceSha256": "df8f76171ffa367f120ea639c3e8f42d3d6f29a4e30db0ec57f3f399dd9dcc90",
       "cycles": [
         {
           "processor": "dsp",
@@ -190,10 +190,10 @@
           "unit": "cycles/sample",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "dsp_host -meter on the assembled image, 65,536 frames of 0.7-RMS noise: dearest setting (CPS 4, LBA 127, KPS 6, HQ 0, HBA 127, TUBE 127, OUT 127, DELTA ON) 320.0 unsplit; with a trig split at every frame 1-15 the per-block setup runs twice, worst 365.5 at split 1. Defaults 247.2 unsplit, 290.0 worst. The bound 366 covers both.",
+            "parameterExtremes": "dsp_host -meter on the assembled image, 65,536 frames of 0.7-RMS noise: dearest setting (CPS 4, LBA 127, KPS 6, HQ 0, HBA 127, TUBE 127, OUT 127, DELTA ON) 362.8 unsplit; with a trig split at every frame 1-15 the knobs are still worked out once a block, worst 363.9 at split 1. Defaults 296.4 unsplit, 297.5 worst. The bound 366 covers both.",
             "parameterModulation": "Knobs, locks, LFOs and scenes all reach the code as the slot's parameter words, read once a block and glided per sample. Stress run: twelve slots locked to random values every sixteenth plus three LFOs (LBA sine, HBA triangle, TUBE square), 2 s, 0 clobbers, 0 hangs; the per-block setup is the same work whatever moves.",
             "modeSwitching": "No modes or bypass of its own: CPS, KPS and DELTA are stepped values on the same path, covered by the dearest setting. Part changes: device:qualify switched Parts 12 times, each ran its own effects within 3 s.",
-            "maxLoad": "4 instances a core, 8 on both: 4 x 366 = 1464 of the 3120 a core can spend a sample. dsp_host stress at 4 a core on 8 tracks peaked at 1416.5 (block 0, the inits); on the unit six at once ran at CPU 72 %, the two others refused by admission.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 366 = 1464 of the 3120 a core can spend a sample. dsp_host stress at 4 a core on 8 tracks peaked at 1454.6 (block 0, the inits); on the unit six at once of the earlier package ran at CPU 72 %, the two others refused by admission.",
             "inputConditions": "Noise at 0.7 RMS for the bound; the stress run fed decaying 50 Hz kicks, a full-level chord, noise bursts with silence, a full-scale square and noise. The cost does not depend on the input: every stage runs every sample (TUBE 0 skips the harmonic stage, which only lowers it)."
           },
           "report": "evidence/performance.json"
@@ -204,54 +204,52 @@
           {
             "name": "DSP program, the package's effect on each core it runs on",
             "space": "dsp-p",
-            "words": 1463,
+            "words": 1494,
             "wordBits": 24,
-            "bytes": 4389,
+            "bytes": 4482,
             "scope": "shared"
           },
           {
             "name": "DSP state per instance, the package's state words",
             "space": "dsp-x",
-            "words": 82,
+            "words": 92,
             "wordBits": 24,
-            "bytes": 246,
+            "bytes": 276,
             "scope": "instance"
           },
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 996,
+            "words": 924,
             "wordBits": 8,
-            "bytes": 996,
+            "bytes": 924,
             "scope": "shared"
           }
         ],
-        "perInstanceBytes": 246,
-        "sharedBytes": 5385,
+        "perInstanceBytes": 276,
+        "sharedBytes": 5406,
         "maxInstances": 8,
-        "totalBytes": 7353,
-        "conditions": "From the package header (ABI 6): 1463 program words, 82 X state words, 996 bytes of ColdFire code. It reuses no stock block, keeps no delay or Y buffer and calls nothing, so it adds no stack beyond the host's call; it has no scratch outside its state words.",
+        "totalBytes": 7614,
+        "conditions": "From the package header (ABI 6): 1494 program words, 92 X state words, 924 bytes of ColdFire code. It reuses no stock block, keeps no delay or Y buffer and calls nothing, so it adds no stack beyond the host's call; it has no scratch outside its state words.",
         "report": "TESTING.md"
       },
-      "imageSha256": "83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968",
+      "imageSha256": "090c102b7ec16b1e9168a9bbc2033877fcbd5cf3a3cd440aed1cde888ff93e26",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-14",
+        "testedOn": "2026-12-26",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "1e0aca80a059585369b825c4ab2274350541753d",
-        "imageSha256": "83cfa048386060c92af5f7693e94080a5c297ed072004569901921c069f47968",
-        "summary": "Octatrack MKII, OS 1.40C, 14 December 2026. test:procedure on package fdd6a9f8 (commit 27c5ce01, development twin 355cfdfa): software checks, read the unit, scripted unit pass with six instances (CPU 70.3 %), a 120 s soak, cost on the unit and put back passed. device:qualify on the release package 83cfa048: install and removal kept, alone on both cores, six at once, 12 Part switches, passed. On the flashed base 0.8.6 with seven other modules: a Keep, the project saved and a power cycle; it played at once with its knobs restored. CPU price 0.2 % of a frame, instance curve first 0.8, each 0.",
+        "sourceRevision": "0416f0ff5aa8b5021a2d7c5a7e671a2f0f39079d",
+        "imageSha256": "090c102b7ec16b1e9168a9bbc2033877fcbd5cf3a3cd440aed1cde888ff93e26",
+        "summary": "Octatrack MKII, OS 1.40C, 26 December 2026, package 090c102b on a RAM-booted development twin (8d7eda73) of the author's personal base 0.8.11, the only module, trials only: test:procedure steps 1-4 and 6-10 passed. Picked on FX2 of T1 and T5, then on six tracks at once with two more refused by admission, longest frame 412 us, 12 of 12 Part switches; a 122 s soak of 2400 operations with 265 pattern changes, no crash, stall or skipped track; at rest frame +0. The bank's patterns and Parts read the same before and after.",
         "limitations": [
-          "This record is of the earlier package 83cfa048. The current package 090c102b (gliding knobs, KPS as a switch) has not run on a unit yet.",
-          "Not run: emulator rehearsal.",
-          "Not run: MAIN and CUE recorded over USB (rec) to check for dropouts.",
-          "Not run: MIDI, scenes and recording with it.",
-          "Not reported: Part save and reload on their own, without a power cycle.",
-          "Not run on an MKI.",
-          "By ear, on the author's unit only: LBA fills the low end; with DELTA, TUBE is heard well; CPS and KPS changed while playing gave no clicks heard.",
-          "After a trial rolls back, a slot that names it may run NONE until it is picked again (base issue #2550, not this module)."
+          "Not run in this procedure: the emulator rehearsal (this package had its own emulator run on 24 December 2026, see TESTING.md).",
+          "Not heard on a unit: the gliding knobs, TUBE and HBA of this package. By-ear reports are of earlier packages.",
+          "Not run on a unit with this package: every control by the README's steps with screenshots, MAIN and CUE recorded for dropouts, MIDI, scenes and recording.",
+          "Not run on a unit with this package: two instances with different settings, and other modules beside it.",
+          "Not run on a unit with this package: a Part or project saved with it and reloaded, a Keep and a power cycle.",
+          "Not run on a released base 0.8.11, and not on an MKI."
         ],
         "report": "TESTING.md"
       },
