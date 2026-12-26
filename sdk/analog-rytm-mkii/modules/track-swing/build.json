@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/track-swing.s",
+    "src/ui.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "track_swing_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_enc",
+      "fn": "track_swing_enc",
+      "order": 40
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "sequencer:swing delay per track (trig_fire's swing reads)",
+    "sequencer:live-record step placement per track (0x4009cb2c's swing reads)",
+    "ui:knob A in the PATTERN SWING popup (FUNC + SWING)",
+    "ui:PATTERN SWING popup, redrawn as SWING: PATTERN | TRACK"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4009ad84",
+          "len": 14,
+          "stockSha256": "870d3d19e45fca6bc4566456d42d858ca137a0635c071419df5d954444ad36f7",
+          "op": "jmp",
+          "target": "track_swing_main"
+        },
+        {
+          "addr": "0x4009ae5a",
+          "len": 14,
+          "stockSha256": "773d7d3cff40dff8a603ed155b8efadf1e69e88d4cbf55fb53495e1b1866e903",
+          "op": "jmp",
+          "target": "track_swing_slide"
+        },
+        {
+          "addr": "0x4009cbe2",
+          "len": 14,
+          "stockSha256": "34f194b0d7d599621a7932810753010289235906d67b8c11cd690fc94db3dc26",
+          "op": "jmp",
+          "target": "track_swing_rec_cur"
+        },
+        {
+          "addr": "0x4009cc14",
+          "len": 14,
+          "stockSha256": "34f194b0d7d599621a7932810753010289235906d67b8c11cd690fc94db3dc26",
+          "op": "jmp",
+          "target": "track_swing_rec_next"
+        },
+        {
+          "addr": "0x40067754",
+          "len": 6,
+          "stockSha256": "e6620d6fb7c33173b52ef118efd063f0021862c78094655e841cdb6f9c06b856",
+          "op": "jmp",
+          "target": "track_swing_popup"
+        }
+      ]
+    }
+  },
+  "storage": [
+    {
+      "sym": "track_swing",
+      "scope": "track",
+      "bits": 5
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import siteEvents from '../../../sdk/machines/octatrack/site-events.json' with {
 import dspSites from '../../../sdk/machines/octatrack/dsp-sites.json' with { type: 'json' }
 import { sha } from '../elektron/bytes.ts'
 import { MODULES } from '../../catalog/modules.ts'
-import { inventoryChanges, rememberedPackages, rememberPackages, type Inventory, type InventoryTarget } from '../../config/inventory.ts'
+import { inventoryChanges, rememberedBases, rememberedPackages, rememberPackages, type Inventory, type InventoryTarget } from '../../config/inventory.ts'
 import type { OctatrackLink, SetChange } from './octatrack-link.ts'
 import { RuntimeFeature, type MissingModule, type RuntimeCapabilities } from './upload-usb.ts'
 import { USB_AUDIO_LAYOUTS, USB_AUDIO_MODULE, USB_AUDIO_PACKAGED, isConfigurable, usbAudioInstallPreset, usbAudioLayout, type UsbAudioPackageKind } from '../../config/usb-audio.ts'
@@ -635,19 +635,26 @@ export async function prepareCardSet(target: InventoryTarget, load = fetchPackag
   return { base, layout, modules: changes.map(change => change.module), file: encodeCardSet(base, changes.map(change => change.data), cardSetGeneration(now)) }
 }
 
+/** The packages built for one base, by runtime id: a base update replaces them, so another base's record can't name them. */
+const BASE_LINKED = new Set([USB_AUDIO_MODULE, ...manifest.packages.filter(entry => 'requiredBase' in entry).map(entry => entry.id)].map(runtimeId))
 /** Request 38 identifies the whole running set. Only a match against previously confirmed packages identifies
- * individual changes. A mismatch against both sets still needs the same one-time refresh on sync. */
+ * individual changes. A mismatch against every set still needs the same one-time refresh on sync. */
 async function checkRunningPackages(link: OctatrackLink, modules: MissingModule[], inventory: Inventory) {
   const base = link.getState().identity?.base, unit = await link.liveSet()
   const published = base && unit ? await catalogue.packageShas(modules, inventory.usbAudioInstallPreset) : undefined
   if (!base || !unit || !published) return
   if (setDigest(published) === unit) { rememberPackages(base, published); return }
-  const known = rememberedPackages(base), confirmed = new Map([...published].map(([id, sum]) => [id, known[id] ?? sum]))
+  // A base update leaves the running base without a record. The digest names no base, so a match proves another's.
+  const confirmed = [base, ...rememberedBases().filter(other => other !== base)].map(from => {
+    const known = rememberedPackages(from)
+    return new Map([...published].map(([id, sum]) => [id, from !== base && BASE_LINKED.has(id) ? sum : known[id] ?? sum]))
+  }).find(sums => setDigest(sums) === unit)
   const singles = catalogue.singles(inventory.moduleIds)
-  if (setDigest(confirmed) !== unit) {
+  if (!confirmed) {
     if (singles.length) inventory.refresh = singles
     return
   }
+  rememberPackages(base, confirmed)
   const outdated = singles.filter(id => confirmed.get(runtimeId(id)) !== published.get(runtimeId(id)))
   if (outdated.length) inventory.outdated = outdated
 }

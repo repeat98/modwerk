@@ -5,9 +5,9 @@
     python3 -B perf.py --stress     (the stress run only)
 
 static    the words SUST's per-sample loop executes, from the assembled listing: the loop body, fz_glide and
-          fz_sust twice (one a channel), priced as sdk/octabam/tools/build/cycle_count.py prices straight-line
-          code, one cycle a word. Both callees are straight-line with one rts. VINT and CLIP run fz_one and OCTV fz_oct
-          instead, both shorter, so SUST is the floor's worst mode.
+          SUST's channel twice (fz_ch's shared front with its jmp, then fz_sust's middle and the shared tail), priced as sdk/octabam/tools/build/cycle_count.py prices
+          straight-line code, one cycle a word. VINT, CLIP and OCTV run fz_one's shorter middle instead, so SUST
+          is the floor's worst mode.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting in each mode and a moving pattern (DIST, TONE, VOL, MIX swept by
           triangles, MODE stepped through its four values, everything jumped every 37 blocks), each unsplit
@@ -35,15 +35,18 @@ SECONDS = 2
 
 
 def static(asm):
-    """SUST's per-sample words: the loop body, fz_glide and fz_sust twice."""
+    """SUST's per-sample words: the loop body, fz_glide and SUST's channel twice."""
     syms = asm.syms
-    glide = syms["fz_sust"] - syms["fz_glide"]
-    sust = syms["fz_one"] - syms["fz_sust"]
     lines = G.listing(asm)  # address -> Line
-    # The SUST loop's `do n7,>fzsdone` is two words; its body runs from after it to fzsdone.
-    do = [addr for addr, line in lines.items() if line.mnemonic.lower() == "do" and "n7" in line.operands.lower()
-          and addr < syms["fzsdone"] and addr > syms["fzsnapend"]]
-    body = syms["fzsdone"] - (max(do) + 2)
+
+    def do_body(start, end_label):
+        """The words of the DO loop between start and end_label (the two-word do excluded)."""
+        do = [addr for addr, line in lines.items() if line.mnemonic.lower() == "do" and start <= addr < syms[end_label]]
+        return syms[end_label] - (max(do) + 2)
+
+    body = do_body(syms["fzpick"], "fzloopend")
+    glide = syms["fz_ch"] - syms["fz_glide"]
+    sust = (syms["fz_one"] - syms["fz_ch"]) + (asm.org + len(asm.words) - syms["fz_sust"])
     return body + glide + 2 * sust, body, glide, sust
 
 

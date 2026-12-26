@@ -117,3 +117,49 @@ it('uses one row for Try and sends the full reviewed set on plain Sync', async (
     await link.abandonModuleTrial()
   }
 })
+
+it.each(['before', 'after'] as const)('shows the confirmed readback in Sync after USB drops %s Undo restores', async when => {
+  vi.useFakeTimers()
+  const { link, uploads, seed, attach } = simulatedDt2Trial(when)
+  seed(trialPackage('track-names'))
+  await link.connect()
+  const container = document.createElement('div'), root = createRoot(container)
+  document.body.append(container)
+  const click = (label: string) => [...container.querySelectorAll('button')]
+    .find(button => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === label)!.click()
+  try {
+    vi.spyOn(link, 'start').mockReturnValue(() => {})
+    await act(async () => root.render(h(LoadDialog, {
+      link, trialLink: link, machine: DT2_SYNC, set: { name: 'Fixture set', moduleIds: [...trialIds] },
+      inventory: dt2Inventory(link.kept()!), prepareTrial: async id => trialPackage(id),
+      onEdit() {}, onClose() {}, onInstallBase() {},
+    })))
+    await act(async () => click('Try Chord Arp'))
+    expect(container.textContent).toContain('On trial')
+    await act(async () => {
+      click('Undo')
+      await vi.advanceTimersByTimeAsync(2100)
+    })
+    expect(container.textContent).toContain('Undo result unknown')
+    expect(container.textContent).toContain('Last confirmed set: Track Names')
+
+    const sent = [...uploads]
+    attach(true)
+    await act(async () => {
+      click('Reconnect')
+      await vi.advanceTimersByTimeAsync(2100)
+    })
+    expect(container.textContent).toContain('Reconnect reply unconfirmed')
+    expect(container.textContent).toContain('Last confirmed set: Track Names')
+
+    await act(async () => click('Reconnect'))
+    expect(container.textContent).toContain(when === 'before'
+      ? 'Running now: Track Names and Chord Arp'
+      : 'Previous set restored.')
+    expect(uploads).toEqual(sent)
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+    await link.abandonModuleTrial()
+  }
+})

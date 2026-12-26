@@ -1,0 +1,1 @@
+- Fix: on the Octatrack, the note data of T1 to T8 now stays whole after an audio frame that came too late, at START, a pattern change or in a heavy Part. Before, it could be sent while it was still being written, which in the emulator stopped the sound for good. A late frame can still click. Ships with the next base. Not yet tried on an Octatrack.

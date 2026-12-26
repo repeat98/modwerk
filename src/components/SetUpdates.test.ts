@@ -2,7 +2,7 @@
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { lastInventory, rememberInventory, rememberPackages, type Inventory } from '../config/inventory'
+import { lastInventory, rememberedPackages, rememberInventory, rememberPackages, type Inventory } from '../config/inventory'
 import { newConfiguration } from '../config/workspace'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { moduleSetKit, moduleSetReview, runtimeId, setDigest } from '../engine/elekloader/module-set'
@@ -21,11 +21,11 @@ const previous = new Map(published).set(runtimeId('everb'), 'ab'.repeat(32)).set
 const set = newConfiguration('Live', ['everb', 'miniverb', 'tapeecho', 'tapehead'])
 const entry = (id: string) => ({ module: runtimeId(id), handle: 255, layout: 0, name: id })
 const noop = () => {}
-function unit(sums?: Map<string, string>) {
+function unit(sums?: Map<string, string>, ids = running) {
   const state = sums ? { status: 'ready', identity: { base, capabilities, model: 'Octatrack', canSubmit: true } } : { status: 'busy' }
   return {
     getState: () => state, subscribe: () => noop, start: () => noop, health: async () => undefined,
-    inventory: async () => running.map(entry), off: async () => [entry('tapehead')], liveSet: async () => sums && setDigest(sums),
+    inventory: async () => ids.map(entry), off: async () => [entry('tapehead')], liveSet: async () => sums && setDigest(sums),
   } as unknown as OctatrackLink
 }
 const el = document.createElement('div')
@@ -68,6 +68,20 @@ it('counts and labels only confirmed updates that the open set keeps on the conn
   const current = unit(published)
   await page(current, await moduleSetKit(current).readInventory())
   expect(el.querySelector('.instrument-updates, .module-tile.is-update')).toBeNull()
+})
+
+it('names the older modules after a base update from what another base’s record proves', async () => {
+  // CC Map is built for one base: the update brought the running base's own package, whatever the old record says.
+  const ids = [...running, 'cc-map'], map = runtimeId('cc-map')
+  const now = new Map(previous).set(map, publishedManifest.packages.find(row => row.id === 'cc-map')!.sha256)
+  rememberPackages('older', new Map(published).set(runtimeId('miniverb'), 'ef'.repeat(32))) // not what the unit runs
+  const unknown = await moduleSetKit(unit(now, ids)).readInventory()
+  expect([unknown.outdated, unknown.refresh]).toEqual([undefined, ids])
+  expect(rememberedPackages(base)).toEqual({})
+  rememberPackages('before', new Map(previous).set(map, '12'.repeat(32)))
+  const inventory = await moduleSetKit(unit(now, ids)).readInventory()
+  expect([inventory.outdated, inventory.refresh]).toEqual([['everb', 'repitch'], undefined])
+  expect(rememberedPackages(base)).toEqual(Object.fromEntries(now)) // from now on its own
 })
 
 it('keeps the one-time refresh when the unit differs but individual versions are unknown', async () => {

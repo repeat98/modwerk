@@ -79,11 +79,14 @@ export async function runModuleSet(device: ControlDevice, index: number, log: (l
   return session
 }
 
-/** Load A, replace with B and roll back, then remove: no reboot, read back through DIAG. Ends with an empty slot. */
+/** Load A, replace with B and roll back, then remove: no reboot, read back through DIAG. Ends with an empty slot.
+ *  Only on a unit with no modules: it keeps A for a while, and a kept module 0 beside others blocks USB changes (#3153). */
 export async function runLifecycle(device: ControlDevice, index: number, log: (line: string) => void) {
   const transport = new UsbVendorTransport(device, index, { pollMs: 5 })
   const identity = await transport.identify()
   expect(identity.canSubmit, 'the base accepts frames'); log(`IDENTIFY: ${identity.model}, base ${identity.base.slice(0, 16)}…`)
+  const installed = [...await transport.inventory() ?? [], ...await transport.off() ?? []].map(entry => entry.name || entry.module)
+  if (installed.length) throw new Error(`lifecycle needs a unit with no modules installed, so nothing was changed. Installed: ${installed.join(', ')}.`)
   const session = await UploadSession.connect(transport, identity.base)
   expect(session.status.phase === 'normal', 'HELLO in normal phase'); log(`HELLO: generation ${session.status.generation}, capacity ${session.status.capacity}`)
   const before = await diagnostics(device, index); await wait(250)
@@ -100,8 +103,9 @@ export async function runLifecycle(device: ControlDevice, index: number, log: (l
   expect(session.status.active === a.sha256 && (await read()).value === 0xa1, 'rollback runs A again')
   log('replacement B ran in its trial and rolled back to A')
   await session.stage(removal(identity.base)); await session.activate(); await session.startTrial(); await settle()
-  expect(!(await read()).active, 'removal empties the slot')
+  // Accepted before it is checked: a failed check must not leave A kept.
   await session.holdTrial(); await session.accept(); await session.leaveUploadMode()
+  expect(!(await read()).active, 'removal empties the slot')
   log(`module removed; DIAG ${JSON.stringify(await read())}`)
   const c = testModule(identity.base, 0xc3)
   await session.stage(c); await session.activate(); await session.startTrial(); await settle()

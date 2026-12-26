@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import baseVersions from '../../../sdk/machines/octatrack/base-versions.json'
 import { fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
 import { inUseBeforeSyncText, inUseFindingText, packageTarget } from './in-use'
 import { removalPackage } from './module-set'
-import { OctatrackLink } from './octatrack-link'
+import { OctatrackLink, type SetChange } from './octatrack-link'
+import * as sets from './set-package'
 import { InUseHow, parseInUse, VendorTransportError, type InUseAnswer } from './upload-usb'
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
+// The base after 0.8.10, which updates any number of running effects in one sync.
+const NEXT_BASE = '0b'.repeat(32)
+vi.mock('./base-variants', async original => {
+  const actual = await original<typeof import('./base-variants')>()
+  return { ...actual, baseVersion: (identity?: string) => identity === '0b'.repeat(32) ? '0.8.11' : actual.baseVersion(identity) }
+})
 async function linked(inUse?: ReturnType<typeof fakeUnit>['inUse']) {
   const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
   unit.moduleSets = true; unit.inUse = inUse // read with the capabilities when the link opens
@@ -101,6 +109,61 @@ describe('a sync asks the unit first', () => {
     await sync(link)
     expect(unit.inUseAsked).toBeUndefined()
     expect(link.getState().notice?.tone).toBe('success')
+  })
+  describe('an effect a track runs, on a base that is busy after updating it', () => {
+    // An update with DSP code as the site publishes one (ABI 5: the word count at byte 32), and one without.
+    const effect = (id: string) => { const data = new Uint8Array(54); data.set(install(id)); data[5] = 5; data[35] = 1; return data }
+    const update = (module: string, id: string) => ({ module, data: effect(id), replaces: true })
+    const [LOFI, VERB, COMB, KEYS, AUDIO] = ['000000a1', '000000a2', '000000a3', '000000a4', '000000a5']
+    const changes: SetChange[] = [{ module: 'Keys', data: removalPackageOf(KEYS), replaces: true, removes: true }, update('Lo-Fi II', LOFI), update('E-Verb', VERB), update('Comb', COMB),
+      { module: 'New', data: effect(NEW) }, { module: 'USB Audio', data: effect(AUDIO), replaces: true, reconnects: true }]
+    async function synced(base: string, inUse: NonNullable<ReturnType<typeof fakeUnit>['inUse']>, set = changes) {
+      const unit = fakeUnit(), connect = vi.fn(fakeSession(unit)), link = new OctatrackLink(unit.usb, connect, 300)
+      unit.moduleSets = true; unit.base = unit.active = base; unit.modules = [KEYS, LOFI, VERB, COMB, AUDIO]; unit.inUse = inUse
+      link.start(); await settle(); await settle()
+      const opened = connect.mock.calls.length
+      // The first tries ask as the change is (an update parks, so nothing holds it): the fake answers by module alone.
+      const device = (await unit.usb.getDevices())[0], transfer = device.controlTransferIn.bind(device)
+      vi.spyOn(device, 'controlTransferIn').mockImplementation(async (setup, length) => {
+        const reply = await transfer(setup, length)
+        if (setup.request === 44 && setup.value >> 8 === InUseHow.replaced) for (let i = 12; i < 24; i++) reply.data?.setUint8(i, 0)
+        return reply
+      })
+      await link.installModules('Live', set).catch(() => undefined)
+      return { unit, link, sent: connect.mock.calls.length > opened }
+    }
+    const running = (slots: number) => ({ refusal: 7, held: 1, slots })
+    const [first, last, before, older] = ['0.8.7', '0.8.10', '0.8.6', '0.7.11'].map(version => baseVersions.bases.find(base => base.version === version)!.identities[0])
+
+    it('sends that effect behind the other updated ones, before new modules and USB Audio', async () => {
+      for (const base of [first, last]) {
+        const { unit } = await synced(base, { [LOFI]: running(0xff00) }, changes.filter(change => !change.reconnects))
+        expect(unit.kept).toEqual(['-' + KEYS, '+' + VERB, '+' + COMB, '+' + LOFI, '+' + NEW])
+      }
+      for (const base of [before, older, NEXT_BASE, 'ab'.repeat(32)]) {
+        const { unit } = await synced(base, { [LOFI]: running(0xff00) }, changes.filter(change => !change.reconnects))
+        expect(unit.kept).toEqual(['-' + KEYS, '+' + LOFI, '+' + VERB, '+' + COMB, '+' + NEW]) // as planned
+      }
+    })
+    it('keeps it before a USB Audio update, which reconnects the unit', async () => {
+      const order: string[] = [], encode = vi.spyOn(sets, 'encodeModuleSet').mockImplementation((...args) => { order.push(...args[2].map(data => packageTarget(data)!.module)); throw new Error('enough') })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await synced(last, { [LOFI]: running(1) }, [changes[1], changes[2], changes[5]])
+      expect(order).toEqual([VERB, LOFI, AUDIO])
+      encode.mockRestore(); vi.restoreAllMocks()
+    })
+    it('stops before sending when tracks run two of them, and names all but the one on the most slots', async () => {
+      const inUse = { [LOFI]: running(1 << 10), [VERB]: running(0x0300) }
+      const { unit, link, sent } = await synced(last, inUse)
+      expect(sent).toBe(false); expect(unit.kept).toEqual([])
+      expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error',
+        text: 'Track 3 runs Lo-Fi II as its FX2 effect, and this sync updates it. Pick another effect for FX2 on Track 3, then sync again. Nothing was sent.' } })
+      for (const base of [before, NEXT_BASE]) expect((await synced(base, inUse, changes.slice(0, 5))).unit.kept).toHaveLength(5)
+    })
+    it('takes a page or a Part the base names for a removal as no reason against an update', async () => {
+      const { unit } = await synced(last, { [LOFI]: { refusal: 11, held: 4 }, [VERB]: { refusal: 7, held: 2, parts: [1, 0, 0, 0, 0, 0, 0, 0] } }, changes.slice(0, 5))
+      expect(unit.kept).toEqual(['-' + KEYS, '+' + LOFI, '+' + VERB, '+' + COMB, '+' + NEW])
+    })
   })
   it('answers whereInUse outside a sync', async () => {
     const { unit, link } = await linked({ [TAPE]: { refusal: 11, held: 4 } }); unit.modules = [TAPE]

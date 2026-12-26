@@ -88,17 +88,17 @@ describe('one module-set offer', () => {
     const shipped = JSON.parse(readFileSync(new URL('../../../sdk/machines/octatrack/frame-costs.json', import.meta.url), 'utf8'))
     const echo = shipped.costs.tapeecho
     expect(table.find(c => c.module === 0x9f482bb9)).toEqual({ module: 0x9f482bb9, use: Math.round(echo.each * 10), wake: Math.round(echo.first * 10) - Math.round(echo.each * 10), rest: Math.round((echo.rest ?? 0) * 10) })
-    const own = table.slice(-15)
-    expect(own.map(c => c.module)).toEqual(Array.from({ length: 15 }, (_, i) => 0xfffffff1 + i))
-    expect(own[0].use).toBe(Math.round(shipped.stock.trackStock * 10)); expect(own[1].use).toBe(Math.round(shipped.stock.line * 10))
-    expect(own.slice(2, 11).map(c => c.use)).toEqual(shipped.stock.reserveBySteps.map((f: number) => Math.round(f * 10)))
-    expect([own[11].use, own[12].use, own[13].use, own[14].use]).toEqual([shipped.stock.reserveMargin, shipped.stock.reserveFloor, shipped.stock.trackPlay, shipped.stock.measuredMargin].map((f: number) => Math.round(f * 10)))
+    // The stock figures' ids. 0xfffffff3-fb carried base 0.8.10's reserve steps, which a unit keeps through an update: this base reads its own at e8-f0.
+    const STOCK_IDS = [...Array.from({ length: 11 }, (_, i) => 0xffffffe8 + i), 0xfffffffc, 0xfffffffd, 0xfffffffe, 0xffffffff], own = table.slice(-15)
+    expect(own.map(c => c.module)).toEqual(STOCK_IDS)
+    expect(own.map(c => c.use)).toEqual([...shipped.stock.reserveBySteps, shipped.stock.trackStock, shipped.stock.line, shipped.stock.reserveMargin, shipped.stock.reserveFloor,
+      shipped.stock.trackPlay, shipped.stock.measuredMargin].map((f: number) => Math.round(f * 10)))
     // what an open USB stream adds to the frame's work, just below the other stock figures so the ids stay ascending (#2251)
     expect(table.slice(-17, -15)).toEqual([{ module: 0xffffffe0, use: Math.round(shipped.stock.stream * 10), wake: 0, rest: 0 },
       { module: 0xffffffe1, use: Math.round(shipped.stock.streamDuplex * 10), wake: 0, rest: 0 }])
     const { stream, streamDuplex, ...older } = shipped.stock
     expect(stream && streamDuplex).toBeTruthy()
-    expect(frameCostTable({}, older).map(c => c.module)).toEqual(Array.from({ length: 15 }, (_, i) => 0xfffffff1 + i)) // a table without them still encodes
+    expect(frameCostTable({}, older).map(c => c.module)).toEqual(STOCK_IDS) // a table without them still encodes
     // and one per stream width, up to 2, 4, 8, 16 and 20 channels, after those two
     expect(frameCostTable({}, { ...older, streamByWidth: [10, 20, 30, 40, 50] }).slice(0, 5)).toEqual(
       [10, 20, 30, 40, 50].map((figure, n) => ({ module: 0xffffffe2 + n, use: figure * 10, wake: 0, rest: 0 })))

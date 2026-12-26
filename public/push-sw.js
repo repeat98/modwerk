@@ -1,21 +1,4 @@
-// Pages gives even unchanged files a short lifetime. Reuse the browser's HTTP
-// cache only for immutable site resources. No separate cache or offline shell.
-self.addEventListener('fetch', event => {
-  const request = event.request
-  const scope = self.registration.scope
-  if (request.method !== 'GET' || request.cache !== 'default' || !request.url.startsWith(scope)) return
-  const path = request.url.slice(scope.length)
-  const picture = request.destination === 'image' && (
-    /^(?:machines|module-sleeves|category-sleeves|module-media)\/[\w./-]+\.(?:svg|webp|png|jpe?g|gif)\?v=[a-f0-9]{12}$/i.test(path) ||
-    /^project-thumbnails\/[\w-]+-[a-f0-9]{12}\.jpg$/.test(path)
-  )
-  const bundle = (request.destination === 'script' || request.destination === 'style') &&
-    /^assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(path)
-  if (!picture && !bundle) return
-  event.respondWith(fetch(request, { cache: 'force-cache' }).then(response =>
-    response.ok ? response : fetch(request, { cache: 'reload' })))
-})
-
+/* Push only: no fetch handler, offline cache, account tokens or firmware access. */
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
     let message

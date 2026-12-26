@@ -13,7 +13,12 @@
  * take() pops the module's pages from the top of the free list as a recorder would, masked, when they are one run at
  * page LOWEST or above. mw_arena_clear() keeps them out of every fresh list and clears around them. give_back() returns
  * them as a recorder's shrink does. The engine task runs the service before it raises ev_modules_ready, with the card
- * free and nothing playing. */
+ * free and nothing playing.
+ *
+ * A power cycle loses the run, and the set comes back only after stock has loaded the project's samples, which can
+ * leave no run free (a tester's Kits fell back to stock Parts after every start, December 2026). So the battery word
+ * "MWSM" keeps how many pages the installed set borrows, and the power-up's first cold init takes that many from the
+ * top of the fresh list before any sample loads. The restore's borrower adopts them; with none, they go back. */
 #include <stdint.h>
 #include "loader.h"
 #include "modwerk_events.h"
@@ -31,11 +36,24 @@ uint32_t modwerk_machine_mask(void);
 void modwerk_machine_unmask(uint32_t);
 #endif
 #define PAGE 6144u
+#ifndef SM_HOST
+#define KEPT ((volatile uint32_t *)0x100f91ecu)  /* "MWSM" ^ pages, then pages (battery-ram.json) */
+#endif
+#define KEPT_MAGIC 0x4d57534du                     /* "MWSM" */
 #define LOWEST 171u  /* the file manager's COPY FILE uses pages 0-170 of the arena as a raw buffer */
 #define MOST 400u    /* the contract's limit: 2.4 MB */
 
 static uint32_t first, pages;                       /* the borrowed run; pages 0: none */
 static volatile struct modwerk_sample_memory *holder;
+static int booted;                                  /* the power-up's first cold init has run */
+
+/* The pages the installed set borrows, kept through a power cycle; 0 for none. */
+static void keep(uint32_t n) { KEPT[1] = n, KEPT[0] = n ? KEPT_MAGIC ^ n : 0; }
+static uint32_t kept_pages(void)
+{
+    uint32_t n = KEPT[1];
+    return (KEPT[0] ^ n) == KEPT_MAGIC && n && n <= MOST ? n : 0;
+}
 
 /* The top n entries of the free list, when they are one ascending run of pages from LOWEST, leave the list in both
  * rows. Masked: a recorder's draw can pop from the top at interrupt level. */
@@ -72,6 +90,25 @@ static void give_back(void)
  * cleared around them, so they keep their contents. Unmasked, as stock fills the list. */
 void mw_arena_clear(uint8_t *base, uint32_t bytes)
 {
+    if (!booted) { /* the power-up's: the run the set had, out of the fresh list before stock loads a sample */
+        uint32_t n = kept_pages(), total = TOTAL, p = 0;
+        booted = 1;
+        int ok = !pages && n && total >= USED + n;
+        if (ok) {
+            p = LIST[total - n];
+            ok = p >= LOWEST;
+            for (uint32_t i = 1; ok && i < n; ++i) ok = LIST[total - n + i] == p + i;
+        }
+        if (ok) { /* nothing lives in it yet: stock's whole clear, then the list without it */
+            first = p, pages = n, holder = 0;
+            CLEAR(base, bytes);
+            uint32_t kept = 0;
+            for (uint32_t i = 0; i < total; ++i) if (LIST[i] < first || LIST[i] >= first + pages) LIST[kept++] = LIST[i];
+            for (uint32_t i = kept; i < total; ++i) LIST[i] = 0;
+            TOTAL = kept;
+            return;
+        }
+    }
     if (!pages) { CLEAR(base, bytes); return; }
     uint32_t total = TOTAL, kept = 0;
     for (uint32_t i = 0; i < total; ++i) {
@@ -84,15 +121,17 @@ void mw_arena_clear(uint8_t *base, uint32_t bytes)
     if (bytes > (first + pages) * PAGE) CLEAR(base + (first + pages) * PAGE, bytes - (first + pages) * PAGE);
 }
 
-/* The engine task, before ev_modules_ready: the record of the module installed now gets its pages; a removed one's
- * come back; a replacement asking for as many pages keeps the run (it reads its file again at ev_modules_ready). A
- * record the pool cannot serve keeps at 0, and the next change of the set asks again. */
+/* The engine task, before ev_modules_ready, and once after the boot's restore: the record of the module installed now
+ * gets its pages (the power-up's run when it asks for as many); a removed one's come back, and so does a power-up run
+ * no restored module asks for; a replacement asking for as many pages keeps the run (it reads its file again at
+ * ev_modules_ready). A record the pool cannot serve keeps at 0, and the next change of the set asks again. */
 void modwerk_sample_memory_service(void)
 {
     uint32_t sr = modwerk_machine_mask();
     volatile struct modwerk_sample_memory *r = ROW;
     modwerk_machine_unmask(sr);
     if (r && (r->abi != 1u || !r->pages || r->pages > MOST)) r = 0; /* not one this base reads: as if none */
+    keep(r ? r->pages : 0); /* granted or not: the next power-up takes them before the samples */
     if (pages && r && r->pages == pages) {
         if (r != holder || !r->at) holder = r, r->at = BASE + first * PAGE;
         return;
