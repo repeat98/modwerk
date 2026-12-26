@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "void",
   "version": "0.1.2-experimental",
-  "sourceSha256": "82737c7a4f09bf483a853a592e7ce3e2342a634181d745ca459c452de9a1a5c1",
+  "sourceSha256": "bd78a7df27c2d06443695bb61b220ddec12a13faee2ac3a2ce43c12c15b7ed50",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

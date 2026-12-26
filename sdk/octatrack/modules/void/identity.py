@@ -9,7 +9,7 @@ Take the published copy with `git worktree add` or `git archive` at the commit i
 one to eight copies through dsp_host in 16-frame blocks: every value of every select, every knob at both ends, knobs
 that jump and ramp, LFO dirt under the knob words, a trig split after 1 to 15 frames, both cores, eight copies on one
 core, silence, full scale, -1.0, clicks and DC. Every case runs twice, the state memory filled from another seed
-each time; both must be the published render. The address registers r1 to r5 enter every call set to wrap.
+each time; both must be the published render. The address registers r1 to r5 enter init and every call set to wrap.
 """
 import hashlib
 import json
@@ -45,9 +45,10 @@ def build(folder, work, name):
     mod = module(folder)
     asm = folder / pathlib.Path(mod.dsp.asm).relative_to(f"modules/{mod.name}")
     text = mod.dsp.source_for("A", asm.read_text())
-    if folder == HERE:      # this engine makes r1 to r5 step linearly itself: enter every call with them set to wrap
-        assert text.count("\nproc:\n") == 1
-        text = text.replace("\nproc:\n", "\nproc:\n        move    #>$1,x0\n" + "".join(f"        move    x0,m{k}\n" for k in range(1, 6)))
+    if folder == HERE:      # this engine makes r1 to r5 step linearly itself: enter init and every call with them set to wrap
+        for label in ("\ninit:\n", "\nproc:\n"):
+            assert text.count(label) == 1
+            text = text.replace(label, label + "        move    #>$1,x0\n" + "".join(f"        move    x0,m{k}\n" for k in range(1, 6)))
     return G.assemble(text, work, replace={"$fab1e0": f"${TABLE_AT:x}"}, name=name), list(mod.dsp.ptable or ())
 
 

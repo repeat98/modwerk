@@ -9,21 +9,21 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 **Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0 or 0.1.1, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
 
-What changed: each stage (noise, filters, DRV, AM, WID, BAL) runs over the whole block instead of one long loop with a branch per stage per sample, and only the FDBK loop goes sample by sample. The three scratch buffers of 16 words lie in the instance's own block. The code for AB, CD, EXT and the physical input, which no setting could reach, is gone; it is still in `upstream/modules/void/void.asm`. r1 to r5 are set to step linearly at the start of every call. Knobs, tables, defaults and latency are unchanged.
+What changed: each stage (noise, filters, DRV, AM, WID, BAL) runs over the whole block instead of one long loop with a branch per stage per sample, and only the FDBK loop goes sample by sample. The three scratch buffers of 16 words lie in the instance's own block. The code for AB, CD, EXT and the physical input, which no setting could reach, is gone; it is still in `upstream/modules/void/void.asm`. r1 to r5 are set to step linearly at the start of every call, and init sets r5 so before it clears the state: 0.1.1 did not, and an r5 left wrapping by another effect would have kept part of the state uncleared. Knobs, tables, defaults and latency are unchanged.
 
 | | 0.1.1 | 0.1.2 |
 |---|---|---|
-| Program words a core | 1,274 (629 code, 645 table) | 1,040 (395 code, 645 table) |
+| Program words a core | 1,274 (629 code, 645 table) | 1,042 (397 code, 645 table) |
 | State words | declared 132 | 68 ($00 to $43), most of them scratch |
 | Chip model, whole block, cycles a sample | 537.3 | 162.1 |
 | Chip model, a trig inside the block | 554.4 | 189.1 |
 | Executed instructions a sample, a trig inside the block | - | 141.1 |
 
-Dearest setting: SRC TRCK, MODE 2, HPF and COLR closing, DRV and WID up, over loud noise; the model ran all 48 branch combinations. The package should declare **142 executed instructions**, which the base books at 7/4: 249 cycles, so eight copies take 1,988 of the 3,120 it has on T5 to T8.
+Dearest setting: SRC TRCK, MODE 2, HPF and COLR closing, DRV and WID up, over loud noise; the model ran all 48 branch combinations. The package should declare **142 executed instructions**, which the base books at 7/4: 249 cycles, so eight copies take 1,992 of the 3,120 it has on T5 to T8.
 
 | Check, all in `dsp_host` | Result |
 |---|---|
-| `identity.py` (part of `verify.py`): 36 cases, 376 renders against pins taken from 0.1.1. Every knob at both ends, every MODE and SRC, knobs that jump and ramp, LFO dirt, a trig split after 1 to 15 frames, address registers left wrapping, both cores, eight copies on one core, silence, full scale, -1.0, clicks, DC, the state filled from two seeds | every sample equal |
+| `identity.py` (part of `verify.py`): 36 cases, 376 renders against pins taken from 0.1.1. Every knob at both ends, every MODE and SRC, knobs that jump and ramp, LFO dirt, a trig split after 1 to 15 frames, address registers left wrapping before init and before every call, both cores, eight copies on one core, silence, full scale, -1.0, clicks, DC, the state filled from two seeds | every sample equal |
 | 40 one-line faults planted in the new source, `identity.py` on each | 40 of 40 caught |
 | `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.1 | 49 of 49 renders equal; it still ends with DIFFERS because the state words moved |
 | 120 more random stereo renders, output and the kept state after every block (mapped to the new cells) | equal |
@@ -31,7 +31,7 @@ Dearest setting: SRC TRCK, MODE 2, HPF and COLR closing, DRV and WID up, over lo
 | `perf.py bench`, now with trig splits | worst 141.0 instructions a sample, 0.51 of LO-FI's 275.44 |
 | `perf.py stress`, now eight copies on a core with trig splits, 3 s | no stray write, no clobber, no hang; peak 1,085.2 instructions a sample |
 
-A shared-table variant exists as a trial: 489 instead of 1,040 program words. It is not in this version, because its cutoffs move by up to 0.22 % and its LFO rates by up to 0.33 %, so it is not the same sound sample for sample.
+A shared-table variant exists as a trial: 551 program words fewer. It is not in this version, because its cutoffs move by up to 0.22 % and its LFO rates by up to 0.33 %, so it is not the same sound sample for sample.
 
 ### Instruction forms the chip has not run in VOID
 

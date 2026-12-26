@@ -126,11 +126,11 @@
     "recorded": "2026-12-26 in dsp_host for 0.1.2; the CPU price is 0.1.1's, MKII 2026-12-04.",
     "storage": {
       "label": "DSP program / state",
-      "display": "1040 words program + P table; 68-word state; no FX buffer",
-      "value": 1040,
+      "display": "1042 words program + P table; 68-word state; no FX buffer",
+      "value": 1042,
       "unit": "words",
       "method": "static",
-      "conditions": "395 words of code and 645 of table on each DSP core, assembled; 68 words of the X block per instance, most of them scratch; no FX buffer.",
+      "conditions": "397 words of code and 645 of table on each DSP core, assembled; 68 words of the X block per instance, most of them scratch; no FX buffer.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -159,7 +159,7 @@
       "memory": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "1040 program words with the fixed P table, 68-word state; no FX buffer claim.",
+        "rationale": "1042 program words with the fixed P table, 68-word state; no FX buffer claim.",
         "source": "TESTING.md"
       }
     },

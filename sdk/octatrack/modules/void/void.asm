@@ -36,6 +36,7 @@
 ; ---------------------------------------------------------------------------
 
 init:
+        move    #>$ffffff,m5            ; the clear steps linearly, whatever ran before
         move    r7,r5
         clr     a
         do      #$c,>vdi_z

@@ -50,7 +50,7 @@ This Modwerk listing keeps SRC = LFO / TRCK. Upstream AB/CD input, EXT blend and
 
 ## Tests and measurements
 
-0.1.2 needs 189 instead of 554 cycles a sample in our chip model (worst case, a trig inside the block) and 1,040 instead of 1,274 program words. In the DSP emulator it is 0.1.1 sample for sample. Not tested on a unit.
+0.1.2 needs 189 instead of 554 cycles a sample in our chip model (worst case, a trig inside the block) and 1,042 instead of 1,274 program words. In the DSP emulator it is 0.1.1 sample for sample. Not tested on a unit.
 
 See [TESTING.md](TESTING.md). `verify.py` is a standalone dsp_asm LFO/TRCK gate; it ends with `identity.py`, the comparison with 0.1.1. The CPU price and the frame curve in `evidence/cpu-price.json` and `evidence/frame-cost.json` are of 0.1.1.
 
