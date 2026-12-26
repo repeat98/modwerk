@@ -46,6 +46,7 @@ A RAM trial of a development controller does not test the installed release.
 
 ## Before you start
 
+- **USB machines.** Try each machine alone on the release candidate with no added insert or send assigned. Check that the sound follows tempo and track speed. A linked test machine or an assigned effect can keep the timing data flowing and hide a missing USB player.
 - **A scratch project.** Make a copy of a real project, and back up the unit with Elektron Transfer first. Recovery is the stock OS over MIDI DIN (FUNC + TRIG 4 at power-on), so check you can do it before flashing anything ([machine.json](machine.json)'s `recovery`).
 - **The test project** (keep it outside Git, beside your stock OS file):
 

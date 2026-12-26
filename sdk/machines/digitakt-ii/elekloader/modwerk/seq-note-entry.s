@@ -37,11 +37,24 @@ start_replaced:
         lea     24(%sp),%sp
         jmp     0x400d6638
 
+/* Like PHRASES in seq-note-bridge.c. Runtime slot 6 follows four core
+ * events, so its row pointer is at (6 - 4) * 4. MOVEA preserves Z.
+ * Read the live first word each time, including after a USB removal. */
+        .macro  IF_NO_PHRASE target
+        tst.l   ev_seq_audio_phrase
+        bne.s   1f
+        move.l  %a0,-(%sp)
+        movea.l modwerk_runtime_event_row+8,%a0
+        tst.l   (%a0)
+        movea.l (%sp)+,%a0
+        beq.s   \target
+1:
+        .endm
+
 core_seq_note_step:
         tst.l   ev_seq_grid
         bne.s   step_grid
-        tst.l   ev_seq_audio_phrase
-        beq.s   step_stock
+        IF_NO_PHRASE step_stock
 step_grid:
         lea     -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
@@ -72,8 +85,7 @@ step_stock:
         lea     16(%sp),%sp
         bra.s   step_done
 step_empty:
-        tst.l   ev_seq_audio_phrase
-        beq.s   step_done
+        IF_NO_PHRASE step_done
         lea     -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
         move.l  %d7,-(%sp)
