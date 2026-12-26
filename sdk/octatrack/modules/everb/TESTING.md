@@ -6,6 +6,98 @@ functional audition on EVRB01T01; [the exact-build report](evidence/owner-hardwa
 No emulator result below is relabelled as hardware evidence. Firmware, images, memory dumps and renders stayed outside the
 repository and were deleted.
 
+## 0.1.3: the same sound from a faster engine
+
+26 December 2026. Everything here ran in the DSP emulator (`dsp_host`) or the cycle model on a Mac. **0.1.3 is not tested on
+a unit**: nobody has run or heard it there.
+
+**What changed.** The per-sample loop is now a loop over frame pairs, matching the 22.05 kHz tank: the even frame reads the
+tank, the odd one writes it. State words are laid out in the order the loop reads and writes them, so most accesses are
+parallel moves through three pointers, and instructions stand where the chip does not have to wait for a result. The four
+knob groups are ordered the same way. `generate.py` still writes `everb.asm`; it now holds the ordered blocks and refuses
+one whose pointers no longer meet the words they name. A trig split at an odd frame ends a call after the first half of a
+pair and the next call starts with the second half. Constants, arithmetic, rounding, knob laws, the ring's segments, the
+start-up of 128 dry calls and the latency are 0.1.2's.
+
+| Per copy, worst case | 0.1.2 | 0.1.3 |
+|---|---|---|
+| Cycle model with the chip's waits, dearest block found, trig split | 701.6 | 301.9 |
+| the same, unsplit | 690.5 | 286.9 |
+| Cycle scan's steady block, defaults / dearest (`sdk/cycle-scan/records/everb.json`) | 603.25 / 664.88 | 256.81 / 272.94 |
+| Executed instructions a sample, `perf.py bench`, trig split (null stub subtracted) | 381.69 | 250.06 |
+| the same, unsplit | 375.81 | 241.62 |
+| Executed instructions a sample with the null stub's 67 a block | 385.88 | 254.25 |
+| Static loop, a cycle a word | 468 | 311 |
+| Program words a core | 1,602 | 1,593 |
+| X state words used of 132 | 127 | 131 |
+| Y ring words | 15,870 | 15,870 |
+
+The base books declared instructions at 7/4: 255 declared books 447 cycles a sample. The model's 301.9 is about a third
+lower; declaring cycles instead needs a reading on a unit. The one unit reading of 0.1.2, 13.3 points of its core on T1 FX2
+at the defaults ([record](evidence/cpu-price.json)), is 603 cycles a sample, and the model gives 603.25 for that setting.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| 0.1.2's published source against 0.1.3's, 240 instances: random, extreme and moving knobs, five inputs (noise, a square, drums, a quiet signal, a sweep), random trig splits, one core, memory filled with 0x5a, 3,000 blocks each | output identical in all, sample for sample |
+| A second comparison, written separately: 891 copies in 245 sessions of one to eight on both cores, 600 to 9,000 blocks; knobs still, at the ends or moving in every block; splits at 1-15 and two splits in one block; 11 inputs (full scale, DC, silence, single bits, noise and more); other memory fills for each engine; address registers and modifiers left odd before `init` and `proc`; another reverb or delay run on the slot in between, then E-Verb started again | output identical in all. Modifiers, r7, n7 and the stack leave each call as with 0.1.2; X words above the 132 stay untouched |
+| `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.2, checked on 0.1.3 | 40 of 40 renders identical, both payloads, 16-frame blocks, ramps, stereo and splits. It ends with DIFFERS, because the state block's layout is new by design; it cannot compare the state word by word |
+| `verify.py`, 0.1.2 gates (new): REV and DPTH over their ranges, every knob at both ends, moving knobs with splits at 1-15, silence, both cores, two memory fills, four copies on a core | all six digests, taken from 0.1.2's source, match |
+| `verify.py` | 34 gates pass: the 28 of 0.1.2 and the six new ones |
+| `perf.py stress`, 2 s, eight copies behind DJ EQ, `-guard -dirty` | no hang, 0 stray, 0 clobbers; 2293.1 and 2294.1 instructions a sample per core (0.1.2: 2803.6 and 2792.6) |
+
+```
+[PASS] source: everb.asm is generate.py's output: everb.asm matches generate.py
+[PASS] source: init leaves r1/n1/m1 alone
+[PASS] source: static cycles: 621 words a frame pair with the latch, 311 cycles/sample per instance, 4 per core = 1244 of 3120
+[PASS] placement: payload A: E-Verb P:0x01252..0x0188a (1593 words) in P:0x01252..0x01aa3; PLATE REV helper P:0x01a47..0x01aa3 as the stock metadata records it, identical to stock; 444 words free before it
+[PASS] placement: payload B: E-Verb P:0x01012..0x0164a (1593 words) in P:0x01012..0x01863; PLATE REV helper P:0x01807..0x01863 as the stock metadata records it, identical to stock; 444 words free before it
+[PASS] 0.1.2: the same output, sample for sample (REV and DPTH): 20e25d5373f028e9
+[PASS] 0.1.2: the same output, sample for sample (every knob at both ends): 6793fc82744e264e
+[PASS] 0.1.2: the same output, sample for sample (all knobs at one end): a7d5783d84c313fe
+[PASS] 0.1.2: the same output, sample for sample (moving knobs, splits 1-15): b938b35284d2cf65
+[PASS] 0.1.2: the same output, sample for sample (silence): 2d4da04b861bb9db
+[PASS] 0.1.2: the same output, sample for sample (four copies on a core): e24037bb2f346465
+```
+
+Two gates changed with the code. The static cycles gate counts the words of the pair loop itself, because
+`cycle_count.py` reads only a loop that runs once a sample. The window gate now also requires the loop to write +$0000, so
+with +$3DFD it proves both ends of the 15,870-word ring: lowest word 0, highest 15,869.
+
+**Buffer.** 15,870 Y words from the slot's first, as in 0.1.2.
+
+**Instruction forms no stock or shipped code has run.** The assembler's round trip and the emulator cannot prove these on
+the chip. Beside new register combinations of known operations and known parallel moves, eight dual X and Y moves have no
+exact precedent:
+
+- `move x:(r3)+,x0 b,y:(r5)`
+- `move x:(r3)+,a a,y:(r5)+n5` and `move x:(r3)+,b b,y:(r5)+n5`
+- `lsr a b,x:(r2)+ b,y:(r5)+n5`
+- `mac -x1,x0,b x:(r3)+,x0 a,y:(r5)+n5`
+- `mac y0,x0,b a,x:(r2)+ a,y:(r5)+n5`
+- `move a,x:(r2)+ b,y:(r5)+n5`
+- `sub x0,b x:(r1)+,x0 a,y:(r5)+n5`
+
+All eight are legal by the family manual's rules for the XY move: one address register from r0-r3 and one from r4-r7, no
+destination written twice, and a source may be read twice, also by the operation. The new part is only an accumulator stored
+with `y:(Rn)+Nn` while X steps with `(Rn)+`. Stock runs that pair of address modes with a Y read
+(`mac y0,x0,b x:(r2)+,x0 y:(r5)+n5,y0`), stores an accumulator with `+Nn` beside an X read (`x:(r5)+n5,x0 b,y:(r3)+n3`), and
+stores and loads one accumulator in one move (`x:(r1)+,a a,y:(r4)+`). For the first form stock has
+`move x:(r3)+,x0 y0,y:(r4)`. The moves `a0,a1` and `b0,b1` have no precedent either; the manual lists every accumulator part as
+source and destination, and shipped modules run `a0,b1` and `b0,a1`. Legal by the manual is not the same as run on a unit.
+
+The loop's first instruction is a `bmi` that uses the flags set before the `do`: the manual says `do` leaves N alone, which
+is not measured on a unit.
+
+**Longest path.** Counted over the program's branches, the dearest block possible is 254.31 instructions a sample: a trig split
+at an odd frame, the longest knob group, REV on and two grain latches. The clock step is at most `$1387ea`, 6.55 tank ticks a
+quarter turn, so a block's eight ticks never hold a third latch. 255 declared therefore covers every setting. The renders
+reach 254.25.
+
+**Not done for 0.1.3:** a run on a unit (sound, DSP load, eight copies, trig locks, Part changes, power cycle), listening,
+`npm run fx:audit`, `func_stops.py` on the new image, new screen captures (no control or screen changed) and the package.
+
 ## 0.1.2: the ring stops clear of Sidechain Compressor's key window (issue #696)
 
 **Report.** [#696](https://github.com/repeat98/modwerk/issues/696) (18 October 2026): Sidechain Compressor keeps its
