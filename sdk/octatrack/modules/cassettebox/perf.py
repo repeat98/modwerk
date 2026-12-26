@@ -10,8 +10,10 @@ measured  executed instructions a sample from dsp_host's meter, one instance on 
           the defaults, the dearest setting for each DECK (every artifact knob at 127, TONE 64, AGE 127, MIX 96) and
           a moving pattern (every slot swept by triangles, DECK stepped, everything jumped every 37 blocks), each
           unsplit and with a trig split at every position 1-15.
-stress    eight instances, four a core, each a different signal and split, the knobs moving, for 2 s through
-          dsp_host -guard 0x4000 -guard-shared -dirty: no clobber, no stray write, no hang.
+stress    eight instances on one core, then on the other, each a different signal and split on a 2,048-word buffer of
+          its own, the knobs moving, for 2 s through dsp_host -guard 0x800 -dirty: no clobber, no stray write, no hang.
+          dsp_host itself writes a word a block into the seventh of eight on one core (dsp_gate.HARNESS_WORD with four a
+          core).
 Then npm run perf:audit -- check evidence/performance.json --stamp (docs/MODULE_PERFORMANCE.md).
 """
 import math
@@ -101,15 +103,21 @@ def main():
             print(f"measured worst: {worst[0]:.2f} executed instructions a sample ({worst[1]})", flush=True)
 
         n = G.FS * SECONDS * 2
-        insts = [G.Instance(s, s, rows=moving(n // 16, seed=k + 11), split=split, core=k // 4)
-                 for k, (s, split) in enumerate(zip(stems(n, G.FS * SECONDS), (1, 3, 7, 8, 12, 15, 0, 0)))]
-        r = G.run(asm, insts, dirty=0x5a, guard="0x4000", extra=("-guard-shared",), check=False, tag="stress", timeout=3600)
-        print(f"stress: dsp_host exit {r.returncode}; meters {r.meters}; clobbers {sum(r.clobbers)}, stray {sum(r.stray)}")
-        for k, (core, pos) in enumerate(r.layout):
-            note = " (dsp_host's own word lands here)" if r.harness_word(k) else ""
-            print(f"  instance {k}: core {core} pos {pos}, {r.per_instance[k]} a sample, {r.nonzero[k]} non-zero samples{note}")
-        if r.returncode:
-            print(r.stdout[-2000:])
+        apart = asm.image(x={G.ALLOC_AT + 2 * k: 0x4000 + 0x800 * k for k in range(8)}, name="eight")
+        for core in (0, 1):
+            stress(asm, apart, n, core)
+
+
+def stress(asm, image, n, core):
+    insts = [G.Instance(s, s, rows=moving(n // 16, seed=k + 11), split=split, core=core)
+             for k, (s, split) in enumerate(zip(stems(n, G.FS * SECONDS), (1, 3, 7, 8, 12, 15, 0, 0)))]
+    r = G.run(asm, insts, image=image, image_b=image, dirty=0x5a, guard=0x800, check=False, tag="stress", timeout=3600)
+    print(f"stress: dsp_host exit {r.returncode}; meters {r.meters}; clobbers {sum(r.clobbers)}, stray {sum(r.stray)}")
+    for k, (at, pos) in enumerate(r.layout):
+        note = " (dsp_host's own word lands here)" if k == 6 else ""
+        print(f"  instance {k}: core {at} pos {pos}, {r.nonzero[k]} non-zero samples{note}")
+    if r.returncode:
+        print(r.stdout[-2000:])
 
 
 if __name__ == "__main__":

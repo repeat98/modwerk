@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about 19% fewer DSP instructions than 0.1.0, counted in our DSP emulator, so more of them should fit at once.",
+      "The sound is the same there, but for a trace of hiss in the first moments after it loads. Not tested on an Octatrack yet."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-06",
     "changes": [

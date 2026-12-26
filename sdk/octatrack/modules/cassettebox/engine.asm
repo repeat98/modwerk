@@ -315,14 +315,18 @@ cbe2:
         and     #>$7fffff,a
         move    a1,x:(r7+$62)
         move    a1,a
-        bsr     cbtq
+        sub     #>$400000,a
+        abs     a
+        neg     a
+        add     #>$200000,a
+        asl     #2,a,a
+        move    a,x0
         move    x0,a
         sub     #>$600000,a
         asl     #2,a,a
         clr     b
-        cmp     b,a
-        tlt     b,a
-        move    a,x:(r7+$3c)
+        max     a,b
+        move    b,x:(r7+$3c)
         move    x:(r7+$23),x0
         move    #>$07ae14,y1
         mpy     x0,y1,a
@@ -355,8 +359,8 @@ cbe2:
         move    x:(r7+$3c),x0
         mpy     x0,y1,a
         move    a,x:(r7+$3c)
-; ---- the deck's figures (x:(r1+n1), r1 = r7, n1 = DECK + $40 drift, $44 flutter, $48/$4c their rates, $50 drive,
-; $54 hiss, $58 top, $5c bump): the drive's target ($65), the hiss, the top, the bump, the swings
+; ---- the deck's figures (r2 from $3f + DECK, n2 = 4: drive, hiss, top, drift, flutter, their rates, bump, read in that
+; order down to the bump): the drive's target ($65), the hiss, the top, the swings; y0 holds g up to them
         move    x:(r7+$24),x0
         move    #$3c,y1
         move    x:(r2)+n2,a
@@ -411,7 +415,7 @@ cbe2:
         move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$0c)
-; uneven heads: the right head's wear wanders ($69); its top less top x dull to $3f, its level's loss dull x LVL_IMB to $6f
+; uneven heads: the right head's wear wanders ($69); its top less top x dull to $1b, its level's loss dull x LVL_IMB to $6f
         move    #>$000130,y1
         move    x:(r7+$77),x0
         move    x:(r7+$69),a
@@ -419,7 +423,12 @@ cbe2:
         and     #>$7fffff,a
         move    a1,x:(r7+$69)
         move    a1,a
-        bsr     cbtq
+        sub     #>$400000,a
+        abs     a
+        neg     a
+        add     #>$200000,a
+        asl     #2,a,a
+        move    a,x0
         move    #>$19999a,y1
         mpy     x0,y1,a
         add     #>$200000,a
@@ -585,13 +594,13 @@ cbk1:
         bsr     cbcl
         move    b,x:(r7+$17)
 ; ---- a dropout: one under way counts down, else GAPS (x wear) may start one
+        move    x:(r7+$01),y0
         move    x:(r7+$03),a
         tst     a
         ble     cbg1
         move    n7,x0
         sub     x0,a
         move    a1,x:(r7+$03)
-        tst     a
         bgt     cbg3
         clr     a
         move    a,x:(r7+$03)
@@ -600,13 +609,11 @@ cbk1:
         bra     cbg3
 cbg1:
         move    x:(r7+$26),x0
-        move    x0,y1
-        mpy     x0,y1,a         #>$008000,y1
+        mpy     x0,x0,a         #>$008000,y1
         move    a,x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$01),y1
-        mpy     x0,y1,a
+        mpy     y0,x0,a
         asl     #1,a,a
         move    a,x0
         move    x:(r7+$34),a
@@ -615,9 +622,7 @@ cbg1:
         move    x:(r7+$35),x0
         move    #>7938,y1
         mpy     x0,y1,a
-        move    a1,x0
-        move    #>441,a
-        add     x0,a
+        add     #>441,a
         move    a1,x:(r7+$03)
         move    x:(r7+$36),x0
         move    #$60,y1
@@ -627,13 +632,11 @@ cbg1:
 cbg3:
 ; ---- a glitch (GLCH x wear): a speed hiccup, or (none under way) a lost head contact
         move    x:(r7+$2b),x0
-        move    x0,y1
-        mpy     x0,y1,a         #>$004000,y1
+        mpy     x0,x0,a         #>$004000,y1
         move    a,x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$01),y1
-        mpy     x0,y1,a
+        mpy     y0,x0,a
         asl     #1,a,a
         move    a,x0
         move    x:(r7+$39),a
@@ -641,7 +644,6 @@ cbg3:
         bge     cbg6
         move    x:(r7+$3a),a
         and     #>$400000,a
-        tst     a
         beq     cbg4
         move    x:(r7+$3a),a
         sub     #>$600000,a
@@ -658,22 +660,18 @@ cbg4:
         move    x:(r7+$3a),x0
         move    #>882,y1
         mpy     x0,y1,a
-        move    a1,x0
-        move    #>441,a
-        add     x0,a
+        add     #>441,a
         move    a1,x:(r7+$03)
         move    #>$0ccccd,x0
         move    x0,x:(r7+$6d)
 cbg6:
 ; ---- a click (DUST x wear): its size a random word x DUST's loudest
         move    x:(r7+$2a),x0
-        move    x0,y1
-        mpy     x0,y1,a         #$01,y1
+        mpy     x0,x0,a         #>$010000,y1
         move    a,x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$01),y1
-        mpy     x0,y1,a
+        mpy     y0,x0,a
         asl     #1,a,a
         move    a,x0
         move    x:(r7+$37),a
@@ -698,20 +696,17 @@ cbg7:
         move    n7,x0
         sub     x0,a
         move    a1,x:(r7+$6a)
-        tst     a
         bgt     cbk3
         clr     a
         move    a,x:(r7+$6a)
         bra     cbk3
 cbk2:
         move    x:(r7+$26),x0
-        move    x0,y1
-        mpy     x0,y1,a         #>$004000,y1
+        mpy     x0,x0,a         #>$004000,y1
         move    a,x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$01),y1
-        mpy     x0,y1,a
+        mpy     y0,x0,a
         asl     #1,a,a
         move    a,x0
         move    x:(r7+$3b),a
@@ -720,9 +715,7 @@ cbk2:
         move    x:(r7+$35),x0
         move    #>2646,y1
         mpy     x0,y1,a
-        move    a1,x0
-        move    #>3087,a
-        add     x0,a
+        add     #>3087,a
         move    a1,x:(r7+$6a)
 cbk3:
 ; the bump's level ($3b, once the crease's random word there is read)
@@ -848,7 +841,7 @@ cbpk:
         move    (r0)-
         move    (r5)+n5
         move    r5,x:(r7+$02)
-; Back to linear addressing, as the code after us expects: m5 held the ring's modulus.
+; Back to linear addressing, as the code after us expects: m5 and m2 held the ring's modulus.
 cbzz:
         move    #>$ffffff,m5
         move    #>$ffffff,m2
@@ -875,10 +868,15 @@ cbcl:
 
 ; x0 = a sine of the phase a1 (Q23 cycles): the triangle t, then t + t/2 - t^3/2 (b is used).
 cbsn:
-        bsr     cbtr
-        move    x0,y1
+        and     #>$7fffff,a
+        sub     #>$400000,a
+        abs     a
+        neg     a
+        add     #>$200000,a
+        asl     #2,a,a
+        move    a,x0
         tfr     x0,b
-        mpy     x0,y1,a
+        mpy     x0,x0,a
         move    a,y1
         mpy     x0,y1,a         #$40,y1
         mac     x0,y1,b         a,x0
