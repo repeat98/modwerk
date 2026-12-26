@@ -1,10 +1,10 @@
 {
   "module": "johnson-johnson",
-  "version": "0.1.1-experimental",
-  "base": "d324c269b61c1a20",
-  "scene": "MKII 1.40C, bank C Part 1, C02 empty, C01 medium, T1 T3 T6 T7 FX2",
+  "version": "0.1.2-experimental",
+  "base": "09e5b12b (base 0.8.12 development twin of 583540c7b)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-12-20T18:18:38.552Z",
+  "measuredAt": "2026-12-25T23:00:46.177Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 1.7,
-  "each": 1.4,
+  "first": 5,
+  "each": 1,
   "points": [
-    89.2,
-    89.6,
-    92.3,
-    91.1,
-    92.5
+    78.8,
+    83.7,
+    84.8,
+    85.2,
+    86.2
   ],
   "adds": [
-    0.4,
-    3.1,
-    1.9,
-    3.3
+    4.9,
+    6,
+    6.4,
+    7.4
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 77,
-      "frame": 38.8,
+      "frameMax": 31.1,
+      "frame": 21.6,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 91.2,
-      "frame": 50.2,
+      "frameMax": 83.5,
+      "frame": 39,
       "dropped": 0,
       "stalls": 0
     }

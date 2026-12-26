@@ -101,7 +101,7 @@
     "limitations": [
       "When upgrading from 0.1.x, move MIX settings and automation from C to F and set TONE to 64. The six main controls keep their 0.2.x slots and values.",
       "SEND adds the reverb to the full dry track. Leave headroom for the return.",
-      "On the tested MKII six of eight tracks fit at once; T4 and T8 are refused with NO ROOM. Listening, an MKI, played automation, Part/project persistence, physical reboot and complete runtime memory bounds remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
+      "On the tested MKII, on base 0.8.10, six of eight tracks fit at once; T4 and T8 were refused with NO ROOM. Base 0.8.12 has delay memory for all eight, not yet tried on a unit. Listening, an MKI, played automation, Part/project persistence, physical reboot and complete runtime memory bounds remain unverified for this source. The noise in report #428 has not been reproduced on hardware.",
       "DSP cost was read on one MKII at three settings; whole-instrument contention, maximum streaming/USB load and arbitrary companion FX are not measured."
     ],
     "effectId": 23,

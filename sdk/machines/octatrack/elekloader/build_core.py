@@ -1317,6 +1317,9 @@ REFUSAL_EDITS = {
 # allowed yet stays NONE and is owed, as a parked id is. The interrupt never walks the installed modules: the tick keeps a table
 # of the blocks open to each id. What the tick judged counts only while no start was judged since. The block plan follows what
 # really started (runs[]). Applied after every table above.
+# The check also lets one module effect a core start in a frame: an init that clears its delay memory costs up to a twentieth of
+# a frame, and eight at once, as after a Part change, left T5-T8 none to spare (docs/OCTATRACK_DSP_WINDOW.md). The others follow
+# in the DSP's own order, one a frame (0.36 ms), and are judged again when their turn comes. The tick's starts pass it too.
 START_CHECK_EDITS = {
     'buffers.h': (
         ('    uint8_t live[16], target[16], known[16];\n',
@@ -1379,6 +1382,7 @@ START_CHECK_EDITS = {
          'uint32_t modwerk_machine_mask(void);\n'
          'void modwerk_machine_unmask(uint32_t);\n'
          'static volatile uint8_t gated[16];  /* the id dl_start_gate kept back in each slot, 0 none: reinit() owes it */\n'
+         'static volatile uint16_t queued;    /* the slots of these that only wait for their turn: dl_start_gate starts them itself */\n'
          'static uint8_t again[16];           /* what runs there is judged again on the next tick (nudge) */\n'
          'enum { OFF=254 };                   /* last[i]: the slot\'s effect was taken off, the DSP may not have had the NONE yet */\n'
          '#ifdef MODWERK_RESIDENT_STOCK_HOOKS\n'
@@ -1423,23 +1427,30 @@ START_CHECK_EDITS = {
          '    typedef uint32_t __attribute__((may_alias)) four;\n'
          '    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n'
          '    const volatile four *now=(const volatile four *)ids; const four *was=(const four *)last;\n'
-         '    if(now[0]==was[0] && now[1]==was[1] && now[2]==was[2] && now[3]==was[3]) return; /* nearly every frame */\n'
+         '    static uint32_t began[2];    /* 1 + dl_frames at each core\'s last start of a module: a late frame is not counted, its starts go\n'
+         '                                  * out with the next one */\n'
+         '    if(!queued && now[0]==was[0] && now[1]==was[1] && now[2]==was[2] && now[3]==was[3]) return; /* nearly every frame */\n'
          '    if(!dl_reinit_enabled || !dl_residency_enabled) return;\n'
-         '    for(unsigned i=0;i<16;++i) {\n'
-         '        unsigned p=ids[i],runs=HELD;\n'
+         '    for(unsigned n=0;n<16;++n) {\n'
+         '        unsigned i=n>>1|(n&1u)<<3,c=dl_buffers_core(i),p=ids[i],runs=HELD,waits=queued>>i&1u; /* T1 FX1, T1 FX2, T2 FX1 ... */\n'
+         '        if(waits) { queued&=(uint16_t)~(1u<<i); if(!p && intended(i)==gated[i]) p=gated[i]; } /* else NONE was picked meanwhile, or\n'
+         '                                  * the Part\'s number is not there yet: left to the tick */\n'
          '        if(p>=DL_PACKAGES || p==last[i]) continue;\n'
          '        /* Until the DSP has had the slot\'s last change, p can be what it still runs, on the old block. */\n'
          '        if(dl_frames-settled_at[i]>1u) {\n'
          '            if(last[i]==OFF) last[i]=buffers.runs[i]=0;\n'
-         '            if(p) runs=judge(i,p);\n'
+         '            waits=fx_in(modwerk_fx_modules,p) && began[c]==dl_frames+1u;\n'
+         '            if(p && !waits) runs=judge(i,p);\n'
          '        }\n'
          '        if(p) {\n'
          '            ++gate_runs;\n'
          '            if(runs!=HELD) {\n'
          '                buffers.runs[i]=(uint8_t)runs; last[i]=(uint8_t)p; settled=settled_at[i]=dl_frames;\n'
+         '                if(fx_in(modwerk_fx_modules,p)) began[c]=dl_frames+1u;\n'
+         '                ids[i]=(uint8_t)p; gated[i]=0;\n'
          '                continue;\n'
          '            }\n'
-         '            ids[i]=0; gated[i]=(uint8_t)p;\n'
+         '            ids[i]=0; gated[i]=(uint8_t)p; queued|=(uint16_t)(waits<<i);\n'
          '        }\n'
          '        if(last[i] && last[i]!=OFF) { last[i]=OFF; settled_at[i]=dl_frames; } /* gone with this frame */\n'
          '    }\n'
@@ -1449,8 +1460,9 @@ START_CHECK_EDITS = {
          '/* Stock wrote p in slot i since the last frame, or its effect has just been taken off: dl_start_gate goes first, before the DSP\n'
          ' * has either, and the tick comes back to the slot. */\n'
          'static unsigned fresh(unsigned i,unsigned p) { return p<DL_PACKAGES && p!=last[i]; }\n'
-         '/* The tick\'s writes to slot i: `id` starts there and `owe` is kept back, 0 none. 0 when a start was judged since `seen`, another\n'
-         ' * task wrote the slot since it showed `was`, or the DSP may not have had the last start there: judged again on the next tick. */\n'
+         '/* The tick\'s writes to slot i: `id` goes there, for dl_start_gate to start, and `owe` is kept back, 0 none. 0 when a start was\n'
+         ' * judged since `seen`, another task wrote the slot since it showed `was`, or the DSP may not have had the last start there: judged\n'
+         ' * again on the next tick. */\n'
          'DL_UI_SIZE static unsigned settle(unsigned i,uint32_t seen,unsigned was,unsigned id,unsigned owe) {\n'
          '    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n'
          '    uint32_t bit=1u<<i,sr=modwerk_machine_mask();\n'
@@ -1459,11 +1471,11 @@ START_CHECK_EDITS = {
          '        gated[i]=0;\n'
          '        if(!owe) parked&=~bit;\n'
          '        else { if(!(parked&bit)) ++dl_parked; parked|=bit; owed_id[i]=(uint8_t)owe; }\n'
-         '        if(id) {\n'
+         '        if(id!=was) ids[i]=(uint8_t)id;\n'
+         '        if(id && id==was) {\n'
          '            buffers.runs[i]=id<DL_PACKAGES && initialized && dl_catalog[id].buffer ? (uint8_t)(dl_buffers_held(&buffers,i)+1u) : 0u;\n'
          '            last[i]=(uint8_t)id; settled=settled_at[i]=dl_frames;\n'
-         '        } else if(last[i] || was) { last[i]=OFF; settled_at[i]=dl_frames; }\n'
-         '        if(id!=was) ids[i]=(uint8_t)id;\n'
+         '        } else if(!id && (last[i] || was)) { last[i]=OFF; settled_at[i]=dl_frames; }\n'
          '    }\n'
          '    modwerk_machine_unmask(sr);\n'
          '    return ok;\n'
@@ -1524,7 +1536,7 @@ START_CHECK_EDITS = {
          """    for(unsigned i=0;i<16;++i) {
         uint32_t seen=gate_seen();
         unsigned g=gated[i],p=ids[i],id=p,owe=0,anew=again[i],reads=p<DL_PACKAGES && initialized && dl_catalog[p].buffer;
-        if(fresh(i,p)) continue;
+        if(fresh(i,p) || (queued>>i&1u)) continue;
         again[i]=0;
         if(!p) {
             owe=g ? g : (parked>>i&1u) && intended(i)==owed_id[i] ? owed_id[i] : 0u;

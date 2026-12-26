@@ -3,39 +3,44 @@
 ; 00..03 step, phase, fill, table. 04..07 target frequencies and damping.
 ; 08 hash, 09 density, 0a gain target, 0b packed trajectory, 0c size offset.
 ; 0d active effect. DECI and FM reuse 10..12. DECI also uses 0b and 13
-; for the input filter weight and history. SHFT uses 16..1f for all-pass states.
+; for the input filter weight and history.
 ; 0e..0f gap attenuation target and slew. Negative history means first block.
-; 10..14 slewed frequencies, damping, mix. 15 input. 16..1b three low/band pairs.
+; 10..14 slewed frequencies, damping, mix. 16..1b three low/band pairs.
+; 20..33 SHFT's five pairs of all-pass sections, each coefficient beside its
+; state. 1f takes a spare write.
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
+        move    #>$ffffff,m4
         do      #$20,>jjzi
         move    a,x:(r5)+
 jjzi:
-        nop
+        move    #>$fab1e0,r4
+        do      #10,>jjzk
+        move    p:(r4)+,x0
+        move    x0,x:(r5)+
+        move    a,x:(r5)+
+jjzk:
         move    #>$ffffff,x0
         move    x0,x:(r7+$0f)
-        move    #>$fab1e0,r5
-        move    r5,x:(r7+$03)
+        move    r4,x:(r7+$03)
         rts
 proc:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         move    r7,a
         lsr     #8,a
-        and     #>$f,a
+        and     #$f,a
         lsl     #2,a
         add     #>$7fb1,a
         move    a1,r4
-        nop
         move    x:(r4),a
         tst     a
         beq     jjno
         move    x:>$207,x0
         add     x0,a
         move    a1,r4
-        nop
         move    x:(r4+$2),a
         and     #>$ffff,a
         move    a1,x:(r7+$02)
@@ -72,7 +77,7 @@ proc:
         cmp     x0,b
         beq     jjra
         bgt     jjfi
-        add     #>$4,a
+        add     #$4,a
         asr     #3,a,a
         move    a1,x:(r7+$09)
         move    x:(r6+$0),a
@@ -83,14 +88,14 @@ proc:
         bsr     jjhs
         move    x:(r7+$00),a
         add     x0,a
-        and     #>$f,a
+        and     #$f,a
         move    a1,x0
         move    x:(r7+$09),y1
         mpy     x0,y1,a
         asr     #1,a,a
         move    a0,x0
         move    x0,a
-        and     #>$f,a
+        and     #$f,a
         move    x:(r7+$09),x0
         cmp     x0,a
         bge     jjof
@@ -152,12 +157,22 @@ jjgn:
         move    x:(r6+$e),a
         lsr     #16,a
         and     #>$7f,a
-        add     #>941,a
-        move    x:(r7+$03),x0
-        add     x0,a
-        move    a1,r5
-        nop
-        move    p:(r5),y1
+        add     #1,a
+        lsl     #15,a
+        move    a1,x0
+; 1/(GATE+1), rounded to the nearest 24-bit value: a dividend one part below
+; 2^15 keeps the quotient of 1 in range and rounds the others alike.
+        move    #>$7fff,a
+        move    #>$ffffff,a0
+        do      #25,>jjdi
+        div     x0,a
+jjdi:
+        move    a0,x0
+        clr     a
+        move    x0,a1
+        add     #1,a
+        asr     a
+        move    a,y1
         move    x:(r7+$01),x0
         mpy     x0,y1,a
         asl     #7,a,a
@@ -191,7 +206,7 @@ jjen:
         blt     jjsl
         move    x:(r7+$08),a
         lsr     #13,a
-        and     #>3,a
+        and     #3,a
 jjsl:
         move    a1,x1
         move    x1,a
@@ -265,7 +280,7 @@ jjgb:
         move    a1,x0
         move    #>20,y1
         mpy     x0,y1,a
-        add     #>6,a
+        add     #6,a
 jjvc:
         move    a1,x0
         move    x0,a
@@ -286,7 +301,6 @@ jjvc:
         tgt     x0,a
         add     x1,a
         move    a1,r5
-        nop
         move    p:(r5),a
         move    a1,x:(r7+$0b)
 ; MTH moves the first formant another octave either way.
@@ -318,7 +332,7 @@ jjvc:
 jjpr:
         move    x:(r6+$2),a
         lsr     #16,a
-        and     #>7,a
+        and     #7,a
         move    #>6,x0
         cmp     x0,a
         tgt     x0,a
@@ -356,9 +370,8 @@ jjpr:
         cmp     x0,b
         blt     jjbc
         beq     jjsp
-        add     #>21,a
+        add     #14,a
         move    a1,r5
-        nop
         move    p:(r5),y1
         move    y1,x:(r7+$04)
         move    x:(r7+$06),x0
@@ -370,9 +383,8 @@ jjpr:
         move    a,x:(r7+$05)
         bra     jjof
 jjsp:
-        add     #>14,a
+        add     #7,a
         move    a1,r5
-        nop
         move    p:(r5),x0
         move    x:(r7+$06),y1
         mpy     x0,y1,a
@@ -381,27 +393,37 @@ jjsp:
         bra     jjof
 jjbc:
 ; DECI: round before masking. Each program follows its own hold curve.
+; The mask is minus twice the rounding bias.
         move    a1,r5
-        nop
         move    p:(r5),x0
-        add     #>7,a
-        move    a1,r5
-        nop
-        move    p:(r5),y1
-        move    x0,x:(r7+$04)
-        move    y1,x:(r7+$05)
-        move    x1,a
-        lsl     #4,a
-        add     #>829,a
-        move    x:(r7+$03),x0
-        add     x0,a
-        move    a1,x1
+        move    x0,x:(r7+$05)
+        tfr     x0,a
+        asl     a
+        neg     a
+        move    a1,x:(r7+$04)
+; Hold curves: seven columns of seven bits in two words a position.
         move    x:(r7+$01),a
         lsr     #19,a
-        add     x1,a
+        move    x1,b
+        cmp     #3,b
+        blt     jjh0
+        sub     #3,b
+        add     #16,a
+jjh0:
+        move    b1,x0
+        lsl     #3,b
+        sub     x0,b
+        add     #>565,a
+        move    x:(r7+$03),x0
+        add     x0,a
+        move    b1,x1
         move    a1,r5
-        nop
+        clr     a
         move    p:(r5),x0
+        move    x0,a1
+        asr     x1,a,a
+        and     #>$7f,a
+        move    a1,x0
         move    x:(r7+$06),y1
         mpy     x0,y1,a
         asl     #1,a,a
@@ -436,7 +458,7 @@ jjdl:
 ; Through 12 samples keep the original rate. Compress the excess 8:1,
 ; limiting the interval to 20 samples (2.205 kHz at 44.1 kHz).
         move    x:(r7+$06),a
-        sub     #>11,a
+        sub     #11,a
         clr     b
         tst     a
         ble     jjdm
@@ -445,7 +467,7 @@ jjdl:
         move    #>8,x0
         cmp     x0,a
         tgt     x0,a
-        add     #>11,a
+        add     #11,a
         move    a,x:(r7+$06)
 ; Ease in a low pass before sampling, then slow the output slew. Both
 ; respond to the uncompressed interval, even when the rate has hit its cap.
@@ -506,174 +528,31 @@ jjdv:
         move    x:(r7+$0a),a
         move    x:(r7+$14),x0
         add     x0,a
-        tst     a
-        beq     jjrs
-        move    x:(r7+$0d),a
-        tst     a
         bne     jjfx
-        move    #>$1,n0
-        nop
-        do      n7,>jjlp
-; Slew all coefficients and the blend at audio rate.
-        move    x:(r7+$04),a
-        move    x:(r7+$10),y1
-        sub     y1,a
-        asr     #5,a,a
-        add     y1,a
-        move    a,x:(r7+$10)
-        move    x:(r7+$05),a
-        move    x:(r7+$11),y1
-        sub     y1,a
-        asr     #5,a,a
-        add     y1,a
-        move    a,x:(r7+$11)
-        move    x:(r7+$06),a
-        move    x:(r7+$12),y1
-        sub     y1,a
-        asr     #5,a,a
-        add     y1,a
-        move    a,x:(r7+$12)
-        move    x:(r7+$07),a
-        move    x:(r7+$13),y1
-        sub     y1,a
-        asr     #5,a,a
-        add     y1,a
-        move    a,x:(r7+$13)
-        move    x:(r7+$0a),a
-        move    x:(r7+$14),y1
-        sub     y1,a
-        asr     #5,a,a
-        add     y1,a
-        move    a,x:(r7+$14)
-        move    x:(r0),a
-        move    x:(r0+n0),x0
-        add     x0,a
-        asr     #5,a,a
-        move    a,x:(r7+$15)
-; Three damped state-variable sections. low += f * band,
-; band += f * (input/16 - low - damping * band).
-        move    x:(r7+$17),x0
-        move    x:(r7+$10),y1
-        move    x:(r7+$16),a
-        mac     x0,y1,a
-        rnd     a
-        move    a,x:(r7+$16)
-        move    x:(r7+$15),b
-        sub     a,b
-        move    x:(r7+$13),y1
-        mac     -x0,y1,b
-        move    x0,a
-        move    b,x0
-        move    x:(r7+$10),y1
-        mac     x0,y1,a
-        rnd     a
-        move    a,x:(r7+$17)
-        move    x:(r7+$19),x0
-        move    x:(r7+$11),y1
-        move    x:(r7+$18),a
-        mac     x0,y1,a
-        rnd     a
-        move    a,x:(r7+$18)
-        move    x:(r7+$15),b
-        sub     a,b
-        move    x:(r7+$13),y1
-        mac     -x0,y1,b
-        move    x0,a
-        move    b,x0
-        move    x:(r7+$11),y1
-        mac     x0,y1,a
-        rnd     a
-        move    a,x:(r7+$19)
-        move    x:(r7+$1b),x0
-        move    x:(r7+$12),y1
-        move    x:(r7+$1a),a
-        mac     x0,y1,a
-        rnd     a
-        move    a,x:(r7+$1a)
-        move    x:(r7+$15),b
-        sub     a,b
-        move    x:(r7+$13),y1
-        mac     -x0,y1,b
-        move    x0,a
-        move    b,x0
-        move    x:(r7+$12),y1
-        mac     x0,y1,a
-        rnd     a
-        move    a,x:(r7+$1b)
-; Compensate resonance, then round the top of the wet signal with a cubic.
-        move    x:(r7+$17),a
-        move    x:(r7+$19),x0
-        move    #>$700000,y1
-        mac     x0,y1,a
-        move    x:(r7+$1b),x0
-        move    #>$340000,y1
-        mac     x0,y1,a
-        move    a,x0
-        move    x:(r7+$13),y1
-        mpy     x0,y1,a
-        asl     #5,a,a
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        asr     #1,a,a
-        move    x0,b
-        sub     a,b
-        move    x0,a
-        asr     #1,a,a
-        add     b,a
-        move    a,x0
-        move    x:(r7+$14),y1
-        mpy     x0,y1,a
-        move    a,b
-        bsr     jjdy
-        move    x:(r0),x0
-        mac     x0,y1,a
-        add     x0,a
-        move    a,x:(r0)+
-        move    x:(r0),x0
-        mac     x0,y1,b
-        add     x0,b
-        move    b,x:(r0)+
-        nop
-jjlp:
-        nop
-        rts
-jjno:
-        move    #>$ffffff,x0
-        move    x0,x:(r7+$0f)
-        bra     jjcl
-jjrs:
         move    x:(r7+$0e),a
         move    x:(r7+$0f),x0
         add     x0,a
-        tst     a
         beq     jjcl
-        do      n7,>jjre
-        clr     a
-        move    a1,y1
-        move    a,b
-        bsr     jjdy
-        move    x:(r0),x0
-        mac     x0,y1,a
-        add     x0,a
-        move    a,x:(r0)+
-        move    x:(r0),x0
-        mac     x0,y1,b
-        add     x0,b
-        move    b,x:(r0)+
-        nop
-jjre:
-        nop
+; Only the dry gain moves: the same loop with no kernel (4).
+        move    #>4,x0
+        move    x0,x:(r7+$0d)
+        bsr     jjfx
+        bra     jjcl
+jjno:
+        move    #>$ffffff,x0
+        move    x0,x:(r7+$0f)
 jjcl:
 ; No lane or fully dry. Clear only the private slews and filter history.
         lua     (r7+16),r5
         clr     a
+        move    #2,n5
         do      #16,>jjzc
         move    a,x:(r5)+
 jjzc:
-        nop
+        move    (r5)+
+        do      #10,>jjzd
+        move    a,x:(r5)+n5
+jjzd:
         move    a,x:(r7+$05)
         rts
 jjcf:
@@ -688,7 +567,6 @@ jjcf:
         move    x:(r7+$03),x0
         add     x0,a
         move    a1,r5
-        nop
         move    p:(r5),x0
         rts
 jjhs:
@@ -706,25 +584,85 @@ jjhs:
         rts
 
 jjfx:
-        move    #>$1,n0
-        nop
+        move    #>$3ff,m1
+        move    #>$100,n1
+        lua     (r7+$20),r2
+        lua     (r7+$1f),r3
+        move    #2,n5
         do      n7,>jjfl
         move    x:(r7+$0a),a
         move    x:(r7+$14),y1
         sub     y1,a
         asr     #5,a,a
-        add     y1,a
+        add     y1,a            x:(r0)+,x0
+        move    x:(r0)-,b
         move    a,x:(r7+$14)
-        move    x:(r0),a
-        move    x:(r0+n0),x0
-        add     x0,a
-        asr     #1,a,a
+        add     x0,b
+        asr     b
+        move    x:(r7+$0d),a
+        move    b,x1
+        cmp     #2,a
+        blt     >jjlo
+        bgt     >jjhi
+; SHFT. At digital silence fixed-point poles can ring by a few counts.
+; Clear the all-pass history after 4096 consecutive zero inputs.
+        move    x1,a
+        move    x:(r7+$05),b
+        add     #1,b
+        move    #0,y1
+        tst     a
+        tne     y1,b
+        cmp     #>4096,b
+        move    b,x:(r7+$05)
+        bge     >jjzz
+; Two chains of five first-order all-pass sections approach
+; quadrature. Each section computes out = z + k*in, z = in - k*out.
+; Coefficients minimize squared phase error on 600 log-spaced points
+; from 45 Hz to 17 kHz. Leave two bits of headroom while filtering.
+; X0 and Y0 carry the chains, Y1 and X1 their coefficients.
+        move    r2,r4
+        move    r3,r5
+        asr     #2,a,a
+        move    x:(r4)+,y1
+        move    a,x0
+        move    a,y0
+        move    x:(r4)+,a
+        do      #5,>jjap
+        macr    x0,y1,a         x:(r4)+,x1
+        tfr     x0,b            b,x:(r5)+n5
+        move    a,x0
+        macr    -x0,y1,b        x:(r4)+,a
+        macr    x1,y0,a
+        tfr     y0,b            b,x:(r5)+n5
+        move    a,y0
+        macr    -x1,y0,b        x:(r4)+,y1
+        move    x:(r4)+,a
+jjap:
+        move    b,x:(r5)
+        move    x:(r7+$10),a
+        move    x:(r7+$04),x1
+        add     x1,a
+        move    a1,x:(r7+$10)
+        bsr     jjsc
         move    a,x1
-        move    x:(r7+$0d),b
-        move    #>2,x0
-        cmp     x0,b
-        blt     >jjbh
-        beq     >jjrn
+        move    b,y1
+        mpy     x1,y0,a
+        mac     -x0,y1,a
+        asl     #2,a,a
+        bra     >jjtn
+jjzz:
+        move    r2,r4
+        clr     a
+        do      #10,>jjzy
+        move    (r4)+
+        move    a,x:(r4)+
+jjzy:
+        move    a,x:(r7+$05)
+        bra     >jjtn
+jjhi:
+        cmp     #3,a
+        move    #0,x0
+        bgt     >jjwt
 ; FM. The incoming track modulates oscillator frequency. Its own
 ; rectified level opens the carrier so there is no drone on a rest.
         move    x1,x0
@@ -733,12 +671,11 @@ jjfx:
         mac     x0,y1,b
         move    x:(r7+$10),x0
         add     x0,b
+        tfr     x1,a
         move    b1,x:(r7+$10)
-        move    x1,a
         abs     a
         move    x:(r7+$11),x0
         sub     x0,a
-        tst     a
         bgt     jjfa
         asr     #4,a,a
 jjfa:
@@ -746,162 +683,17 @@ jjfa:
         add     x0,a
         move    a,x:(r7+$11)
         move    b1,a
-        bsr     jjsn
-        move    a,x0
+        bsr     jjsc
         move    x:(r7+$11),y1
+        move    b,x0
         mpy     x0,y1,a
         bra     >jjtn
-jjrn:
-; At digital silence fixed-point poles can ring by a few counts.
-; Clear the all-pass history after 4096 consecutive zero inputs.
-        move    x1,a
+jjlo:
         tst     a
-        bne     jjlv
-        move    x:(r7+$05),a
-        add     #>1,a
-        move    #>4096,x0
-        cmp     x0,a
-        blt     jjsv
-        clr     a
-        move    a,x:(r7+$16)
-        move    a,x:(r7+$17)
-        move    a,x:(r7+$18)
-        move    a,x:(r7+$19)
-        move    a,x:(r7+$1a)
-        move    a,x:(r7+$1b)
-        move    a,x:(r7+$1c)
-        move    a,x:(r7+$1d)
-        move    a,x:(r7+$1e)
-        move    a,x:(r7+$1f)
-        move    a,x:(r7+$05)
-        bra     >jjtn
-jjlv:
-        clr     a
-jjsv:
-        move    a,x:(r7+$05)
-; SHFT. Two chains of five first-order all-pass sections approach
-; quadrature. Each section computes out = z + k*in, z = in - k*out.
-; Coefficients minimize squared phase error on 600 log-spaced points
-; from 45 Hz to 17 kHz. Leave two bits of headroom while filtering.
-        move    x1,a
-        asr     #2,a,a
-        move    a,x0
-        move    x0,x:(r7+$15)
-        move    #>$805b2f,y1
-        move    x:(r7+$16),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$16)
-        move    #>$830d48,y1
-        move    x:(r7+$18),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$18)
-        move    #>$8e220d,y1
-        move    x:(r7+$1a),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$1a)
-        move    #>$b7ef57,y1
-        move    x:(r7+$1c),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$1c)
-        move    #>$19f0cf,y1
-        move    x:(r7+$1e),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$1e)
-        move    x0,x:(r7+$11)
-        move    x:(r7+$15),x0
-        move    #>$814be2,y1
-        move    x:(r7+$17),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$17)
-        move    #>$86aaa3,y1
-        move    x:(r7+$19),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$19)
-        move    #>$9cf2ad,y1
-        move    x:(r7+$1b),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$1b)
-        move    #>$e28041,y1
-        move    x:(r7+$1d),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$1d)
-        move    #>$59405c,y1
-        move    x:(r7+$1f),a
-        mac     x0,y1,a
-        rnd     a
-        move    x0,b
-        move    a,x0
-        mac     -x0,y1,b
-        rnd     b
-        move    b,x:(r7+$1f)
-        move    x0,x:(r7+$13)
-        move    x:(r7+$10),a
-        move    x:(r7+$04),x0
-        add     x0,a
-        move    a1,x:(r7+$10)
-        bsr     jjsn
-        move    a,y1
-        move    x:(r7+$11),x0
-        mpy     x0,y1,a
-        move    a,x:(r7+$11)
-        move    x:(r7+$10),a
-        add     #>$400000,a
-        bsr     jjsn
-        move    a,y1
-        move    x:(r7+$13),x0
-        move    x:(r7+$11),a
-        neg     a
-        mac     x0,y1,a
-        asl     #2,a,a
-        bra     >jjtn
-jjbh:
-; Track the source even on short holds, so extending one starts from
+        beq     >jjvw
+; DECI. Track the source even on short holds, so extending one starts from
 ; the current signal. A zero weight leaves the original quantizer input.
+        tfr     b,a
         move    x:(r7+$0b),b
         tst     b
         beq     jjdp
@@ -910,19 +702,18 @@ jjbh:
         move    x1,a
         mac     -x0,y1,a
         move    x:(r7+$13),x0
-        mac     x0,y1,a
-        rnd     a
+        macr    x0,y1,a
         move    a,x1
 jjdp:
         move    x1,x:(r7+$13)
         move    x:(r7+$10),b
         tst     b
         bne     jjhd
-        move    x:(r7+$06),b
 ; Quantize magnitude before restoring sign so both rails round alike.
         abs     a
         move    x:(r7+$05),x0
         add     x0,a
+        move    x:(r7+$06),b
         move    a,x0
         move    x0,a
         move    x:(r7+$04),x0
@@ -937,7 +728,7 @@ jjqp:
         move    a1,x:(r7+$11)
         bra     jjst
 jjhd:
-        sub     #>1,b
+        sub     #1,b
         move    x:(r7+$11),a
 jjst:
         move    b,x:(r7+$10)
@@ -950,74 +741,120 @@ jjst:
         beq     jjtn
         move    x:(r7+$12),b
         abs     b
-        move    #>5,x0
-        cmp     x0,b
+        cmp     #5,b
         bgt     jjtn
         move    a,x:(r7+$12)
-jjtn:
+        bra     jjtn
+jjvw:
+; VOWL. Slew all coefficients at audio rate.
+        move    x1,a
+        lua     (r7+$04),r4
+        asr     #4,a,a
+        lua     (r7+$10),r5
         move    a,x1
-        move    x:(r7+$12),b
+        do      #4,>jjv4
+        move    x:(r4)+,a
+        move    x:(r5),y1
+        sub     y1,a
+        asr     #5,a,a
+        add     y1,a
+        move    a,x:(r5)+
+jjv4:
+; Three damped state-variable sections. low += f * band,
+; band += f * (input/16 - low - damping * band).
+        lua     (r7+$10),r4
+        lua     (r7+$16),r5
+        move    a,y0
+        do      #3,>jjv3
+        move    x:(r4)+,y1
+        move    x:(r5)+,a
+        move    x:(r5)-,x0
+        macr    x0,y1,a         x1,b
+        sub     a,b             a,x:(r5)+
+        mac     -y0,x0,b
+        tfr     x0,a
         move    b,x0
-        move    x:(r7+$07),y1
-        mac     -x0,y1,b
-        move    x1,x0
-        mac     x0,y1,b
-        rnd     b
-        move    b,x:(r7+$12)
-        move    b,x0
-        move    x:(r7+$14),y1
-        mpy     x0,y1,a
-        move    a,b
-        bsr     jjdy
-        move    x:(r0),x0
+        macr    x0,y1,a
+        move    a,x:(r5)+
+jjv3:
+; Compensate resonance, then round the top of the wet signal with a cubic.
+        move    x:(r7+$17),a
+        move    x:(r7+$19),x0
+        move    #$70,y1
         mac     x0,y1,a
-        add     x0,a
-        move    a,x:(r0)+
-        move    x:(r0),x0
-        mac     x0,y1,b
-        add     x0,b
-        move    b,x:(r0)+
-        nop
-jjfl:
-        nop
-        rts
-
-; B is the wet contribution. Cancel the larger of the wet mix and
-; the gap attenuation from dry. Snap the last 64 counts to exact -1.
-jjdy:
+        move    x:(r7+$1b),x0
+        move    #$34,y1
+        mac     x0,y1,a
+        move    a,x0
+        mpy     y0,x0,a
+        asl     #5,a,a
+        move    a,x0
+        mpy     x0,x0,a
+        move    a,y1
+        mpy     x0,y1,a
+        tfr     x0,b
+        asr     a
+        sub     a,b
+        tfr     x0,a
+        asr     a
+        add     b,a
+        move    a,x0
+        bra     jjwt
+; Output smoothing of the three other kernels.
+jjtn:
+        move    x:(r7+$12),x0
+        tfr     x0,b
+        move    x:(r7+$07),y1
+        mac     -x0,y1,b        a,x0
+        macr    x0,y1,b
+        move    b,x0
+        move    x0,x:(r7+$12)
+; X0 is the wet signal. Cancel the larger of the wet mix and the gap
+; attenuation from dry. Snap the last 64 counts to exact -1.
+jjwt:
+        move    x:(r7+$14),y1
+        mpy     x0,y1,b
         move    x:(r7+$0e),a
+        move    b,x1
         move    x:(r7+$0f),x0
         sub     x0,a
         asr     #5,a,a
         add     x0,a
-        move    a,x:(r7+$0f)
         cmp     y1,a
+        move    a,x:(r7+$0f)
         tlt     y1,a
         neg     a
-        move    #>$800040,x0
-        cmp     x0,a
-        move    #>$800000,x0
+        cmp     #>$800040,a
+        move    #$80,x0
         tlt     x0,a
+        tfr     x1,b            x:(r0)+,x0
         move    a1,y1
-        move    b,a
-        rts
-
-; A1 is a full 24-bit turn. Interpolate including the wrap sample.
-jjsn:
-        move    a1,b
-        and     #>$ffff,b
-        lsl     #7,b
-        move    b1,y1
-        lsr     #16,a
-        and     #>$ff,a
-        add     #>572,a
-        move    x:(r7+$03),x0
+        mac     x0,y1,b
+        add     x0,b            x:(r0)-,x0
+        tfr     x1,a
+        mac     x0,y1,a         b,x:(r0)+
         add     x0,a
-        move    a1,r5
-        nop
-        move    p:(r5)+,x0
-        move    x0,a
-        mac     -x0,y1,a
-        move    p:(r5),x0
-        mac     x0,y1,a
+        move    a,x:(r0)+
+jjfl:
+        move    #>$ffffff,m1
+        rts
+; A1 is a full 24-bit turn. Cosine in A and sine in B: the OS's own 1,024-point
+; sine at X:$6c00, read in place, plus a first-order step from the point below.
+; R1 wraps in that table, so M1 is set for the loop and linear again after it.
+jjsc:
+        move    a1,b
+        and     #>$3fff,a
+        lsr     #14,b
+        add     #>$6c00,b
+        move    a1,x1
+        move    b1,r1
+        move    #>$6487ed,y1
+        mpy     y1,x1,a
+        asl     #2,a,a
+        move    x:(r1)+n1,x1
+        move    a,y1
+        move    x:(r1),a
+        mac     -y1,x1,a
+        tfr     x1,b            x:(r1),x1
+        mac     y1,x1,b
         rts
