@@ -35,6 +35,12 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.13', title: 'No sync notice after a base update', note: '2026-12-26-octatrack-no-sync-notice',
+      changes: [
+        { area: 'Startup', detail: 'The Octatrack says MODULES LOADED after a base update, no longer SYNC FOR ALL MODULES. Modules that still wait for a sync are listed under MODULES > MISSING.' },
+      ],
+    },
+    {
       version: '0.8.12', title: 'Room for four delays and reverbs on FX2 of T1 to T4, and of T5 to T8', note: '2026-12-25-octatrack-fx2-delay-memory',
       changes: [
         { area: 'Effects', detail: 'Module delays and reverbs find delay memory on all four FX2 slots of T1 to T4, and of T5 to T8. Until now it stopped at three. A dear one can still run out of DSP time first.' },

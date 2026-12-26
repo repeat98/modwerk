@@ -76,8 +76,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/evidence/cycles.md",
       "sourceSha256": "6d0fb4b59a87ca118a5fb4e9f7bbee1e1423bd647aa0c683ca5a6ecfd16fd282",
-      "vendoredSha256": "6d0fb4b59a87ca118a5fb4e9f7bbee1e1423bd647aa0c683ca5a6ecfd16fd282",
-      "note": "Imported unchanged"
+      "vendoredSha256": "3369355b73aecccbbe688304d6db001ee8eee6bcd87312f9861fe2204c6dbe69",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "6d0fb4b59a87ca118a5fb4e9f7bbee1e1423bd647aa0c683ca5a6ecfd16fd282",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/evidence/hardware.md",
@@ -94,8 +101,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/evidence/memory.md",
       "sourceSha256": "9732c4a5a4a366bc531fd27de27c5d73fcdb325702952407e4f7bef2be805a02",
-      "vendoredSha256": "9732c4a5a4a366bc531fd27de27c5d73fcdb325702952407e4f7bef2be805a02",
-      "note": "Imported unchanged"
+      "vendoredSha256": "9ae2c728ba6ebd67a2fe8020ce23fb298385c897c23f21e68cda81cff34f4c9d",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "9732c4a5a4a366bc531fd27de27c5d73fcdb325702952407e4f7bef2be805a02",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/gen_constants.py",
@@ -156,7 +170,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/octamod.module.json",
       "sourceSha256": "6207c42c6714787669c462f2a1760b9a1d4e112404f94708e73412d6b18889d9",
-      "vendoredSha256": "5b69a66beaca0e610df5fa12f249c0d0f642855f6d4a527a6ac91f145d3bec75",
+      "vendoredSha256": "9e815db29428c25f2fb493d140bd4341b9d8d5648dc98f8a328cb33c031bd87d",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {
@@ -164,6 +178,11 @@
           "documentationOnly": true,
           "previousVendoredSha256": "21e5e5c60a61e68e657674fb29bbc4278b5cbb0ab0e3af47f70db40c85914610",
           "reason": "Document the reviewed audio preview from PR #406; original upstream and import fingerprints retained. Firmware source and qualification are unchanged."
+        },
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "5b69a66beaca0e610df5fa12f249c0d0f642855f6d4a527a6ac91f145d3bec75",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
         }
       ]
     },
@@ -191,8 +210,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/tapehead.asm",
       "sourceSha256": "d102114c6eb47a89bbd5f74cc601e53d0657e2d9abffe07a4ffcbec20e23fa12",
-      "vendoredSha256": "d102114c6eb47a89bbd5f74cc601e53d0657e2d9abffe07a4ffcbec20e23fa12",
-      "note": "Imported unchanged"
+      "vendoredSha256": "163d6d11bc8c430663686bbbc497070a48722944e73caf0416a4b56292f0fb26",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "d102114c6eb47a89bbd5f74cc601e53d0657e2d9abffe07a4ffcbec20e23fa12",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/verify.py",
@@ -200,8 +226,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/verify.py",
       "sourceSha256": "658d816746274ae6463750f55ecdf476dfc1f76843a7c8b3d37fc19654585dba",
-      "vendoredSha256": "658d816746274ae6463750f55ecdf476dfc1f76843a7c8b3d37fc19654585dba",
-      "note": "Imported unchanged"
+      "vendoredSha256": "ac907d5e02ed141443c6642102536c873f2b178729ab340a91ead317f4eae6fa",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "658d816746274ae6463750f55ecdf476dfc1f76843a7c8b3d37fc19654585dba",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/JCLONES_NOTICE.md",
