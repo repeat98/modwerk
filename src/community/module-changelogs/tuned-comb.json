@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about a third less of the DSP in our chip model, so more effects fit beside it.",
+      "Same sound with the knobs held. On a step with a trig, a knob move can land up to 0.36 ms later.",
+      "Not yet tried on an Octatrack."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-09",
     "changes": [

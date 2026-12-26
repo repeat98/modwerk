@@ -6,7 +6,7 @@
 
 Modwerk's own tool, Vibrato's (LOFI2's) adapted; it is not part of Bryan T's module. Both commands build
 a private native image in which TUNED COMB sits beside the stock effects (stock DSP code built in, PLATE
-REV, SPRING REV and DARK REV given up for its 1,336 words), dump both payloads and restore the user's
+REV, SPRING REV and DARK REV given up for its 1,317 words), dump both payloads and restore the user's
 out/mainos_bus.bin. They need your own OS 1.40C extraction (out/raw/section_3_MAIN_OS.bin) and the
 patched DSP56300 tools. Output is JSON in <outdir>; no image, dump or audio is kept.
 
