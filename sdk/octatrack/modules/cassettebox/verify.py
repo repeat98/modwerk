@@ -10,18 +10,21 @@ arrive as value << 16; DECK is slot 6 (bits 16-23 of r6+$c). What this cannot se
 dispatcher and allocator, the panel and the sound on a unit.
 
 Gates:
-  1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
-     prefix of another (case-blind), the state stays inside X:(r7+$00..$6f), and proc returns with every
+  1. Every instruction decodes as written (signed mpy/mac in the operand orders of SIGNED, no rep, no mpysu/macsu),
+     no label is a prefix of another (case-blind), the state stays inside X:(r7+$00..$77), and proc returns with every
      modifier register it set to a modulus linear again.
   2. Bit for bit the model: every DECK at its defaults, its dearest and with every knob at 127, each knob alone at
      127, every knob swept, AGE wearing a tape for 12 s, AGE 1 and 10 holding it, a 5-frame trig split every block, a knob word carrying an
-     LFO's fraction bits, garbage state before init, state from two seeds, and two real FX1 bases.
+     LFO's fraction bits, garbage state before init, state from two seeds, and two real FX1 bases; a trig split at every
+     position 1-15 at each DECK with every knob moving; eight instances on each core in turn, each on a buffer of its
+     own, under -guard; and the buffer: +$400..+$7ff written, nothing outside it written or read.
   3. MIX 0 is the track exactly, 256 samples late (the tape's centre, so MIX never combs); with HISS, DUST and AGE at 0,
      silence in is exact silence out and a burst's tail ends in exact silence, at every DECK.
   4. The cycle meter, printed for TESTING.md: every DECK at its defaults, its dearest and every knob at 127.
 """
 import pathlib
 import re
+import struct
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -40,7 +43,9 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x6f
+STATE_LAST = 0x77
+# the operand orders dsp_asm encodes as signed products (the others come out as mpysu/macsu: TRAPS.md)
+SIGNED = ("x0,y1", "x0,x0", "y0,x0", "y1,x1", "x1,x0", "x1,y0", "y1,y0", "y0,y0")
 NAMES = {name.lower(): i for i, name in enumerate(R.KNOBS)}
 
 
@@ -65,8 +70,8 @@ def main():
             return
 
         # 1. decodes as written
-        problems = G.trap_problems(asm, forms=("x0,y1",))
-        gate("1 decodes as written: signed mpy/mac x0,y1, no rep, no mpysu/macsu", not problems, "; ".join(problems[:4]))
+        problems = G.trap_problems(asm, forms=SIGNED)
+        gate("1 decodes as written: signed products only, no rep, no mpysu/macsu", not problems, "; ".join(problems[:4]))
         text = SOURCE.read_text()
         labels = [l.lower() for l in re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", text, re.M)]
         clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)] + [l for l in set(labels) if labels.count(l) > 1]
@@ -82,7 +87,7 @@ def main():
                and int(re.search(r"\(r[0-7]\+\$([0-9a-fA-F]+)\)", l).group(1), 16) > 0x3f]
         gate("1 every lua (Rn+aa) offset is within its 7 bits (at most $3f)", not far, "; ".join(far))
         offsets = G.state_offsets(text)
-        gate("1 state inside X:(r7+$00..$63)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
+        gate("1 state inside X:(r7+$00..$77)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
 
         # 2. bit for bit the model
         n = 16 * 3000
@@ -134,6 +139,43 @@ def main():
         for fx1 in (0x1c00, 0x3400):
             same(f"2 an FX1 slot at ${fx1:04x} runs the same tape", G.Instance(nl, nr, rows=rows),
                  image=asm.image(x={G.ALLOC_AT: fx1}, name=f"fx1-{fx1:x}"), base=fx1)
+
+        # every split position with every knob moving
+        m = 16 * 60
+        for d, dname in enumerate(R.DECKS):
+            moving = {b: knobs([(k * 37 + b * (11 + 2 * k)) % 128 for k in range(12)], deck=d) for b in range(0, 60, 3)}
+            wrong = [split for split in range(1, 16)
+                     if G.run(asm, [G.Instance(tl[:m], nr[:m], rows=moving)], split=split).outputs[0]
+                     != tuple(R.render(tl[:m], nr[:m], moving, split=split)[:2])]
+            gate(f"2 {dname}: a trig split at each position 1-15, every knob moving", not wrong, f"(differs at {wrong})" if wrong else "")
+        # eight at once on a core, each on a 2,048-word buffer of its own (dsp_host gives instance k entry 2k)
+        bases = [0x4000 + 0x800 * k for k in range(8)]
+        apart = asm.image(x={G.ALLOC_AT + 2 * k: at for k, at in enumerate(bases)}, name="eight")
+        for core in (0, 1):
+            eight = [G.Instance(tl[:m] if k % 2 else nl[:m], nr[:m], core=core, split=(0, 5, 0, 11, 1, 0, 15, 8)[k],
+                                knobs=knobs(R.DEAREST if k % 3 else R.DEFAULTS, deck=k % 4)) for k in range(8)]
+            r8 = G.run(asm, eight, image=apart, image_b=apart, dirty=0x5a5a5a, guard=0x800)
+            for k, inst in enumerate(eight):
+                if k == 6:
+                    continue    # dsp_host writes a word of its own into the seventh (0.1.0's engine differs there too)
+                gate.same(f"2 eight instances on core {core}: instance {k}", r8.outputs[k],
+                          R.render(inst.left, inst.right, {0: inst.knobs}, split=inst.split or 0, base=bases[k])[:2])
+            gate(f"2 eight instances on core {core}: nothing written outside their own blocks",
+                 not sum(r8.stray) and not sum(r8.clobbers), f"(stray {r8.stray}, clobbers {r8.clobbers})")
+        # the buffer's extent: a page either side of the tape filled with two seeds. Each comes back whole (no write)
+        # and the output is the model's both times (no read); of the tape's own words init and proc leave none.
+        lo, hi = 0x4000 - 0x400, 0x4000 + 0xc00
+        dump = work / "tape.bin"
+        for seed in G.SEEDS:
+            fill = G.garbage(seed, hi - lo)
+            r = G.run(asm, [G.Instance(nl, nr, rows=rows)], image=asm.image(extra=[(G.Y, lo, fill)], name="tape"),
+                      extra=("-dumpy", f"{lo:x},{hi:x},{dump}"))
+            now = [w & 0xffffff for w in struct.unpack(f"<{hi - lo}I", dump.read_bytes())]
+            hit = [lo + i - 0x4000 for i, (a, b) in enumerate(zip(fill, now)) if a & 0xffffff != b]
+            gate(f"2 the buffer: +${R.RING_AT:x}..+${R.RING_AT + R.RING - 1:x} written, nothing around it (seed {seed:#x})",
+                 min(hit) == R.RING_AT and max(hit) == R.RING_AT + R.RING - 1 and len(hit) > R.RING - 4,
+                 f"(+${min(hit):x}..+${max(hit):x}, {len(hit)} words)")
+            gate.same(f"2 the buffer: words around the tape are never read (seed {seed:#x})", r.outputs[0], R.render(nl, nr, rows)[:2])
 
         # 3. the dry and silence
         (l, r), = G.run(asm, [G.Instance(nl, nr, knobs=knobs(mix=0))], tag="dry").outputs

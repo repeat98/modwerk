@@ -4,8 +4,8 @@
     python3 -B perf.py            (needs the DSP tools; a few minutes)
     python3 -B perf.py --stress   (the stress run only)
 
-static    the per-sample loop's words: between `do n7,>cbsl` and cbsl, straight-line (no branch, no bsr, no nested
-          do or rep), so every sample runs every word.
+static    the words of the two loops a sample runs, `do n7,>cbpk` (the loudest input) once and `do n7,>cbcx` (a
+          channel) twice: straight-line (no branch, no bsr, no nested do or rep), so every sample runs every word.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting for each DECK (every artifact knob at 127, TONE 64, AGE 127, MIX 96) and
           a moving pattern (every slot swept by triangles, DECK stepped, everything jumped every 37 blocks), each
@@ -30,12 +30,15 @@ SECONDS = 2
 
 
 def static(asm):
-    """The per-sample loop's words: from after `do n7,>cbsl` (two words) to cbsl."""
-    syms = asm.syms
+    """The words a sample runs in the loops: from after each `do n7,>label` (two words) to its label."""
     lines = G.listing(asm)
-    do = [addr for addr, line in lines.items() if line.mnemonic.lower() == "do" and "n7" in line.operands.lower()
-          and addr < syms["cbsl"]]
-    return syms["cbsl"] - (max(do) + 2)
+
+    def loop(label):
+        end = asm.syms[label]
+        do = [addr for addr, line in lines.items() if line.mnemonic.lower() == "do" and "n7" in line.operands.lower()
+              and addr < end]
+        return end - (max(do) + 2)
+    return loop("cbpk") + 2 * loop("cbcx")
 
 
 def moving(blocks, seed=1):
@@ -81,7 +84,7 @@ def main():
         work = pathlib.Path(tmp)
         asm = G.assemble(V.SOURCE, work)
         if "--stress" not in sys.argv:
-            print(f"static: {static(asm)} cycles/sample (the per-sample loop's words)", flush=True)
+            print(f"static: {static(asm)} cycles/sample (the words of the loops a sample runs)", flush=True)
             sig = G.noise(16 * BLOCKS, 0.7, 5)
             cases = {"defaults": dict(knobs=R.DEFAULTS), "moving": dict(rows=moving(BLOCKS))}
             for d, name in enumerate(R.DECKS):
