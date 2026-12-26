@@ -32,7 +32,7 @@ start-up of 128 dry calls and the latency are 0.1.2's.
 | X state words used of 132 | 127 | 131 |
 | Y ring words | 15,870 | 15,870 |
 
-The base books declared instructions at 7/4: 255 declared books 446 cycles a sample. The model's 301.9 is about a third
+The base books declared instructions at 7/4: 255 declared books 447 cycles a sample. The model's 301.9 is about a third
 lower; declaring cycles instead needs a reading on a unit. The one unit reading of 0.1.2, 13.3 points of its core on T1 FX2
 at the defaults ([record](evidence/cpu-price.json)), is 603 cycles a sample, and the model gives 603.25 for that setting.
 
