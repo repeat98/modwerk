@@ -174,10 +174,13 @@ proc:
         move    #$02,b
         add     x0,b
         move    b1,x:(r7+$4d)
-; RPT: slot 3, 0-7, one more repeat
+; RPT: slot 3, 0-7, one more repeat. x0 a stepped knob's last step << 16 (a short immediate: bits 23-16).
         move    x:(r6+$3),a
         move    #$07,x0
-        bsr     gbkn
+        and     #>$7f0000,a
+        cmp     x0,a
+        tgt     x0,a
+        asr     #$10,a,a
         add     #1,a
         move    a1,x:(r7+$48)
 ; TAIL: slot 5; 0 no tail, else the decay a sample, c_min + (c_max - c_min)(1 - t)^3
@@ -210,12 +213,18 @@ proc:
 ; TYPE: slot 6, at most 2
         move    x:(r6+$c),a
         move    #$02,x0
-        bsr     gbkn
+        and     #>$7f0000,a
+        cmp     x0,a
+        tgt     x0,a
+        asr     #$10,a,a
         move    a1,x:(r7+$37)
 ; VAR: slot 8, at most 3
         move    x:(r6+$d),a
         move    #$03,x0
-        bsr     gbkn
+        and     #>$7f0000,a
+        cmp     x0,a
+        tgt     x0,a
+        asr     #$10,a,a
         move    a1,x:(r7+$3c)
 ; DIRT slot 7 (r6+$c bits 8-15), WIDE slot 9 (r6+$d bits 8-15), RAND slot 10 (r6+$e bits 16-23),
 ; DGRD slot 11 (r6+$e bits 8-15), each as v<<16.
@@ -250,7 +259,10 @@ proc:
 ; is never 0).
         move    x:(r6+$0),a
         move    #$05,x0
-        bsr     gbkn
+        and     #>$7f0000,a
+        cmp     x0,a
+        tgt     x0,a
+        asr     #$10,a,a
         move    x:(r7+$49),x0
         move    a1,x:(r7+$49)
         cmp     x0,a
@@ -291,11 +303,14 @@ gbtd:
         clr     a
         add     #1,a
         move    #>7900,x0
+        cmp     x0,b
+        ble     gbtb
         bsr     gbhv
         bsr     gbhv
         bsr     gbhv
         bsr     gbhv
         bsr     gbhv
+gbtb:
         move    b1,x:(r7+$3e)
         move    a1,x:(r7+$4f)
 gbtk:
@@ -1433,14 +1448,6 @@ gbhv:
         move    y0,b
         asl     a
 gbhw:
-        rts
-
-; A knob's step: a the knob word, x0 its last step << 16 (a short immediate: bits 23-16); a1 = the step, at most that.
-gbkn:
-        and     #>$7f0000,a
-        cmp     x0,a
-        tgt     x0,a
-        asr     #$10,a,a
         rts
 
 ; x0 = floor(a / (2 x0)): a the 48-bit dividend (effects.md, Traps).
