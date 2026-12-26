@@ -79,14 +79,9 @@ function Octabam() {
   </>
 }
 
-export function HiatusNotice({ machine, only }: { machine: string; only?: 'note' | 'restore' }) {
-  const links = useHiatusLinks(machine)
-  if (!links) return null
-  const { note, restore } = links
-  return <>
-    {only !== 'note' && <a href={restore.href}><Icon name={restore.icon} /><span>{restore.label}</span></a>}
-    {only !== 'restore' && <a href={note.href} className="hiatus-note"><Icon name={note.icon} /><span>{note.label}</span></a>}
-  </>
+export function HiatusNotice() {
+  const note = useHiatusLinks()?.note
+  return note ? <a href={note.href} className="hiatus-note"><Icon name={note.icon} /><span>{note.label}</span></a> : null
 }
 
 export function InstallPause({ machine }: { machine: string }) {
