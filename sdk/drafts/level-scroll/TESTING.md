@@ -37,7 +37,7 @@ Package sha256 `35efa4b835d9b3fd602cb3e9b1ea59a3a43d756e548a2ce5fb859d6c4d72ae9e
 
 Package sha256 `f735a2252b30c0d6cdd198a89a382d8c5fcf97d008262b90f7254b505bfdcbcd`, the same unit, base and 31 modules, `--seconds 600`, rolled back.
 
-- The author's report: LEVEL scrolls FILE smoothly now. They did not report on ATTR, the ends, listening while playing, or the pop-up menu on this version.
+- The author's report: FILE is "still not as smooth as the other menus but much better". They did not report on ATTR, the ends, listening while playing, or the pop-up menu on this version.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 
 ## On the unit
