@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256 of canonical sorted JSON {sources,build}; UTF-8, compact separators",
+  "sha256": "99fe992e7aabfb1861a15e5484b6fc55ede95aa5d04d92ea9a4d9e8dffe3c0c9",
+  "sources": {
+    "src/engine.c": "9822b5c3071f0b718b033c156ec2c558dbd9411425b11a2b1f27e8504ff11c33",
+    "src/engine.h": "631ef902130d61d72cb92108534395b43659220147f929bf6c50bd15040919c1",
+    "src/main.c": "338e821317a712c9c9b2d3c9301cb37e429a86ce47332b29307543279e7c851d",
+    "src/settings.s": "f296484ada9f4dc109a42a3ce395dffde2e160a588b7fff86d690b73108bcaa7"
+  },
+  "build": {
+    "schemaVersion": 1,
+    "sources": [
+      "src/main.c",
+      "src/engine.c",
+      "src/settings.s"
+    ],
+    "defsym": {},
+    "cflags": [],
+    "weak": [],
+    "subscribe": [
+      {
+        "event": "ev_key",
+        "fn": "shift_loop_key",
+        "order": 50
+      },
+      {
+        "event": "ev_enc",
+        "fn": "shift_loop_enc",
+        "order": 50
+      },
+      {
+        "event": "ev_tick",
+        "fn": "shift_loop_tick",
+        "order": 50
+      },
+      {
+        "event": "ev_draw",
+        "fn": "shift_loop_draw",
+        "order": 90
+      },
+      {
+        "event": "ev_settings",
+        "fn": "shift_loop_settings",
+        "order": 50
+      }
+    ],
+    "contribute": [],
+    "collections": {},
+    "copied": [],
+    "regions": [],
+    "claims": [
+      "ui:double LFO",
+      "settings:SHIFT LOOP"
+    ],
+    "requires": [],
+    "derive": null,
+    "releases": {
+      "1.54": {
+        "defsym": {},
+        "cflags": [],
+        "sites": []
+      }
+    }
+  }
+}
