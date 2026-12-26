@@ -6,7 +6,7 @@
   "changes": [
     "First release. Rec Trigs: machine 48 (REC), written by data sites in build.json, notes a trig at 0x40120a66 and starts stock's recorder at 0x4013f738 with SRC, LEN and SLOT; each empty sample slot keeps its own take in the recorder's memory. ARM shows the trigs' SYN on the SYNTH page. The SAMPLING page saves all takes. 41 sites, no mod storage."
   ],
-  "runtimeSourceSha256": "89b7abcc2d2676a129164f64cbfc4e09b22d97da4403e8bd4ef1684f4712daca",
+  "runtimeSourceSha256": "f29e049fa44fdfdb858c1b987810cb3815dff2498ebcb0ac654b579b7aaae1e2",
   "packages": [
     {
       "os": "1.74",

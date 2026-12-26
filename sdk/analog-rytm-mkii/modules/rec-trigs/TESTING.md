@@ -34,10 +34,14 @@ New since 0.7.1: the REC track plays its own SMP, ARM on knob D, REC in machine 
 | Save all, two takes, then power off and on | Both slots hold their samples and play, the track is still REC |
 | The same +Drive on the base without this module | The REC track is DISABLE, the rest plays |
 | Random keys with RECORD, 16 runs of 16 s, 12 with three REC tracks | No crash. 15 play afterwards; one had cleared nearly all its trigs |
+| AUDIO IN, a 437 Hz tone on the left and 911 Hz on the right | SRC AUD L takes only the left tone, AUD R only the right |
+| External MIDI clock with start, 100 and 140 BPM | The Rytm follows, LEN 16 makes takes of 115,200 and 82,285 frames, one bar at each tempo |
+| SONG mode, rows A01, A01, A02 | Records in each A01 row; in A02, without a rec trig, the last take stays. Going back from A02 to A01 was not run |
+| LEN locked to 1 in a scene, ARM locked OFF in a scene, the scene switched on and off while playing | **No effect:** scene edit accepts the locks and shows them, the takes stay LEN 16 and go on. The module reads the values before stock adds scenes and performances. No crash |
 | Memory | 3,695,068 bytes of the mod area free with the base alone, 3,681,412 with the module: 13,656 |
 | Load | A rec trig on every step, SMP OFF: 2.89 million instructions in 3 s, about 640 a block. An emulator count, not a unit's |
 
-Not tested in the emulator: SCENE locks on ARM, SONG mode, external clock, AUDIO IN with a signal, other modules beside this version.
+Not tested in the emulator: SRC and SLOT in a scene, performances, going back to a pattern with rec trigs in SONG mode, other modules beside this version.
 
 ## Test procedure, 0.9.1-experimental, package bbf00cfc (image f163c3c7, RE14), 26 December 2026
 
@@ -67,7 +71,10 @@ Not tested in the emulator: SCENE locks on ARM, SONG mode, external clock, AUDIO
 | ARM off for the track and for one step | it is the TRIG page's SYN | RE14 on the unit, by the author; rytm-emu | pass |
 | Saving, then power off and on | takes live in memory that is lost | RE14 on the unit, by the author; rytm-emu | pass |
 | A kit with REC on an OS without the module | machine 48 is a test machine there | rytm-emu | loads as DISABLE; saving the kit there loses REC |
-| SONG mode, external clock | the pattern or tempo can change during a take | - | not run |
+| SONG mode | the pattern can change during a take | rytm-emu | pass: rows A01, A01, A02 |
+| External clock | the tempo sets a take's length | rytm-emu | pass at 100 and 140 BPM |
+| AUDIO IN with a signal | another input path than MAIN | rytm-emu | pass: left and right each take their own input |
+| Scene locks on LEN and ARM | a scene changes parameters after the trig is read | rytm-emu | no effect on recording, listed as a limitation |
 
 Tested on a unit: package bbf00cfc6ba9 (image f163c3c7110d), Analog Rytm MKII OS 1.74, no duration given, as reported by bgeorge77.
 Edge cases: the table above.

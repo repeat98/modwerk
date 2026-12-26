@@ -93,6 +93,7 @@ OS 1.74 only. It can't be combined with Silent Pad+Trig: both change the same in
 - A take is lost at power-off unless it is saved.
 - MAIN records the playing track too, so a loop can build up into noise when the player is loud. Record another source or turn the player down.
 - A REC track's own sample is in the take when SRC is MAIN, and costs what any sample voice costs.
+- Scenes don't act on SRC, LEN, SLOT or ARM, although scene edit lets you lock them. Use parameter locks. Performances were not tried.
 - LEN counts sixteenths at the tempo, whatever the track's scale.
 - A player tuned slightly down crosses the recording once a loop and can crackle for a moment there.
 - FUNC + SAMPLING is stock's DIRECT SAMPLING. During a rec trig's take it ends that take.

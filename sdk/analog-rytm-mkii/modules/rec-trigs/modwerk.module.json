@@ -108,7 +108,8 @@
       "Several rec trigs on the same step don't fill several slots: only the last track, counted from BD to CB, records.",
       "With MIDI Engine in the same build REC's icon is not drawn.",
       "On stock OS, or without this mod, a REC track loads as DISABLE.",
-      "Not tested: AUDIO IN with a signal, SONG mode, external clock, a full +Drive."
+      "Scenes don't act on SRC, LEN, SLOT or ARM. Performances were not tried.",
+      "Not tested on a unit: AUDIO IN with a signal, SONG mode, external clock, a full +Drive."
     ]
   },
   "platform": {
