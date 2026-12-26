@@ -669,6 +669,7 @@ lf_modz:
 ; floored at 1: 1 at 0, 5.50 at 64, 12.37 at 127.
 ;
 ; Phase units: 1.0 = $400000, so inc runs up to exactly 1.0 (a latch every
+; sample).
 ; The hold keeps a POINTER to the pair it latched, not a copy: that pair is
 ; read before the write reaches it and never changes after (the one before the
 ; block waits in $3d/$3e). Branch-free: one compare drives the Tcc.
@@ -756,13 +757,13 @@ lf_srrz:
         move    a,x0
         or      #>$0,a                  ; Z from the target's 24 bits
         bne     lf_fullbr
+        cmp     #>$10,b                 ; first: the dear way pays for one test
+        bgt     lf_fullbr
         tst     b
         beq     lf_nobrr
 ; The target is 0 and E within 16 LSB of it. E falls by 1 a sample (the
 ; glide's step rounds down), its fraction j is 0 and so is n: each sample
 ; that still has E > 0 is x * M[0], rounded, * 2 M[128], and M[128] is 1/2.
-        cmp     #>$10,b
-        bgt     lf_fullbr
         move    n7,x0
         tfr     b,a
         sub     #>$1,a                  ; the samples left before E = 0

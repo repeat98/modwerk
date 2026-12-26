@@ -17,7 +17,7 @@ read before it is written would show. The signals are integer noise, squares and
   short      13-sample blocks
 
 And: every instruction decodes as written, no unsigned product, no rep (the assembler traps); the dearest
-block, with a trig in it and MODE changing, executes no more than DECLARED instructions a sample.
+block, with a trig in it, MODE changing and BRR gliding to 0, executes no more than DECLARED instructions a sample.
 What this cannot see: the composed image, the real dispatcher, cycles on the chip, the sound on a unit.
 """
 import pathlib
@@ -125,16 +125,18 @@ def assemble(source, work, name):
 
 
 def dearest(asm):
-    """The host meter's worst block: every knob where it costs most, MODE changing, a trig at 1..15."""
+    """The host meter's worst block: every knob where it costs most, MODE changing, a trig at 1..15; BRR held
+    at its dearest, and BRR at 0 while its step still glides there (two more tests a call)."""
     left, right = G.noise(N, .5, 1), G.noise(N, .5, 2)
     image, worst = asm.image(extra=[(G.P, 0x3000, list(MODULE.dsp.ptable))]), 0
     dear = [MODULE.dear.get(p.name.decode(), 0) if p.name else 0 for p in MODULE.params] + [0] * 12
     for mode, other in ((1, 2), (2, 1), (0, 2)):
-        a, b = dear[:12], dear[:12]
-        a[8], b[8] = mode, other
-        rows = {0: a, 40: b, 80: a, 120: b}
-        for split in range(1, 16):
-            worst = max(worst, G.run(asm, [G.Instance(left, right, rows=rows, split=split)], image=image).meter)
+        for brr in (dear[4], 0):
+            a, b = dear[:12], dear[:12]
+            a[8], b[8], b[4] = mode, other, brr
+            rows = {0: a, 40: b, 80: a, 120: b}
+            for split in range(1, 16):
+                worst = max(worst, G.run(asm, [G.Instance(left, right, rows=rows, split=split)], image=image).meter)
     return worst
 
 

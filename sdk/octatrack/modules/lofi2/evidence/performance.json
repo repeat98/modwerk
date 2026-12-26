@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "lofi2",
   "version": "0.1.2-experimental",
-  "sourceSha256": "eeabf4732b0d9c13271def7646c70128f61f34a110f939aa107df5e11bee9b9e",
+  "sourceSha256": "3c87373fb9619f984031818e4ebae02563980a72f7418ce3a9e30678c4aa0268",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 184,
-    "measured": 220.6,
+    "measured": 220.88,
     "instancesPerCore": 4,
-    "method": "static: the words of one pass through each per-sample loop on the SHIFT path (duck 6, oscillator 31, modulator 88, SRR 8, BRR 29, LPF 2 x 11, assembled source); it leaves out the work done once a block. measured: verify_engine.py, the host meter's worst block with every knob at its dearest, MODE changing and a trig split at every position 1-15: 220.60 executed instructions/sample in SHIFT (199.1 unsplit), RING 157.8. modules/lofi2/perf.py bench on the private native image 4a7f7b78..., the method of the stock figures (null stub subtracted), reads at most 216.94 over 66 cases, 195.12 unsplit, RING 153.62. Executed instructions in dsp_host, not chip cycles. The cycle model of sdk/cycle-scan gives 283.9 cycles a sample with a split of 1 + 15 and 246.4 without; not timed on a unit."
+    "method": "static: the words of one pass through each per-sample loop on the SHIFT path (duck 6, oscillator 31, modulator 88, SRR 8, BRR 29, LPF 2 x 11, assembled source); it leaves out the work done once a block. measured: verify_engine.py, the host meter's worst block with every knob at its dearest, MODE changing, BRR gliding to 0 and a trig split at every position 1-15: 220.88 executed instructions/sample in SHIFT (199.2 unsplit; 220.60 with BRR held), RING 157.8. modules/lofi2/perf.py bench on the private native image 999a93c2..., the method of the stock figures (null stub subtracted), reads at most 216.69 over 66 cases, 195.00 unsplit, RING 153.62. Executed instructions in dsp_host, not chip cycles. The cycle model of sdk/cycle-scan gives 283.9 cycles a sample with a split of 1 + 15 and 246.4 without, 289.5 while a MODE change fades; not timed on a unit."
   },
   "stock": {
     "comparator": "LO-FI",
@@ -17,7 +17,7 @@
     "dearestWorst": 330.94,
     "baseline": "perf.py bench: LO-FI, SPRING REV, DARK REV and DJ EQ run on the original image through the same cases as LOFI2 (fixed, the moving pattern, and a trig split at every position 1-15). Unsplit they reproduce benchmark_stock_dsp.py's figures as E-Verb's record quotes them (SPRING REV 257.5, DARK REV 193.25, DJ EQ 293.38); LO-FI unsplit is 275.44.",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": "LOFI2 does what stock LO-FI does and adds a stereo frequency shifter. SHIFT's worst case is 220.6 against LO-FI's 290.06 (0.76x), SPRING REV's 314.19 (0.70x, the cost target for new FX) and DJ EQ's 330.94. 0.1.1 took 430.06 by the same bench."
+    "justification": "LOFI2 does what stock LO-FI does and adds a stereo frequency shifter. SHIFT's worst case is 220.9 against LO-FI's 290.06 (0.76x), SPRING REV's 314.19 (0.70x, the cost target for new FX) and DJ EQ's 330.94. 0.1.1 took 430.06 by the same bench."
   },
   "stress": {
     "instancesPerCore": 4,
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "modules/lofi2/perf.py stress on the private native image 4a7f7b78... (LOFI2 0.1.2): LOFI2 on FX2 of all eight tracks (four per core) behind DJ EQ, the dearest stock effect, on every FX1; per block, three LFOs (sine, triangle, square) on LOFI2's FREQ, SRR and LPF, and a new random value on every slot of both effects each sixteenth at 120 BPM: 14 slots changed per step (LOFI2's nine, MODE and RNGE included so the modes switch under load, and DJ EQ's five); trig splits of 1, 3, 7, 8, 12 and 15 frames on six tracks; eight different 32 s stems plus a 2 s tail; dsp_host -guard 0x4000 -guard-shared -dirty 0x5a. Result: host exit 0, no hang; LOFI2's eight instances 0 stray write regions and 0 clobbers; 16 guarded instances; per-core peak 2164.6 and 2163.5 executed instructions/sample with all sixteen effects. It exercises the DSP side only: the firmware's own LFO and lock delivery, Part switches and the ColdFire side are not in it."
+    "method": "modules/lofi2/perf.py stress on the private native image 999a93c2... (LOFI2 0.1.2): LOFI2 on FX2 of all eight tracks (four per core) behind DJ EQ, the dearest stock effect, on every FX1; per block, three LFOs (sine, triangle, square) on LOFI2's FREQ, SRR and LPF, and a new random value on every slot of both effects each sixteenth at 120 BPM: 14 slots changed per step (LOFI2's nine, MODE and RNGE included so the modes switch under load, and DJ EQ's five); trig splits of 1, 3, 7, 8, 12 and 15 frames on six tracks; eight different 32 s stems plus a 2 s tail; dsp_host -guard 0x4000 -guard-shared -dirty 0x5a. Result: host exit 0, no hang; LOFI2's eight instances 0 stray write regions and 0 clobbers; 16 guarded instances; per-core peak 2164.1 and 2163.2 executed instructions/sample with all sixteen effects. It exercises the DSP side only: the firmware's own LFO and lock delivery, Part switches and the ColdFire side are not in it."
   }
 }

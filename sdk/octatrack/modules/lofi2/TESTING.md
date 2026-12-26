@@ -16,37 +16,38 @@ Not tested on a unit. Everything in this section ran in `dsp_host` on a computer
 
 | Item | SHA-256 |
 | --- | --- |
-| `lofi2.asm` | `dc5e8a9e82edd91cc5a83f2f37e1b65381dfbb2f39806b30d4d48d9eabd2487f` |
+| `lofi2.asm` | `b3ac00b119e6c706598dc6960bc55d6347de090fcce851c8e74a302af1613198` |
 | `upstream/modules/lofi2/lofi2.asm` (0.1.1's, the reference) | `bcd479e7426a27176e57bab5f4f0bb1d32f53dac3a9c58bcc462820946c930ac` |
 | `manifest.py` | `24989ab5186e6e6843ea050653dd93c95a0ebd728812f4373443a44e51ed1ccf` |
-| `verify_engine.py` (new) | `6e06adb813b1f06e524034436d58d99eb76951661f97c0885f97f9ea98541154` |
+| `verify_engine.py` (new) | `c5906d870f325f47ebe449bb85bf7cb8c16537c3a332010f4abe1c8f8c0f9c9d` |
 | `verify_lofi2.py` (unchanged) | `ae21568a5fc225bae8bbbaa8eab61803a437375792241e2d43c769458bc5d10d` |
 | `sdk/octatrack/tools/dsp_gate.py` | `4c33a6acb89b845b9d90e4ff324f326791716ddb2ddb371cea2f38f33870cb96` |
 
-**Sample for sample.** `python3 verify_engine.py` renders both engines and compares every 24-bit output sample: RING, DOWN and UP with each knob at 0 and 127 and at random corners; a trig split at every position 1 to 15 in each mode with the knobs moving; MODE and RNGE switching; whole knob words with an LFO's fraction; silence, a full-scale square and noise that stops; 13-sample blocks. Eight copies at once, four a core, each case from two state seeds: 181 renders a seed, all identical. A changed glide constant and a changed GAIN constant (one LSB each) in a copy are caught. Beside it a random search, not committed: 640 renders of 0.15 to 0.18 s in eight-copy runs (moving knobs, split positions, block lengths 1, 2, 13, 15 and 16, LFO fractions, dirty state), 0 different. So there is no sound difference to measure.
+**Sample for sample.** `python3 verify_engine.py` renders both engines and compares every 24-bit output sample: RING, DOWN and UP with each knob at 0 and 127 and at random corners; a trig split at every position 1 to 15 in each mode with the knobs moving; MODE and RNGE switching; whole knob words with an LFO's fraction; silence, a full-scale square and noise that stops; 13-sample blocks. Eight copies at once, four a core, each case from two state seeds: 181 renders a seed, all identical. A changed glide constant and a changed GAIN constant (one LSB each) in a copy are caught. Beside it a random search, not committed: 640 renders of 0.15 to 0.18 s in eight-copy runs (moving knobs, split positions, block lengths 1, 2, 13, 15 and 16, LFO fractions, dirty state), 0 different. A second harness, written for the review of this version and not committed either, puts both engines behind a wrapper that fills every free register, address register, offset and modifier with garbage before each call, splits each block at its own position, re-runs init in the middle over another effect's leavings, and compares the output and the registers handed back: 1,312 renders, 6.9 million frames, 0 different. Eight renders of 12 s with the input stopped after 2 s are identical too. So there is no sound difference to measure.
 
 **The author's gate.** `verify_lofi2.py`: all 73 checks pass on the new source, against stock LO-FI from the tester's own image.
 
-**Native build.** A private image of the author's test remix (static stock, never committed): 796 + 516 words on both payloads, 345 words free in PLATE REV + SPRING REV's room (303). `verify_dirtystate` (8 renders, 0 failed), `verify_initregs`, `verify_replaces` and `verify_menu` pass on it. `verify_labels` and `verify_modenames` were not run: they need the emulator, and the names did not change.
+**Native build.** A private image of the author's test remix (static stock, never committed): 796 + 516 words on both payloads, 345 words free in PLATE REV + SPRING REV's room (303). `verify_dirtystate` (8 renders, 0 failed), `verify_initregs`, `verify_replaces` and `verify_menu` pass on it. `verify_labels` and `verify_modenames` were not run: they need the emulator, and the names did not change. After those four, the 640 random renders and the two planted faults, two tests at the head of the BRR stage changed places (221.1 instructions became 220.9 with BRR gliding to 0); everything else in this section ran on the final source.
 
-**Memory guards.** `dsp_host -guard`, eight copies, all three modes with mode changes, blocks of 16 with splits, 13 and 1: 0 stray write regions, 0 clobbers. The module uses blocks of at most 16 samples, the OS's frame.
+**Memory guards.** `dsp_host -guard`, eight copies, all three modes with mode changes, blocks of 16 with splits, 13 and 1: 0 stray write regions, 0 clobbers. With all of X filled with a pattern first, eight copies change nothing in X:$1000-$7fff but their own `$00-$83`. The module uses blocks of at most 16 samples, the OS's frame.
 
 **Cost.** Executed instructions a sample, the host's own meter, the worst block:
 
 | Case | 0.1.1 | 0.1.2 |
 | --- | --- | --- |
 | SHIFT, every knob at its dearest, MODE changing, trig split | 434.2 | 220.6 |
-| the same without a split | 410.6 | 199.1 |
+| the same with BRR just turned to 0, its step still gliding there | 434.2 | 220.9 |
+| without a split, the dearer of the two | 410.6 | 199.2 |
 | RING, trig split / without | 278.5 / 255.2 | 157.8 / 136.1 |
-| `perf.py bench`, null stub subtracted: worst of all LOFI2 cases | 430.06 | 216.94 |
+| `perf.py bench`, null stub subtracted: worst of all LOFI2 cases | 430.06 | 216.69 |
 
-The bench's stock figures repeat the record below to the hundredth. The cycle model of `sdk/cycle-scan` prices SHIFT at 283.9 cycles a sample with a split of 1 + 15 and 246.4 without (0.1.1: 700.0 and 654.2), RING at 215.9 and 176.9. A model, not a measurement: 0.1.1 read 637 on the unit without a split. The code is 796 words (838), 1,312 with the table (1,354).
+The bench's stock figures repeat the record below to the hundredth. The cycle model of `sdk/cycle-scan` prices SHIFT at 283.9 cycles a sample with a split of 1 + 15 and 246.4 without (0.1.1: 701.5 with its dearest split and 654.2), RING at 215.9 and 176.9. Those are steady blocks; while a MODE change fades, SHIFT is 289.5 and 252.2. A model, not a measurement: 0.1.1 read 637 on the unit without a split. The code is 796 words (838), 1,312 with the table (1,354).
 
 **The figure to declare.** 221 executed instructions, 132 state words: `npm run module:dev -- lofi2 --cycles 221 --cycles-kind executed --state 132`. The base books executed instructions at 7/4, 387 cycles, so eight copies book 3,096 of 3,120. Not run: the package is not built yet.
 
-**Stress.** `perf.py stress --seconds 32` (four copies a core on FX2 behind DJ EQ on every FX1, LFOs, every slot redrawn each sixteenth, splits, `-guard -guard-shared -dirty`): host exit 0, no hang, 16 guarded instances, LOFI2 0 stray write regions, 0 clobbers; per-core peak 2,164.6 and 2,163.5 instructions a sample with all sixteen effects (3,013.9 and 3,014.1 with 0.1.1).
+**Stress.** `perf.py stress --seconds 32` (four copies a core on FX2 behind DJ EQ on every FX1, LFOs, every slot redrawn each sixteenth, splits, `-guard -guard-shared -dirty`): host exit 0, no hang, 16 guarded instances, LOFI2 0 stray write regions, 0 clobbers; per-core peak 2,164.1 and 2,163.2 instructions a sample with all sixteen effects (3,013.9 and 3,014.1 with 0.1.1).
 
-**Instruction forms.** 44 pairings of an operation with a parallel move in the new source occur neither in stock's DSP code nor in a shipped module (compared with register numbers folded). In all but two both halves do occur; the two are `y0,x:(rN)+nN` as a parallel move (stock has it with a, b, x0 and x1) and `tge rN,rN` (stock has `tne rN,rN`). Each decodes as written; none has run on a unit.
+**Instruction forms.** 46 forms in the new source occur neither in stock's DSP code nor in a shipped module's source (compared with register numbers folded, the sign of a displacement kept). Most pair a known operation with a known parallel move. The parts no one has run: `x:(rN-d),y1` and `x:(rN-d),y0`, the one-word move with a negative displacement (stock has it with positive ones; r1 is the modulo register of the Hilbert ring there, and neither address crosses the ring's end), `y0,x:(rN)+nN` as a parallel move (stock has it with a, b, x0 and x1), `tge rN,rN` (stock has `tne rN,rN`) and four pairs of two parallel moves whose halves are known one by one. Each decodes as written; none has run on a unit.
 
 **Left for later:** the USB package, cpu-price.json and the frame-cost curve, the LCD captures (0.1.1's; the screens did not change), a cycle reading and any listening on a unit; `fx:audit` was not rerun.
 

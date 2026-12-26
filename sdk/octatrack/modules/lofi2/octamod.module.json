@@ -143,7 +143,7 @@
       "value": 221,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Executed instructions in dsp_host, not chip cycles: the worst block with every knob at its dearest, MODE changing and a trig split at 1-15 (verify_engine.py). perf.py bench, the method of the stock figures, reads 216.9 (null stub subtracted) against stock SPRING REV 314, LO-FI 290 and DJ EQ 331. The cycle model of sdk/cycle-scan gives 283.9 cycles a sample with a split, 246.4 without. Not timed on a unit.",
+      "conditions": "Executed instructions in dsp_host, not chip cycles: the worst block with every knob at its dearest, MODE changing, BRR gliding to 0 and a trig split at 1-15 (verify_engine.py). perf.py bench, the method of the stock figures, reads 216.7 (null stub subtracted) against stock SPRING REV 314, LO-FI 290 and DJ EQ 331. The cycle model of sdk/cycle-scan gives 283.9 cycles a sample with a split, 246.4 without, 289.5 while a MODE change fades. Not timed on a unit.",
       "source": "TESTING.md"
     },
     "impact": {
