@@ -29,6 +29,13 @@ export class Dn2ConnectionChangedError extends Error {
   }
 }
 
+export class Dn2MidiBusyError extends Error {
+  constructor(cause: unknown) {
+    super('The Digitone II MIDI connection is busy. Try again when the other operation finishes.', { cause })
+    this.name = 'Dn2MidiBusyError'
+  }
+}
+
 /** Owns the already granted Web MIDI access, the selected pair, and its loader session. */
 export class Dn2UnitLink {
   private readonly access: MidiAccess
@@ -44,6 +51,7 @@ export class Dn2UnitLink {
     access.addEventListener?.('statechange', this.portsChanged)
   }
 
+  /** Historical only. A later successful operation does not establish the outcome of this one. */
   get lastUnconfirmedAction() { return this.unconfirmed }
 
   private readonly portsChanged = () => { this.currentConnection() }
@@ -92,8 +100,15 @@ export class Dn2UnitLink {
     }
     const pending = this.queue.then(async () => {
       this.assertCurrent(connection)
-      const signal = AbortSignal.any([connection.lost.signal, AbortSignal.timeout(1000)])
-      return this.locks ? this.locks.request(LOCK_NAME, { signal }, run) : run()
+      if (!this.locks) return run()
+      const deadline = AbortSignal.timeout(1000)
+      const signal = AbortSignal.any([connection.lost.signal, deadline])
+      try {
+        return await this.locks.request(LOCK_NAME, { signal }, run)
+      } catch (error) {
+        if (deadline.aborted && error === deadline.reason) throw new Dn2MidiBusyError(error)
+        throw error
+      }
     })
     this.queue = pending.catch(() => {})
     return pending

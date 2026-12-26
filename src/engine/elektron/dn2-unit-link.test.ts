@@ -4,7 +4,7 @@ import { sha, toHex } from '../../../vendor/elekloader/kit/src/bytes.ts'
 import { UploadUnconfirmedError } from '../elekloader/upload-session'
 import { digestBytes, UPLOAD_HEADER, UploadCommand, UploadPhase } from '../elekloader/upload-wire'
 import { LINK_COMMANDS, LINK_HEADER, pack7, u32, unpack7 } from './dn2-link'
-import { Dn2ConnectionChangedError, Dn2UnitLink } from './dn2-unit-link'
+import { Dn2ConnectionChangedError, Dn2MidiBusyError, Dn2UnitLink } from './dn2-unit-link'
 import type { MidiIn, MidiOut } from './os-upgrade-midi'
 
 const base = '44'.repeat(32)
@@ -150,6 +150,32 @@ describe('the Digitone II MIDI owner', () => {
     } finally { vi.useRealTimers() }
   })
 
+  it('reports a busy MIDI lock separately and can diagnose after it becomes available', async () => {
+    const access = new MidiAccess(), unit = device(), deadline = new AbortController()
+    access.use(unit)
+    let waiting = false
+    const owner = new Dn2UnitLink(access, {
+      request<T>(_name: string, { signal }: LockOptions, run: () => Promise<T>): Promise<T> {
+        if (waiting) return run()
+        waiting = true
+        return new Promise((_resolve, reject) => signal!.addEventListener('abort', () => reject(signal!.reason), { once: true }))
+      },
+    })
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal)
+    try {
+      const busy = expect(owner.diagnose()).rejects.toBeInstanceOf(Dn2MidiBusyError)
+      await vi.waitFor(() => expect(waiting).toBe(true))
+      deadline.abort(new DOMException('Lock acquisition timed out', 'TimeoutError'))
+      await busy
+      expect(timeout).toHaveBeenCalledWith(1000)
+      expect(unit.sent).toHaveLength(0)
+      await expect(owner.diagnose()).resolves.toMatchObject({ identity: { version: 1 } })
+    } finally {
+      timeout.mockRestore()
+      owner.close()
+    }
+  })
+
   it('drops a pending and a queued call on A → B → A and ignores the detached listener', async () => {
     const access = new MidiAccess(), locks = new MidiLocks(), a = device(), b = device(), owner = new Dn2UnitLink(access, locks)
     access.use(a)
@@ -231,6 +257,28 @@ describe('the Digitone II MIDI owner', () => {
     await expect(owner[action]()).resolves.toMatchObject({ phase: 'ready', active })
     expect(owner.lastUnconfirmedAction).toBeUndefined()
     expect(unit.uploadCalls.filter(command => command === UploadCommand.hello)).toHaveLength(1)
+    owner.close()
+  })
+
+  it('keeps the earlier unconfirmed action as history after a later confirmed action', async () => {
+    const access = new MidiAccess(), first = device(), replacement = device()
+    const owner = new Dn2UnitLink(access, new MidiLocks())
+    access.use(first)
+    await owner.openUpload(base)
+    await owner.startTrial(pkg)
+    first.interrupt = (command, when) => {
+      if (command !== UploadCommand.rollback || when !== 'after') return false
+      access.use()
+      return true
+    }
+    await expect(owner.undo()).rejects.toBeInstanceOf(UploadUnconfirmedError)
+    const historical = owner.lastUnconfirmedAction
+    expect(historical?.action).toBe('undo')
+    access.use(replacement)
+    await owner.openUpload(base)
+    await owner.startTrial(pkg)
+    await expect(owner.keep()).resolves.toMatchObject({ phase: 'ready', active: pkg.sha256 })
+    expect(owner.lastUnconfirmedAction).toBe(historical)
     owner.close()
   })
 
