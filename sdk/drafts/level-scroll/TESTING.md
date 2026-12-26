@@ -1,22 +1,30 @@
 # Level Scroll testing
 
-## Host test: 0.1.0-experimental, 26 December 2026
+## Host test: 0.1.1-experimental, 26 December 2026
 
-`python3 -B sdk/drafts/level-scroll/verify.py` compiles `level_scroll.c` against a model of the menu's memory: 8 tests pass.
+`python3 -B sdk/drafts/level-scroll/verify.py` compiles `level_scroll.c` against a model of the memory it reads: 9 tests pass.
 
-- Every start row and turns of -14 to 14, plus the largest possible turns, in menus of 1 to 12 rows. The cursor lands where it should and stops at both ends. The menu is drawn once a turn, and not at all at an end.
-- The turn goes on to stock, with nothing touched, when the menu is closed, another encoder turns, something is on top of the menu, stock has a handler for LEVEL, or the list's numbers make no sense.
-- Seven faults put into the code one at a time each failed the test.
+- For the menu and for FILE: every start row and turns of -14 to 14, plus the largest possible turns, in lists of 1 to 12 rows. The cursor lands where it should and stops at both ends. The right list is drawn once a turn, and not at all at an end.
+- The turn goes on to stock, with nothing touched, when the menu is closed, another encoder turns, UP belongs to something else (a window on top, FUNC held, another page), LEVEL has a use (ATTR), or the list's numbers make no sense.
+- Eleven faults put into the code one at a time each failed the test.
 
 The model cannot show that the addresses are right or how it feels. They were read from OS 1.40C.
 
 ## What stock does
 
-Read from the OS 1.40C code, not measured: the menu's key layer lists all seven encoders with no handler, so a turn does nothing there. Eleven of the 14 encoder tables of this form in the OS have a handler for LEVEL. The file browser's adds the turn to its row, as this module does. The owner of an MKII saw LEVEL do nothing in the AED SLICE menu on 26 December 2026.
+Read from the OS 1.40C code, not measured: the menu's key layer lists all seven encoders with no handler, so a turn does nothing there. AED's FILE page gives all seven a handler that returns at once. Ten of the 14 encoder tables of this form in the OS put LEVEL to use. The file browser's adds the turn to its row, as this module does. The owner of an MKII saw LEVEL do nothing in the AED SLICE menu on 26 December 2026.
+
+## Hand trial: 0.1.0-experimental, 26 December 2026
+
+Package sha256 `8fbe66f12dceb7e08bb47d9011d004b89e1cbc593b85b125ace4d894dd2cfaa7`, on the author's MKII, OS 1.40C, flashed released base 0.8.10 `0541c8f4`, beside 31 installed modules: `node scripts/device.mjs test <package> --seconds 600`, rolled back.
+
+- The author worked from a list: one click at a time, both ends, YES on CREATE SLICE GRID, LEVEL on a track page, the menu while playing. Their report: "moves at the right speed and as expected". They did not report the steps one by one.
+- They found that LEVEL does not scroll AED > FILE, which is a page and not a pop-up menu. 0.1.1 adds it. ATTR stays stock, as they asked: LEVEL changes values there.
+- Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 
 ## On the unit
 
-Not tested. The plan, as a timed test that rolls back:
+0.1.1 has not run. Its rule for the menu changed too, so the plan covers both:
 
 | Case | What should happen |
 | --- | --- |
@@ -26,7 +34,10 @@ Not tested. The plan, as a timed test that rolls back:
 | YES after LEVEL on a harmless row, then NO at the question | the row under the cursor is the one chosen; nothing changes |
 | UP, DOWN, NO, FUNC + UP and FUNC + DOWN in the menu | as stock |
 | FUNC held, LEVEL turned | nothing, as stock |
-| LEVEL with the menu closed, in AED and on a track page | as stock |
+| AED > FILE (FX2), LEVEL one click each way and past both ends | one row a click, stops at the ends |
+| A question or window opened from FILE, LEVEL turned | the list behind it does not move |
+| AED > ATTR (FX1) and the other AED tabs, LEVEL turned | as stock |
+| LEVEL with the menu closed, on a track page | as stock |
 | LEVEL while a question or message is over the menu | nothing |
 | The other pages that open this kind of menu | LEVEL scrolls; name each page here |
 | The same while a pattern plays | no dropout; no crash, stall or skipped render logged |
@@ -37,4 +48,4 @@ Not compared on a unit yet. The table above names them.
 
 ## Performance
 
-Not measured. The module runs only when an encoder turns: a few reads, and with the menu open one list update and one draw of the menu. The USB package is 168 bytes of code and no other memory.
+Not measured. The module runs only when an encoder turns: a few reads, and with the menu open one list update and one draw of the menu. The USB package is 188 bytes of code and no other memory.

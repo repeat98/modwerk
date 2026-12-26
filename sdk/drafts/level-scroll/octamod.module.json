@@ -3,7 +3,7 @@
   "id": "level-scroll",
   "key": "LEVEL SCROLL",
   "name": "Level Scroll",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "system",
   "author": {
     "github": "jonathanwardle1992-beep",
@@ -15,17 +15,17 @@
   "presentation": {
     "label": "LEVEL",
     "family": "System",
-    "summary": "Scroll stock's pop-up action menus with LEVEL.",
-    "overview": "LEVEL scrolls most lists on the Octatrack, but not the pop-up action menus, such as the one YES opens in the sample editor's SLICE tab. There only UP and DOWN move the cursor. Level Scroll makes LEVEL work in those menus too.",
+    "summary": "Scroll stock's pop-up action menus and AED's FILE page with LEVEL.",
+    "overview": "LEVEL scrolls most lists on the Octatrack, but not the pop-up action menus, such as the one YES opens in the sample editor's SLICE tab, nor the list on its FILE tab. There only UP and DOWN move the cursor. Level Scroll makes LEVEL work in both.",
     "highlights": [
       "LEVEL moves the cursor a row at a time and stops at both ends",
       "UP, DOWN, YES, NO and the FUNC shortcuts stay as they are",
       "Rows other modules add to the menu scroll as well"
     ],
     "usage": [
-      "Open AED, press AMP for SLICE, then YES to open the menu.",
+      "Open AED, press AMP for SLICE, then YES to open the menu, or press FX2 for FILE.",
       "Turn LEVEL to move the cursor.",
-      "Press YES to choose or NO to close."
+      "Press YES to choose, or NO to close the menu."
     ]
   },
   "controls": [],
@@ -34,11 +34,12 @@
     "location": "Flex / Static",
     "conflicts": [],
     "uiClaims": [
-      "key:LEVEL@ACTION MENU"
+      "key:LEVEL@ACTION MENU",
+      "key:LEVEL@AED FILE"
     ],
     "limitations": [
-      "Changes a stock menu: with the module installed, LEVEL moves the cursor where stock ignores it. There is no OFF setting; remove the module to get stock back.",
-      "Not run on a unit yet. The menu's code was read from OS 1.40C."
+      "Changes two stock lists: with the module installed, LEVEL moves the cursor where stock ignores it. There is no OFF setting; remove the module to get stock back.",
+      "0.1.0 ran on a MKII for the pop-up menu. FILE is new in 0.1.1 and has not run on a unit."
     ],
     "effectId": null
   },
@@ -65,8 +66,8 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host test only: every row and turn in menus of 1 to 12 rows, and each case where the turn must go on to stock. Not run on a unit.",
-    "hardwareStatus": "untested",
+    "summary": "Host test: every row and turn in lists of 1 to 12 rows, and each case where the turn must go on to stock. 0.1.0 ran 600 s on the author's MKII, menu only: right speed, works as expected, no fault logged. 0.1.1 has not run on a unit.",
+    "hardwareStatus": "reported",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
@@ -81,10 +82,11 @@
   },
   "media": [],
   "access": {
-    "location": "Any stock pop-up action menu, for example AED > SLICE > YES",
+    "location": "Any stock pop-up action menu, for example AED > SLICE > YES, and AED > FILE",
     "steps": [
-      "Open AED, press AMP for SLICE, then YES to open the menu.",
-      "Turn LEVEL to move the cursor, then press YES to choose or NO to close."
+      "Open AED, press AMP for SLICE, then YES to open the menu, or press FX2 for FILE.",
+      "Turn LEVEL to move the cursor.",
+      "Press YES to choose, or NO to close the menu."
     ],
     "screenshots": []
   }

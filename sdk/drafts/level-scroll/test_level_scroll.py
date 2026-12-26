@@ -12,28 +12,32 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 CC = next((c for c in ('gcc', 'cc', 'clang') if shutil.which(c)), None)
-WINDOW, LIST, LAYERS, LAYER, HANDLER = 0x460e5e30, 0x460e5e38, 0x460d165c, 0x400ce0c4, 0x46c7dede + 120
-OTHER = 0x400c0000
+UP, LEVEL = 0x46c7d8de + 24 * 0x33, 0x46c7dede + 20 * 6
+WINDOW, MENU_LIST, FILE_LIST = 0x460e5e30, 0x460e5e38, 0x460e7086
+MENU_UP, MENU_PAGE_UP, FILE_UP, FILE_PAGE_UP = 0x4006d938, 0x4006d8e0, 0x40076f5c, 0x40076e88
+FILE_LEVEL, ATTR_UP, ATTR_LEVEL, SLICE_LEVEL = 0x40076900, 0x4006f088, 0x4006ecf8, 0x40072a68
+# name: list, draw routine, UP's live handler, LEVEL's live handler
+PLACES = {'menu': (MENU_LIST, 0x4006d784, MENU_UP, 0), 'file': (FILE_LIST, 0x4006dbdc, FILE_UP, FILE_LEVEL)}
 
 MODEL = r'''
 #include <stdint.h>
 static struct { uint32_t at, value; } cell[32];
 static unsigned cells;
-int unknown, selects, draws;
+int unknown, selects, draws; uint32_t selected, drawn;
 static uint32_t *find(uint32_t at)
 {
     for (unsigned i = 0; i < cells; ++i) if (cell[i].at == at) return &cell[i].value;
     return 0;
 }
-void h_reset(void) { cells = 0; unknown = selects = draws = 0; }
+void h_reset(void) { cells = 0; unknown = selects = draws = 0; selected = drawn = 0; }
 void h_set(uint32_t at, uint32_t value)
 {
     uint32_t *p = find(at);
     if (p) *p = value; else { cell[cells].at = at; cell[cells++].value = value; }
 }
 uint32_t ls_read(uint32_t at) { uint32_t *p = find(at); if (!p) { ++unknown; return 0; } return *p; }
-void ls_select(uint32_t list, int32_t row) { ++selects; if (list != 0x460e5e38u) ++unknown; h_set(list + 8u, (uint32_t)row); }
-void ls_draw(void) { ++draws; }
+void ls_select(uint32_t list, int32_t row) { ++selects; selected = list; h_set(list + 8u, (uint32_t)row); }
+void ls_draw(uint32_t routine) { ++draws; drawn = routine; }
 '''
 
 
@@ -56,24 +60,19 @@ class LevelScroll(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def open(self, rows=6, row=0, layers=(OTHER, LAYER), handler=0, window=0x1234):
+    def open(self, place='menu', rows=6, row=0, up=None, level=None, window=0x1234):
+        at, _, its_up, its_level = PLACES[place]
+        self.at = at
         self.m.h_reset()
-        self.m.h_set(WINDOW, window)
-        self.m.h_set(HANDLER, handler)
-        self.m.h_set(LIST + 8, row)
-        self.m.h_set(LIST + 16, rows)
-        self.m.h_set(LAYERS, layers[0] if layers else 0)
-        for at, following in zip(layers, (*layers[1:], 0)):
-            self.m.h_set(at, following)
+        for cell, value in ((UP, its_up if up is None else up), (LEVEL, its_level if level is None else level),
+                            (WINDOW, window), (at + 8, row), (at + 16, rows)):
+            self.m.h_set(cell, value)
 
     def turn(self, delta, encoder=6):
         return self.m.module_enc(encoder, delta)
 
     def count(self, name):
-        return ctypes.c_int.in_dll(self.m, name).value
-
-    def row(self):
-        return self.m.ls_read(LIST + 8)
+        return ctypes.c_uint32.in_dll(self.m, name).value
 
     def stock(self, *turn):
         """The turn goes on to stock and nothing is touched."""
@@ -81,50 +80,63 @@ class LevelScroll(unittest.TestCase):
         self.assertEqual((self.count('selects'), self.count('draws'), self.count('unknown')), (0, 0, 0))
 
     def test_every_row_and_turn_lands_and_stops_at_the_ends(self):
-        for rows in range(1, 13):
-            for row in range(rows):
-                for delta in (*range(-14, 0), *range(1, 15), -2**31, 2**31 - 1):
-                    self.open(rows, row)
-                    self.assertEqual(self.turn(delta), 1)
-                    want = min(max(row + delta, 0), rows - 1)
-                    self.assertEqual(self.row(), want)
-                    moved = int(want != row)
-                    self.assertEqual((self.count('selects'), self.count('draws')), (moved, moved))
-                    self.assertEqual(self.count('unknown'), 0)
+        for place, (at, draw, _, _) in PLACES.items():
+            for rows in range(1, 13):
+                for row in range(rows):
+                    for delta in (*range(-14, 0), *range(1, 15), -2**31, 2**31 - 1):
+                        self.open(place, rows, row)
+                        self.assertEqual(self.turn(delta), 1)
+                        want = min(max(row + delta, 0), rows - 1)
+                        self.assertEqual(self.m.ls_read(at + 8), want)
+                        moved = int(want != row)
+                        self.assertEqual((self.count('selects'), self.count('draws')), (moved, moved))
+                        self.assertEqual((self.count('selected'), self.count('drawn')), (at * moved, draw * moved))
+                        self.assertEqual(self.count('unknown'), 0)
 
-    def test_menu_closed_leaves_level_to_stock(self):
+    def test_menu_closed(self):
         self.open(window=0)
         self.stock(1)
 
+    def test_file_does_not_need_a_menu_window(self):
+        self.open('file', window=0)
+        self.assertEqual(self.turn(1), 1)
+
     def test_other_encoders_and_no_turn(self):
-        for encoder in (0, 1, 2, 3, 4, 5, 7):
-            self.open()
-            self.stock(1, encoder)
-        self.open()
-        self.stock(0)
+        for place in PLACES:
+            for encoder in (0, 1, 2, 3, 4, 5, 7):
+                self.open(place)
+                self.stock(1, encoder)
+            self.open(place)
+            self.stock(0)
 
-    def test_a_layer_on_top_keeps_level(self):
-        self.open(layers=(LAYER, OTHER))  # FUNC held, or another window over the menu
+    def test_up_belongs_to_something_else(self):
+        """A window on top, FUNC held, or another page."""
+        for place in PLACES:
+            for up in (0, 0x40012345, MENU_PAGE_UP, FILE_PAGE_UP, ATTR_UP):
+                self.open(place, up=up)
+                self.stock(1)
+
+    def test_level_has_a_use(self):
+        for place in PLACES:
+            for level in (0x40012345, ATTR_LEVEL, SLICE_LEVEL):
+                self.open(place, level=level)
+                self.stock(1)
+
+    def test_the_two_places_are_not_mixed(self):
+        self.open('menu', level=FILE_LEVEL)
+        self.stock(1)
+        self.open('file', level=0)
         self.stock(1)
 
-    def test_a_live_handler_keeps_level(self):
-        self.open(handler=0x40012345)
-        self.stock(1)
-
-    def test_menu_layer_not_pushed(self):
-        for layers in ((), (OTHER,)):
-            self.open(layers=layers)
-            self.stock(1)
-
-    def test_a_looping_layer_list_ends(self):
-        self.open(layers=(OTHER, LAYER))
-        self.m.h_set(LAYER, OTHER)
+    def test_attr_is_left_alone(self):
+        self.open('file', up=ATTR_UP, level=ATTR_LEVEL)
         self.stock(1)
 
     def test_an_impossible_list_is_left_alone(self):
-        for rows, row in ((0, 0), (6, 6), (6, 0xffffffff), (65, 0), (0xffffffff, 0)):
-            self.open(rows, row)
-            self.stock(1)
+        for place in PLACES:
+            for rows, row in ((0, 0), (6, 6), (6, 0xffffffff), (65, 0), (0xffffffff, 0)):
+                self.open(place, rows, row)
+                self.stock(1)
 
 
 if __name__ == '__main__':
