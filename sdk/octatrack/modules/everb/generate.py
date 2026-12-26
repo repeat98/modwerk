@@ -75,71 +75,73 @@ assert RING_USED <= RING
 # A trailing - counts the pointer down, . leaves it, n adds its n register.
 BLOCKS = {
     'FOLD': '''
-move r7,r1
 move #$3d,n1
+move r7,r1
 move #$2,n2
-move x:(r7+&frac),x0
+move x:(r7+&frac),x1
 move (r1)+n1
+move #$2,n1
 move r1,r2
-move @v_dg^r1,b
-move @d_dg^r1,y0
-mac y0,x0,b | @v_c2^r1,a
-move @d_c2^r1,y1
-mac x0,y1,a | b,@v_dg^r2n
-move #$17,n1
-move @v_e^r1,b
-move @d_e^r1,x1
-mac x1,x0,b | a,@v_c2^r2n
-move @v_S^r1,a
+move @v_dg^r1,a
+move @d_dg^r1,y1
+mac y1,x1,a | @v_S^r1,b
 move @d_S^r1n,y1
-mac x0,y1,a | b,@v_e^r2n
-move x:(r7+&u_S),b
-move a,y0
+mac y1,x1,b | a,@v_dg^r2n
 move x:(r7+&t_S),a
-sub b,a | y0,@v_S^r2
+move b,y1
+move x:(r7+&u_S),b
+sub b,a
 asr #$3,a,a
-add a,b | #$5,n1
-move #$17,n2
+add a,b | @v_c2^r1,a
+move y1,@v_S^r2
 move b,x:(r7+&u_S)
-sub y0,b | @v_clp^r1,a
+sub y1,b | @d_c2^r1,y1
 asr #$3,b,b
-move @d_clp^r1,x1
-mac x1,x0,a | b,@d_S^r2n
+move #$16,n1
+mac y1,x1,a | b,@d_S^r2n
+move @v_e^r1,b
+move a,@v_c2^r2n
+move #$17,n2
+move @d_e^r1n,x0
+mac x1,x0,b | #$5,n1
+move @v_clp^r1,a
+move b,@v_e^r2n
 move #$2,n2
-move @v_G^r1,b
-nop
-move @d_G^r1n,y0
+move @d_clp^r1,x0
+mac x1,x0,a | @v_G^r1,b
+move @d_G^r1n,y1
 move a,@v_clp^r2n
 move #$6,n2
-move @v_dk^r1,a
-mac y0,x0,b | #$8,n1
-move @d_dk^r1,x1
+mac y1,x1,b | @v_dk^r1,a
+move @d_dk^r1,x0
+move #$4,n1
 move b,@v_G^r2n
 move #$2,n2
 move @v_prel^r1,b
-mac x1,x0,a | @d_prel^r1n,x1
-move #$c,n1
+mac x1,x0,a | @d_prel^r1n,x0
+move #$11,n1
 move a,@v_dk^r2n
-move #$9,n2
-move @v_gap^r1,a
-mac x1,x0,b | @d_gap^r1n,x1
+move #$5,n2
+mac x1,x0,b | @v_gap^r1,a
+move @d_gap^r1n,y0
 move #$2,n1
 move b,@v_prel^r2n
-mac x1,x0,a | #$d,n2
-move @v_t0^r1,b
-nop
-move @d_t0^r1n,y1
+move #$12,n2
+move @v_t1^r1,b
+mac x1,y0,a
+move @d_t1^r1n,y1
 move a,@v_gap^r2n
-mac x0,y1,b | #$3,n2
-move @v_t1^r1,a
+move #$3,n2
+mac y1,x1,b | @v_t2^r1,a
 nop
-move @d_t1^r1n,y0
-move b,@v_t0^r2n
-move @v_t2^r1,b
-mac y0,x0,a | @d_t2^r1,y0
-mac y0,x0,b
-move a,@v_t1^r2n
-move b,@v_t2^r2.
+move @d_t2^r1,x0
+move b,@v_t1^r2n
+move #$2,n2
+move @v_t0^r1,b
+mac x1,x0,a | @d_t0^r1,x0
+mac x1,x0,b
+move a,@v_t2^r2n
+move b,@v_t0^r2.
 ''',
     'KG0': '''
 move x:(r6+$e),a
@@ -216,29 +218,29 @@ move a,x:(r7+&t_S)
     'KG1A': '''
 move x:(r6+$2),y0
 mpyi #>$KNOB,y0,a
-asl a | #>$GAPX,y1
+asl a | #>$GAPX,x0
 move x:(r7+&v_gap),y0
 move a,x1
-mpyi #>$GAPK,x1,b
-asl #$2,b,b
-cmp y1,b | x1,a
-tge y1,b
-sub #>$DM0,a
-tst a | #$0,y1
-tlt y1,a
+mpyi #>$GAPK,x1,a
+asl #$2,a,a
+cmp x0,a | x1,b
+tge x0,a
+sub #>$DM0,b
+tst b | #$0,y1
+tlt y1,b
 move x:(r7+&v_clp),x1
-sub y0,b | a,x0
-asr #$3,b,b
-move x:(r6+$3),a
-sub #>$400000,a
-move b,x:(r7+&d_gap)
-move a,y0
+sub y0,a | b,y0
+asr #$3,a,a
+move x:(r6+$3),b
+sub #>$400000,b
+move a,x:(r7+&d_gap)
+mpyi #>$DMK,y0,a
+asl a | b,y0
 mpyi #>$KTILT,y0,b
 asl #$2,b,b
-mpyi #>$DMK,x0,a
-asl a | b,x0
-mpyi #>$CYC,x0,b
 neg a
+move b,x0
+mpyi #>$CYC,x0,b
 add #>$ONE,a
 tfr x0,b | b,y0
 mpy y0,x0,a | a,y0
@@ -259,12 +261,12 @@ abs a
 tfr y1,b | b,x1
 add y0,b
 cmp #>$000400,a
-tge y1,b
 move #$0,a
-move b,y0
+tge y1,b
 tge x1,a
-move y0,x:(r7+&v_c2)
+move b,y0
 move a,x:(r7+&d_c2)
+move y0,x:(r7+&v_c2)
 ''',
     'KG1B': '''
 move x:(r6+$4),y0
@@ -386,383 +388,443 @@ add #>$SIN1,a
 move b,y0
 mpy y0,y0,a | a,y1
 mpy y1,x1,b
-move a,y1
-mpyi #>$SIN2,y1,a
+move a,x1
+mpyi #>$SIN2,x1,a
 add #>$SIN1,a
 add #>$SIN0,b
-move a,x1
-mpy y1,x1,a | b,y1
-add #>$SIN0,a
-mpy x0,y1,b | @v_dg^r1.,x0
-asl b | a,x1
-mpy x1,y0,a
-asl a | #$3d,n1
-sub #>$ONE,a
-sub x0,a | b,n2
-move x:(r6+$c),b
-and #>$ff0000,b
-move a,x1
-tfr x1,b | b1,y0
-asr #$3,b,b
-abs a
-tfr y0,b | b,y0
-sub #>$400000,b
-nop
-move b,y1
-mpyi #>$KTILT,y1,b
-asl #$2,b,b
-nop
-tfr x0,b | b,y1
-add x1,b
-cmp #>$000400,a
-move #$0,a
-tge x0,b
-tge y0,a
-tfr y1,b | b,@v_dg^r1
+move a,y1
+mpy y1,x1,b | b,x1
+add #>$SIN0,b
+mpy x1,x0,a
+asl a | b,x0
+mpy y0,x0,b | @v_dg^r1.,y0
+asl b | a,n2
 sub #>$ONE,b
-asr b | a,@d_dg^r1n
+sub y0,b | #$43,n1
+move x:(r6+$c),a
+and #>$ff0000,a
+abs b | b,x1
+tfr x1,a | a1,y1
+asr #$3,a,a
 nop
-move b,y0
-mpyi #>$EXP3,y0,a
-add #>$EXP2,a
-tfr y1,b
-add #>$ONE,b
-asr b
-neg b
+tfr y1,a | a,y1
+sub #>$400000,a
+nop
 move a,x0
-mpy y0,x0,b | b,x0
-mpyi #>$EXP3,x0,a
-add #>$EXP2,a
-add #>$EXP1,b
+mpyi #>$KTILT,x0,a
+asl #$2,a,a
+nop
+tfr y0,a | a,x0
+add x1,a
+cmp #>$000400,b
+move #$0,b
+tge y0,a
+tge y1,b
+tfr x0,a | a,@v_dg^r1
+sub #>$ONE,a
+asr a
+move b,@d_dg^r1n
 move a,x1
-mpy x1,x0,a | b,x1
+mpyi #>$EXP3,x1,a
+add #>$EXP2,a
+tfr x0,b
+add #>$ONE,b
+asr b | a,y1
+mpy y1,x1,a
 add #>$EXP1,a
-mpy x1,y0,b
+neg b
+move a,y0
+mpy x1,y0,b | b,y1
+mpyi #>$EXP3,y1,a
+add #>$EXP2,a
 add #>$EXP0,b
 move a,y0
-mpy y0,x0,b | b,x0
+mpy y1,y0,b | b,x0
+add #>$EXP1,b
+mpy x0,x0,a
+move b,x1
+mpy y1,x1,b | a,y0
 add #>$EXP0,b
-mpy x0,x0,a | n2,x1
-move b,y0
-mpy y0,y0,a | @v_t0^r1.,x0 a,y0
-mpyi #>$TSCALE,x1,b
-mpy y0,y0,a | a,y0
-sub x0,b | b,n5
-mpy y0,y0,a | a,y0
-abs b | b,y1
-tfr y1,a | a,n4
-asr #$3,a,a
-move #$2,n1
-tfr x0,a | a,x1
-add y1,a | n5,y1
-cmp #>$000400,b
-tge x0,a
-move n4,b
-move a,@v_t0^r1
-move #$0,a
-tge x1,a
-sub #>$200000,b
-move a,@d_t0^r1n
-mpy y0,y0,b | b,x1
-mpy y1,x1,a | @v_t1^r1.,x1
+mpy y0,y0,a | n2,x1
+move b,x0
+mpy x0,x0,b | a,y0
+mpyi #>$TSCALE,x1,a
+move b,x0
+mpy x0,x0,b | @v_t0^r1.,x0
+sub x0,a | a,n5
+mpy y0,y0,b | b,n4
+move a,y0
+tfr y0,b | b,n3
+asr #$3,b,b
+abs a | #>$fffffa,n1
+tfr x0,b | b,x1
+add y0,b | n5,y1
+cmp #>$000400,a
+tge x0,b
+move n4,a
+move b,@v_t0^r1
+move #$0,b
+tge x1,b
+sub #>$200000,a
+move b,@d_t0^r1n
+move a,y0
+mpy y1,y0,a | @v_t1^r1.,x0
 asl #$2,a,a
-sub x1,a | b,n3
+sub x0,a | #$2,n1
 move n3,b
 sub #>$080000,b
 abs a | a,y1
-tfr y1,b | b,x0
+tfr y1,b | b,y0
 asr #$3,b,b
 nop
-tfr x1,b | b,y0
+tfr x0,b | b,x1
 add y1,b | n5,y1
 cmp #>$000400,a
-tge x1,b
 move #$0,a
-tge y0,a
+tge x0,b
+tge x1,a
 move b,@v_t1^r1
-mpy x0,y1,a | a,@d_t1^r1n
-asl #$4,a,a
-move @v_t2^r1.,y0
+mpy y1,y0,b | a,@d_t1^r1n
+move @v_t2^r1.,x1
+asl #$4,b,b
+sub x1,b
+nop
+move b,y1
+abs b | y1,a
+asr #$3,a,a
+nop
+tfr x1,a | a,x0
+add y1,a
+cmp #>$000400,b
+move #$0,b
+tge x1,a
+tge x0,b
+move a,@v_t2^r1
+move b,@d_t2^r1.
+''',
+    'KM': '''
+clr a | @v_dg^r1.,y0
 sub y0,a
 nop
 move a,x0
-abs a | x0,b
+tfr x0,b
 asr #$3,b,b
-nop
+abs a | #$43,n1
 tfr y0,b | b,y1
 add x0,b
 cmp #>$000400,a
+move #$0,a
 tge y0,b
+tge y1,a
+clr b | b,@v_dg^r1
+move a,@d_dg^r1n
+move @v_t0^r1.,y0
+sub y0,b
+nop
+move b,y1
+tfr y1,a
+asr #$3,a,a
+abs b
+tfr y0,a | a,x0
+add y1,a | #>$fffffa,n1
+cmp #>$000400,b
+tge y0,a
+move #$0,b
+tge x0,b
+move a,@v_t0^r1
+move b,@d_t0^r1n
+clr a | @v_t1^r1.,x1
+sub x1,a
+nop
+move a,x0
+tfr x0,b
+asr #$3,b,b
+abs a
+tfr x1,b | b,y1
+add x0,b | #$2,n1
+cmp #>$000400,a
+tge x1,b
 move #$0,a
 tge y1,a
+move b,@v_t1^r1
+move a,@d_t1^r1n
+clr a | @v_t2^r1.,y1
+sub y1,a
+nop
+move a,y0
+abs a | y0,b
+asr #$3,b,b
+nop
+tfr y1,b | b,x0
+add y0,b
+cmp #>$000400,a
+tge y1,b
+move #$0,a
+tge x0,a
 move b,@v_t2^r1
 move a,@d_t2^r1.
 ''',
     'FRONT': '''
-move r6,x0
+move r6,x1
 move @v_dg,a
-move @d_dg,x1
+move @d_dg,x0
 mac x1,x0,a
-move n6,x0
-mac x1,x0,a | a,x0
-move x:(r0)+,x1
-tfr x1,a | a,n7
-mac x1,x0,a
-add y1,a
-move x:(r0)-,y1
+move n6,x1
+mac x1,x0,a | a,x1
+move x:(r0)+,x0
+tfr x0,a | a,n7
+mac x1,x0,a | b,@g^r2
+add y1,a | x:(r0)-,y1
+nop
 tfr y1,a | a,x:(r0)+
-mac x0,y1,a
-add y0,a
-move b,@g^r2
-tfr x1,a | a,x:(r0)+
-add y1,a | @dz0^r1,y0
-asr a | @dz1^r1,x1
-move #>$24c882,x0
-sub x1,a | a,@dz0^r2
-move x:(r7+&dw1),y1
-tfr y0,a | a,x1
-mac x1,x0,a | #$80,y0
-sub y0,b | r6,x0
-add y1,a | a,@dz1^r2
-asr a | @v_c2,b b,y0
-move @d_c2,y1
-mac x0,y1,b | @v_e,a a,y:(r5)
-move @d_e,y1
-mac x0,y1,a | @v_S,b b,y1
-move @d_S,x1
-mac x1,x0,b | a,n0
-move @sx^r1,a
-move @cy^r1,x1
-move @kosc,x0
-mac -x1,x0,a | r5,r4
-tfr x1,b | b,n1
-tfr y0,a | a,x1
-mac x1,x0,b | x1,@sx^r2
-asr #$2,a,a
-mpy y1,x1,b | b,x0
-mpy x0,y1,a | a,n5
-tfr y1,b | b,x1
-add x1,b | x0,@cy^r2
+mac y1,x1,a
+add y0,a | @dz0^r1,y0
+move x:(r7+&dw1),x1
+tfr x0,a | a,x:(r0)+
+add y1,a | #>$24c882,x0
+asr a | #$80,y1
+sub y1,b | @dz1^r1,y1
+sub y1,a | a,@dz0^r2
+tfr y0,b | b,y0
+move @v_S,a a,y1
+mac x0,y1,b | @d_S,x0
+move r6,y1
+mac x0,y1,a | b,@dz1^r2
+add x1,b | @kosc,x1
+asr b | a,n1
+move @v_c2,a
+move @d_c2,x0 b,y:(r5)
+mac x0,y1,a | @v_e,b
+move @d_e,x0
+mac x0,y1,b | @sx^r1,a a,y1
+move @cy^r1,x0
+mac -x1,x0,a | b,n0
+tfr y0,b | r5,r4
+tfr x0,a | a,x0
+mac x1,x0,a | x0,@sx^r2
+asr #$2,b,b
+mpy x0,y1,a | a,x1
+mpy y1,x1,b | b,n5
 tfr y1,a | a,x0
-add x0,a | @pct,r5
-tfr y1,b | b,@ct0^r2
-sub x1,b | a,@ct1^r2
-mpy y0,y0,a | @kold,x1
-tfr y1,b | b,@ct2^r2
-sub x0,b | a,x0
-move n1,y1
-mpy y0,x0,b | b,@ct3^r2
-sub b,a | #>$7fffff,b
-asl a | n0,y0
-add x0,a | @rold,x0
-sub a,b | x:(r5),a
-mac y0,x0,a | n5,x0
-mpy y1,x1,b | b,n3
-tfr y1,a | @llo,x1 a,y0
-mac -y1,y0,a | #>$001000,y1
-sub b,a | @ct0^r1,b b,y0
-mac -y0,x0,a | n0,y0
-cmp y1,a | @rn0,x0
-tlt y1,a
-mac y0,x0,b | @kn0,x0
-move @lwo,a a,y0
-mac x1,y0,a | @pb0,b b,y1
+add x0,a | x1,@cy^r2
+tfr y1,b | b,x1
+add x1,b | a,@ct0^r2
+tfr y1,a | @pct,r5
+sub x0,a | b,@ct1^r2
+mpy y0,y0,b | n0,x0
+tfr y1,a | a,@ct2^r2
+sub x1,a | b,y1
 move n5,x1
-move a1,n4
-add x1,b | a0,a1
-lsr a | n1,x1
-mpy x1,x0,b | b,y0
-move (r4)+n4
-tfr x1,b | b,x0
-mpy y0,x0,a | a1,y0
-mac -y1,x1,b | y:(r4)+,x1
-tfr x1,a | a,x0 y:(r4)-n4,y1
+mpy y1,y0,a | a,@ct3^r2
+sub a,b | @rold,y0
+asl b | #>$7fffff,a
+add y1,b | n1,y1
+sub b,a | x:(r5),b
+mac y0,x0,b | @kold,y0
+tfr y1,a | a,n3
+mpy y1,y0,b | @rn0,x0 b,y0
+mac -y1,y0,a | n0,y1
+sub b,a | @ct0^r1,b b,y0
+mac x0,y1,b | @llo,x0
 mac -x1,y0,a | #>$001000,x1
-mac y1,y0,a | @rn1,y1
-sub x0,b | n0,x0
-cmp x1,b | @ct1^r1,a a,y0
-tlt x1,b
-mac x0,y1,a | @ll0,x0
-move @lw0,b b,y1
-mac x0,y1,b | n1,x1
-tfr x1,a | @ll1,x0 a,y1
-mac -y1,x1,a | b1,n4
-move b0,b1
-lsr b | @lw1,a a,y1
-move n0,x1
-move (r4)+n4
-mac x0,y1,a | y:(r4)+,x0
-tfr x0,b | b1,y1
-mac -x0,y1,b | y:(r4)-n4,x0
-mac x0,y1,b | a1,n4
+cmp x1,a | @pb0,b b,y1
+tlt x1,a
+move n5,x1
+add x1,b | @lwo,a a,y0
+mac y0,x0,a | n1,x1
+move @kn0,x0 b,y0
+mpy x1,x0,b | a1,n4
 move a0,a1
-move b,@yv0^r2
-lsr a | @rn2,x0
-move (r4)+n4
-move @ct2^r1,b y:(r4)+,y1
-mac x1,x0,b | n5,x0
-tfr y1,a | a1,x1
-mac -y1,x1,a | y:(r4)-n4,y1
-mac y1,x1,a | @pb2,b b,y1
-add x0,b | @kn2,x1
-move n1,x0
-mpy x1,x0,a | a,@yv1^r2
-tfr x0,b | b,x1
-mac -x0,y1,b | a,x0
-mpy x1,x0,a
-move @ll2,x1
-move @ct3^r1,a a,y1
-sub y1,b | #>$001000,y1
-cmp y1,b | @rn3,x0
-tlt y1,b
-move n0,y1
-mac x0,y1,a | @lw2,b b,y1
-mac y1,x1,b | n1,x0
-tfr x0,a | @ll3,x1 a,y1
-mac -x0,y1,a | b1,n4
-move b0,b1
-lsr b | @lw3,a a,y1
-move #$4,n5
-move (r4)+n4
-mac y1,x1,a | y:(r4)+,x0
-move y:(r4)-n4,x1
-move a1,n4
-tfr x0,b | b1,y1
-mac -x0,y1,b
-mac y1,x1,b | a0,a1
+lsr a | b,x0
+mpy y0,x0,b | #>$001000,x0
+tfr x1,a | a1,y0
+mac -y1,x1,a | b,y1
+sub y1,a | (r4)+n4
+cmp x0,a | @rn1,x1 y:(r4)+,y1
+tlt x0,a
+tfr y1,b | @ll0,x0
+mac -y1,y0,b | y:(r4)-n4,y1
+mac y1,y0,b | @lw0,a a,y1
+mac x0,y1,a | n0,x0
+move @ct1^r1,b b,y1
+mac x1,x0,b | a1,n4
+move n1,x1
+tfr x1,b | @ll1,x0 b,y0
+mac -x1,y0,b | a0,a1
 lsr a | (r4)+n4
-move b,@yv2^r2 y:(r4)+,y1
-tfr y1,b | a1,x0
-mac -x0,y1,b | y:(r4)-n4,y1
-mac x0,y1,b | (r5)+n5
-nop
-tfr y0,a | b,@yv3^r2
-move x:(r5),x0
-sub x0,a | x:(r5),b
-move n3,x1
-move a,y0
+move @lw1,b b,y0
+mac y0,x0,b | @rn2,x0 y:(r4)+,y0
+tfr y0,a | a1,x1
+mac -x1,y0,a | y:(r4)-n4,y0
+mac x1,y0,a | b1,n4
+move n0,x1
+move a,@yv0^r2
+move b0,b1
+lsr b | (r4)+n4
+move @ct2^r1,a y:(r4)+,y0
+mac x1,x0,a | b1,x0
+tfr y0,b | n5,x1
+mac -y0,x0,b | @pb2,a a,y0
+add x1,a | y:(r4)-n4,x1
+mac x1,x0,b | @kn2,x1
+move n1,x0
+mpy x1,x0,b | b,@yv1^r2
+tfr x0,a | a,x1
+mac -y0,x0,a | b,x0
+mpy x1,x0,b | @ll2,x1
+move #>$001000,y0
+move b,x0
+sub x0,a | n0,x0
+cmp y0,a | @ct3^r1,b
+tlt y0,a
+move @rn3,y0
+mac y0,x0,b | @lw2,a a,y0
+mac x1,y0,a | n1,x1
+tfr x1,b | @ll3,x0 b,y0
+mac -x1,y0,b | a1,n4
+move a0,a1
+move @lw3,b b,y0
+mac y0,x0,b
+move (r4)+n4
+lsr a | y:(r4)+,x0
+move y:(r4)-n4,y0
+move b1,n4
+tfr x0,a | a1,x1
+mac -x1,x0,a | b0,b1
+mac x1,y0,a | #$4,n5
+lsr b | (r4)+n4
+move a,@yv2^r2 y:(r4)+,y0
+tfr y0,b | b1,x1
+mac -x1,y0,b | y:(r4)-n4,y0
 mac x1,y0,b
+move (r5)+n5
+move b,@yv3^r2
+tfr y1,b | x:(r5),x0
+sub x0,b | x:(r5),a
+move n3,x0
+move b,x1
+mac x1,x0,a
 nop
-move b,x:(r5)
+move a,x:(r5)
 ''',
     'BACK': '''
 move r4,r5
 move r2,r4
-move r6,y1
-move @v_clp,b
-move @d_clp,x0
-mac x0,y1,b | #$9,n2
-move @lp0^r4,x1
-tfr x1,a | @v_G,b b,y0
-mac -x1,y0,a | @d_G,x0
-mac x0,y1,b | @yv0^r1,x0
-mac y0,x0,a | @lp1^r4,y1
-tfr y1,b | b,n0
-mac -y1,y0,b | @yv1^r1,x0
-mac y0,x0,b | a,@lp0^r2
-sub x1,a | @RDC,x0
-move b,@lp1^r2
-sub y1,b | @dce0^r4,a0
+move r6,x1
+move @v_clp,a
+move @d_clp,y0
+mac x1,y0,a | @v_G,b
+move @d_G,y0
+mac x1,y0,b | @lp0^r4,x1
+tfr x1,a | @yv0^r1,x0 a,y1
+mac -y1,x1,a | b,n0
+mac x0,y1,a | @lp1^r4,x0
+tfr x0,b | @yv1^r1,y0
+sub x1,a | a,@lp0^r2
+mac -x0,y1,b | @dce0^r4,a0
+mac y1,y0,b | @RDC,x1
+move @yv2^r1,y0
+sub x0,b | b,@lp1^r2
 move @dce1^r4,b0
-move @dc0^r4,x1
-mac x1,x0,a | @dc1^r4,x1
+move @dc0^r4,x0
+mac x1,x0,a | @dc1^r4,x0
 mac x1,x0,b | @lp2^r4,x0
 move a0,@dce0^r2
 move b0,@dce1^r2
-move a,@dc0^r2
-tfr x0,a | b,@dc1^r2
-mac -y0,x0,a | @lp3^r4,x1
-move @yv2^r1,y1
+tfr x0,a | a,@dc0^r2
+mac -x0,y1,a | b,@dc1^r2
+move @lp3^r4,x1
 tfr x1,b | @yv3^r1,x0
-mac -x1,y0,b | (r1)+
 move (r1)+
 move (r1)+
-mac y1,y0,a | (r1)+
-move @dc0^r1,y1
-mac y0,x0,b | n0,x1
-mpy y1,x1,a | a,@lp2^r2
+move (r1)+
+mac -y1,x1,b | (r1)+
+mac y1,y0,a | n0,y0
+mac x0,y1,b | @dc0^r1,x0
+mpy y0,x0,a | a,@lp2^r2
 asl #$4,a,a
-move @dc1^r1,y0
-mpy x1,y0,a | b,@lp3^r2 a,y0
+move @dc1^r1,y1
+mpy y1,y0,a | b,@lp3^r2 a,y0
 asl #$4,a,a
-mpy y0,y0,b | (r6)+n6
+mpy y0,y0,b | #$9,n2
 move a,x0
-mpy x0,x0,b | b,y1
-mpy y1,y0,a | @K0^r4,y1
-mpy y1,y0,b | b,x1
-mpy x1,x0,a | @K1^r4-,x1 a,y0
-mac -x1,y0,b | n0,y0
-mpy x0,y1,a | @lp2^r1,x0 a,y1
-mac -y1,x1,a | @lp3^r1,x1 b,y1
-mpy x1,y0,b | (r2)+n2
+mpy x0,x0,a | @K0^r4,x1 b,y1
+mpy y1,y0,b | @K1^r4-,y1
+mpy x1,y0,a | a,y0
+mpy y0,x0,b | b,y0
+mac -y1,y0,a | (r2)+n2
+mpy x1,x0,b | @lp2^r1,x1 b,y0
+mac -y1,y0,b | @lp3^r1,x0 a,y1
+tfr y1,a | n0,y0
+mpy x1,y0,b | b,x1
+add x1,a | (r6)+n6
 asl #$4,b,b
-mpy y0,x0,a | a,x1
+mpy y0,x0,a | a,n3
 asl #$4,a,a
 tfr y1,b | b,x0
-sub x1,b | a,y0
-tfr y1,a | @K0^r4,y1
-mpy y0,y0,b | b,n5
-add x1,a
-mpy x0,x0,b | b,x1
-mpy x1,y0,a | a,n3
-mpy y1,y0,b | b,x1
-mpy x1,x0,a | @K1^r4.,x1 a,y0
-mac -x1,y0,b
-mpy x0,y1,a | a,y1
-mac -y1,x1,a | b,x0
-tfr x0,b | n5,y0
-tfr x0,a | a,x0
-add x0,a | n3,y1
-sub x0,b | (r1)+
-tfr y1,a | a,x0
-add x0,a | b,x1
-tfr y0,b | (r1)+
-add x1,b | a,@f0^r2
-tfr y1,a | @v_j1,y1
-sub x0,a | b,@f1^r2
-tfr y0,b | @d_j1,y0
-sub x1,b | a,@f2^r2
-move @odd,a
-tst a | b,@f3^r2
+mpy x0,x0,a | a,y0
+sub x1,b | @K0^r4,y1
+mpy y0,y0,a | a,x1
+mpy x1,x0,b | b,n5
+mpy x0,y1,a | a,x1
+mpy x1,y0,b | b,x1
+move @K1^r4.,x0
+mac -x1,x0,a | b,x1
+mpy y1,y0,b | n3,y1
+mac -x1,x0,b | a,x1
+move n5,y0
+tfr x1,b | b,x0
+add x0,b | x1,a
+sub x0,a | (r1)+
+tfr y1,b | b,x1
+add x1,b | (r1)+
+tfr y0,a | a,x0
+add x0,a | b,@f0^r2
+tfr y1,b | @v_j1,y1
+sub x1,b | a,@f1^r2
+tfr y0,a | @d_j1,y0
+sub x0,a | b,@f2^r2
+move @odd,b
+tst b | a,@f3^r2
 ''',
     'BOUT': '''
 move x:(r0)+,x0
 tfr x0,b | n7,x1
 mac x1,x0,b | x0,a
-add y1,b | x:(r0)-,y1
-add y1,a | r1,r2
-asr a | b,x:(r0)+
-tfr y1,b | @dw0^r1,x0
-mac y1,x1,b | @dw1^r1,y1
-sub y1,a | a,@dw0^r2
-add y0,b | r6,x1
-move @v_dk,a a,y0
-move @d_dk,y1
-mac y1,x1,a | b,x:(r0)+
-tfr x0,b | #>$61f738,y1
+add y1,b | x:(r0)-,x0
+add x0,a | r1,r2
+tfr x0,b | b,x:(r0)+
+asr a | @dw0^r1,y1
+mac x1,x0,b | @dw1^r1,x0
+sub x0,a | a,@dw0^r2
+move r6,x0
+add y0,b | @v_dk,a a,y0
+move @d_dk,x1
+mac x1,x0,a | b,x:(r0)+
+tfr y1,b | #>$61f738,y1
 mac y1,y0,b | a,n0
 move @v_prel,a
 move b,@dw1^r2
 move @d_prel,y1
-mac y1,x1,a | @rmode,b
+mac x0,y1,a | @rmode,b
 tst b | r5,r4
 ''',
     'FWD': '''
 move a,y0
-mpyi #>$NPRE,y0,b
-sub #$5,b
+mpyi #>$NPRE,y0,a
+sub #$5,a
 move (r1)+
-move b1,n4
-move b0,b1
+move a1,n4
 move (r2)+
-lsr b | (r2)+
-move (r4)+n4
-move y:(r4)+,x1
-tfr x1,b | b1,x0
-mac -x1,x0,b | y:(r4)-n4,x1
-mac x1,x0,b | (r4)+
-move (r1)+
-move b,x0
+move (r2)+
+move a0,a1
+lsr a | (r4)+n4
+move y:(r4)+,y0
+tfr y0,a | a1,y1
+mac -y1,y0,a | y:(r4)-n4,y0
+mac y1,y0,a | (r1)+
+move (r4)+
+move a,x0
 ''',
     'REV': '''
 move #>$WMIN,y0
@@ -772,212 +834,208 @@ sub #>$WFOUR,a
 move @drho^r1,y1
 add y1,b | a,y0
 mpyi #>$NPRE,y0,a
-move b1,y1
-tfr y1,a | a1,x1
-lsr a | y1,b
-abs b | y1,@rho^r2
-move a1,y0
-mpy x1,y0,b | b,y0
+move b1,x1
+tfr x1,a | a1,y1
+lsr a | x1,b
+abs b | x1,@rho^r2
+move a1,x0
+mpy x0,y1,b | b,y0
 sub #$7,b
-tfr y1,a | #$40,x0
+tfr x1,a | #$40,x0
 lsr a | b1,n4
-eor x0,a
-move b0,b1
-lsr b | a1,y1
-mpy y0,y0,a | (r4)+n4
-move b1,x0
-mpy y1,x1,b | a,x1 y:(r4)+,y1
+eor x0,a | b0,b1
+lsr b
+mpy y0,y0,a | a1,x0
+move (r4)+n4
+move b1,x1
+mpy x0,y1,b | a,x0 y:(r4)+,y1
 sub #$8,b
-mac -x1,y0,a | y:(r4)-n4,y0
+mac -y0,x0,a | y:(r4)-n4,y0
 asl a | b1,n4
-add x1,a | b0,b1
+add x0,a | b0,b1
 lsr b
 tfr y1,a | a,n5
-mac -x0,y1,a | (r4)+n4
-mac y0,x0,a | y:(r4)+,y0
-tfr y0,b | b1,x0
-mac -y0,x0,b | a,x1 y:(r4)-n4,y0
-mac y0,x0,b | x1,a
+mac -y1,x1,a | (r4)+n4
+mac x1,y0,a | y:(r4)+,y1
+tfr y1,b | b1,x1
+mac -y1,x1,b | a,y0
+tfr y0,a | y:(r4)-n4,x0
+mac x1,x0,b
 sub b,a
-move n5,x0
-move a,y1
-mac x0,y1,b
+move n5,x1
+move a,y0
+mac x1,y0,b
 move (r2)+
 move b,x0
 ''',
     'REST': '''
 move n1,x1
+move @sg0,a
 move @Ac0,y1
-move @sg0,b
-mac y1,x1,b | @stP,n5
-move n0,y0
-mpy y0,x0,a | b1,n4
-move b0,b1
+mac y1,x1,a | @v_gap,b
+move r6,y1
+move a1,n4
+move @d_gap,y0
+mac y1,y0,b | a0,a1
+move n0,y1
+lsr a | (r4)+n4
+mpy x0,y1,b | b,n2
+move @dcinx^r1,x0 y:(r4)+,y0
+tfr y0,a | a1,y1
+mac -y1,y0,a | y:(r4)-n4,x1
+mac y1,x1,a | b,@dcinx^r2
+sub x0,b | @stP,n5
+move @dcine^r1,b0
+move @dcin^r1,x1 a,y1
+maci #>$RDCIN,x1,b
 move (r5)+n5
-lsr b | @dcinx^r1,x1
-move (r4)+n4
-move a,@dcinx^r2 y:(r4)+,y1
-tfr y1,b | b1,y0
-mac -y1,y0,b | y:(r4)-n4,y1
-mac y1,y0,b | n1,y1
-sub x1,a | @Ac1,x0
-move @sg1,b b,y0
-mac x0,y1,b | @stA0,n5
-move @dcine^r1,a0
-move b1,n4
-move @dcin^r1,x1
-move b0,b1
-lsr b | r6,x0
-maci #>$RDCIN,x1,a
-move (r4)+n4
-move a0,@dcine^r2
-move a,@dcin^r2 y:(r4)+,y1
-tfr y1,b | b1,x1
-mac -y1,x1,b | y:(r4)-n4,y1
-mac y1,x1,b | @v_gap,a a,y1
-move @d_gap,x1
-mac x1,x0,a | n1,x1
-move b,x0
-move a,n2
-mpyi #>$INJ,y1,a
-move @Ac2,y1
-move @sg2,b
-mac y1,x1,b | a,n0
+move b0,@dcine^r2
+move b,@dcin^r2 b,y0
+mpyi #>$INJ,y0,b
 move @f0^r1,a
+tfr y1,b | b,n0
+move n0,x0
+add x0,a | n2,y0
+mac y1,y0,a | @stA0,n5
+move n2,x0
+move @Ac1,x1 a,y1
+mac -y1,y0,b | n1,y1
+move @sg1,a a,y:(r5)+n5
+mac y1,x1,a | @stL0,n5
+move n1,x1
+move a1,n4
+move a0,a1
+lsr a | b,@f0^r2 b,y:(r5)+n5
+move @Ac2,y1
+move (r4)+n4
+move @sg2,b y:(r4)+,y0
+mac y1,x1,b | a1,y1
+tfr y0,a | n0,x1
+mac -y1,y0,a | y:(r4)-n4,y0
+mac y1,y0,a | b1,n4
+move b0,b1
+lsr b | @f1^r1,a a,y1
+add x1,a | @stA1,n5
+mac x0,y1,a | (r4)+n4
+move b1,y0
+tfr y1,b | a,x1 y:(r4)+,y1
+mac -x1,x0,b | @Ac3,x0 a,y:(r5)+n5
+tfr y1,a | @stL1,n5
+mac -y1,y0,a | y:(r4)-n4,x1
+mac x1,y0,a | b,@f1^r2
+move n1,y0
+move @sg3,b b,y:(r5)+n5
+mac y0,x0,b | @stA2,n5
+move @f2^r1,a a,y0
 move b1,n4
 move n0,y1
 add y1,a | n2,y1
 mac y1,y0,a | b0,b1
 lsr b | (r4)+n4
 tfr y0,a | a,x1 a,y:(r5)+n5
-mac -y1,x1,a | @stL0,n5
-move b1,y0
-move a,@f0^r2 y:(r4)+,y1
-tfr y1,b | y:(r4)-n4,x1
-mac -y1,y0,b | @sg3,a a,y:(r5)+n5
-mac x1,y0,b | n1,y0
-move @Ac3,x1
-move @f1^r1,b b,y1
-mac x1,y0,a | @stA1,n5
-move n0,x1
-add x1,b | n2,x1
-mac x1,x0,b | a1,n4
-move a0,a1
-tfr x0,b | b,x0 b,y:(r5)+n5
-mac -x1,x0,b | @stL1,n5
-lsr a | (r4)+n4
-move b,@f1^r2 y:(r4)+,y0
-tfr y0,a | a1,x0
-mac -y0,x0,a | @f2^r1,b b,y:(r5)+n5
-move n0,x1
-add x1,b | y:(r4)-n4,y0
-mac y0,x0,a | @stA2,n5
-move n2,x0
-mac x0,y1,b | @f3^r1,a a,y0
-move n0,x1
-add x1,a | b,x1 b,y:(r5)+n5
-tfr y1,b | @stL2,n5
-mac -x1,x0,b | n2,y1
-mac y1,y0,a | #$9,n4
-move b,@f2^r2
-tfr y0,b | a,x0 b,y:(r5)+n5
-mac -x0,y1,b | @stA3,n5
-move r6,y1
-move @px,r4
-move b,@f3^r2
-move @v_t0,a a,y:(r5)+n5
-move @d_t0,x1
-mac y1,x1,a | @stL3,n5
-move @f3^r4-,x0
-move a,n0
-move @v_t1,a
-move @d_t1,x1 b,y:(r5)+n5
-mac y1,x1,a | @f2^r4-,x1
+mac -y1,x1,a | y:(r4)+,y0
+tfr y0,b | b1,x0
+mac -y0,x0,b | y:(r4)-n4,y0
+mac y0,x0,b | @stL2,n5
+move n0,y1
+move @f3^r1,b b,y0
+add y1,b | n2,x0
+mac y0,x0,b | a,@f2^r2 a,y:(r5)+n5
+move @stA3,n5
+tfr y0,a | b,y0
+mac -y0,x0,a | @px,r4
+move #$9,n4
+move a,@f3^r2 b,y:(r5)+n5
+move @stL3,n5
+move @f3^r4-,y0
+move @f2^r4-,x0
 move @f1^r4-,b
-sub x1,b | a,n2
+sub x0,b | @env^r1,x0 a,y:(r5)+n5
 asr b | @f0^r4-,a
-sub x0,a | (r4)-n4
-asr a | @lp3^r4-,y0
-sub y0,b | @lp2^r4-,x1
-sub x1,a | @dc1^r4-,x1
-add x1,b | @dc0^r4-,x1
-add x1,a | @pj,r4
+sub y0,a | (r4)-n4
+asr a | @lp3^r4-,x1
+sub x1,b | @lp2^r4-,y1
+sub y1,a | @dc1^r4-,x1
+add x1,b | @dc0^r4-,y1
+add y1,a | r6,y0
 abs b | b,n5
-abs a | @env^r1,x0 a,y0
-add b,a | @v_t2,b
-sub x0,a | @d_t2,x1
-mac y1,x1,b | @tlL^r1,x1
-tfr x0,a | @txL^r1,x0 a,y1
-tfr y0,b | b,n7
-sub x0,b | n2,x0
+abs a | a,x1
+add b,a | @v_t1,b
+sub x0,a | @d_t1,y1
+mac y1,y0,b | @pj,r4
+tfr x0,a | @tlL^r1,x0 a,y1
 maci #>$KENV,y1,a
-tfr y0,b | b,y1
-sub x1,b | a,@env^r2
-mpyi #>$THG,y1,a
-tfr x1,b | @thL^r1,x1 b,y1
+tfr x1,b | b,n2
+sub x0,b | a,@env^r2
+move @v_t2,a
+tfr x0,b | @d_t2,x0 b,y1
 maci #>$KTLO,y1,b
-move n7,y1
-move b,@tlL^r2
-maci #>$THC,x1,a
-move y0,@txL^r2
-move a,x1
-mpy y1,x1,b | a,@thL^r2 b,y1
-mac x0,y1,b | n0,x0
-mac y0,x0,b | @i0L^r1,a
-asl #$6,b,b
-move @i1L^r1,x0
-move b,x1
-tfr x1,b | x1,@i0L^r2
-sub x0,b | @v_j1^r4.,y0
-nop
-tfr x1,b | b,y1
-maci #>$HB0,y1,a
-sub y0,b | @i2L^r1,y1
-sub y1,a | a,@i1L^r2
-move @j0L^r1,b b,y0
-tfr x0,a | @tlR^r1,x0 a,y1
-maci #>$HB2,y1,a
-move n5,y1
-move a,@i2L^r2
-move x1,@j0L^r2
-tfr y1,a | a,x1
-sub x0,a | x1,n4
-maci #>$HB1,y0,b
-tfr y1,a | @txR^r1,x1 a,y0
-tfr x0,b | b,@v_j1^r4
-sub x1,a | @thR^r1,x1
-maci #>$KTLO,y0,b
-move n2,x0
-move b,@tlR^r2 a,y0
+mac y0,x0,a | @txL^r1,x0
+move b,@tlL^r2 b,y1
+tfr x1,a | a,n7
+sub x0,a | @v_t0,b
+move @d_t0,x0
+mac y0,x0,b | @thL^r1,x0 a,y0
 mpyi #>$THG,y0,a
-move y1,@txR^r2
-maci #>$THC,x1,a
+maci #>$THC,x0,a
+move b,n0
+move a,x0
+move n7,y0
+mpy y0,x0,b | n2,y0
+mac y1,y0,b | n0,y1
+mac y1,x1,b | x1,@txL^r2
+asl #$6,b,b
+move a,@thL^r2
+move @i0L^r1,b b,y0
+tfr y0,a | @i1L^r1,x1
+sub x1,a | y0,@i0L^r2
+move @v_j1^r4.,y1
+tfr y0,a | a,x0
+maci #>$HB0,x0,b
+sub y1,a | @i2L^r1,x0
+sub x0,b | b,@i1L^r2
+move @j0L^r1,a a,y1
+maci #>$HB1,y1,a
+move n5,x0
+tfr x1,a | a,@v_j1^r4 b,y1
+maci #>$HB2,y1,a
+tfr x0,b | @tlR^r1,x1
+sub x1,b | a,@i2L^r2 a,y1
+tfr x1,a | y1,n4
+tfr x0,b | @txR^r1,x1 b,y1
+sub x1,b | y0,@j0L^r2
+maci #>$KTLO,y1,a
+move @thR^r1,x1 b,y1
+mpyi #>$THG,y1,b
+maci #>$THC,x1,b
 move n7,x1
-move a,@thR^r2 a,y0
-mpy x1,y0,a | @i0R^r1,b b,y0
-mac y0,x0,a | n0,x1
-mac y1,x1,a | #$RLEN,n3
+move a,@tlR^r2 b,y1
+move x0,@txR^r2
+mpy y1,x1,a | b,@thR^r2 a,y1
+move n2,y0
+mac y1,y0,a | n0,x1
+mac x1,x0,a | @i0R^r1,b
 asl #$6,a,a
-move (r6)+n6
-move @i1R^r1,x0 a,y1
+move #$RLEN,n3
+move @i1R^r1,x1 a,y1
 tfr y1,a | y1,@i0R^r2
-sub x0,a | (r3)-n3
+sub x1,a | (r6)+n6
+move (r3)-n3
+tfr y1,a | @i2R^r1,x0 a,y0
+maci #>$HB0,y0,b
 move @d_j1^r4.,y0
-tfr y1,a | a,x1
-maci #>$HB0,x1,b
-sub y0,a | @i2R^r1,x1
-sub x1,b | b,@i1R^r2
+sub y0,a | b,@i1R^r2
+sub x0,b | @dp,x0
 move @j0R^r1,a a,y0
 maci #>$HB1,y0,a
-move @dp,x1
-tfr x0,a | a,@d_j1^r4 b,y0
-maci #>$HB2,y0,a
 move r7,r1
-move a,@i2R^r2
+tfr x1,a | a,@d_j1^r4 b,y0
+maci #>$HB2,y0,a
+move @g^r1,b
+move a,@i2R^r2 a,y0
 move y1,@j0R^r2
 move r7,r2
-move @g^r1,b a,y0
-add x1,b | n4,y1
+add x0,b | n4,y1
 ''',
 }
 
@@ -1029,6 +1087,8 @@ def scheduled(name, r1=None):
     stands is followed through the block (at) and must be that word's place in the layout."""
     at, step = {'r1': addr(r1)} if r1 else {}, {}
     for l in BLOCKS[name].strip().split('\n'):
+        if l == 'nop':          # the chip's own interlock waits here
+            continue
         names = []
 
         def ref(mo):
@@ -1054,8 +1114,9 @@ def scheduled(name, r1=None):
                 to[dst] = at[src]
             elif src[1:] in POINT:
                 to[dst] = addr(POINT[src[1:]])
-            elif re.fullmatch(r'#\$[0-9a-f]+', src):
-                to[dst] = int(src[2:], 16)
+            elif re.fullmatch(r'#>?\$[0-9a-f]+', src):
+                n = int(src.split('$')[1], 16)
+                to[dst] = n - (n >> 23 << 24)
         for k, v in CON.items():
             t = re.sub(r'\$%s\b' % k, '$' + v, t)
         head, _, par = t.partition(' | ')
@@ -1311,7 +1372,6 @@ B_(f'''
 move {m('grp')},a
 add #$1,a
 and #>$000003,a
-nop
 move a1,x0
 move a1,{m('grp')}
 btst #1,x0
@@ -1371,7 +1431,6 @@ move #>{fq(ONE)},b
 ev_rvup:
 sub y1,b
 asr #$3,b,b
-nop
 move b,{m('d_dk')}
 bra ev_loop
 ''')
@@ -1394,17 +1453,14 @@ cmp #>{fq(0.75)},a
 bgt ev_shim
 mpyi #>{fq(1.0 / 0.75 / 2.0)},x0,a
 asl a
-nop
 move a,x0 ; t/0.75
 mpy x0,x0,a
-nop
 move a,x0
 mpyi #>{fq(0.9)},x0,b ; e
 bra ev_erg0
 ev_shim:
 sub #>{fq(0.75)},a
 asl #$2,a,a
-nop
 move a,x0 ; s, limited at 1
 ; no new gliding grains until the cyclic depth has glided to exactly 0: a glide
 ; under a large cyclic offset would read ahead of its line
@@ -1447,21 +1503,16 @@ ev_mxz:
 ; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the
 ; full path computes there, for less: MIX 0 must not be the dearest setting)
 ''')
-for p_ in ('dg', 't0', 't1', 't2'):
-    B_(f'''
-move #$%x,n1
-clr b
-bsr ev_usn
-''' % addr('v_' + p_))
+scheduled('KM', r1='v_dg')
 L_('; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry')
-op('clr', 'a')
-for p_ in ('t0', 't1', 't2'):
-    for w_ in 'vd':
-        op('move', '%s,b' % m(w_ + '_' + p_))
-        op('abs', 'b')
-        op('add', 'b,a')
-op('tst', 'a')
-op('bne', 'ev_loop')
+B_(f'''
+move {m('d_t0')},a
+move {m('d_t1')},x0
+or x0,a
+move {m('d_t2')},x0
+or x0,a ; a slope is 0 only when its gain has landed on 0
+bne ev_loop
+''')
 op('move', 'a,%s' % m('v_j1'))
 op('move', 'a,%s' % m('d_j1'))
 op('lua', '(r7+$%x),r1' % addr('tlL'))
@@ -1526,9 +1577,7 @@ ev_pairs:
 ; a = the frames left / 32: whole pairs, then an odd one
 move a1,{m('left')}
 lsr #$13,a
-nop
 move a1,n0
-move n0,a
 tst a
 beq ev_nopr
 tst b
@@ -1616,7 +1665,6 @@ move b1,n1
 and #>$000fff,b
 move {m('sigt')},a
 asl #$b,b,b
-nop
 move b1,x0
 cmp x0,a
 bgt ev_shfl
@@ -1706,26 +1754,6 @@ ev_tail:
 rts
 ''')
 
-L_('; ev_usn: b = target, n1 = the offset of v_p: d_p = (target - v_p)/8, or land on the target when within 2^-13')
-lab('ev_usn')
-op('move', 'r7,r1')
-op('lua', '(r1+n1),r1')
-op('move', 'x:(r1),a', comment='now')
-op('sub', 'a,b', comment='target - now')
-op('move', 'b,x0')
-op('abs', 'b')
-op('cmp', '#>$000400,b')
-op('bge', 'ev_uglid')
-op('add', 'x0,a', comment='close: land on it')
-op('move', 'a,x:(r1)+')
-op('clr', 'b')
-op('move', 'b,x:(r1)')
-op('rts')
-lab('ev_uglid')
-op('tfr', 'x0,b')
-op('asr', '#$3,b,b')
-op('move', 'b,x:(r1+$1)')
-op('rts')
 
 labels = [l[:-1] for l in out if l.endswith(':') and not l.startswith(' ')]
 for a_ in labels:

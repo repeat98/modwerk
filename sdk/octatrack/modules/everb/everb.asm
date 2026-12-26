@@ -33,16 +33,16 @@
 ;   28 dcine, 29 dcin, 30 f0, 31 f1, 32 f2, 33 f3, 34 env, 35 tlL, 36 txL
 ;   37 thL, 38 i0L, 39 i1L, 40 i2L, 41 j0L, 42 tlR, 43 txR, 44 thR, 45 i0R
 ;   46 i1R, 47 i2R, 48 j0R, 49 head, 50 left, 51 clr, 52 frac, 53 grp, 54 jy
-;   55 sigt, 56 us, 57 rng, 58 t_S, 59 u_S, 60 dp, 61 v_dg, 62 d_dg, 63 v_c2
-;   64 d_c2, 65 v_e, 66 d_e, 67 v_S, 68 d_S, 69 kosc, 70 pct, 71 kold
-;   72 rold, 73 llo, 74 rn0, 75 kn0, 76 lwo, 77 pb0, 78 rn1, 79 ll0, 80 lw0
+;   55 sigt, 56 us, 57 rng, 58 t_S, 59 u_S, 60 dp, 61 v_dg, 62 d_dg, 63 v_S
+;   64 d_S, 65 kosc, 66 v_c2, 67 d_c2, 68 v_e, 69 d_e, 70 pct, 71 rold
+;   72 kold, 73 rn0, 74 llo, 75 pb0, 76 lwo, 77 kn0, 78 rn1, 79 ll0, 80 lw0
 ;   81 ll1, 82 lw1, 83 rn2, 84 pb2, 85 kn2, 86 ll2, 87 rn3, 88 lw2, 89 ll3
 ;   90 lw3, 91 v_clp, 92 d_clp, 93 v_G, 94 d_G, 95 RDC, 96 v_j1, 97 d_j1
-;   98 odd, 99 v_dk, 100 d_dk, 101 v_prel, 102 d_prel, 103 rmode, 104 Ac0
-;   105 sg0, 106 stP, 107 Ac1, 108 sg1, 109 stA0, 110 v_gap, 111 d_gap
-;   112 Ac2, 113 sg2, 114 stL0, 115 sg3, 116 Ac3, 117 stA1, 118 stL1
-;   119 stA2, 120 stL2, 121 stA3, 122 px, 123 v_t0, 124 d_t0, 125 stL3
-;   126 v_t1, 127 d_t1, 128 pj, 129 v_t2, 130 d_t2
+;   98 odd, 99 v_dk, 100 d_dk, 101 v_prel, 102 d_prel, 103 rmode, 104 sg0
+;   105 Ac0, 106 v_gap, 107 d_gap, 108 stP, 109 stA0, 110 Ac1, 111 sg1
+;   112 stL0, 113 Ac2, 114 sg2, 115 stA1, 116 Ac3, 117 stL1, 118 sg3
+;   119 stA2, 120 stL2, 121 stA3, 122 px, 123 stL3, 124 v_t1, 125 d_t1
+;   126 pj, 127 v_t2, 128 d_t2, 129 v_t0, 130 d_t0
 
 init:
         move    #>$ffffff,m4
@@ -71,7 +71,7 @@ ev_izro:
         move    #>$ffe8ea,a             ; line 0 is the first to keep an old head
         move    a,x:(r7+$4c)
         move    #>$fff3a5,a
-        move    a,x:(r7+$49)
+        move    a,x:(r7+$4a)
         move    r4,x:(r7+$46)
         lua     (r7+$15),r4
         move    #>$060000,a             ; K0
@@ -115,33 +115,33 @@ ev_izro:
         nop
         nop
         move    (r4)+n4
-        move    #>$fffee7,a             ; Ac0
-        move    a1,x:(r4)+
         move    #>$ffec61,a             ; sg0
         move    a1,x:(r4)+
+        move    #>$fffee7,a             ; Ac0
+        move    a1,x:(r4)+
+        move    (r4)+
+        move    (r4)+
         move    #>$ffec63,a             ; stP
+        move    a1,x:(r4)+
+        move    #>$fffc82,a             ; stA0
         move    a1,x:(r4)+
         move    #>$ffff11,a             ; Ac1
         move    a1,x:(r4)+
         move    #>$ffeb44,a             ; sg1
         move    a1,x:(r4)+
-        move    #>$fffc82,a             ; stA0
+        move    #>$000262,a             ; stL0
         move    a1,x:(r4)+
-        move    (r4)+
-        move    (r4)+
         move    #>$ffff39,a             ; Ac2
         move    a1,x:(r4)+
         move    #>$ffea51,a             ; sg2
         move    a1,x:(r4)+
-        move    #>$000262,a             ; stL0
-        move    a1,x:(r4)+
-        move    #>$ffe986,a             ; sg3
+        move    #>$fff140,a             ; stA1
         move    a1,x:(r4)+
         move    #>$ffff5d,a             ; Ac3
         move    a1,x:(r4)+
-        move    #>$fff140,a             ; stA1
-        move    a1,x:(r4)+
         move    #>$000dce,a             ; stL1
+        move    a1,x:(r4)+
+        move    #>$ffe986,a             ; sg3
         move    a1,x:(r4)+
         move    #>$ffe7cc,a             ; stA2
         move    a1,x:(r4)+
@@ -153,8 +153,6 @@ ev_izro:
         add     #>$000021,a
         nop
         move    a1,x:(r4)+
-        move    (r4)+
-        move    (r4)+
         move    #>$00369b,a             ; stL3
         move    a1,x:(r4)+
         move    (r4)+
@@ -198,78 +196,78 @@ ev_ready:
 ; every fourth block would step the pitch of every line there (a block-rate zipper).
         move    #>$ffffff,m1
         move    #>$ffffff,m2
-        move    r7,r1
         move    #$3d,n1
+        move    r7,r1
         move    #$2,n2
-        move    x:(r7+$34),x0
+        move    x:(r7+$34),x1
         move    (r1)+n1
+        move    #$2,n1
         move    r1,r2
-        move    x:(r1)+,b                       ; v_dg
-        move    x:(r1)+,y0                      ; d_dg
-        mac     y0,x0,b         x:(r1)+,a       ; v_c2
-        move    x:(r1)+,y1                      ; d_c2
-        mac     x0,y1,a         b,x:(r2)+n2     ; v_dg
-        move    #$17,n1
-        move    x:(r1)+,b                       ; v_e
-        move    x:(r1)+,x1                      ; d_e
-        mac     x1,x0,b         a,x:(r2)+n2     ; v_c2
-        move    x:(r1)+,a                       ; v_S
+        move    x:(r1)+,a                       ; v_dg
+        move    x:(r1)+,y1                      ; d_dg
+        mac     y1,x1,a         x:(r1)+,b       ; v_S
         move    x:(r1)+n1,y1                    ; d_S
-        mac     x0,y1,a         b,x:(r2)+n2     ; v_e
-        move    x:(r7+$3b),b
-        move    a,y0
+        mac     y1,x1,b         a,x:(r2)+n2     ; v_dg
         move    x:(r7+$3a),a
-        sub     b,a             y0,x:(r2)+      ; v_S
+        move    b,y1
+        move    x:(r7+$3b),b
+        sub     b,a
         asr     #$3,a,a
-        add     a,b             #$5,n1
-        move    #$17,n2
+        add     a,b             x:(r1)+,a       ; v_c2
+        move    y1,x:(r2)+                      ; v_S
         move    b,x:(r7+$3b)
-        sub     y0,b            x:(r1)+,a       ; v_clp
+        sub     y1,b            x:(r1)+,y1      ; d_c2
         asr     #$3,b,b
-        move    x:(r1)+,x1                      ; d_clp
-        mac     x1,x0,a         b,x:(r2)+n2     ; d_S
+        move    #$16,n1
+        mac     y1,x1,a         b,x:(r2)+n2     ; d_S
+        move    x:(r1)+,b                       ; v_e
+        move    a,x:(r2)+n2                     ; v_c2
+        move    #$17,n2
+        move    x:(r1)+n1,x0                    ; d_e
+        mac     x1,x0,b         #$5,n1
+        move    x:(r1)+,a                       ; v_clp
+        move    b,x:(r2)+n2                     ; v_e
         move    #$2,n2
-        move    x:(r1)+,b                       ; v_G
-        nop
-        move    x:(r1)+n1,y0                    ; d_G
+        move    x:(r1)+,x0                      ; d_clp
+        mac     x1,x0,a         x:(r1)+,b       ; v_G
+        move    x:(r1)+n1,y1                    ; d_G
         move    a,x:(r2)+n2                     ; v_clp
         move    #$6,n2
-        move    x:(r1)+,a                       ; v_dk
-        mac     y0,x0,b         #$8,n1
-        move    x:(r1)+,x1                      ; d_dk
+        mac     y1,x1,b         x:(r1)+,a       ; v_dk
+        move    x:(r1)+,x0                      ; d_dk
+        move    #$4,n1
         move    b,x:(r2)+n2                     ; v_G
         move    #$2,n2
         move    x:(r1)+,b                       ; v_prel
-        mac     x1,x0,a         x:(r1)+n1,x1    ; d_prel
-        move    #$c,n1
+        mac     x1,x0,a         x:(r1)+n1,x0    ; d_prel
+        move    #$11,n1
         move    a,x:(r2)+n2                     ; v_dk
-        move    #$9,n2
-        move    x:(r1)+,a                       ; v_gap
-        mac     x1,x0,b         x:(r1)+n1,x1    ; d_gap
+        move    #$5,n2
+        mac     x1,x0,b         x:(r1)+,a       ; v_gap
+        move    x:(r1)+n1,y0                    ; d_gap
         move    #$2,n1
         move    b,x:(r2)+n2                     ; v_prel
-        mac     x1,x0,a         #$d,n2
-        move    x:(r1)+,b                       ; v_t0
-        nop
-        move    x:(r1)+n1,y1                    ; d_t0
+        move    #$12,n2
+        move    x:(r1)+,b                       ; v_t1
+        mac     x1,y0,a
+        move    x:(r1)+n1,y1                    ; d_t1
         move    a,x:(r2)+n2                     ; v_gap
-        mac     x0,y1,b         #$3,n2
-        move    x:(r1)+,a                       ; v_t1
-        nop
-        move    x:(r1)+n1,y0                    ; d_t1
-        move    b,x:(r2)+n2                     ; v_t0
-        move    x:(r1)+,b                       ; v_t2
-        mac     y0,x0,a         x:(r1)+,y0      ; d_t2
-        mac     y0,x0,b
-        move    a,x:(r2)+n2                     ; v_t1
-        move    b,x:(r2)                        ; v_t2
+        move    #$3,n2
+        mac     y1,x1,b         x:(r1)+,a       ; v_t2
+        move    x:(r1)+,x0                      ; d_t2
+        move    b,x:(r2)+n2                     ; v_t1
+        move    #$2,n2
+        move    x:(r1)+,b                       ; v_t0
+        mac     x1,x0,a         x:(r1)+,x0      ; d_t0
+        mac     x1,x0,b
+        move    a,x:(r2)+n2                     ; v_t2
+        move    b,x:(r2)                        ; v_t0
         move    n0,a
         tst     a
         beq     ev_loop                         ; a split sub-call continues the ramps
         move    x:(r7+$35),a
         add     #$1,a
         and     #>$000003,a
-        nop
         move    a1,x0
         move    a1,x:(r7+$35)
         btst    #1,x0
@@ -366,7 +364,6 @@ ev_gr2:
         move    a1,y0
         mpyi    #>$408102,y0,a
         asl     a
-        nop
         move    a,y0
         mpyi    #>$5295ce,y0,b
         sub     #>$5295ce,b
@@ -435,7 +432,6 @@ ev_rvok:
 ev_rvup:
         sub     y1,b
         asr     #$3,b,b
-        nop
         move    b,x:(r7+$64)
         bra     ev_loop
 ev_gr1:
@@ -444,36 +440,36 @@ ev_gr1:
 ; above, shimmer s = (t-0.75)/0.25 of the grains glide up an octave, e = 0.9 (1-s)
         move    x:(r6+$2),y0
         mpyi    #>$408102,y0,a
-        asl     a               #>$666666,y1
-        move    x:(r7+$6e),y0
+        asl     a               #>$666666,x0
+        move    x:(r7+$6a),y0
         move    a,x1
-        mpyi    #>$555555,x1,b
-        asl     #$2,b,b
-        cmp     y1,b            x1,a
-        tge     y1,b
-        sub     #>$266666,a
-        tst     a               #$0,y1
-        tlt     y1,a
+        mpyi    #>$555555,x1,a
+        asl     #$2,a,a
+        cmp     x0,a            x1,b
+        tge     x0,a
+        sub     #>$266666,b
+        tst     b               #$0,y1
+        tlt     y1,b
         move    x:(r7+$5b),x1
-        sub     y0,b            a,x0
-        asr     #$3,b,b
-        move    x:(r6+$3),a
-        sub     #>$400000,a
-        move    b,x:(r7+$6f)
-        move    a,y0
+        sub     y0,a            b,y0
+        asr     #$3,a,a
+        move    x:(r6+$3),b
+        sub     #>$400000,b
+        move    a,x:(r7+$6b)
+        mpyi    #>$5b6db7,y0,a
+        asl     a               b,y0
         mpyi    #>$410410,y0,b
         asl     #$2,b,b
-        mpyi    #>$5b6db7,x0,a
-        asl     a               b,x0
-        mpyi    #>$39999a,x0,b
         neg     a
+        move    b,x0
+        mpyi    #>$39999a,x0,b
         add     #>$7fffff,a
         tfr     x0,b            b,y0
         mpy     y0,x0,a         a,y0
         tst     b
         tge     y1,a
         mpy     y0,y0,b
-        move    x:(r7+$3f),y1
+        move    x:(r7+$42),y1
         sub     y1,a            b,y0
         mpyi    #>$770a3d,y0,b
         add     #>$08f5c3,b
@@ -487,12 +483,12 @@ ev_gr1:
         tfr     y1,b            b,x1
         add     y0,b
         cmp     #>$000400,a
-        tge     y1,b
         move    #$0,a
-        move    b,y0
+        tge     y1,b
         tge     x1,a
-        move    y0,x:(r7+$3f)
-        move    a,x:(r7+$40)
+        move    b,y0
+        move    a,x:(r7+$43)
+        move    y0,x:(r7+$42)
         clr     b                               ; t = x0, the cyclic depth now = y0
         tfr     x0,a
         move    b,x:(r7+$37)
@@ -502,17 +498,14 @@ ev_gr1:
         bgt     ev_shim
         mpyi    #>$555555,x0,a
         asl     a
-        nop
         move    a,x0                            ; t/0.75
         mpy     x0,x0,a
-        nop
         move    a,x0
         mpyi    #>$733333,x0,b                  ; e
         bra     ev_erg0
 ev_shim:
         sub     #>$600000,a
         asl     #$2,a,a
-        nop
         move    a,x0                            ; s, limited at 1
 ; no new gliding grains until the cyclic depth has glided to exactly 0: a glide
 ; under a large cyclic offset would read ahead of its line
@@ -530,7 +523,7 @@ ev_erg0:
         move    x:(r6+$4),y0
         mpyi    #>$408102,y0,a
         asl     a
-        move    x:(r7+$41),x0
+        move    x:(r7+$44),x0
         sub     x0,b            a,y1
         mpyi    #>$480000,y1,a
         asl     a
@@ -538,17 +531,16 @@ ev_erg0:
         abs     b               b,y1
         tfr     y1,a            a,x1
         asr     #$3,a,a
-        nop
         tfr     x0,a            a,y0
         add     y1,a
         cmp     #>$000400,b
         tge     x0,a
         move    #$0,b
         tge     y0,b
-        move    a,x:(r7+$41)
+        move    a,x:(r7+$44)
         mpyi    #>$04c630,x1,a
         add     #>$1d236d,a
-        move    b,x:(r7+$42)
+        move    b,x:(r7+$45)
         move    x:(r7+$38),x0
         mpyi    #>$a00000,x0,b
         move    a,y0
@@ -584,7 +576,7 @@ ev_erg0:
         teq     x1,b
         mpyi    #>$095659,x0,a
         move    b1,x:(r7+$3c)
-        move    a,x:(r7+$45)
+        move    a,x:(r7+$41)
         bra     ev_loop
 ev_gr3:
 ; MIX (slot 5): equal power, wg = sin(pi m/2), dg = cos(pi m/2); 0 is the exact dry
@@ -606,154 +598,178 @@ ev_gr3:
         move    b,y0
         mpy     y0,y0,a         a,y1
         mpy     y1,x1,b
-        move    a,y1
-        mpyi    #>$0497e2,y1,a
+        move    a,x1
+        mpyi    #>$0497e2,x1,a
         add     #>$d6e7b8,a
         add     #>$648066,b
-        move    a,x1
-        mpy     y1,x1,a         b,y1
-        add     #>$648066,a
-        mpy     x0,y1,b         x:(r1),x0       ; v_dg
-        asl     b               a,x1
-        mpy     x1,y0,a
-        asl     a               #$3d,n1
-        sub     #>$7fffff,a
-        sub     x0,a            b,n2
-        move    x:(r6+$c),b
-        and     #>$ff0000,b
-        move    a,x1
-        tfr     x1,b            b1,y0
-        asr     #$3,b,b
-        abs     a
-        tfr     y0,b            b,y0
-        sub     #>$400000,b
-        nop
-        move    b,y1
-        mpyi    #>$410410,y1,b
-        asl     #$2,b,b
-        nop
-        tfr     x0,b            b,y1
-        add     x1,b
-        cmp     #>$000400,a
-        move    #$0,a
-        tge     x0,b
-        tge     y0,a
-        tfr     y1,b            b,x:(r1)+       ; v_dg
+        move    a,y1
+        mpy     y1,x1,b         b,x1
+        add     #>$648066,b
+        mpy     x1,x0,a
+        asl     a               b,x0
+        mpy     y0,x0,b         x:(r1),y0       ; v_dg
+        asl     b               a,n2
         sub     #>$7fffff,b
-        asr     b               a,x:(r1)+n1     ; d_dg
-        nop
-        move    b,y0
-        mpyi    #>$04c630,y0,a
-        add     #>$1d236d,a
-        tfr     y1,b
-        add     #>$7fffff,b
-        asr     b
-        neg     b
+        sub     y0,b            #$43,n1
+        move    x:(r6+$c),a
+        and     #>$ff0000,a
+        abs     b               b,x1
+        tfr     x1,a            a1,y1
+        asr     #$3,a,a
+        tfr     y1,a            a,y1
+        sub     #>$400000,a
         move    a,x0
-        mpy     y0,x0,b         b,x0
-        mpyi    #>$04c630,x0,a
-        add     #>$1d236d,a
-        add     #>$585767,b
+        mpyi    #>$410410,x0,a
+        asl     #$2,a,a
+        tfr     y0,a            a,x0
+        add     x1,a
+        cmp     #>$000400,b
+        move    #$0,b
+        tge     y0,a
+        tge     y1,b
+        tfr     x0,a            a,x:(r1)+       ; v_dg
+        sub     #>$7fffff,a
+        asr     a
+        move    b,x:(r1)+n1                     ; d_dg
         move    a,x1
-        mpy     x1,x0,a         b,x1
+        mpyi    #>$04c630,x1,a
+        add     #>$1d236d,a
+        tfr     x0,b
+        add     #>$7fffff,b
+        asr     b               a,y1
+        mpy     y1,x1,a
         add     #>$585767,a
-        mpy     x1,y0,b
+        neg     b
+        move    a,y0
+        mpy     x1,y0,b         b,y1
+        mpyi    #>$04c630,y1,a
+        add     #>$1d236d,a
         add     #>$7ffc14,b
         move    a,y0
-        mpy     y0,x0,b         b,x0
+        mpy     y1,y0,b         b,x0
+        add     #>$585767,b
+        mpy     x0,x0,a
+        move    b,x1
+        mpy     y1,x1,b         a,y0
         add     #>$7ffc14,b
-        mpy     x0,x0,a         n2,x1
-        move    b,y0
-        mpy     y0,y0,a         x:(r1),x0  a,y0 ; v_t0
-        mpyi    #>$070000,x1,b
-        mpy     y0,y0,a         a,y0
-        sub     x0,b            b,n5
-        mpy     y0,y0,a         a,y0
-        abs     b               b,y1
-        tfr     y1,a            a,n4
-        asr     #$3,a,a
-        move    #$2,n1
-        tfr     x0,a            a,x1
-        add     y1,a            n5,y1
-        cmp     #>$000400,b
-        tge     x0,a
-        move    n4,b
-        move    a,x:(r1)+                       ; v_t0
-        move    #$0,a
-        tge     x1,a
-        sub     #>$200000,b
-        move    a,x:(r1)+n1                     ; d_t0
-        mpy     y0,y0,b         b,x1
-        mpy     y1,x1,a         x:(r1),x1       ; v_t1
+        mpy     y0,y0,a         n2,x1
+        move    b,x0
+        mpy     x0,x0,b         a,y0
+        mpyi    #>$070000,x1,a
+        move    b,x0
+        mpy     x0,x0,b         x:(r1),x0       ; v_t0
+        sub     x0,a            a,n5
+        mpy     y0,y0,b         b,n4
+        move    a,y0
+        tfr     y0,b            b,n3
+        asr     #$3,b,b
+        abs     a               #>$fffffa,n1
+        tfr     x0,b            b,x1
+        add     y0,b            n5,y1
+        cmp     #>$000400,a
+        tge     x0,b
+        move    n4,a
+        move    b,x:(r1)+                       ; v_t0
+        move    #$0,b
+        tge     x1,b
+        sub     #>$200000,a
+        move    b,x:(r1)+n1                     ; d_t0
+        move    a,y0
+        mpy     y1,y0,a         x:(r1),x0       ; v_t1
         asl     #$2,a,a
-        sub     x1,a            b,n3
+        sub     x0,a            #$2,n1
         move    n3,b
         sub     #>$080000,b
         abs     a               a,y1
-        tfr     y1,b            b,x0
+        tfr     y1,b            b,y0
         asr     #$3,b,b
-        nop
-        tfr     x1,b            b,y0
+        tfr     x0,b            b,x1
         add     y1,b            n5,y1
         cmp     #>$000400,a
-        tge     x1,b
         move    #$0,a
-        tge     y0,a
+        tge     x0,b
+        tge     x1,a
         move    b,x:(r1)+                       ; v_t1
-        mpy     x0,y1,a         a,x:(r1)+n1     ; d_t1
-        asl     #$4,a,a
-        move    x:(r1),y0                       ; v_t2
-        sub     y0,a
-        nop
-        move    a,x0
-        abs     a               x0,b
-        asr     #$3,b,b
-        nop
-        tfr     y0,b            b,y1
-        add     x0,b
-        cmp     #>$000400,a
-        tge     y0,b
-        move    #$0,a
-        tge     y1,a
-        move    b,x:(r1)+                       ; v_t2
-        move    a,x:(r1)                        ; d_t2
+        mpy     y1,y0,b         a,x:(r1)+n1     ; d_t1
+        move    x:(r1),x1                       ; v_t2
+        asl     #$4,b,b
+        sub     x1,b
+        move    b,y1
+        abs     b               y1,a
+        asr     #$3,a,a
+        tfr     x1,a            a,x0
+        add     y1,a
+        cmp     #>$000400,b
+        move    #$0,b
+        tge     x1,a
+        tge     x0,b
+        move    a,x:(r1)+                       ; v_t2
+        move    b,x:(r1)                        ; d_t2
         bra     ev_loop
 ev_mxz:
 ; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the
 ; full path computes there, for less: MIX 0 must not be the dearest setting)
-        move    #$3d,n1
-        clr     b
-        bsr     ev_usn
-        move    #$7b,n1
-        clr     b
-        bsr     ev_usn
-        move    #$7e,n1
-        clr     b
-        bsr     ev_usn
-        move    #$81,n1
-        clr     b
-        bsr     ev_usn
+        clr     a               x:(r1),y0       ; v_dg
+        sub     y0,a
+        move    a,x0
+        tfr     x0,b
+        asr     #$3,b,b
+        abs     a               #$43,n1
+        tfr     y0,b            b,y1
+        add     x0,b
+        cmp     #>$000400,a
+        move    #$0,a
+        tge     y0,b
+        tge     y1,a
+        clr     b               b,x:(r1)+       ; v_dg
+        move    a,x:(r1)+n1                     ; d_dg
+        move    x:(r1),y0                       ; v_t0
+        sub     y0,b
+        move    b,y1
+        tfr     y1,a
+        asr     #$3,a,a
+        abs     b
+        tfr     y0,a            a,x0
+        add     y1,a            #>$fffffa,n1
+        cmp     #>$000400,b
+        tge     y0,a
+        move    #$0,b
+        tge     x0,b
+        move    a,x:(r1)+                       ; v_t0
+        move    b,x:(r1)+n1                     ; d_t0
+        clr     a               x:(r1),x1       ; v_t1
+        sub     x1,a
+        move    a,x0
+        tfr     x0,b
+        asr     #$3,b,b
+        abs     a
+        tfr     x1,b            b,y1
+        add     x0,b            #$2,n1
+        cmp     #>$000400,a
+        tge     x1,b
+        move    #$0,a
+        tge     y1,a
+        move    b,x:(r1)+                       ; v_t1
+        move    a,x:(r1)+n1                     ; d_t1
+        clr     a               x:(r1),y1       ; v_t2
+        sub     y1,a
+        move    a,y0
+        abs     a               y0,b
+        asr     #$3,b,b
+        tfr     y1,b            b,x0
+        add     y0,b
+        cmp     #>$000400,a
+        tge     y1,b
+        move    #$0,a
+        tge     x0,a
+        move    b,x:(r1)+                       ; v_t2
+        move    a,x:(r1)                        ; d_t2
 ; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry
-        clr     a
-        move    x:(r7+$7b),b
-        abs     b
-        add     b,a
-        move    x:(r7+$7c),b
-        abs     b
-        add     b,a
-        move    x:(r7+$7e),b
-        abs     b
-        add     b,a
-        move    x:(r7+$7f),b
-        abs     b
-        add     b,a
-        move    x:(r7+$81),b
-        abs     b
-        add     b,a
-        move    x:(r7+$82),b
-        abs     b
-        add     b,a
-        tst     a
+        move    x:(r7+$82),a
+        move    x:(r7+$7d),x0
+        or      x0,a
+        move    x:(r7+$80),x0
+        or      x0,a                            ; a slope is 0 only when its gain has landed on 0
         bne     ev_loop
         move    a,x:(r7+$60)
         move    a,x:(r7+$61)
@@ -812,9 +828,7 @@ ev_pairs:
 ; a = the frames left / 32: whole pairs, then an odd one
         move    a1,x:(r7+$32)
         lsr     #$13,a
-        nop
         move    a1,n0
-        move    n0,a
         tst     a
         beq     ev_nopr
         tst     b
@@ -856,7 +870,7 @@ ev_arma:
         eor     x0,b
         asl     #$15,a,a                        ; j quarter turns, in half steps
         move    b1,x0
-        move    a1,x:(r7+$4d)
+        move    a1,x:(r7+$4b)
         lsr     #$9,b
         eor     x0,b
         move    #$40,x0
@@ -877,7 +891,6 @@ ev_arma:
         and     #>$000fff,b
         move    x:(r7+$37),a
         asl     #$b,b,b
-        nop
         move    b1,x0
         cmp     x0,a
         bgt     ev_shfl
@@ -896,26 +909,26 @@ ev_lk0:
 ev_lpos:
         btst    #1,x1
         bcs     ev_lln2
-        move    x:(r7+$4b),x0
-        move    x0,x:(r7+$47)
-        move    a,x:(r7+$4b)
-        move    x:(r7+$4a),x0
+        move    x:(r7+$4d),x0
         move    x0,x:(r7+$48)
-        move    b1,x:(r7+$4a)
+        move    a,x:(r7+$4d)
+        move    x:(r7+$49),x0
+        move    x0,x:(r7+$47)
+        move    b1,x:(r7+$49)
         move    #>$fff3a5,x0
-        move    x0,x:(r7+$49)
+        move    x0,x:(r7+$4a)
         move    #>$ffe8ea,x0
         move    x0,x:(r7+$4c)
         bra     ev_ltch
 ev_lln2:
         move    x:(r7+$55),x0
-        move    x0,x:(r7+$47)
+        move    x0,x:(r7+$48)
         move    a,x:(r7+$55)
         move    x:(r7+$53),x0
-        move    x0,x:(r7+$48)
+        move    x0,x:(r7+$47)
         move    b1,x:(r7+$53)
         move    #>$fff743,x0
-        move    x0,x:(r7+$49)
+        move    x0,x:(r7+$4a)
         move    #>$ffd226,x0
         move    x0,x:(r7+$4c)
         bra     ev_ltch
@@ -923,23 +936,23 @@ ev_lodd:
         lsr     b                               ; odd lines never glide
         clr     a
         and     #>$fffffe,b
-        move    a,x:(r7+$47)
+        move    a,x:(r7+$48)
         btst    #1,x1
         bcs     ev_lln3
         move    x:(r7+$4e),x0
-        move    x0,x:(r7+$48)
+        move    x0,x:(r7+$47)
         move    b1,x:(r7+$4e)
         move    #>$fff59d,x0
-        move    x0,x:(r7+$49)
+        move    x0,x:(r7+$4a)
         move    #>$ffdc8c,x0
         move    x0,x:(r7+$4c)
         bra     ev_ltch
 ev_lln3:
         move    x:(r7+$57),x0
-        move    x0,x:(r7+$48)
+        move    x0,x:(r7+$47)
         move    b1,x:(r7+$57)
         move    #>$fff89f,x0
-        move    x0,x:(r7+$49)
+        move    x0,x:(r7+$4a)
         move    #>$ffc966,x0
         move    x0,x:(r7+$4c)
 ev_ltch:
@@ -949,271 +962,265 @@ ev_nlat:
 ; tau, w = 3 tau^2 - 2 tau^3; the quadrature oscillator and its four offsets; then the five heads:
 ; m = ct + e r, u = S - S m (- glide), offset = W - u L, linear interpolation. The old head comes first and
 ; fades out by 1 - w. A gliding line keeps u >= 2^-11. Reading a head leaves r4 one word up.
-        move    r6,x0
+        move    r6,x1
         move    x:(r3)+,a                       ; v_dg
-        move    x:(r3)+,x1                      ; d_dg
+        move    x:(r3)+,x0                      ; d_dg
         mac     x1,x0,a
-        move    n6,x0
-        mac     x1,x0,a         a,x0
-        move    x:(r0)+,x1
-        tfr     x1,a            a,n7
-        mac     x1,x0,a
-        add     y1,a
-        move    x:(r0)-,y1
+        move    n6,x1
+        mac     x1,x0,a         a,x1
+        move    x:(r0)+,x0
+        tfr     x0,a            a,n7
+        mac     x1,x0,a         b,x:(r2)+       ; g
+        add     y1,a            x:(r0)-,y1
         tfr     y1,a            a,x:(r0)+
-        mac     x0,y1,a
-        add     y0,a
-        move    b,x:(r2)+                       ; g
-        tfr     x1,a            a,x:(r0)+
-        add     y1,a            x:(r1)+,y0      ; dz0
-        asr     a               x:(r1)+,x1      ; dz1
-        move    #>$24c882,x0
-        sub     x1,a            a,x:(r2)+       ; dz0
-        move    x:(r7+$18),y1
-        tfr     y0,a            a,x1
-        mac     x1,x0,a         #$80,y0
-        sub     y0,b            r6,x0
-        add     y1,a            a,x:(r2)+       ; dz1
-        asr     a               x:(r3)+,b  b,y0 ; v_c2
-        move    x:(r3)+,y1                      ; d_c2
-        mac     x0,y1,b         x:(r3)+,a  a,y:(r5); v_e
-        move    x:(r3)+,y1                      ; d_e
-        mac     x0,y1,a         x:(r3)+,b  b,y1 ; v_S
-        move    x:(r3)+,x1                      ; d_S
-        mac     x1,x0,b         a,n0
-        move    x:(r1)+,a                       ; sx
-        move    x:(r1)+,x1                      ; cy
-        move    x:(r3)+,x0                      ; kosc
-        mac     -x1,x0,a        r5,r4
-        tfr     x1,b            b,n1
-        tfr     y0,a            a,x1
-        mac     x1,x0,b         x1,x:(r2)+      ; sx
-        asr     #$2,a,a
-        mpy     y1,x1,b         b,x0
-        mpy     x0,y1,a         a,n5
-        tfr     y1,b            b,x1
-        add     x1,b            x0,x:(r2)+      ; cy
+        mac     y1,x1,a
+        add     y0,a            x:(r1)+,y0      ; dz0
+        move    x:(r7+$18),x1
+        tfr     x0,a            a,x:(r0)+
+        add     y1,a            #>$24c882,x0
+        asr     a               #$80,y1
+        sub     y1,b            x:(r1)+,y1      ; dz1
+        sub     y1,a            a,x:(r2)+       ; dz0
+        tfr     y0,b            b,y0
+        move    x:(r3)+,a       a,y1            ; v_S
+        mac     x0,y1,b         x:(r3)+,x0      ; d_S
+        move    r6,y1
+        mac     x0,y1,a         b,x:(r2)+       ; dz1
+        add     x1,b            x:(r3)+,x1      ; kosc
+        asr     b               a,n1
+        move    x:(r3)+,a                       ; v_c2
+        move    x:(r3)+,x0      b,y:(r5)        ; d_c2
+        mac     x0,y1,a         x:(r3)+,b       ; v_e
+        move    x:(r3)+,x0                      ; d_e
+        mac     x0,y1,b         x:(r1)+,a  a,y1 ; sx
+        move    x:(r1)+,x0                      ; cy
+        mac     -x1,x0,a        b,n0
+        tfr     y0,b            r5,r4
+        tfr     x0,a            a,x0
+        mac     x1,x0,a         x0,x:(r2)+      ; sx
+        asr     #$2,b,b
+        mpy     x0,y1,a         a,x1
+        mpy     y1,x1,b         b,n5
         tfr     y1,a            a,x0
-        add     x0,a            x:(r3)+,r5      ; pct
-        tfr     y1,b            b,x:(r2)+       ; ct0
-        sub     x1,b            a,x:(r2)+       ; ct1
-        mpy     y0,y0,a         x:(r3)+,x1      ; kold
-        tfr     y1,b            b,x:(r2)+       ; ct2
-        sub     x0,b            a,x0
-        move    n1,y1
-        mpy     y0,x0,b         b,x:(r2)+       ; ct3
-        sub     b,a             #>$7fffff,b
-        asl     a               n0,y0
-        add     x0,a            x:(r3)+,x0      ; rold
-        sub     a,b             x:(r5),a
-        mac     y0,x0,a         n5,x0
-        mpy     y1,x1,b         b,n3
-        tfr     y1,a            x:(r3)+,x1  a,y0; llo
-        mac     -y1,y0,a        #>$001000,y1
-        sub     b,a             x:(r1)+,b  b,y0 ; ct0
-        mac     -y0,x0,a        n0,y0
-        cmp     y1,a            x:(r3)+,x0      ; rn0
-        tlt     y1,a
-        mac     y0,x0,b         x:(r3)+,x0      ; kn0
-        move    x:(r3)+,a       a,y0            ; lwo
-        mac     x1,y0,a         x:(r3)+,b  b,y1 ; pb0
+        add     x0,a            x1,x:(r2)+      ; cy
+        tfr     y1,b            b,x1
+        add     x1,b            a,x:(r2)+       ; ct0
+        tfr     y1,a            x:(r3)+,r5      ; pct
+        sub     x0,a            b,x:(r2)+       ; ct1
+        mpy     y0,y0,b         n0,x0
+        tfr     y1,a            a,x:(r2)+       ; ct2
+        sub     x1,a            b,y1
         move    n5,x1
-        move    a1,n4
-        add     x1,b            a0,a1
-        lsr     a               n1,x1
-        mpy     x1,x0,b         b,y0
-        move    (r4)+n4
-        tfr     x1,b            b,x0
-        mpy     y0,x0,a         a1,y0
-        mac     -y1,x1,b        y:(r4)+,x1
-        tfr     x1,a            a,x0  y:(r4)-n4,y1
+        mpy     y1,y0,a         a,x:(r2)+       ; ct3
+        sub     a,b             x:(r3)+,y0      ; rold
+        asl     b               #>$7fffff,a
+        add     y1,b            n1,y1
+        sub     b,a             x:(r5),b
+        mac     y0,x0,b         x:(r3)+,y0      ; kold
+        tfr     y1,a            a,n3
+        mpy     y1,y0,b         x:(r3)+,x0  b,y0; rn0
+        mac     -y1,y0,a        n0,y1
+        sub     b,a             x:(r1)+,b  b,y0 ; ct0
+        mac     x0,y1,b         x:(r3)+,x0      ; llo
         mac     -x1,y0,a        #>$001000,x1
-        mac     y1,y0,a         x:(r3)+,y1      ; rn1
-        sub     x0,b            n0,x0
-        cmp     x1,b            x:(r1)+,a  a,y0 ; ct1
-        tlt     x1,b
-        mac     x0,y1,a         x:(r3)+,x0      ; ll0
-        move    x:(r3)+,b       b,y1            ; lw0
-        mac     x0,y1,b         n1,x1
-        tfr     x1,a            x:(r3)+,x0  a,y1; ll1
-        mac     -y1,x1,a        b1,n4
-        move    b0,b1
-        lsr     b               x:(r3)+,a  a,y1 ; lw1
-        move    n0,x1
-        move    (r4)+n4
-        mac     x0,y1,a         y:(r4)+,x0
-        tfr     x0,b            b1,y1
-        mac     -x0,y1,b        y:(r4)-n4,x0
-        mac     x0,y1,b         a1,n4
+        cmp     x1,a            x:(r3)+,b  b,y1 ; pb0
+        tlt     x1,a
+        move    n5,x1
+        add     x1,b            x:(r3)+,a  a,y0 ; lwo
+        mac     y0,x0,a         n1,x1
+        move    x:(r3)+,x0      b,y0            ; kn0
+        mpy     x1,x0,b         a1,n4
         move    a0,a1
-        move    b,x:(r2)+                       ; yv0
-        lsr     a               x:(r3)+,x0      ; rn2
-        move    (r4)+n4
-        move    x:(r1)+,b       y:(r4)+,y1      ; ct2
-        mac     x1,x0,b         n5,x0
-        tfr     y1,a            a1,x1
-        mac     -y1,x1,a        y:(r4)-n4,y1
-        mac     y1,x1,a         x:(r3)+,b  b,y1 ; pb2
-        add     x0,b            x:(r3)+,x1      ; kn2
-        move    n1,x0
-        mpy     x1,x0,a         a,x:(r2)+       ; yv1
-        tfr     x0,b            b,x1
-        mac     -x0,y1,b        a,x0
-        mpy     x1,x0,a
-        move    x:(r3)+,x1                      ; ll2
-        move    x:(r1)+,a       a,y1            ; ct3
-        sub     y1,b            #>$001000,y1
-        cmp     y1,b            x:(r3)+,x0      ; rn3
-        tlt     y1,b
-        move    n0,y1
-        mac     x0,y1,a         x:(r3)+,b  b,y1 ; lw2
-        mac     y1,x1,b         n1,x0
-        tfr     x0,a            x:(r3)+,x1  a,y1; ll3
-        mac     -x0,y1,a        b1,n4
-        move    b0,b1
-        lsr     b               x:(r3)+,a  a,y1 ; lw3
-        move    #$4,n5
-        move    (r4)+n4
-        mac     y1,x1,a         y:(r4)+,x0
-        move    y:(r4)-n4,x1
-        move    a1,n4
-        tfr     x0,b            b1,y1
-        mac     -x0,y1,b
-        mac     y1,x1,b         a0,a1
+        lsr     a               b,x0
+        mpy     y0,x0,b         #>$001000,x0
+        tfr     x1,a            a1,y0
+        mac     -y1,x1,a        b,y1
+        sub     y1,a            (r4)+n4
+        cmp     x0,a            x:(r3)+,x1  y:(r4)+,y1; rn1
+        tlt     x0,a
+        tfr     y1,b            x:(r3)+,x0      ; ll0
+        mac     -y1,y0,b        y:(r4)-n4,y1
+        mac     y1,y0,b         x:(r3)+,a  a,y1 ; lw0
+        mac     x0,y1,a         n0,x0
+        move    x:(r1)+,b       b,y1            ; ct1
+        mac     x1,x0,b         a1,n4
+        move    n1,x1
+        tfr     x1,b            x:(r3)+,x0  b,y0; ll1
+        mac     -x1,y0,b        a0,a1
         lsr     a               (r4)+n4
-        move    b,x:(r2)+       y:(r4)+,y1      ; yv2
-        tfr     y1,b            a1,x0
-        mac     -x0,y1,b        y:(r4)-n4,y1
-        mac     x0,y1,b         (r5)+n5
-        nop
-        tfr     y0,a            b,x:(r2)+       ; yv3
-        move    x:(r5),x0
-        sub     x0,a            x:(r5),b
-        move    n3,x1
-        move    a,y0
+        move    x:(r3)+,b       b,y0            ; lw1
+        mac     y0,x0,b         x:(r3)+,x0  y:(r4)+,y0; rn2
+        tfr     y0,a            a1,x1
+        mac     -x1,y0,a        y:(r4)-n4,y0
+        mac     x1,y0,a         b1,n4
+        move    n0,x1
+        move    a,x:(r2)+                       ; yv0
+        move    b0,b1
+        lsr     b               (r4)+n4
+        move    x:(r1)+,a       y:(r4)+,y0      ; ct2
+        mac     x1,x0,a         b1,x0
+        tfr     y0,b            n5,x1
+        mac     -y0,x0,b        x:(r3)+,a  a,y0 ; pb2
+        add     x1,a            y:(r4)-n4,x1
+        mac     x1,x0,b         x:(r3)+,x1      ; kn2
+        move    n1,x0
+        mpy     x1,x0,b         b,x:(r2)+       ; yv1
+        tfr     x0,a            a,x1
+        mac     -y0,x0,a        b,x0
+        mpy     x1,x0,b         x:(r3)+,x1      ; ll2
+        move    #>$001000,y0
+        move    b,x0
+        sub     x0,a            n0,x0
+        cmp     y0,a            x:(r1)+,b       ; ct3
+        tlt     y0,a
+        move    x:(r3)+,y0                      ; rn3
+        mac     y0,x0,b         x:(r3)+,a  a,y0 ; lw2
+        mac     x1,y0,a         n1,x1
+        tfr     x1,b            x:(r3)+,x0  b,y0; ll3
+        mac     -x1,y0,b        a1,n4
+        move    a0,a1
+        move    x:(r3)+,b       b,y0            ; lw3
+        mac     y0,x0,b
+        move    (r4)+n4
+        lsr     a               y:(r4)+,x0
+        move    y:(r4)-n4,y0
+        move    b1,n4
+        tfr     x0,a            a1,x1
+        mac     -x1,x0,a        b0,b1
+        mac     x1,y0,a         #$4,n5
+        lsr     b               (r4)+n4
+        move    a,x:(r2)+       y:(r4)+,y0      ; yv2
+        tfr     y0,b            b1,x1
+        mac     -x1,y0,b        y:(r4)-n4,y0
         mac     x1,y0,b
-        nop
-        move    b,x:(r5)
+        move    (r5)+n5
+        move    b,x:(r2)+                       ; yv3
+        tfr     y1,b            x:(r5),x0
+        sub     x0,b            x:(r5),a
+        move    n3,x0
+        move    b,x1
+        mac     x1,x0,a
+        move    a,x:(r5)
 ; absorb lp += clp (x - lp); lines 0 and 1 then block DC (exact zero, no dead band); h = 16 G x,
 ; s/2 = (0.375 h - 0.125 h^3)/2, two lines side by side; 4x4 Hadamard
         move    r4,r5
         move    r2,r4
-        move    r6,y1
-        move    x:(r3)+,b                       ; v_clp
-        move    x:(r3)+,x0                      ; d_clp
-        mac     x0,y1,b         #$9,n2
-        move    x:(r4)+,x1                      ; lp0
-        tfr     x1,a            x:(r3)+,b  b,y0 ; v_G
-        mac     -x1,y0,a        x:(r3)+,x0      ; d_G
-        mac     x0,y1,b         x:(r1)+,x0      ; yv0
-        mac     y0,x0,a         x:(r4)+,y1      ; lp1
-        tfr     y1,b            b,n0
-        mac     -y1,y0,b        x:(r1)+,x0      ; yv1
-        mac     y0,x0,b         a,x:(r2)+       ; lp0
-        sub     x1,a            x:(r3)+,x0      ; RDC
-        move    b,x:(r2)+                       ; lp1
-        sub     y1,b            x:(r4)+,a0      ; dce0
+        move    r6,x1
+        move    x:(r3)+,a                       ; v_clp
+        move    x:(r3)+,y0                      ; d_clp
+        mac     x1,y0,a         x:(r3)+,b       ; v_G
+        move    x:(r3)+,y0                      ; d_G
+        mac     x1,y0,b         x:(r4)+,x1      ; lp0
+        tfr     x1,a            x:(r1)+,x0  a,y1; yv0
+        mac     -y1,x1,a        b,n0
+        mac     x0,y1,a         x:(r4)+,x0      ; lp1
+        tfr     x0,b            x:(r1)+,y0      ; yv1
+        sub     x1,a            a,x:(r2)+       ; lp0
+        mac     -x0,y1,b        x:(r4)+,a0      ; dce0
+        mac     y1,y0,b         x:(r3)+,x1      ; RDC
+        move    x:(r1)+,y0                      ; yv2
+        sub     x0,b            b,x:(r2)+       ; lp1
         move    x:(r4)+,b0                      ; dce1
-        move    x:(r4)+,x1                      ; dc0
-        mac     x1,x0,a         x:(r4)+,x1      ; dc1
+        move    x:(r4)+,x0                      ; dc0
+        mac     x1,x0,a         x:(r4)+,x0      ; dc1
         mac     x1,x0,b         x:(r4)+,x0      ; lp2
         move    a0,x:(r2)+                      ; dce0
         move    b0,x:(r2)+                      ; dce1
-        move    a,x:(r2)+                       ; dc0
-        tfr     x0,a            b,x:(r2)+       ; dc1
-        mac     -y0,x0,a        x:(r4)+,x1      ; lp3
-        move    x:(r1)+,y1                      ; yv2
+        tfr     x0,a            a,x:(r2)+       ; dc0
+        mac     -x0,y1,a        b,x:(r2)+       ; dc1
+        move    x:(r4)+,x1                      ; lp3
         tfr     x1,b            x:(r1)+,x0      ; yv3
-        mac     -x1,y0,b        (r1)+
         move    (r1)+
         move    (r1)+
-        mac     y1,y0,a         (r1)+
-        move    x:(r1)+,y1                      ; dc0
-        mac     y0,x0,b         n0,x1
-        mpy     y1,x1,a         a,x:(r2)+       ; lp2
+        move    (r1)+
+        mac     -y1,x1,b        (r1)+
+        mac     y1,y0,a         n0,y0
+        mac     x0,y1,b         x:(r1)+,x0      ; dc0
+        mpy     y0,x0,a         a,x:(r2)+       ; lp2
         asl     #$4,a,a
-        move    x:(r1)+,y0                      ; dc1
-        mpy     x1,y0,a         b,x:(r2)+  a,y0 ; lp3
+        move    x:(r1)+,y1                      ; dc1
+        mpy     y1,y0,a         b,x:(r2)+  a,y0 ; lp3
         asl     #$4,a,a
-        mpy     y0,y0,b         (r6)+n6
+        mpy     y0,y0,b         #$9,n2
         move    a,x0
-        mpy     x0,x0,b         b,y1
-        mpy     y1,y0,a         x:(r4)+,y1      ; K0
-        mpy     y1,y0,b         b,x1
-        mpy     x1,x0,a         x:(r4)-,x1  a,y0; K1
-        mac     -x1,y0,b        n0,y0
-        mpy     x0,y1,a         x:(r1)+,x0  a,y1; lp2
-        mac     -y1,x1,a        x:(r1)+,x1  b,y1; lp3
-        mpy     x1,y0,b         (r2)+n2
+        mpy     x0,x0,a         x:(r4)+,x1  b,y1; K0
+        mpy     y1,y0,b         x:(r4)-,y1      ; K1
+        mpy     x1,y0,a         a,y0
+        mpy     y0,x0,b         b,y0
+        mac     -y1,y0,a        (r2)+n2
+        mpy     x1,x0,b         x:(r1)+,x1  b,y0; lp2
+        mac     -y1,y0,b        x:(r1)+,x0  a,y1; lp3
+        tfr     y1,a            n0,y0
+        mpy     x1,y0,b         b,x1
+        add     x1,a            (r6)+n6
         asl     #$4,b,b
-        mpy     y0,x0,a         a,x1
+        mpy     y0,x0,a         a,n3
         asl     #$4,a,a
         tfr     y1,b            b,x0
-        sub     x1,b            a,y0
-        tfr     y1,a            x:(r4)+,y1      ; K0
-        mpy     y0,y0,b         b,n5
-        add     x1,a
-        mpy     x0,x0,b         b,x1
-        mpy     x1,y0,a         a,n3
-        mpy     y1,y0,b         b,x1
-        mpy     x1,x0,a         x:(r4),x1  a,y0 ; K1
-        mac     -x1,y0,b
-        mpy     x0,y1,a         a,y1
-        mac     -y1,x1,a        b,x0
-        tfr     x0,b            n5,y0
-        tfr     x0,a            a,x0
-        add     x0,a            n3,y1
-        sub     x0,b            (r1)+
-        tfr     y1,a            a,x0
-        add     x0,a            b,x1
-        tfr     y0,b            (r1)+
-        add     x1,b            a,x:(r2)+       ; f0
-        tfr     y1,a            x:(r3)+,y1      ; v_j1
-        sub     x0,a            b,x:(r2)+       ; f1
-        tfr     y0,b            x:(r3)+,y0      ; d_j1
-        sub     x1,b            a,x:(r2)+       ; f2
-        move    x:(r3)+,a                       ; odd
-        tst     a               b,x:(r2)+       ; f3
+        mpy     x0,x0,a         a,y0
+        sub     x1,b            x:(r4)+,y1      ; K0
+        mpy     y0,y0,a         a,x1
+        mpy     x1,x0,b         b,n5
+        mpy     x0,y1,a         a,x1
+        mpy     x1,y0,b         b,x1
+        move    x:(r4),x0                       ; K1
+        mac     -x1,x0,a        b,x1
+        mpy     y1,y0,b         n3,y1
+        mac     -x1,x0,b        a,x1
+        move    n5,y0
+        tfr     x1,b            b,x0
+        add     x0,b            x1,a
+        sub     x0,a            (r1)+
+        tfr     y1,b            b,x1
+        add     x1,b            (r1)+
+        tfr     y0,a            a,x0
+        add     x0,a            b,x:(r2)+       ; f0
+        tfr     y1,b            x:(r3)+,y1      ; v_j1
+        sub     x1,b            a,x:(r2)+       ; f1
+        tfr     y0,a            x:(r3)+,y0      ; d_j1
+        sub     x0,a            b,x:(r2)+       ; f2
+        move    x:(r3)+,b                       ; odd
+        tst     b               a,x:(r2)+       ; f3
         bne     ev_tail
 ev_armb:
 ; ==== B: out, decimator path 1, the duck and pre-delay ramps ====
         move    x:(r0)+,x0
         tfr     x0,b            n7,x1
         mac     x1,x0,b         x0,a
-        add     y1,b            x:(r0)-,y1
-        add     y1,a            r1,r2
-        asr     a               b,x:(r0)+
-        tfr     y1,b            x:(r1)+,x0      ; dw0
-        mac     y1,x1,b         x:(r1)+,y1      ; dw1
-        sub     y1,a            a,x:(r2)+       ; dw0
-        add     y0,b            r6,x1
-        move    x:(r3)+,a       a,y0            ; v_dk
-        move    x:(r3)+,y1                      ; d_dk
-        mac     y1,x1,a         b,x:(r0)+
-        tfr     x0,b            #>$61f738,y1
+        add     y1,b            x:(r0)-,x0
+        add     x0,a            r1,r2
+        tfr     x0,b            b,x:(r0)+
+        asr     a               x:(r1)+,y1      ; dw0
+        mac     x1,x0,b         x:(r1)+,x0      ; dw1
+        sub     x0,a            a,x:(r2)+       ; dw0
+        move    r6,x0
+        add     y0,b            x:(r3)+,a  a,y0 ; v_dk
+        move    x:(r3)+,x1                      ; d_dk
+        mac     x1,x0,a         b,x:(r0)+
+        tfr     y1,b            #>$61f738,y1
         mac     y1,y0,b         a,n0
         move    x:(r3)+,a                       ; v_prel
         move    b,x:(r2)+                       ; dw1
         move    x:(r3)+,y1                      ; d_prel
-        mac     y1,x1,a         x:(r3)+,b       ; rmode
+        mac     x0,y1,a         x:(r3)+,b       ; rmode
         tst     b               r5,r4
         bne     ev_rvrs
 ; forward: one head at D
         move    a,y0
-        mpyi    #>$ffea78,y0,b
-        sub     #$5,b
+        mpyi    #>$ffea78,y0,a
+        sub     #$5,a
         move    (r1)+
-        move    b1,n4
-        move    b0,b1
+        move    a1,n4
         move    (r2)+
-        lsr     b               (r2)+
-        move    (r4)+n4
-        move    y:(r4)+,x1
-        tfr     x1,b            b1,x0
-        mac     -x1,x0,b        y:(r4)-n4,x1
-        mac     x1,x0,b         (r4)+
-        move    (r1)+
-        move    b,x0
+        move    (r2)+
+        move    a0,a1
+        lsr     a               (r4)+n4
+        move    y:(r4)+,y0
+        tfr     y0,a            a1,y1
+        mac     -y1,y0,a        y:(r4)-n4,y0
+        mac     y1,y0,a         (r1)+
+        move    (r4)+
+        move    a,x0
         bra     ev_pred
 ev_rvrs:
 ; reverse: two heads sweep back through W = max(D, 42 ms), smoothstep crossfade.
@@ -1225,36 +1232,37 @@ ev_rvrs:
         move    x:(r1)+,y1                      ; drho
         add     y1,b            a,y0
         mpyi    #>$ffea78,y0,a
-        move    b1,y1
-        tfr     y1,a            a1,x1
-        lsr     a               y1,b
-        abs     b               y1,x:(r2)+      ; rho
-        move    a1,y0
-        mpy     x1,y0,b         b,y0
+        move    b1,x1
+        tfr     x1,a            a1,y1
+        lsr     a               x1,b
+        abs     b               x1,x:(r2)+      ; rho
+        move    a1,x0
+        mpy     x0,y1,b         b,y0
         sub     #$7,b
-        tfr     y1,a            #$40,x0
+        tfr     x1,a            #$40,x0
         lsr     a               b1,n4
-        eor     x0,a
-        move    b0,b1
-        lsr     b               a1,y1
-        mpy     y0,y0,a         (r4)+n4
-        move    b1,x0
-        mpy     y1,x1,b         a,x1  y:(r4)+,y1
+        eor     x0,a            b0,b1
+        lsr     b
+        mpy     y0,y0,a         a1,x0
+        move    (r4)+n4
+        move    b1,x1
+        mpy     x0,y1,b         a,x0  y:(r4)+,y1
         sub     #$8,b
-        mac     -x1,y0,a        y:(r4)-n4,y0
+        mac     -y0,x0,a        y:(r4)-n4,y0
         asl     a               b1,n4
-        add     x1,a            b0,b1
+        add     x0,a            b0,b1
         lsr     b
         tfr     y1,a            a,n5
-        mac     -x0,y1,a        (r4)+n4
-        mac     y0,x0,a         y:(r4)+,y0
-        tfr     y0,b            b1,x0
-        mac     -y0,x0,b        a,x1  y:(r4)-n4,y0
-        mac     y0,x0,b         x1,a
+        mac     -y1,x1,a        (r4)+n4
+        mac     x1,y0,a         y:(r4)+,y1
+        tfr     y1,b            b1,x1
+        mac     -y1,x1,b        a,y0
+        tfr     y0,a            y:(r4)-n4,x0
+        mac     x1,x0,b
         sub     b,a
-        move    n5,x0
-        move    a,y1
-        mac     x0,y1,b
+        move    n5,x1
+        move    a,y0
+        mac     x1,y0,b
         move    (r2)+
         move    b,x0
 ev_pred:
@@ -1263,198 +1271,173 @@ ev_pred:
 ; x0 - x2 and x1 - x3; envelope; per channel tilt lo += k (w - lo), hi = bilinear high-pass,
 ; y = 64 (t0 w + t1 lo + t2 hi) and both halves of the interpolator; the next tick's grain clock
         move    n1,x1
+        move    x:(r3)+,a                       ; sg0
         move    x:(r3)+,y1                      ; Ac0
-        move    x:(r3)+,b                       ; sg0
-        mac     y1,x1,b         x:(r3)+,n5      ; stP
-        move    n0,y0
-        mpy     y0,x0,a         b1,n4
-        move    b0,b1
+        mac     y1,x1,a         x:(r3)+,b       ; v_gap
+        move    r6,y1
+        move    a1,n4
+        move    x:(r3)+,y0                      ; d_gap
+        mac     y1,y0,b         a0,a1
+        move    n0,y1
+        lsr     a               (r4)+n4
+        mpy     x0,y1,b         b,n2
+        move    x:(r1)+,x0      y:(r4)+,y0      ; dcinx
+        tfr     y0,a            a1,y1
+        mac     -y1,y0,a        y:(r4)-n4,x1
+        mac     y1,x1,a         b,x:(r2)+       ; dcinx
+        sub     x0,b            x:(r3)+,n5      ; stP
+        move    x:(r1)+,b0                      ; dcine
+        move    x:(r1)+,x1      a,y1            ; dcin
+        maci    #>$7fa2a1,x1,b
         move    (r5)+n5
-        lsr     b               x:(r1)+,x1      ; dcinx
-        move    (r4)+n4
-        move    a,x:(r2)+       y:(r4)+,y1      ; dcinx
-        tfr     y1,b            b1,y0
-        mac     -y1,y0,b        y:(r4)-n4,y1
-        mac     y1,y0,b         n1,y1
-        sub     x1,a            x:(r3)+,x0      ; Ac1
-        move    x:(r3)+,b       b,y0            ; sg1
-        mac     x0,y1,b         x:(r3)+,n5      ; stA0
-        move    x:(r1)+,a0                      ; dcine
-        move    b1,n4
-        move    x:(r1)+,x1                      ; dcin
-        move    b0,b1
-        lsr     b               r6,x0
-        maci    #>$7fa2a1,x1,a
-        move    (r4)+n4
-        move    a0,x:(r2)+                      ; dcine
-        move    a,x:(r2)+       y:(r4)+,y1      ; dcin
-        tfr     y1,b            b1,x1
-        mac     -y1,x1,b        y:(r4)-n4,y1
-        mac     y1,x1,b         x:(r3)+,a  a,y1 ; v_gap
-        move    x:(r3)+,x1                      ; d_gap
-        mac     x1,x0,a         n1,x1
-        move    b,x0
-        move    a,n2
-        mpyi    #>$100000,y1,a
-        move    x:(r3)+,y1                      ; Ac2
-        move    x:(r3)+,b                       ; sg2
-        mac     y1,x1,b         a,n0
+        move    b0,x:(r2)+                      ; dcine
+        move    b,x:(r2)+       b,y0            ; dcin
+        mpyi    #>$100000,y0,b
         move    x:(r1)+,a                       ; f0
+        tfr     y1,b            b,n0
+        move    n0,x0
+        add     x0,a            n2,y0
+        mac     y1,y0,a         x:(r3)+,n5      ; stA0
+        move    n2,x0
+        move    x:(r3)+,x1      a,y1            ; Ac1
+        mac     -y1,y0,b        n1,y1
+        move    x:(r3)+,a       a,y:(r5)+n5     ; sg1
+        mac     y1,x1,a         x:(r3)+,n5      ; stL0
+        move    n1,x1
+        move    a1,n4
+        move    a0,a1
+        lsr     a               b,x:(r2)+  b,y:(r5)+n5; f0
+        move    x:(r3)+,y1                      ; Ac2
+        move    (r4)+n4
+        move    x:(r3)+,b       y:(r4)+,y0      ; sg2
+        mac     y1,x1,b         a1,y1
+        tfr     y0,a            n0,x1
+        mac     -y1,y0,a        y:(r4)-n4,y0
+        mac     y1,y0,a         b1,n4
+        move    b0,b1
+        lsr     b               x:(r1)+,a  a,y1 ; f1
+        add     x1,a            x:(r3)+,n5      ; stA1
+        mac     x0,y1,a         (r4)+n4
+        move    b1,y0
+        tfr     y1,b            a,x1  y:(r4)+,y1
+        mac     -x1,x0,b        x:(r3)+,x0  a,y:(r5)+n5; Ac3
+        tfr     y1,a            x:(r3)+,n5      ; stL1
+        mac     -y1,y0,a        y:(r4)-n4,x1
+        mac     x1,y0,a         b,x:(r2)+       ; f1
+        move    n1,y0
+        move    x:(r3)+,b       b,y:(r5)+n5     ; sg3
+        mac     y0,x0,b         x:(r3)+,n5      ; stA2
+        move    x:(r1)+,a       a,y0            ; f2
         move    b1,n4
         move    n0,y1
         add     y1,a            n2,y1
         mac     y1,y0,a         b0,b1
         lsr     b               (r4)+n4
         tfr     y0,a            a,x1  a,y:(r5)+n5
-        mac     -y1,x1,a        x:(r3)+,n5      ; stL0
-        move    b1,y0
-        move    a,x:(r2)+       y:(r4)+,y1      ; f0
-        tfr     y1,b            y:(r4)-n4,x1
-        mac     -y1,y0,b        x:(r3)+,a  a,y:(r5)+n5; sg3
-        mac     x1,y0,b         n1,y0
-        move    x:(r3)+,x1                      ; Ac3
-        move    x:(r1)+,b       b,y1            ; f1
-        mac     x1,y0,a         x:(r3)+,n5      ; stA1
-        move    n0,x1
-        add     x1,b            n2,x1
-        mac     x1,x0,b         a1,n4
-        move    a0,a1
-        tfr     x0,b            b,x0  b,y:(r5)+n5
-        mac     -x1,x0,b        x:(r3)+,n5      ; stL1
-        lsr     a               (r4)+n4
-        move    b,x:(r2)+       y:(r4)+,y0      ; f1
-        tfr     y0,a            a1,x0
-        mac     -y0,x0,a        x:(r1)+,b  b,y:(r5)+n5; f2
-        move    n0,x1
-        add     x1,b            y:(r4)-n4,y0
-        mac     y0,x0,a         x:(r3)+,n5      ; stA2
-        move    n2,x0
-        mac     x0,y1,b         x:(r1)+,a  a,y0 ; f3
-        move    n0,x1
-        add     x1,a            b,x1  b,y:(r5)+n5
-        tfr     y1,b            x:(r3)+,n5      ; stL2
-        mac     -x1,x0,b        n2,y1
-        mac     y1,y0,a         #$9,n4
-        move    b,x:(r2)+                       ; f2
-        tfr     y0,b            a,x0  b,y:(r5)+n5
-        mac     -x0,y1,b        x:(r3)+,n5      ; stA3
-        move    r6,y1
-        move    x:(r3)+,r4                      ; px
-        move    b,x:(r2)+                       ; f3
-        move    x:(r3)+,a       a,y:(r5)+n5     ; v_t0
-        move    x:(r3)+,x1                      ; d_t0
-        mac     y1,x1,a         x:(r3)+,n5      ; stL3
-        move    x:(r4)-,x0                      ; f3
-        move    a,n0
-        move    x:(r3)+,a                       ; v_t1
-        move    x:(r3)+,x1      b,y:(r5)+n5     ; d_t1
-        mac     y1,x1,a         x:(r4)-,x1      ; f2
+        mac     -y1,x1,a        y:(r4)+,y0
+        tfr     y0,b            b1,x0
+        mac     -y0,x0,b        y:(r4)-n4,y0
+        mac     y0,x0,b         x:(r3)+,n5      ; stL2
+        move    n0,y1
+        move    x:(r1)+,b       b,y0            ; f3
+        add     y1,b            n2,x0
+        mac     y0,x0,b         a,x:(r2)+  a,y:(r5)+n5; f2
+        move    x:(r3)+,n5                      ; stA3
+        tfr     y0,a            b,y0
+        mac     -y0,x0,a        x:(r3)+,r4      ; px
+        move    #$9,n4
+        move    a,x:(r2)+       b,y:(r5)+n5     ; f3
+        move    x:(r3)+,n5                      ; stL3
+        move    x:(r4)-,y0                      ; f3
+        move    x:(r4)-,x0                      ; f2
         move    x:(r4)-,b                       ; f1
-        sub     x1,b            a,n2
+        sub     x0,b            x:(r1)+,x0  a,y:(r5)+n5; env
         asr     b               x:(r4)-,a       ; f0
-        sub     x0,a            (r4)-n4
-        asr     a               x:(r4)-,y0      ; lp3
-        sub     y0,b            x:(r4)-,x1      ; lp2
-        sub     x1,a            x:(r4)-,x1      ; dc1
-        add     x1,b            x:(r4)-,x1      ; dc0
-        add     x1,a            x:(r3)+,r4      ; pj
+        sub     y0,a            (r4)-n4
+        asr     a               x:(r4)-,x1      ; lp3
+        sub     x1,b            x:(r4)-,y1      ; lp2
+        sub     y1,a            x:(r4)-,x1      ; dc1
+        add     x1,b            x:(r4)-,y1      ; dc0
+        add     y1,a            r6,y0
         abs     b               b,n5
-        abs     a               x:(r1)+,x0  a,y0; env
-        add     b,a             x:(r3)+,b       ; v_t2
-        sub     x0,a            x:(r3)+,x1      ; d_t2
-        mac     y1,x1,b         x:(r1)+,x1      ; tlL
-        tfr     x0,a            x:(r1)+,x0  a,y1; txL
-        tfr     y0,b            b,n7
-        sub     x0,b            n2,x0
+        abs     a               a,x1
+        add     b,a             x:(r3)+,b       ; v_t1
+        sub     x0,a            x:(r3)+,y1      ; d_t1
+        mac     y1,y0,b         x:(r3)+,r4      ; pj
+        tfr     x0,a            x:(r1)+,x0  a,y1; tlL
         maci    #>$002000,y1,a
-        tfr     y0,b            b,y1
-        sub     x1,b            a,x:(r2)+       ; env
-        mpyi    #>$63001f,y1,a
-        tfr     x1,b            x:(r1)+,x1  b,y1; thL
+        tfr     x1,b            b,n2
+        sub     x0,b            a,x:(r2)+       ; env
+        move    x:(r3)+,a                       ; v_t2
+        tfr     x0,b            x:(r3)+,x0  b,y1; d_t2
         maci    #>$08cd1e,y1,b
-        move    n7,y1
-        move    b,x:(r2)+                       ; tlL
-        maci    #>$46003d,x1,a
-        move    y0,x:(r2)+                      ; txL
-        move    a,x1
-        mpy     y1,x1,b         a,x:(r2)+  b,y1 ; thL
-        mac     x0,y1,b         n0,x0
-        mac     y0,x0,b         x:(r1)+,a       ; i0L
-        asl     #$6,b,b
-        move    x:(r1)+,x0                      ; i1L
-        move    b,x1
-        tfr     x1,b            x1,x:(r2)+      ; i0L
-        sub     x0,b            x:(r4),y0       ; v_j1
-        nop
-        tfr     x1,b            b,y1
-        maci    #>$1488ad,y1,a
-        sub     y0,b            x:(r1)+,y1      ; i2L
-        sub     y1,a            a,x:(r2)+       ; i1L
-        move    x:(r1)+,b       b,y0            ; j0L
-        tfr     x0,a            x:(r1)+,x0  a,y1; tlR
-        maci    #>$6a4e1e,y1,a
-        move    n5,y1
-        move    a,x:(r2)+                       ; i2L
-        move    x1,x:(r2)+                      ; j0L
-        tfr     y1,a            a,x1
-        sub     x0,a            x1,n4
-        maci    #>$3f88e3,y0,b
-        tfr     y1,a            x:(r1)+,x1  a,y0; txR
-        tfr     x0,b            b,x:(r4)+       ; v_j1
-        sub     x1,a            x:(r1)+,x1      ; thR
-        maci    #>$08cd1e,y0,b
-        move    n2,x0
-        move    b,x:(r2)+       a,y0            ; tlR
+        mac     y0,x0,a         x:(r1)+,x0      ; txL
+        move    b,x:(r2)+       b,y1            ; tlL
+        tfr     x1,a            a,n7
+        sub     x0,a            x:(r3)+,b       ; v_t0
+        move    x:(r3)+,x0                      ; d_t0
+        mac     y0,x0,b         x:(r1)+,x0  a,y0; thL
         mpyi    #>$63001f,y0,a
-        move    y1,x:(r2)+                      ; txR
-        maci    #>$46003d,x1,a
+        maci    #>$46003d,x0,a
+        move    b,n0
+        move    a,x0
+        move    n7,y0
+        mpy     y0,x0,b         n2,y0
+        mac     y1,y0,b         n0,y1
+        mac     y1,x1,b         x1,x:(r2)+      ; txL
+        asl     #$6,b,b
+        move    a,x:(r2)+                       ; thL
+        move    x:(r1)+,b       b,y0            ; i0L
+        tfr     y0,a            x:(r1)+,x1      ; i1L
+        sub     x1,a            y0,x:(r2)+      ; i0L
+        move    x:(r4),y1                       ; v_j1
+        tfr     y0,a            a,x0
+        maci    #>$1488ad,x0,b
+        sub     y1,a            x:(r1)+,x0      ; i2L
+        sub     x0,b            b,x:(r2)+       ; i1L
+        move    x:(r1)+,a       a,y1            ; j0L
+        maci    #>$3f88e3,y1,a
+        move    n5,x0
+        tfr     x1,a            a,x:(r4)+  b,y1 ; v_j1
+        maci    #>$6a4e1e,y1,a
+        tfr     x0,b            x:(r1)+,x1      ; tlR
+        sub     x1,b            a,x:(r2)+  a,y1 ; i2L
+        tfr     x1,a            y1,n4
+        tfr     x0,b            x:(r1)+,x1  b,y1; txR
+        sub     x1,b            y0,x:(r2)+      ; j0L
+        maci    #>$08cd1e,y1,a
+        move    x:(r1)+,x1      b,y1            ; thR
+        mpyi    #>$63001f,y1,b
+        maci    #>$46003d,x1,b
         move    n7,x1
-        move    a,x:(r2)+       a,y0            ; thR
-        mpy     x1,y0,a         x:(r1)+,b  b,y0 ; i0R
-        mac     y0,x0,a         n0,x1
-        mac     y1,x1,a         #$47,n3
+        move    a,x:(r2)+       b,y1            ; tlR
+        move    x0,x:(r2)+                      ; txR
+        mpy     y1,x1,a         b,x:(r2)+  a,y1 ; thR
+        move    n2,y0
+        mac     y1,y0,a         n0,x1
+        mac     x1,x0,a         x:(r1)+,b       ; i0R
         asl     #$6,a,a
-        move    (r6)+n6
-        move    x:(r1)+,x0      a,y1            ; i1R
+        move    #$47,n3
+        move    x:(r1)+,x1      a,y1            ; i1R
         tfr     y1,a            y1,x:(r2)+      ; i0R
-        sub     x0,a            (r3)-n3
+        sub     x1,a            (r6)+n6
+        move    (r3)-n3
+        tfr     y1,a            x:(r1)+,x0  a,y0; i2R
+        maci    #>$1488ad,y0,b
         move    x:(r4),y0                       ; d_j1
-        tfr     y1,a            a,x1
-        maci    #>$1488ad,x1,b
-        sub     y0,a            x:(r1)+,x1      ; i2R
-        sub     x1,b            b,x:(r2)+       ; i1R
+        sub     y0,a            b,x:(r2)+       ; i1R
+        sub     x0,b            x:(r3)+,x0      ; dp
         move    x:(r1)+,a       a,y0            ; j0R
         maci    #>$3f88e3,y0,a
-        move    x:(r3)+,x1                      ; dp
-        tfr     x0,a            a,x:(r4)+  b,y0 ; d_j1
-        maci    #>$6a4e1e,y0,a
         move    r7,r1
-        move    a,x:(r2)+                       ; i2R
+        tfr     x1,a            a,x:(r4)+  b,y0 ; d_j1
+        maci    #>$6a4e1e,y0,a
+        move    x:(r1)+,b                       ; g
+        move    a,x:(r2)+       a,y0            ; i2R
         move    y1,x:(r2)+                      ; j0R
         move    r7,r2
-        move    x:(r1)+,b       a,y0            ; g
-        add     x1,b            n4,y1
+        add     x0,b            n4,y1
 ev_end:
         rts
 ev_tail:
-        rts
-; ev_usn: b = target, n1 = the offset of v_p: d_p = (target - v_p)/8, or land on the target when within 2^-13
-ev_usn:
-        move    r7,r1
-        lua     (r1+n1),r1
-        move    x:(r1),a                        ; now
-        sub     a,b                             ; target - now
-        move    b,x0
-        abs     b
-        cmp     #>$000400,b
-        bge     ev_uglid
-        add     x0,a                            ; close: land on it
-        move    a,x:(r1)+
-        clr     b
-        move    b,x:(r1)
-        rts
-ev_uglid:
-        tfr     x0,b
-        asr     #$3,b,b
-        move    b,x:(r1+$1)
         rts
