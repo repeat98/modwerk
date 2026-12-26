@@ -76,7 +76,9 @@ if (machine === 'digitakt-ii') {
   const block = result.layout && dt2ControllerBlock(mainImage(readEle3Syx(result.syx), device), result.layout)
   const run = block && { crc32: crc32(block).toString(16).padStart(8, '0'), bytes: block.length }
   await writeFile(resolve(out), result.syx)
-  console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'), files: files.map(file => file.name), run, soundChip: result.composed ? 'composed' : 'stock' }, null, 1))
+  const receipt = JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'), files: files.map(file => file.name), run, soundChip: result.composed ? 'composed' : 'stock' }, null, 1)
+  if (values('--receipt')[0]) await writeFile(resolve(values('--receipt')[0]), receipt + '\n')
+  console.log(receipt)
   process.exit(0)
 }
 
