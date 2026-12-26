@@ -3,7 +3,7 @@
   "id": "tapehead",
   "key": "TAPEHEAD",
   "name": "TapeHead",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "effects",
   "author": {
     "github": "devilfish707",
@@ -23,7 +23,7 @@
       "Port of JClones_TapeHead.jsfx, within 4.7e-4 of the float reference in a native render",
       "DRIVE and TRIM as continuous 0-127 knobs over the JSFX ranges",
       "COLOR: NORM, MED and BRGT corners at 2100, 3680 and 5000 Hz",
-      "No buffers: FX1 or FX2 on any track, 288 cycles/sample static"
+      "No buffers: FX1 or FX2 on any track, 105 instructions a sample at worst"
     ],
     "usage": [
       "Assign TAPEHEAD in FUNC + FX2 (or FX1) SETUP with LEVEL and YES. Defaults match the JSFX: DRIVE 36, TRIM 18 (-3 dB), COLOR NORM.",
@@ -76,27 +76,27 @@
     ]
   },
   "resources": {
-    "recorded": "2 Oct 2026 (0.1.2), static, emulator and benchmark.py",
+    "recorded": "26 Dec 2026 (0.1.3), static and emulator",
     "storage": {
       "label": "DSP program",
-      "display": "422 words P, 31 words X per instance, no buffer",
-      "value": 422,
+      "display": "153 words P, 12 words X per instance, no buffer",
+      "value": 153,
       "unit": "words",
       "method": "static",
-      "conditions": "Composed build report (both payloads place 422 words in the donor region). State and scratch use 31 words of the instance's own r7 block; no allocator buffer, no Y memory. SPRING REV: 1,063 words plus the 16,384-word FX2 instance buffer.",
+      "conditions": "Assembled size, the same on both cores. State and scratch use 12 words of the instance's own r7 block; no allocator buffer, no Y memory. SPRING REV: 1,063 words plus the 16,384-word FX2 instance buffer.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "DSP estimate",
-      "display": "295 cycles/sample",
-      "value": 295,
-      "unit": "cycles/sample",
-      "method": "static",
-      "conditions": "tools/build/cycle_count.py static word count, the same at every setting. benchmark.py, executed instructions: 274/sample for one instance (SPRING REV 262); four per core worst 18,000 per 16-sample block (SPRING REV 20,376). Not a hardware load figure.",
+      "label": "DSP instruction peak",
+      "display": "105 instructions/sample per instance",
+      "value": 105,
+      "unit": "instructions/sample",
+      "method": "emulator",
+      "conditions": "Executed instructions in dsp_host, the dearest block, with a trig split; 100.5 without one. Four per core worst 6,720 per 16-sample block (SPRING REV 20,376 in the 0.1.2 benchmark). The chip model prices the same block at 124.5 cycles a sample. Not a hardware load figure.",
       "source": "TESTING.md"
     },
     "impact": {
-      "conditions": "One active instance at any setting (no stage is skipped, COLOR only swaps constants); the static count covers the worst case.",
+      "conditions": "One active instance at any setting (no stage is skipped, COLOR only swaps constants); the figure includes a trig split in every block.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
@@ -104,15 +104,15 @@
         "source": "TESTING.md"
       },
       "dsp": {
-        "level": "moderate",
+        "level": "low",
         "basis": "source-estimate",
-        "rationale": "295 cycles/sample per instance by the static counter. benchmark.py: one instance executes 5% more than stock SPRING REV (4,383 vs 4,186 instructions per block); four per core peak 12% lower (18,000 vs 20,376) because Spring's costlier types and splits are absent.",
+        "rationale": "105 executed instructions a sample per instance at worst, 100.5 without a trig split, against 262 for stock SPRING REV; four per core peak at a third of Spring's (6,720 vs 20,376 a block).",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "422 words of DSP program per payload and 31 words of state in each instance's existing r7 block. No allocator buffer, tables or Y memory, where SPRING REV takes 1,063 words and a 16,384-word instance buffer.",
+        "rationale": "153 words of DSP program per payload and 12 words of state in each instance's existing r7 block. No allocator buffer, tables or Y memory, where SPRING REV takes 1,063 words and a 16,384-word instance buffer.",
         "source": "TESTING.md"
       }
     },
@@ -128,12 +128,12 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Native render matches the JClones reference within 5.4e-4 at the JSFX's own level, with the Octatrack's AMP VOL gain staging compensated (+12 dB in, -12 dB out). Both-core modulated/split benchmark, static cycle accounting and exact memory inventory are documented in TESTING.md. devilfish707 compared the level fix with the JSFX on an Octatrack MKII and reported it working, then ran this build for about three minutes on seven tracks with p-lock automation and scenes. Browser packages and native parity proofs for 0.1.2 are pending.",
+    "summary": "0.1.3 renders 0.1.2 bit for bit in the DSP emulator, on both cores, over every split position and moving knobs, for less than half of the instructions. 0.1.3 is not tested on a unit. Native render matches the JClones reference within 5.4e-4 at the JSFX's own level, with the Octatrack's AMP VOL gain staging compensated (+12 dB in, -12 dB out). The hardware report is 0.1.2's: devilfish707 compared the level fix with the JSFX on an Octatrack MKII and reported it working, then ran 0.1.2 for about three minutes on seven tracks with p-lock automation and scenes.",
     "hardwareStatus": "reported",
     "evidenceRevision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
     "gates": [
-      "verify.py: reference error at two input levels, the AMP VOL level match, silence, COLOR and stereo isolation",
-      "benchmark.py: both cores, moving controls and all 16 trigger splits",
+      "verify.py: reference error at two input levels, the AMP VOL level match, silence, COLOR, stereo isolation and bit identity with 0.1.2 in sixteen copies on both cores",
+      "benchmark.py: both cores, moving controls and all 16 trigger splits (0.1.2; not repeated for 0.1.3)",
       "Static worst-case cycle and exact memory accounting",
       "Native/browser byte parity and placement/rejection checks (0.1.1; pending for 0.1.2)",
       "Owner-reviewed functional hardware report"

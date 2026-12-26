@@ -3,7 +3,7 @@
   "id": "fet76",
   "key": "FET76",
   "name": "FET76",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "effects",
   "author": {
     "github": "braikomarko-hub",
@@ -95,29 +95,29 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Run on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); not yet listened to on a unit.",
+      "0.1.0 ran on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); 0.1.1 has not run on a unit. Neither has been listened to there.",
       "The effect id is assigned by the Modwerk base at install; a Part saved with FET76 shows the base's id on stock OS."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-08",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
-      "display": "544 words / 132-word state",
+      "display": "501 words / 51-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package d31be0ab: 544 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 816 bytes of ColdFire code and data, no bss.",
+      "conditions": "Assembled size: 358 words of code and 143 of table on each DSP core it runs on; 51 words of state per instance (r7 $00-$32); no delay buffer. The USB package of this version is not built yet; 0.1.0's had 816 bytes of ColdFire code and data, no bss.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "305 instructions/sample per instance",
+      "display": "187 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record: worst 305 executed instructions a sample (static floor 310), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 11.2 points with it on T1 FX2.",
+      "conditions": "perf:audit record: worst 186.5 executed instructions a sample (static floor 172), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the chip model prices the same block at 242.8 cycles a sample. Not read on a unit: 0.1.0, at 305 instructions, raised the DSP load of T1-T4 by 11.2 points on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -140,7 +140,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "305 executed instructions a sample worst case, 4.23 of COMPRESSOR (72.06) and 0.92 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "rationale": "186.5 executed instructions a sample worst case, 2.59 of COMPRESSOR (72.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {
@@ -153,11 +153,11 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 305 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "summary": "0.1.1 renders 0.1.0 bit for bit in the DSP emulator at a worst 186.5 instructions a sample instead of 305, and is not tested on a unit. 0.1.0: test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures. The owner's listening, Keep and power cycle (step 12) are still to come.",
     "hardwareStatus": "reported",
     "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
     "gates": [
-      "verify.py: bit-exact vs fet76_ref.fixed() plus the model's ratio, attack, THD and release gates",
+      "verify.py: bit-exact vs fet76_ref.fixed(), also in sixteen copies on both cores over every split, plus the model's ratio, attack, THD and release gates",
       "Worst-case cycles and exact memory on a unit",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],

@@ -1,5 +1,78 @@
 # TapeHead testing
 
+## 0.1.3-experimental: the same sound for fewer DSP cycles (26 Dec 2026)
+
+Everything here ran on a Mac, in the DSP emulator and the chip's cycle model.
+**0.1.3 is not tested on a unit.** The hardware reports below belong to 0.1.2
+and 0.1.1.
+
+| | 0.1.2 | 0.1.3 |
+|---|---:|---:|
+| Executed instructions a sample, dearest block without a split | 274.1 | 100.5 |
+| The same with a trig split | 281.2 | 105.0 |
+| Cycles a sample in the chip model, dearest block with a split | 440.0 | 124.5 |
+| The same without a split | 425.5 | 116.2 |
+| Program words on each core | 422 | 153 |
+| State and scratch words an instance | 31 | 12 |
+
+The full record is [evidence/performance.json](evidence/performance.json). The
+model is `sdk/cycle-scan/interlock_scan.py`; the dearest blocks come from
+960 blocks of full-scale noise with fixed and moving knobs and splits at 0, 1,
+5, 8, 11 and 15. Without a split a block takes 100.1 to 100.5 instructions a
+sample, depending on COLOR. With one it takes 104.25 to 105.0 over all
+settings and split positions. For the package, 105 executed
+instructions are what to book:
+`npm run module:dev -- tapehead --build-only --cycles 105 --cycles-kind executed --state 12 --slots both --buffer 0`.
+Booked at 7/4 that is 184 cycles, and eight copies on a core 1,470 of 3,120.
+
+What changed:
+
+- One loop body renders the left channel's block, then the right one's. There
+  is no `bsr` and no branch inside it.
+- The parameters and constants are read with parallel moves, in order.
+- The min/max stages before the curves are gone. The accumulator's own limiter
+  clamps at the same bounds, so nothing after them changes.
+- The two knob polynomials run on registers instead of eleven staging words.
+
+`python3 verify.py`, all gates pass:
+
+```
+assembled 153 words; init P:2000 proc P:2006
+[PASS] the sample loop is straight-line, proc calls nothing
+[PASS] no mpysu anywhere []
+[PASS] COLOR 0: zero in, zero out
+[PASS] COLOR 1: zero in, zero out
+[PASS] COLOR 2: zero in, zero out
+[PASS] peak error vs the float JSFX <= 0.001 (JSFX units) worst 5.38e-04 at COLOR/DRIVE/TRIM/signal/level (0, 0, 0, 1000, 'hot')
+       meter: 100.5 instructions/sample (one instance, dsp_host)
+[PASS] COLOR 1 renders MEDIUM, not BRIGHT error vs MED 1.1e-05, vs BRGT 8.9e-02
+[PASS] stereo render == two mono renders, bit for bit
+[PASS] bit-identical to 0.1.2: 16 copies, 4000 frames each, splits 0..15, moving knobs, both cores
+[PASS] DRIVE 36 at AMP VOL 64 saturates like the JSFX at 0 dBFS THD module -11.0 dB, JSFX -11.1 dB
+all TAPEHEAD gates passed
+```
+
+- **Gate 1** named the two channel routines, which are gone. It now holds the
+  one sample loop to the same rule and `proc` to no call at all.
+- **Gate 8 is new.** It carries 0.1.2's arithmetic as an integer model and
+  compares sixteen copies in one run, eight on each core: split 0 to 15, full
+  scale, quarter scale, near silence, silence before the signal, knobs moving
+  every block to every 40th, junk in every r7 block. 0.1.2's own code passes
+  it, and a planted one-count error in a clamp constant fails it.
+- **Against 0.1.2's assembled code** in a composed image: `verify_ident.py`,
+  49 of 49 renders and the persistent state after every block identical, on
+  both payloads. Another 96 renders of 400 blocks with random signals, random
+  moving knobs and splits 0 to 15: identical.
+- **Eight copies on one core at once** render what each renders alone. Two
+  seconds of eight copies on each core in turn, every knob moving every block
+  and the write guard on: no stray write, no clobber.
+- **Instruction forms.** Every operation and every parallel move was looked up
+  in the OS's own DSP code and in the released modules' sources. All of them
+  are in one or the other. 24 whole pairs are new although both halves are
+  known. An emulator cannot prove those: a unit has to.
+
+`benchmark.py` (a composed image against SPRING REV) was not repeated.
+
 ## 0.1.2-experimental: the input level (2 Oct 2026)
 
 Everything in this section is for 0.1.2. The sections after it are the 0.1.1
