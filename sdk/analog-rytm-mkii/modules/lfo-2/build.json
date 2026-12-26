@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/engine.s",
+    "src/gates.s",
+    "src/ui.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_sound_applied",
+      "fn": "lfo2_sound_applied",
+      "order": 50
+    },
+    {
+      "event": "ev_project",
+      "fn": "lfo2_project",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "lfo2_tick",
+      "order": 50
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_pages",
+      "order": 12,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:lfo2_page_lfo1",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_pages",
+      "order": 12,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:lfo2_page_lfo2",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_params",
+      "order": 40,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:lfo2_params",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_view_pages",
+      "order": 20,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:lfo2_view_voice",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_view_pages",
+      "order": 20,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:lfo2_view_fx",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "audio:the LFO block call (0x4012101a)",
+    "ui:param_set_read's entry (0x400a8e66)",
+    "ui:the FX track's parameter read entry (0x400a8efc)",
+    "ui:param_set_value's entry (0x400a906c)",
+    "ui:view_lock_delta's entry (0x400385f8)",
+    "ui:the page view's knob value (0x40039608)",
+    "kit:the page reload's copy, after the saved kit's lookup (0x400af3cc)"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4012101a",
+          "len": 6,
+          "stockSha256": "62c768716ba61e741abf4bd858e8d15cf5860d94c7b5cab1e18547235cfd1eac",
+          "op": "jsr",
+          "target": "lfo2_audio"
+        },
+        {
+          "addr": "0x400a8e66",
+          "len": 8,
+          "stockSha256": "7bd6605886ea552365a0007dae08f4c15412c7ca6166e437c8a42c3070be6841",
+          "op": "jmp",
+          "target": "lfo2_read_gate"
+        },
+        {
+          "addr": "0x400a8efc",
+          "len": 8,
+          "stockSha256": "7bd6605886ea552365a0007dae08f4c15412c7ca6166e437c8a42c3070be6841",
+          "op": "jmp",
+          "target": "lfo2_kit_read_gate"
+        },
+        {
+          "addr": "0x400a906c",
+          "len": 8,
+          "stockSha256": "5d2a2288f0ba5d0f0cc324b54053e974e3b598fbc56198be06c9dad910cace18",
+          "op": "jmp",
+          "target": "lfo2_set_gate"
+        },
+        {
+          "addr": "0x400385f8",
+          "len": 8,
+          "stockSha256": "e640125f08f79278650f2e9b7c27d7423c6ba57344ea2320676aedd0cc952021",
+          "op": "jmp",
+          "target": "lfo2_lock_gate"
+        },
+        {
+          "addr": "0x40039608",
+          "len": 8,
+          "stockSha256": "8f295e0e5a45ab1b1b46b04b049a22a21a896db285a59f8e281ef086ec703dae",
+          "op": "jmp",
+          "target": "lfo2_knob_gate"
+        },
+        {
+          "addr": "0x400af3cc",
+          "len": 8,
+          "stockSha256": "a301886d9a611775c80c9dc3bcfefcc53eccf2f28df7e31569201b791d15faa7",
+          "op": "jsr",
+          "target": "lfo2_reload_gate"
+        }
+      ]
+    }
+  },
+  "storage": [
+    {
+      "sym": "lfo2_a",
+      "scope": "sound",
+      "bits": 24
+    },
+    {
+      "sym": "lfo2_b",
+      "scope": "sound",
+      "bits": 29
+    },
+    {
+      "sym": "lfo2_fx_a",
+      "scope": "kit",
+      "bits": 24
+    },
+    {
+      "sym": "lfo2_fx_b",
+      "scope": "kit",
+      "bits": 29
+    }
+  ]
+}

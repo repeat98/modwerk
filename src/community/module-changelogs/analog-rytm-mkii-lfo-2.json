@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "First release, for Analog Rytm MKII OS 1.74: every track, the FX track included, gets a second LFO with all of stock's LFO settings and destinations.",
+      "Press the LFO key twice for LFO 2's page; LFO 1 keeps its own settings.",
+      "LFO 2 is saved with the sound on the voice tracks and with the kit on the FX track. [LFO]+NO on LFO 2's page reloads it.",
+      "Known issues: LFO 2 takes no parameter locks, scene locks or MIDI CC, and cannot be installed with LFO RND."
+    ]
+  }
+]

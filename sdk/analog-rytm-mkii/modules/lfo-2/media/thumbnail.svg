@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title description">
+<title id="title">LFO 2</title>
+<desc id="description">Two sine waves at different rates, one above the other. Original conceptual illustration, not an instrument screen.</desc>
+<style>.signal-main{stroke:#b5a0ff;stroke-width:2.7}.signal-secondary{stroke:#b5a0ff;opacity:.65;stroke-width:1.7}</style>
+<rect width="320" height="192" fill="#232328"/>
+<path class="signal-secondary" d="M30 70C55 40 80 40 105 70S155 100 180 70S230 40 255 70S290 95 290 85"/>
+<path class="signal-main" d="M30 130C45 110 60 110 75 130S105 150 120 130S150 110 165 130S195 150 210 130S240 110 255 130S280 150 290 140"/>
+</svg>
