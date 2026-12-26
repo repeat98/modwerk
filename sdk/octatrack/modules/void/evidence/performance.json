@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "void",
-  "version": "0.1.1-experimental",
-  "sourceSha256": "78b23a8846ec836c561b7790f765e98b6360759faf1e2d125747823cb2bc65c8",
+  "version": "0.1.2-experimental",
+  "sourceSha256": "82737c7a4f09bf483a853a592e7ce3e2342a634181d745ca459c452de9a1a5c1",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 383,
-    "measured": 293.1,
-    "instancesPerCore": 4,
-    "method": "static: tools/build/cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard), 383 cycles/sample worst path in 0.1.1 (0.1.0: 375; #2610 adds one asr and one asl per BAL and per AB/CD blend channel, +8 words in the loop span). measured: modules/void/perf.py bench — standalone dsp_host assemble of void.asm (RINGBANK-style, FX id 0x21 cannot sit in a card remix), one instance, audio at the host input, 4,096 blocks of 16 frames, null rts stub peak subtracted (0.1/sample): worst of defaults / dear LFO / dear TRCK / soft TRCK is dear LFO at BAL/REL/COLR/HPF/DRV/FDBK/MODE/WID extremes, 293.1 executed (0.1.0: 289.1) instructions/sample. Executed instructions in dsp_host, not chip cycles; no firmware dispatcher or trig splits in this figure."
+    "static": 190,
+    "measured": 141,
+    "instancesPerCore": 8,
+    "method": "static: the chip model (sdk/cycle-scan) at the dearest of all 48 branch combinations with a trig split, 189.1 cycles/sample, rounded up; tools/build/cycle_count.py reads one sample loop and this engine runs a loop a stage. Whole block 162.1. measured: perf.py bench of 26 December 2026, standalone dsp_host assembly of void.asm, one instance, 4,096 blocks of 16 frames, unsplit and with a trig split after 1, 8 and 15 frames, null stub (0.1 a sample) subtracted: worst soft TRCK, 141.0 executed instructions/sample (128.5 unsplit; 0.1.1: 293.1 at its dearest unsplit case). The package should declare 142 executed. Not read on a unit."
   },
   "stock": {
     "comparator": "LO-FI",
@@ -17,10 +17,10 @@
     "dearestWorst": 293.38,
     "baseline": "out/stock_dsp_bench/results.json",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": ""
+    "justification": "Cheaper than its comparator: 141.0 is 0.51 of LO-FI (275.44)."
   },
   "stress": {
-    "instancesPerCore": 4,
+    "instancesPerCore": 8,
     "tracks": 8,
     "lfosPerTrack": 3,
     "lockedSlots": 12,
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "modules/void/perf.py stress: four VOID instances on one dsp_host core (the four FX2 slots a core can hold; id 0x21 cannot build a dual-core card dump). 3 s of noise input; every ~17 blocks (a sixteenth at 120 BPM) every knob is rewritten from a seeded RNG with BAL held at 127 and SRC flipping LFO/TRCK — stands in for three LFOs and twelve locked slots the firmware would publish. dsp_host -guard -dirty 0x5a. Result: host exit 0, no hang; 0 stray write regions and 0 clobbers on all four instances; guard clean; per-core peak 1172.6 executed instructions/sample with four instances (~293 each; 0.1.0: 1156.6). Firmware LFO/lock delivery and the ColdFire side are not in this run."
+    "method": "perf.py stress of 26 December 2026: eight VOID instances on one dsp_host core (FX1 and FX2 of a core's four tracks), trig splits at 0, 3, 8, 15, 1, 7, 12 and 0. 3 s of loud input; every 17 blocks (a sixteenth at 120 BPM) every knob is rewritten from a seeded RNG with BAL held at 127 and SRC flipping LFO/TRCK, which stands in for three LFOs and twelve locked slots the firmware would publish. dsp_host -guard -dirty 0x5a: exit 0, no hang, 0 stray write regions, 0 clobbers; per-core peak 1,085.2 executed instructions/sample. Firmware LFO/lock delivery and the ColdFire side are not in this run."
   }
 }
