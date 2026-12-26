@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 3,
+  "id": "analog-drums",
+  "name": "Analog Drums",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt-ii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "stualtik-bit",
+    "credits": [
+      "stualtik-bit"
+    ]
+  },
+  "maintainers": [
+    "stualtik-bit"
+  ],
+  "presentation": {
+    "label": "ANALOG DRUMS",
+    "family": "Drum synthesis",
+    "summary": "An analogue-style drum machine on one track: 808 and 909 style kicks, snares, toms, claps, hats and cymbals synthesised on the sound chip.",
+    "overview": "Analog Drums adds a track machine that synthesises classic analogue drum voices instead of playing a sample. MODL picks an 808 or 909 style model, clean or driven, INST picks the instrument, and TONE, DEC and ATK shape it, all with the stock filter, amp, LFO and parameter locks after it.",
+    "highlights": [
+      "Kick, snare, toms, rim, clap, hats, cymbal and cowbell in 808 and 909 styles.",
+      "Every knob takes parameter locks, so one track can play a whole kit.",
+      "No samples: every sound is synthesised from oscillators and noise."
+    ],
+    "usage": [
+      "Pick Analog Drums on a track, set INST to the kick and lock INST on some steps to the snare and hats for a whole beat on one track."
+    ]
+  },
+  "access": {
+    "location": "SRC page > machine list > AnDrums",
+    "steps": [
+      "Select an audio track and press SRC.",
+      "Open the machine list (as for the stock machines) and choose AnDrums.",
+      "Turn B for the model, C for the instrument, and E, F and G for its tone, decay and attack."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "TUNE (knob A)",
+      "default": null,
+      "doc": "The pitch, as SAMPLE's TUNE.",
+      "labels": null
+    },
+    {
+      "name": "MODL (knob B)",
+      "default": 3,
+      "doc": "The model: 808 or 909 style, each clean or driven (D).",
+      "labels": [
+        "909D",
+        "909",
+        "808D",
+        "808"
+      ]
+    },
+    {
+      "name": "INST (knob C)",
+      "default": 0,
+      "doc": "The instrument: kick, snare, low, mid and high tom, rim, clap, closed hat, open hat, cymbal and cowbell, in ranges from left to right.",
+      "labels": null
+    },
+    {
+      "name": "TONE (knob E)",
+      "default": 0,
+      "doc": "The instrument's tone: the kick's pitch sweep, the snare's snap, the hats' brightness.",
+      "labels": null
+    },
+    {
+      "name": "DEC (knob F)",
+      "default": null,
+      "doc": "The decay; full is the instrument's natural decay. Applies from the next trig.",
+      "labels": null
+    },
+    {
+      "name": "ATK (knob G)",
+      "default": 0,
+      "doc": "The attack click at the start of each hit. Applies from the next trig.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Needs the Digitakt II base with added machines and its full-resolution knobs C and E; polyphony needs the base's linked voices.",
+      "Knob D (the sample slot) does nothing on an Analog Drums track."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "machine:8"
+    ]
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Not tested yet."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Analog Drums thumbnail",
+      "alt": "Placeholder thumbnail for Analog Drums",
+      "credit": "stualtik-bit",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
