@@ -4,21 +4,101 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Host gate
 
-`verify.py`: 21 checks of smart_reload.c against simulated memory and a stock RELOAD PART that copies the saved Part's
+`verify.py`: 44 checks of smart_reload.c against simulated memory and a stock RELOAD PART that copies the saved Part's
 scenes back: the row's scenes written to the working Part and the bank's copy, the Part marked edited, the scene sent
 to the sound per side; a `--` side left to the Part; pattern mode, no row, a row past the last, a REM row, another
 bank, another Part, another Part reloaded and nothing to reload all leave stock's reload alone; stock's answer passed
-back. Then `generate.py --check`: the unit is what smart_reload.c generates.
+back; the message is ROW SCENES RELOADED when a scene of the row came back, else stock's; beside a module that answers FUNC + CUE itself, the
+next tick shows it once, over an open message only. Then `generate.py --check`: the unit is what smart_reload.c generates.
 
 ## Under ot_emu (not hardware evidence)
 
 The row layout and the current-row variable (RESEARCH.md): rows poked with scenes showed them in the arranger rows;
-PLAY from row 0 set the Part's scenes to the row's. RELOAD PART itself was not run there (the project's Part was never
-saved).
+PLAY from row 0 set the Part's scenes to the row's. With 0.1.0 RELOAD PART itself was not run there (the project's Part
+was never saved).
+
+0.2.0, 23 December 2026, developer build `c0e98d38` (1,068 bytes, before FUNC + CUE beside Kits was changed) on a development twin `e8c97b33`, MKII panel, no
+sound, transport stopped. Part 1 saved from the Part menu, then T1's delay FB changed before each reload:
+
+| Beside | Reload | Message | FB back to the saved value |
+| --- | --- | --- | --- |
+| Arr Rows, Songbook | Arranger mode, row 000 with scenes 1/1, FUNC + CUE | ROW SCENES RELOADED | yes |
+| Arr Rows, Songbook | The same row, the Part menu's RELOAD | ROW SCENES RELOADED | seen on the screen |
+| Arr Rows, Songbook | Pattern mode, FUNC + CUE | PART 1 RELOADED | yes |
+| Arr Rows, Songbook, Kits | Arranger mode, FUNC + CUE on a pattern with a Kit | Kits' own KIT RELOADED | yes |
+
+Then build `71f4b049` (1,204 bytes; FUNC + CUE also counts where a module replaces stock's handler, as Kits does), the same twin. The Kit or Part saved with
+scenes 3 and 5, the cursor on row 000 with scenes 1 and 1; scenes read from RAM after each press:
+
+| Beside | Press | Scenes after | FB back |
+| --- | --- | --- | --- |
+| Arr Rows, Songbook, Kits; build `c0e98d38` | FUNC + CUE | 3 and 5, the Kit's | yes |
+| Arr Rows, Songbook, Kits | FUNC + CUE | 1 and 1, the row's | yes |
+| Arr Rows, Songbook, Kits | RELOAD KIT in Part Edit | 3 and 5, the Kit's | not checked |
+| Arr Rows, Songbook, Kits | Pattern mode, scenes 7 and 8 chosen, FUNC + CUE | 3 and 5, the Kit's | not checked |
+| Arr Rows, Songbook | FUNC + CUE | 1 and 1, the row's | yes |
+| Arr Rows, Songbook | The Part menu's RELOAD | 1 and 1, the row's | yes |
+| Arr Rows, Songbook | Pattern mode, scenes 7 and 8 chosen, FUNC + CUE | 3 and 5, the Part's | not checked |
+
+While the arranger played row 001 beside Arr Rows, Songbook and Kits (emulator with sound; the Kit saved with scenes 3 and
+5, scenes 5 and 5 chosen by hand): FUNC + CUE showed KIT RELOADED, the scenes became 1 and 1, the row's, and playing went on.
+The scenes in the sound, the same way (a kick on every fourth step of T1; scene 5 with VOL and XVOL at their lowest; the
+crossfader at the scene B end, `fader 0` in the emulator):
+
+| Scenes A and B | Sound |
+| --- | --- |
+| 1 and 1, the row's, playing | peak -20.5 dB |
+| 5 and 5, chosen by hand | silent |
+| 1 and 1, after FUNC + CUE | peak -20.5 dB, the same average level |
+| 3 and 5, the Kit's saved pair, chosen by hand as a control | silent |
+
+So the kick after FUNC + CUE comes from the row's scenes, not the Kit's. An earlier try had a DELAY with feedback at 127 on
+the kick, whose tail no scene silences.
+
+Temp Save (with an earlier build of the same day): on the arranger's screen FUNC + YES made no copy and FUNC + NO was
+stock's DISARM ALL, so its undo was not run in arranger mode.
+
+Then build `1fcd881c` (1,324 bytes; the message beside Kits), base `80cbb6d4`'s development twin, MKII panel, no sound,
+transport stopped, beside Songbook, Arr Rows, Mute Modes, Play Modes, Defrost, Bus Comp, Push Pull, Quick Resampling and
+Sidechain Comp. The Kit or Part saved with scenes 3 and 5; seen in screenshots:
+
+| Kits | Reload | Message | Scenes after |
+| --- | --- | --- | --- |
+| yes, Smart Reload installed last | Row 000 with scenes 1/1, FUNC + CUE | ROW SCENES RELOADED | 1 and 1 |
+| yes | RELOAD KIT in Part Edit | KIT RELOADED | not read |
+| yes | Pattern mode, FUNC + CUE | KIT RELOADED | 3 and 5 |
+| yes | Row 000 with `--`/`--`, scenes 7 and 8 chosen, FUNC + CUE | KIT RELOADED | 3 and 5 |
+| no, Smart Reload installed first | Row 000 with scenes 1/1, FUNC + CUE | ROW SCENES RELOADED | 1 and 1 |
+| no | The Part menu's RELOAD on that row | ROW SCENES RELOADED | 1 and 1 |
+| no | Pattern mode, FUNC + CUE | PART 1 RELOADED | 3 and 5 |
+| no, Smart Reload removed | Row 000 with scenes 1/1, FUNC + CUE | PART 1 RELOADED | 3 and 5 |
+
+With sound, all ten and Kits, the arranger playing row 001 (the kick test above, crossfader at the scene B end): FUNC + CUE
+showed ROW SCENES RELOADED, the scenes went from 5 and 5 to 1 and 1, and the sound from silent back to peak -20.5 dB, the
+level before; the Kit's saved pair 3 and 5, chosen by hand, was silent. Playing went on.
+
+Not run there: the MKI panel with 0.2.0. Whether KIT RELOADED shows for a frame first was not measured.
 
 ## On the unit
 
-Version 0.1.0-experimental, builds below.
+Version 0.2.0-experimental, build `71f4b049`, before the message beside Kits: a temporary trial on the developer's MKII on 25
+December 2026, base `80cbb6d4` in RAM, beside nine modules with Kits. As reported: FUNC + CUE on a playing row brought the
+knobs back and kept the row's scenes. Build `1fcd881c`, a temporary trial on the same unit
+and base the same day, beside Kits, as the developer reported it: a row with scenes 2 and 3 gave ROW SCENES RELOADED, playing and
+after STOP; a row with `--`/`--` and pattern mode gave KIT RELOADED. The developer did not notice KIT RELOADED showing first.
+
+**Test procedure on the same MKII, 26 December 2026, run by the author's agent.** Package `1fcd881c`, revision 125716429,
+the development build of a local base 0.8.11 (cf0e6ea6, identity 8d7eda73) in RAM, no other modules, ScRATCH, B16, Part 1.
+- Passed: steps 1 to 4 and 6 to 10. 12 of 12 Part switches ran; the soak did 2,400 operations in 122 s with 285 pattern
+  changes, no new crash record and no stall.
+- At rest: frame interrupt 29.1 % before and with it, CPU meter 46.0 % and 46.1 %, no skipped render.
+- Put back: no modules, B16 Part 1, stopped. All four Parts of bank B, the mutes and the focused track equal their state
+  before the run, the unsaved edits of Parts 2 and 3 included.
+- Not run: step 5 (on this base it fails in ot_emu, for Songbook too). An earlier start the same night stopped at step 1,
+  before the unit: the packages and measurements of 0.2.0 were not made yet.
+
+Not run with 0.2.0 on a unit: a Keep and a power cycle, project save and reload, MIDI scene changes, recording, the message
+without Kits, an MKI. Everything below ran on 0.1.0-experimental, builds as named.
 
 The developer's MKI (OS 1.40C), base `eb667962` (updated by the developer on 24 November 2026), Smart Reload the only
 module, kept over USB; as the developer reported it:
@@ -98,6 +178,14 @@ two new (the Part menu's RELOAD; another caller). Package `86454243`, the develo
 
 ## Performance
 
-`evidence/performance.json` (`npm run perf:audit -- check`): the dearest press timed on the unit, at most 75 ms of a
-100 ms target including the USB round trip (five `do 'FUNC+CUE screen'` calls 366-377 ms against five `do 'NO screen'`
-calls 302-310 ms), and the 20-press stress above. CPU price 0 % of a frame (`evidence/cpu-price.json`).
+**0.2.0, ot_emu, 26 December 2026 (not hardware).** With sound, MKII panel, the development build of a local base 0.8.11
+(8d7eda73), package 1fcd881c alone. FUNC + CUE on a row with scenes, from stock's reload to its message: 24,288 to 42,033
+ColdFire instructions over 27 presses, against a target of 26,600,000 cycles; pattern mode 20,223 (one press). 20 cycles of
+PLAY, FUNC + CUE, STOP and a Part change: ROW SCENES RELOADED 20 times out of 20, no stall, crash or loader error.
+One quick press in the very moment the pattern changed never reached stock's reload in the slow emulator, so nothing was
+reloaded; the same press held worked. Just before that change, with the next row already counted but the old Part still
+playing, stock's PART n RELOADED shows and the module writes nothing: as designed.
+Not measured: a row far down a long arrangement. CPU price on the MKII 0 % of a frame (`evidence/cpu-price.json`).
+
+**0.1.0, the developer's MKI:** the dearest press took at most 75 ms, USB round trip included, and 20 presses while playing
+passed. CPU price 0 % of a frame there too.
