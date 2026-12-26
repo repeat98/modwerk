@@ -179,7 +179,7 @@ static int in_grid_rec(word_t editor)
     return (((fn1_t)IN_GRID_REC_AT)(editor) & 0xff) && !(((fn1_t)IN_STEP_REC_AT)(editor) & 0xff);
 }
 
-// In place of the main view's key routine. One shift a press, as FUNC + LEFT and RIGHT.
+// In place of the main view's key routine. A key kept down repeats, as FUNC + LEFT and RIGHT do.
 int rotate_all_key(word_t view, word_t event)
 {
     word_t key = *(word_t *)(event + EV_KEY), flags = *(word_t *)(event + EV_FLAGS);

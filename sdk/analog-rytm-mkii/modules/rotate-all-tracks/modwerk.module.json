@@ -55,6 +55,8 @@
       "In GRID RECORDING only. With a TRIG held and in CHROMATIC mode UP and DOWN stay stock's.",
       "A track at another speed moves by one of its own steps.",
       "While the pattern plays, rotating later repeats one step once and rotating earlier skips one.",
+      "A key kept down repeats, about 13 steps a second.",
+      "Swing trigs stay on their steps, as with stock's FUNC + LEFT and RIGHT.",
       "There is no separate undo: the opposite key takes it back.",
       "Not tested: SONG mode, external clock, rotating while a pad is held in recording."
     ]
@@ -78,16 +80,30 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "sourceSha256": "c78792a9c427c0e365981006bc367c63348e1e13786ca53b05b5473bae8066b7",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-26",
+      "tester": "bgeorge77",
+      "durationMinutes": 10,
+      "summary": "bgeorge77 (the author) flashed build RAT01 (image 842cbabb…: OS 1.74, the plain Rytm base 8c2aecf9 and this package, 8ade358a…, nothing else) and played it for about 10 minutes: \"Works fine\". FUNC with UP or DOWN held for about a second kept rotating, without a noticed effect on the CPU load; the loading icon showed beside the kit name meanwhile. Swing trigs stay in place, as described. The author also reports playing the same rotation a lot in an earlier combined build, as Shift All Tracks.",
+      "limitations": [
+        "Informal report: which tracks and trig types were checked was not listed, and no load or timing was measured on the unit.",
+        "Not reported from a unit: Euclidean tracks, FX track retrigs, a power cycle, SONG mode, external clock, rotating while a pad is held in recording. The first three were checked in rytm-emu.",
+        "The combined build was compiled with another GCC (13.3.0) from the code before the rename."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "rytm-emu on the plain Rytm base: every track against stock's own keys, Euclidean and FX tracks, playing, power cycle, random keys. An earlier build ran on the author's unit. See TESTING.md.",
+    "summary": "Ten minutes on the author's Rytm MKII with only this module. In rytm-emu on the same image: every track against stock's own keys, Euclidean and FX tracks, playing, power cycle, held keys, random keys. See TESTING.md.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
