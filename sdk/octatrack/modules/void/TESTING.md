@@ -24,7 +24,7 @@ Dearest setting: SRC TRCK, MODE 2, HPF and COLR closing, DRV and WID up, over lo
 | Check, all in `dsp_host` | Result |
 |---|---|
 | `identity.py` (part of `verify.py`): 36 cases, 376 renders against pins taken from 0.1.1. Every knob at both ends, every MODE and SRC, knobs that jump and ramp, LFO dirt, a trig split after 1 to 15 frames, address registers left wrapping before init and before every call, both cores, eight copies on one core, silence, full scale, -1.0, clicks, DC, the state filled from two seeds | every sample equal |
-| 40 one-line faults planted in the new source, `identity.py` on each | 40 of 40 caught |
+| 40 one-line faults planted in the new source, `identity.py` on each | 39 caught; the last sets init's m5 to $fffdff instead of $ffffff, which clears the same words in the emulator |
 | `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.1 | 49 of 49 renders equal; it still ends with DIFFERS because the state words moved |
 | 120 more random stereo renders, output and the kept state after every block (mapped to the new cells) | equal |
 | `verify.py` | all pass, as before. Its two-seed check now fills the instance's own block; until 0.1.1 it filled words VOID never uses |

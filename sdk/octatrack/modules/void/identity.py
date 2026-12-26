@@ -46,9 +46,9 @@ def build(folder, work, name):
     asm = folder / pathlib.Path(mod.dsp.asm).relative_to(f"modules/{mod.name}")
     text = mod.dsp.source_for("A", asm.read_text())
     if folder == HERE:      # this engine makes r1 to r5 step linearly itself: enter init and every call with them set to wrap
-        for label in ("\ninit:\n", "\nproc:\n"):
+        for label, dirt in (("\ninit:\n", "        move    x0,a\n"), ("\nproc:\n", "")):     # proc's a says which half of a split it is
             assert text.count(label) == 1
-            text = text.replace(label, label + "        move    #>$1,x0\n" + "".join(f"        move    x0,m{k}\n" for k in range(1, 6)))
+            text = text.replace(label, label + "        move    #>$1,x0\n" + dirt + "".join(f"        move    x0,m{k}\n" for k in range(1, 6)))
     return G.assemble(text, work, replace={"$fab1e0": f"${TABLE_AT:x}"}, name=name), list(mod.dsp.ptable or ())
 
 
