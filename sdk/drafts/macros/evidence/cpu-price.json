@@ -1,0 +1,68 @@
+{
+  "module": "macros",
+  "version": "0.1.0-experimental",
+  "base": "development twin 429af519 of a private base 0.8.703, MKII, OS 1.40C",
+  "scene": "A05: 4 trigs on each of T1-T6, no other module, Macros page closed",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-22T12:04:46.640Z",
+  "result": {
+    "id": "macros",
+    "version": "file",
+    "packageSha256": "026889553f21df4e06e867c3965739cfb3a08e25d87934dd33998aabd8c67d8a",
+    "before": {
+      "frame": 44.4,
+      "frameMax": 91.4,
+      "frames": 67032,
+      "skipped": 0,
+      "cpu": 63.8,
+      "dsp1to4": 39.6,
+      "dsp5to8": 43.9,
+      "dsp1to4Peak": 41.3,
+      "dsp5to8Peak": 46.4,
+      "readings": 3,
+      "spread": {
+        "frame": 0.2,
+        "cpu": 1,
+        "dsp1to4": 0.8,
+        "dsp5to8": 3,
+        "frameMax": 1.8,
+        "dsp1to4Peak": 0.2,
+        "dsp5to8Peak": 0.7
+      }
+    },
+    "atRest": {
+      "frame": 44.3,
+      "frameMax": 105.3,
+      "frames": 67015,
+      "skipped": 0,
+      "cpu": 63.6,
+      "dsp1to4": 38.3,
+      "dsp5to8": 45.1,
+      "dsp1to4Peak": 41.1,
+      "dsp5to8Peak": 46.6,
+      "readings": 3,
+      "spread": {
+        "frame": 0.2,
+        "cpu": 0.9,
+        "dsp1to4": 0.7,
+        "dsp5to8": 0.8,
+        "frameMax": 17.1,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": -0.1,
+      "cpu": -0.2,
+      "dsp1to4": -1.3,
+      "dsp5to8": 1.2,
+      "dsp1to4Peak": -0.2,
+      "dsp5to8Peak": 0.2
+    },
+    "rolledBack": true
+  }
+}
