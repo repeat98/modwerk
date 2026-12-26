@@ -3,7 +3,8 @@
 //   npm run lane -- <name> [--branch <new-branch>] [--base <ref>]   # make the lane, or reset a clean one to current main
 //   npm run lane -- list [--all]                                    # lanes (--all: every worktree of this clone)
 //   npm run lane -- prune [--all] [--yes]                           # remove clean lanes whose work is all pushed
-//   npm run lane -- tidy                                            # when the disk runs low, prune --all --yes the ones idle for a day
+//   npm run lane -- tidy                                            # when the disk runs low, prune --all --yes the ones idle for a day;
+//                                                                   # also says when this checkout is far behind origin/main
 //
 // Lanes live in the clone's ignored .claude/worktrees/. A new lane borrows node_modules from a worktree whose install
 // matches its package-lock.json, as hard links (Linux) or APFS clones (macOS), seconds and almost no disk, else runs npm ci.
@@ -170,6 +171,22 @@ export function tidy(root = cloneRoot(process.cwd())) {
   if (free < below) console.log(`Still only ${free.toFixed(1)} GB free. Tell the developer, and show them the worktrees with uncommitted or unpushed work: npm run lane -- list --all`)
 }
 
+/** The session-start note for a checkout far behind main (its last fetch): its skills, checks and guides are older than
+ * main's, and a skill main added is missing outright. Empty when it is close enough. */
+export function staleNote({ behind, mainSkills, headSkills }) {
+  const missing = mainSkills.filter(skill => !headSkills.includes(skill))
+  if (behind < 500 && !missing.length) return ''
+  return `This checkout is ${behind} commits behind origin/main: its skills, checks and guides are older than main's` +
+    (missing.length ? `, and it lacks ${missing.map(skill => '/' + skill).join(', ')}` : '') +
+    '. Work in a lane from current main (npm run lane -- <name>), or read what you need with git show origin/main:<path>.'
+}
+function checkoutNote(cwd) {
+  try {
+    const skills = ref => git(cwd, 'ls-tree', '--name-only', ref + ':.claude/skills').split('\n').filter(Boolean)
+    return staleNote({ behind: Number(git(cwd, 'rev-list', '--count', 'HEAD..origin/main')), mainSkills: skills('origin/main'), headSkills: skills('HEAD') })
+  } catch { return '' } // no origin/main or no skills folder: nothing to compare
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), flag = name => args.includes(name)
   const value = name => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1] }
@@ -180,7 +197,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`${w.path}  ${w.branch ?? '(detached)'}${s.dirty ? '  uncommitted' : ''}${s.unpushed ? `  ${s.unpushed} unpushed` : ''}`)
     }
     else if (args[0] === 'prune') prune(root, { all: flag('--all'), yes: flag('--yes') })
-    else if (args[0] === 'tidy') tidy(root)
+    else if (args[0] === 'tidy') { tidy(root); const note = checkoutNote(process.cwd()); if (note) console.log(note) }
     else if (args[0] && !args[0].startsWith('-')) await lane(root, args[0], { branch: value('--branch'), base: value('--base') })
     else { console.error('Usage: npm run lane -- <name> [--branch <b>] [--base <ref>] | list [--all] | prune [--all] [--yes] | tidy'); process.exitCode = 2 }
   } catch (error) {

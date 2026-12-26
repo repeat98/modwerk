@@ -7,8 +7,10 @@ import { exercise } from './usb-replies.mjs'
 // is allowed in a reusable run. A new process isolates boot and each scenario.
 const slots = 'sdk/machines/octatrack/elekloader/test_recipe.py::RuntimeSlotTests.test_usb_stock_sends_retired_at_a_reset_on_the_host'
 const registry = 'sdk/tests/test_machine_events.py::MachineEventTests.test_registry_on_the_host'
-const usb = mode => ({
+// entry: the base's code that the mode's own requests must reach.
+const usb = (mode, entry = 'usbmidi_rx_setcfg_shim') => ({
   contracts: [slots],
+  entry,
   paths: ['elekloader/ep0.c', 'elekloader/usb_stock_sends.h', 'module-adapters/base_usb_functions.py'],
   async run(runner) {
     await runner.command('pace on 4')
@@ -53,6 +55,8 @@ export function levels(reply) {
 export const scenarios = {
   repeat: usb('repeat'),
   reselect: usb('reselect'),
+  recover: usb('recover', 'modwerk_ep1_clear_halt'),
+  unread: usb('unread', 'modwerk_ep1_clear_halt'),
   reset: usb('reset'),
   frames: {
     contracts: [registry],
@@ -90,7 +94,7 @@ export function evidence(name, phases, symbols) {
       assert.equal(result.slots, 12)
       assert.equal(result.repliesPerSlot, 24)
       assert.equal(result.mixedRounds, 40)
-      assert.ok(ran('usbmidi_rx_setcfg_shim'), 'Configuration entry missing')
+      assert.ok(ran(scenarios[name].entry), scenarios[name].entry + ' did not run')
       assert.equal(ran('modwerk_ep0_bus_reset'), name === 'reset', 'Unexpected reset path')
       if (symbols['core:modwerk_usb_retire_replies']) assert.ok(ran('modwerk_usb_retire_replies'), 'EP1 cleanup missing')
     }

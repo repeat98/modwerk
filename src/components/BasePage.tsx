@@ -211,7 +211,7 @@ export function BasePage({ machine: device }: { machine?: string }) {
         <div className="ot-install-intro">
           <h3 id="ot-install-title">Installation and recovery</h3>
           <p>Back up your projects. For the first install, have a CompactFlash card ready. Signed in with a verified account, you get Modwerk’s prebuilt base; otherwise the browser builds it from your <a href="#faq/base-firmware">original OS 1.40C file</a>.</p>
-          <p>Keep the original OS and a card reader or MIDI interface for recovery.</p>
+          <p>Keep the original OS and a MIDI interface: an Octatrack that doesn’t start is recovered only over MIDI.</p>
           <div className="base-actions"><a href="#octatrack/setup">Open Octatrack setup</a><a href="#faq/risks">Installation risks</a></div>
         </div>
         <div className="ot-install-topics">

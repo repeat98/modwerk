@@ -4,7 +4,7 @@ import { BANK_POINTER, MUTES, NOW, PART, PART_BYTES, TRACK, bankBase, bankProgra
 /** A unit as the device session shows it: position bytes, each Part's working and saved copy (one fill byte each), the
  * transport, and the Part menu's SAVE and RELOAD; RELOAD is refused on a Part not saved since the boot (SAVE PART FIRST!). */
 function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceBoot = [], dirty = [], layout = bankBase, saveAll = false, track = 0, mute = 0, solo = 0 } = {}) {
-  const unit = { bank, pattern, part, stopped, track, mute, solo, sent: [], saves: new Set(savedSinceBoot), copies: new Map() }
+  const unit = { bank, pattern, part, stopped, track, mute, solo, midi: false, midiMute: 0, sent: [], saves: new Set(savedSinceBoot), copies: new Map() }
   const copy = (b, p) => { const key = b + ':' + p; if (!unit.copies.has(key)) unit.copies.set(key, { working: 0x11 + p, saved: 0x11 + p }); return unit.copies.get(key) }
   for (const [b, p] of dirty) copy(b, p).working = 0x99
   unit.edit = (b, p, byte = 0x77) => { copy(b, p).working = byte }
@@ -15,6 +15,7 @@ function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceB
     if (at === NOW) return hex([unit.bank, unit.pattern])
     if (at === PART) return hex([unit.part])
     if (at === TRACK) return hex([unit.track])
+    if (at === 0x80000012) return hex([0, 0, 0, Number(unit.midi)])
     if (at === MUTES) return ((unit.mute << 8 | unit.solo) >>> 0).toString(16).padStart(8, '0')
     if (at === BANK_POINTER) return layout(unit.bank).toString(16).padStart(8, '0')
     for (let b = 0; b < 16; b++) for (let p = 0; p < 4; p++) for (const saved of [false, true])
@@ -29,8 +30,9 @@ function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceB
       let m
       if (step === 'state') out.push(unit.stopped ? 'stopped ' : 'playing ')
       else if ((m = /^mem:0x([0-9a-f]+):(\d+)$/.exec(step))) out.push(memory(parseInt(m[1], 16), Number(m[2])))
+      else if (step === 'MIDI' && !unit.ignoreMidi) unit.midi = !unit.midi
       else if (step === 'STOP') unit.stopped = true
-      else if ((m = /^FUNC\+T([1-8])$/.exec(step))) unit.mute ^= 1 << (Number(m[1]) - 1)
+      else if ((m = /^FUNC\+T([1-8])$/.exec(step))) unit[unit.midi ? 'midiMute' : 'mute'] ^= 1 << (Number(m[1]) - 1)
       else if ((m = /^T([1-8])$/.exec(step))) unit.track = Number(m[1]) - 1
       else if (step === 'BANK') chooseBank = 'bank'
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'bank') { unit.bank = Number(m[1]) - 1; chooseBank = 'pattern' }
@@ -166,6 +168,42 @@ describe('the tracks', () => {
     expect(unit).toMatchObject({ mute: 0b100, track: 0 })
     expect(unit.sent).toContain('FUNC+T2 w150 FUNC+T5 w150 FUNC+T6 w150 FUNC+T7 w150')
     expect(back.actions).toEqual(expect.arrayContaining(['mutes back to T3', 'T1 focused again']))
+  })
+
+  it('restores audio mutes from a MIDI page without touching MIDI mutes or leaving the page in audio mode', async () => {
+    const unit = fakeUnit()
+    Object.assign(unit, { midi: true, midiMute: 0x45 })
+    const start = await readStart(unit.send)
+    unit.mute = 0xd6
+    const back = await restore(unit.send, start)
+    expect(back.ok).toBe(true)
+    expect(unit).toMatchObject({ mute: 0, midi: true, midiMute: 0x45 })
+    const count = unit.sent.length
+    expect((await restore(unit.send, start)).ok).toBe(true)
+    expect(unit.sent.slice(count).join(' ')).not.toMatch(/MIDI|FUNC\+T/)
+  })
+
+  it('sends no track shortcuts when the panel does not switch out of MIDI mode', async () => {
+    const unit = fakeUnit()
+    Object.assign(unit, { midi: true, ignoreMidi: true })
+    const start = await readStart(unit.send)
+    unit.mute = 4
+    const back = await restore(unit.send, start)
+    expect(back.ok).toBe(false)
+    expect(back.summary).toContain('audio mode')
+    expect(unit.sent.join(' ')).not.toContain('FUNC+T')
+  })
+
+  it('switches back to MIDI even if a mute command fails', async () => {
+    const unit = fakeUnit()
+    unit.midi = true
+    const start = await readStart(unit.send)
+    unit.mute = 4
+    await expect(restore(async line => {
+      if (line.includes('FUNC+T3')) throw new Error('transfer failed')
+      return unit.send(line)
+    }, start)).rejects.toThrow('transfer failed')
+    expect(unit.midi).toBe(true)
   })
 
   it('names a solo it cannot put back, and leaves tracks alone for a start file without them', async () => {

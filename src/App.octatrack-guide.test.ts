@@ -29,6 +29,12 @@ vi.mock('./config/hosted-bases', () => ({
   hostedOctatrackBase: async () => ({ buffer: new Uint8Array([1, 2]).buffer, sha256: 'ab'.repeat(32), base: (await import('./engine/elekloader/published-octatrack.fixture')).publishedBinding.identity }),
 }))
 vi.mock('./config/firmware-filename', async original => ({ ...await original<typeof import('./config/firmware-filename')>(), saveFirmware: vi.fn() }))
+// A visitor brings their own OS file, which the worker checks and builds from; the prebuilt base needs a verified account.
+vi.mock('./engine/client', async original => ({ ...await original<typeof import('./engine/client')>(), createFirmwareClient: () => ({
+  inspect: async (file: File) => ({ name: file.name, bytes: file.size, sha256: (await import('./engine/base')).BASE_FIRMWARE.sha256, version: (await import('./engine/base')).BASE_FIRMWARE.version }),
+  buildBase: async () => ({ buffer: new Uint8Array([1, 2]).buffer, sha256: 'ab'.repeat(32), base: (await import('./engine/elekloader/published-octatrack.fixture')).publishedBinding.identity }),
+  clear: async () => {}, dispose: () => {},
+}) }))
 vi.mock('./engine/protocol', async original => ({ ...await original<typeof import('./engine/protocol')>(), USB_LINK: false }))
 
 const member: Session = { available: true, admin: false, user: { id: 'plain', displayName: 'Plain', username: 'plain', verified: true, betaTester: false } }
@@ -73,7 +79,13 @@ async function installFromCardToConnect(guest = false) {
   await vi.waitFor(() => expect(guide()?.querySelector('h2')?.textContent).toBe('Modules now load over USB, for everyone'))
   await press('Set up my Octatrack')
   await vi.waitFor(() => expect(guide()?.querySelector('#base-stage-title')?.textContent).toBe('Download the base'))
-  await act(async () => guide()!.querySelector<HTMLInputElement>('.risk-accept input')!.click())
+  if (guest) { // a guest chooses their own OS file: the prebuilt base needs a verified account
+    const input = guide()!.querySelector<HTMLInputElement>('input[type=file]')!
+    Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 'OS 1.40C.bin')], configurable: true })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+  }
+  const accept = await vi.waitFor(() => { const input = guide()!.querySelector<HTMLInputElement>('.risk-accept input'); expect(input).not.toBeNull(); return input! }, { timeout: 5000 })
+  await act(async () => accept.click())
   await vi.waitFor(() => expect(guideButton('Download base .bin').disabled).toBe(false), { timeout: 5000 })
   await press('Download base .bin')
   if (guest) { // a guest meets the build gate's sign-in prompt first and may skip it, after its countdown
@@ -162,6 +174,19 @@ describe('the Octatrack base path for a member who is not a beta tester', () => 
     await act(async () => { share.click() })
     await vi.waitFor(() => expect(guide()?.textContent).toContain('Thanks. Diagnostics sharing is on.'))
     expect(guests[0]).toMatch(/^[a-f0-9]{64}$/); expect(localStorage.getItem('modwerk.diagnostics.guest')).toBe(guests[0])
+    const database = await openDeviceDatabase(); await deviceStore(database).forgetFirmware(); database.close()
+  }, 15000)
+  it('does not offer a visitor the prebuilt base, which needs a verified account, and asks for their own OS file', async () => {
+    hostedImage.on = true
+    await open('octatrack', visitor)
+    await vi.waitFor(() => expect(container.querySelector('.instrument-action')?.getAttribute('title')).toBe('Original OS detected. Install once from the card.'), { timeout: 5000 })
+    await act(async () => container.querySelector<HTMLButtonElement>('.instrument-action')!.click())
+    await vi.waitFor(() => expect(guide()?.querySelector('h2')?.textContent).toBe('Modules now load over USB, for everyone'))
+    await press('Set up my Octatrack')
+    await vi.waitFor(() => expect(guide()?.querySelector('#base-stage-title')?.textContent).toBe('Download the base'))
+    expect(guide()!.textContent).not.toContain('prebuilt base is ready')
+    expect(guide()!.querySelector('.risk-accept input')).toBeNull()
+    expect(guideButton('Choose OS 1.40C file')).toBeDefined()
   }, 15000)
   it('does not open the guide again when the page reloads after the base was downloaded', async () => {
     await open('octatrack')

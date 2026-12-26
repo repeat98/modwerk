@@ -19,3 +19,15 @@ export function pickTimeout(wanted, track, slot, running, sameRow) {
 export function testProgress(second, d) {
   return `  ${second}s: ticks ${d.ticks}, value 0x${d.value.toString(16)}, module active: ${d.active ? 'yes' : 'no'}, USB refusals ${d.refusals}`
 }
+
+// A terminal Ctrl-C can reach a trial directly and again via npm. Removing the
+// listener on the first signal lets the second kill the process mid-rollback.
+// Keep it for this one-shot command. The long-lived server uses its own handler.
+export function onTrialInterrupt(target, stop) {
+  let stopping = false
+  target.on('SIGINT', () => {
+    if (stopping) return
+    stopping = true
+    stop()
+  })
+}

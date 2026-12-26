@@ -21,6 +21,7 @@ import { syncAgentClaims } from './server/agent-board'
 import { cleanupAgentSessions } from './server/agent-sessions'
 import { dispatchMaintenance } from './server/maintenance-bot'
 import { runStability } from './server/stability'
+import { runMachineStability } from './server/machine-stability'
 import { serveSite } from './server/site'
 import type { Env } from './server/platform'
 export { RemoteSessionRelay } from './server/remote-relay'
@@ -50,7 +51,12 @@ export default {
     if (event.cron === '*/5 * * * *') {
       context.waitUntil(sendMemberWelcomes(env, env.DB))
       context.waitUntil(dispatchMaintenance(env, env.DB).catch(() => console.error('Maintenance bot dispatch failed')))
-      context.waitUntil(runStability(env).catch(() => console.error('Stability hour failed; the next run retries it'))) // finished hours only, a few a run
+      // Both backfills write batches on the same connection. Run them in order,
+      // but let either cursor progress when the other needs to retry.
+      context.waitUntil(runStability(env)
+        .catch(() => console.error('Stability hour failed; the next run retries it'))
+        .then(() => runMachineStability(env))
+        .catch(() => console.error('Machine stability hour failed, retrying next run')))
       return
     }
     const db = env.DB

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Compare two assembled Elastic players in a local Digikit SHARC interpreter.
 
-Use a stock OS 1.17 image and a matching DSP dump with voice 0 playing a
-forward sample. See TESTING.md. All writes are to the emulator's memory.
+Use a stock OS 1.17 image and a matching DSP state captured after boot
+(a playing voice is not needed). See TESTING.md. All writes are to the emulator's memory.
 """
 import argparse
 import json
@@ -79,8 +79,11 @@ class Player:
             self.core.set_option(key, value)
         self.word(0x200c2018, 0)  # standard forward reader
         self.seed = [self.core.peek(VOICE + 4*i) for i in range(WORDS)]
-        if not self.seed[0] or not self.seed[0x6e] or None in self.seed:
-            raise ValueError('Capture a playing SAMPLE voice on track 1')
+        # A state captured after boot holds the reader's constants (0x41-0x44)
+        # in every voice. Seed a playing voice from them.
+        if None in self.seed or not any(self.seed[0x41:0x45]):
+            raise ValueError('Use a DSP state captured after boot')
+        self.seed[0], self.seed[0x6e] = SAMPLES, 1
         # Retain the reader settings. Start both sides at the first frame.
         self.seed[1:0x41] = [0]*64
         self.seed[0x45:0x51] = [0]*12

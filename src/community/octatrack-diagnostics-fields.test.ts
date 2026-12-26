@@ -51,6 +51,13 @@ it('takes the piece size a sync sent its set in, beside a failed or kept sync on
     expect(() => validateDiagnostic({id: id(), event: other, phase: 'ready', frames})).toThrow()
 })
 
+it('accepts only known card write states after a device busy refusal', () => {
+  const event = { id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'device', result: 'rejected', refusal: 5, cardWrite: 'idle' }
+  expect(validateDiagnostic(event).cardWrite).toBe('idle')
+  for (const bad of [{ cardWrite: 'other' }, { cardWrite: true }, { refusal: 4 }, { result: 'unsafe' }, { error: 'transport' }, { event: 'kept' }])
+    expect(() => validateDiagnostic({ ...event, ...bad })).toThrow()
+})
+
 it('takes what kept an unsafe sync from beginning only beside that refusal, as one byte', () => {
   const event = {id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'device', result: 'unsafe', upload: {command: 'enter'}}
   for (const busy of [0, 0x31, 0xff]) expect(validateDiagnostic({...event, busy}).busy).toBe(busy)

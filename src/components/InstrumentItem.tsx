@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { lastInventory, sameModules, type Inventory } from '../config/inventory'
+import { lastInventory, sameModules, unitState, type Inventory } from '../config/inventory'
+import { useHiatus } from './hiatus-context'
 import type { Configuration } from '../config/workspace'
 import { DeviceImage } from '../devices/DeviceImage'
 import type { DeviceProfile } from '../devices/registry'
@@ -30,6 +31,7 @@ function zoomUnit(state?: ZoomLinkState) {
  * `emptySet` names the Editing line while there is no set (the Digitakt II's, which has none until a module is added).
  */
 export function InstrumentItem({ device, set, href, link, zoom, current, inventory, emptySet, remember = true }: { remember?: boolean; device: DeviceProfile; set?: Configuration; href: string; link?: UnitLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory; emptySet?: string }) {
+  const paused = useHiatus()
   const status = useSyncExternalStore(link?.subscribe ?? noSubscription, () => {
     const state = link?.getState()
     return !state ? '' : state.baseUpdate ? 'updating' : state.identity?.canSubmit && state.status === 'ready' ? 'connected' : state.status
@@ -58,16 +60,18 @@ export function InstrumentItem({ device, set, href, link, zoom, current, invento
   </a>
   const known = status === 'connected' ? inventory?.moduleIds : last?.moduleIds
   const on = status === 'connected' && !!set?.moduleIds.length && !!known && sameModules(set.moduleIds, known)
+  const count = !paused && status === 'connected' && set ? set.moduleIds.filter(id => unitState(id, set.moduleIds, inventory) === 'update').length : 0
+  const updates = count === 1 ? '1 update' : count + ' updates'
   const editing = !set?.moduleIds.length ? '' : on ? 'On your ' + device.name : status === 'connected' && known ? 'Not on your ' + device.name + ' yet' : last ? 'Last seen with ' + modules(last.moduleIds.length) : ''
   return <a className="sidebar-device instrument-item is-unit" href={href} aria-current={current ? 'page' : undefined}
-    aria-label={device.name + ', ' + unit + (set ? '. Editing ' + set.name + ', ' + modules(set.moduleIds.length) + (editing ? ', ' + editing.toLowerCase() : '') : emptySet ? '. ' + emptySet : '')}>
+    aria-label={device.name + ', ' + unit + (set ? '. Editing ' + set.name + ', ' + modules(set.moduleIds.length) + (count ? ', ' + updates : '') + (editing ? ', ' + editing.toLowerCase() : '') : emptySet ? '. ' + emptySet : '')}>
     <span className="instrument-head">
       <span className="instrument-picture"><DeviceImage device={device} eager />{connection && <span className={'instrument-dot is-' + connection} />}</span>
       <span><strong>{device.name}</strong><small>{unit}</small></span>
       <Icon name="arrow" size={14} />
     </span>
     {set && <span className="instrument-editing">
-      <em>Editing</em>
+      <em>Editing{count > 0 && <span className="instrument-updates"> · {updates}</span>}</em>
       <strong>{set.name}</strong><b>{modules(set.moduleIds.length)}</b>
       {editing && <small className={on ? 'is-on' : status === 'connected' ? 'is-load' : ''}><span className={'unit-led is-' + (on ? 'on' : status === 'connected' ? 'load' : 'off')} />{editing}</small>}
     </span>}

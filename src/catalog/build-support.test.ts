@@ -28,4 +28,9 @@ describe('reviewed imports with verified loader-free composition', () => {
     expect(MODULE_DOCUMENTS_BY_ID['usb-audio-out-tracks-main-cue'].compatibility.limitations.join(' ').toLowerCase()).toContain('output only')
     expect(MODULE_DOCUMENTS_BY_ID['analog-bassdrum'].compatibility.conflicts).toContain('synth')
   })
+
+  it('links a module without a pinned source to its folder in this repository', () => {
+    expect(MODULE_DOCUMENTS_BY_ID.miniverb.source).toBeFalsy()
+    expect(getModuleSource(resolveSelection(['miniverb'])[0])).toBe('https://github.com/repeat98/modwerk/tree/main/sdk/octatrack/modules/miniverb')
+  })
 })

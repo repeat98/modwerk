@@ -1,0 +1,1 @@
+Development: The Octatrack compatibility check now verifies the header and older-loader refusal of every effect that declares program areas. Adding a second such effect used to fail a fixed list of three package names.

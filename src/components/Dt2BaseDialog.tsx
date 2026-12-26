@@ -297,6 +297,10 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build the base' : 'The OS it builds from'}</h3>
         <DigiFirmwarePanel name={name} releases={device.firmware?.releases ?? []} firmware={firmware} />
         <p role={failed ? 'alert' : 'status'}>{buildMessage}</p>
+        {ready && buildState.phase === 'failed' && buildState.problems?.length ? <details className="build-report" open>
+          <summary>What the preflight found</summary>
+          <ul className="build-problems">{buildState.problems.map((problem, index) => <li key={index}>{problem}</li>)}</ul>
+        </details> : null}
       </>}
       {stage === 'send' && <>
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{send.run?.done ? 'Press YES on the unit' : 'Send it over USB'}</h3>

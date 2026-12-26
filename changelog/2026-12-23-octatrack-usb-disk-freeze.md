@@ -1,0 +1,1 @@
+Octatrack base: the Octatrack no longer freezes when you leave USB DISK MODE while the computer still has the card open. Eject the card on the computer first all the same: files it is still copying are lost. Checked in the emulator; not yet run on a unit. Ships with the next base.

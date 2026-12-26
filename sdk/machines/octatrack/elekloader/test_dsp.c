@@ -7,6 +7,19 @@
 #include "sha256.c"
 volatile uint32_t modwerk_flash_refusal, modwerk_flash_quiesced; /* flash.c, not linked here */
 static int usb_disk; int modwerk_machine_usb_disk(void) { return usb_disk; } /* runtime.c, not linked here */
+/* The DSP host port for port_words: the core selected, the time, and what a core's status reads (dead: it never moves). */
+static volatile uint8_t port_core;
+static uint32_t port_time, port_step = 40, port_read_at[4];
+static unsigned port_reads, port_dead = 2;
+static uint32_t port_timer(void) { return port_time += port_step; }
+static uint16_t port_status(void)
+{
+    port_read_at[port_reads++ & 3u] = port_time;
+    return (uint16_t)(port_core << 8 | (port_core != port_dead && port_time > 6000u ? 6u : 9u));
+}
+#define DSP_SELECT port_core
+#define HOST_ISR port_status()
+#define FRAME_TIMER port_timer()
 #include "dsp.c"
 #include "fxmap.c"
 #include <stdio.h>
@@ -15,6 +28,8 @@ const struct fx_legacy modwerk_fx_legacy[] = {{0x873d83ccu, 27, "E-Verb"}};
 int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned slots) { (void)id; (void)recipe; (void)bytes; (void)slots; return 1; }
 static int restoring; /* loader.c's: 1 while a restore switches */
 int modwerk_runtime_restoring(void) { return restoring; }
+static int switching = 1; /* loader.c's: 0 while a set is only prepared */
+int modwerk_runtime_switching(void) { return switching; }
 void modwerk_fxpage_drop(unsigned id) { (void)id; }
 /* Legacy tests have no production owner/journal authority. */
 int modwerk_runtime_owner_snapshot(const uint8_t *p,struct runtime_owner *o) { (void)p;(void)o;return 0; }
@@ -121,7 +136,8 @@ static void planner(void)
     CHECK(most <= 32u);
 }
 #if MODWERK_FX_IDS > 32
-const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27, 1u << (40 - 32)}}; /* a handle past 32 too */
+/* a handle past 32 too, and 29, which Euclid's pinned package names: a newcomer takes 40 before it (#3058) */
+const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27 | 1u << 29, 1u << (40 - 32)}};
 #else
 const fx_set modwerk_fx_modules = {{1u << 26 | 1u << 27}};
 #endif
@@ -228,6 +244,23 @@ static uint32_t dsp_off_module;
 int modwerk_modset_is_off(uint32_t module) { return module && module == dsp_off_module; }
 /* One tick of the MISSING popup, as modwerk_dsp_tick makes it: the rebind's step, then the popup. */
 static int popup(unsigned track, char *text) { return modwerk_dsp_missing_tick(rebind_tick(), track, text); }
+/* One visit before the `follow_at`-th access to the map: a load in the follower, or the follower in a load. */
+#define FOLLOW_TO (MODWERK_FX_IDS > 40u ? 40 : 27) /* far from 26: most of the load lies between */
+static unsigned follow_at, follow_seen;
+static int follow_load, follow_inside;
+static void follow_project(void)
+{
+    char line[] = "#MODWERK_FX=27:0000004b:1:Ring SC";
+    if (FOLLOW_TO == 40) line[12] = '4', line[13] = '0';
+    modwerk_fxmap_begin(1); modwerk_fxmap_line(line, 0); modwerk_fxmap_loaded(0);
+}
+static void follow_visit(void)
+{
+    if (follow_inside || ++follow_seen != follow_at) return;
+    follow_inside = 1;
+    if (follow_load) follow_project(); else rebind_tick();
+    follow_inside = 0;
+}
 int main(void)
 {
     for (unsigned k = 32; k < MODWERK_FX_IDS; ++k) dl_catalog[k] = (struct dl_package)STOCK; /* identity.c's stubs */
@@ -361,6 +394,54 @@ int main(void)
     CHECK(modwerk_test_live_fx[13] == 4 && !owed);
     for (unsigned i = 0; i < 4u; ++i) return_tick();
     CHECK(!returning);
+    /* A set that updates two effects prepares both before it switches either (#3106): preparing takes nothing off its track,
+     * so the manager stays idle for the second. The switch of the second waits for the first's code. */
+    {
+        struct runtime_dsp second = fx, second_new;
+        second.module = 71, second.id = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK);
+        modwerk_machine_dsp_switch(&none, &second), nudge = 0;
+        second_new = second, modwerk_test_live_fx[13] = 26, switching = 0;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && modwerk_test_live_fx[13] == 26 && !owed);
+        idle = 0; CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK); idle = 1; /* another transaction */
+        switching = 1;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && !modwerk_test_live_fx[13]);
+        idle = 0; CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_BUSY); idle = 1;
+        CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK);
+        modwerk_machine_dsp_switch(&second, &none), nudge = 0;
+        for (unsigned i = 0; i < 8u; ++i) return_tick();
+        CHECK(modwerk_test_live_fx[13] == 26 && !returning);
+    }
+    /* A Part that names more effects than a core holds: its FX2 slots run two, its FX1 slots stay dry for want of room. A set
+     * that updates both takes only the slots that ran, and gives each its own effect back, once. If the manager then
+     * leaves them out they stay dry, and neither the self-test nor the next sync waits for them. */
+    {
+        struct runtime_dsp second = fx, second_new;
+        uint8_t live[16], part[16];
+        memcpy(live, modwerk_test_live_fx, 16);
+        second.module = 71, second.id = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &second) == RUNTIME_OK && second.id == 27);
+        modwerk_machine_dsp_switch(&none, &second), nudge = 0, second_new = second;
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = part[i] = i < 8u ? 0 : i & 1u ? 27 : 26;
+        switching = 0;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK);
+        CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
+        switching = 1;
+        CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && owed == 0x5500u);
+        modwerk_machine_dsp_switch(&fx, &newer), nudge = 0;
+        CHECK(modwerk_machine_dsp_admit(&second, &second_new) == RUNTIME_OK && owed == 0xff00u);
+        modwerk_machine_dsp_switch(&second, &second_new), nudge = 0;
+        for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
+        for (unsigned i = 0; i < 4u; ++i) return_tick();
+        CHECK(!memcmp(modwerk_test_live_fx, part, 16) && !owed);
+        for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0; /* the manager leaves them out */
+        for (unsigned i = 0; i < 8u; ++i) return_tick();
+        CHECK(!returning && !owed);
+        for (unsigned i = 0; i < 16u; ++i) CHECK(!modwerk_test_live_fx[i]);
+        CHECK(modwerk_machine_dsp_admit(&second_new, &second) == RUNTIME_OK && !returning);
+        modwerk_machine_dsp_switch(&second_new, &none), nudge = 0;
+        memcpy(modwerk_test_live_fx, live, 16);
+    }
     /* An update refused after the park (its buffer past the FX2 block) gives the old code back, which never left. */
     modwerk_test_live_fx[13] = 26;
     newer.buffer = FX2_BUFFER + 1u;
@@ -369,6 +450,15 @@ int main(void)
     CHECK(modwerk_test_live_fx[13] == 26);
     for (unsigned i = 0; i < 4u; ++i) return_tick();
     CHECK(!returning);
+    /* What a stall's record says of each core: its port's status, core 0 then core 1, and both again 50 us (6,600 counts)
+     * later, so the core that stopped is the one that stays as it was. A timer that stands never holds the unit here. */
+    {
+        uint32_t words[5] = {0, 0, 0, 0, 0xffffffffu};
+        port_dead = 1, port_words(words, 6600u);
+        CHECK(words[0] == 0x009u && words[1] == 0x109u && words[2] == 0x006u && words[3] == 0x109u && words[4] == 0xffffffffu);
+        CHECK(port_reads == 4 && port_read_at[2] - port_read_at[1] >= 6600u && port_read_at[2] - port_read_at[1] < 6800u);
+        port_step = 0, port_words(words, 6600u); CHECK(port_reads == 8);
+    }
     /* MODULE COST (status.c): the one module, unfloored 7/4 of its claim, an estimate, on T6 FX2 (core 0). */
     struct modwerk_module_load loads[MODWERK_FX_IDS];
     CHECK(modwerk_dsp_module_loads(loads) == 1 && loads[0].id == 26 && loads[0].cycles == (244 * 7 + 3) / 4 &&
@@ -479,7 +569,7 @@ int main(void)
     for (unsigned t = 1; t <= 29; ++t) CHECK(!modwerk_dsp_stalled(42900u, 1));
     CHECK(modwerk_dsp_stalled(42900u, 1));
     CHECK(!modwerk_dsp_stalled(42901u, 1));
-    /* The project's map (fxmap.c): '#MODWERK_FX=' lines in, only module handles, a failed load changes nothing. */
+    /* The project's map (fxmap.c): '#MODWERK_FX=' lines in, only module handles; a load that failed its check changes nothing. */
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0;
     modwerk_fxmap_begin(0); modwerk_fxmap_line("#MODWERK_FX=26:00000099:1:Parse only", 1); /* the parse-only pass */
@@ -494,8 +584,17 @@ int main(void)
     CHECK(modwerk_fxmap_handle(0x46) == 27 && modwerk_fxmap_handle(0x47) == 26 && !modwerk_fxmap_module(21) &&
           modwerk_fxmap_handle(0x99) < 0 && !strcmp(name, "Mod G") && modwerk_test_map.e[26].layout == 2);
     uint32_t generation = modwerk_fxmap_generation();
-    modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:00000050:1:Other", 0); modwerk_fxmap_loaded(-1);
-    CHECK(modwerk_fxmap_handle(0x47) == 26 && modwerk_fxmap_generation() == generation);
+    uint32_t reads = modwerk_project_loaded;
+    modwerk_fxmap_begin(0); modwerk_fxmap_line("#MODWERK_FX=26:00000050:1:Other", 1); modwerk_fxmap_loaded(-1);
+    CHECK(modwerk_fxmap_handle(0x47) == 26 && modwerk_fxmap_generation() == generation && modwerk_project_loaded == reads);
+    /* Read, then an error elsewhere (a bank file missing): stock can still open the project, so its map is taken. */
+    modwerk_fxmap_begin(0); modwerk_fxmap_begin(1);
+    modwerk_fxmap_line("#MODWERK_FX=26:00000046:1:Mod F", 0); modwerk_fxmap_line("#MODWERK_FX=27:00000047:2:Mod G", 0);
+    modwerk_fxmap_loaded(-1);
+    CHECK(modwerk_fxmap_handle(0x46) == 26 && modwerk_fxmap_handle(0x47) == 27 && !modwerk_fxmap_loading() && modwerk_project_loaded == reads + 1u);
+    modwerk_fxmap_begin(0); modwerk_fxmap_begin(1); /* back to the first project */
+    modwerk_fxmap_line("#MODWERK_FX=26:00000047:2:Mod G", 0); modwerk_fxmap_line("#MODWERK_FX=27:00000046:1:Mod F", 0);
+    modwerk_fxmap_loaded(0);
     /* Handles follow the map: 0x46 goes to 27 whatever it prefers; with 26 and 27 named and used, a third finds none. */
     modwerk_test_live_fx[0] = 26; modwerk_test_live_fx[8] = 27;
     third = fx; third.module = 0x46; third.id = 26;
@@ -537,11 +636,29 @@ int main(void)
         CHECK(before >= 0 && modwerk_fxmap_handle(0x46) == before && modwerk_test_map.magic == (0x4d574600u | MODWERK_FX_IDS));
     }
 #endif
-    /* A project without lines names today's assignments. */
+    /* A project without lines names today's assignments, as a guess: MISSING says UNKNOWN FX 27, not E-Verb, with no
+     * module to add, and a save writes no line for it while E-Verb is not installed there (owner, 19 December 2026: a
+     * tester whose project lost its lines was told of SIDECHAIN RINGM and LOFI2, never installed). */
     modwerk_fxmap_begin(1); modwerk_fxmap_loaded(0);
-    CHECK(modwerk_fxmap_handle(0x873d83ccu) == 27 && !modwerk_fxmap_module(26));
+    CHECK(modwerk_fxmap_handle(0x873d83ccu) == 27 && !modwerk_fxmap_module(26) && modwerk_fxmap_guessed(27));
+    for (unsigned i = 0; i < 8u; ++i) rebind_tick();                     /* Mod F lets go of 27: it runs dry */
+    CHECK(!owner[27] && modwerk_dsp_missing_list(list, 0, MODWERK_MISSING_PAGE) == 28 && list[4] == 27 &&
+          !list[8] && !list[11] && !strcmp((const char *)list + 12, "UNKNOWN FX 27"));
+    {
+        char text[24];
+        last_track = 0xffu, modwerk_test_live_fx[0] = 0;               /* T1 runs only 27, on FX2 */
+        CHECK(popup(0, text) && !strcmp(text, "MISSING UNKNOWN FX 27"));
+        modwerk_test_live_fx[0] = 26;
+    }
     written[0] = 0; modwerk_fxmap_write(7);
-    CHECK(!strcmp(written, "#MODWERK_FX=27:873d83cc:0:E-Verb\r\n"));
+    CHECK(!written[0]);
+    /* Once E-Verb is installed at 27 the guess holds, and the save records it. */
+    third = fx; third.module = 0x873d83ccu; third.id = 27;
+    CHECK(modwerk_machine_dsp_admit(&none, &third) == RUNTIME_OK && third.id == 27);
+    modwerk_machine_dsp_switch(&none, &third);
+    written[0] = 0; modwerk_fxmap_write(7);
+    CHECK(!strcmp(written, "#MODWERK_FX=27:873d83cc:0:E-Verb\r\n") || !strcmp(written, "#MODWERK_FX=27:873d83cc:1:Test FX\r\n"));
+    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     /* A handle an old project uses for a module no map or catalogue names is never handed to another module. */
     modwerk_test_live_fx[0] = 26; third.module = 0x49; third.id = 26;
     CHECK(FULL_OR_40(third));
@@ -578,6 +695,33 @@ int main(void)
         echo.module = 0x4cu;                                              /* another module never takes it */
         CHECK(modwerk_machine_dsp_admit(&none, &echo) == RUNTIME_OK && echo.id != 27);
         modwerk_test_live_fx[8] = 0;
+    }
+    { /* The handles' follower at any moment of a project load, and a load at any moment of the follower, with an older
+       * map still to follow: the loaded map names the module once, at its own handle, and the module goes there. */
+        for (int inside_load = 0; inside_load < 2; ++inside_load) {
+            unsigned lost = 0;
+            for (follow_at = 1;; ++follow_at) {
+                for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
+                memset(modwerk_test_live_fx, 0, sizeof modwerk_test_live_fx);
+                rebinding = 0, moving_count = 0, idle = 1;
+                modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:0000004b:1:Ring SC", 0); modwerk_fxmap_loaded(0);
+                struct runtime_dsp ring = fx;
+                ring.module = 0x4b, ring.id = 26, ring.pinned = 0, strcpy(ring.name, "Ring SC");
+                modwerk_machine_dsp_switch(&none, &ring);
+                modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=27:00000046:1:Mod F", 0); modwerk_fxmap_loaded(0); /* not followed yet */
+                follow_seen = 0, follow_load = !inside_load, modwerk_test_preempt = follow_visit;
+                if (inside_load) follow_project(); else rebind_tick();
+                modwerk_test_preempt = 0;
+                if (follow_seen < follow_at) break;
+                for (unsigned i = 0; i < 12u; ++i) rebind_tick();
+                unsigned named = 0;
+                for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) named += modwerk_test_map.e[k].module == 0x4bu;
+                lost += named != 1u || modwerk_fxmap_handle(0x4b) != FOLLOW_TO || owner[FOLLOW_TO] != 0x4bu || owner[26] || rebinding;
+            }
+            if (lost) fprintf(stderr, "%s: wrong at %u of %u moments\n", inside_load ? "follower in a load" : "load in the follower", lost, follow_at - 1u);
+            CHECK(!lost && follow_at > 8u);
+        }
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     }
     { /* The MISSING popup names what the loaded project's map names (MKII, 21 October 2026: "MISSING SPECTRUM" when a
        * project came back whose map gave Spectrum's catalogue handle to RINGMOD SC, which was installed). */

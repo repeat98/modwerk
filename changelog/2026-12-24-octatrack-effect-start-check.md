@@ -1,0 +1,5 @@
+- Fix: on the Octatrack, the sound no longer stops for good when a Part, bank or pattern change starts a delay or reverb module in memory that is still in use. Such an effect stays dry for a moment, then starts clean. Ships with the next base.
+- Fix: nor does it stop when no track's DELAY has anything to repeat and a transfer to the effects chip takes a moment longer.
+- With Sidechain Compressor installed, T1 to T4 and T5 to T8 each fit three Midiverb, Scat Johnson or Dub Johnson on FX2 instead of two, and T1 to T4 three Tape Echo.
+- With one module effect too many in a project or a Part, only one stays dry and a box names it, also when you choose the Part on the panel. Before, all its new effects stayed dry and later picks were refused, often even NONE.
+- An effect you pick that finds no room now says what is full, and on which track.

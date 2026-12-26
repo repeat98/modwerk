@@ -5,7 +5,7 @@ import { useStability } from './useStability'
 import { StabilityLinks } from './StabilityLinks'
 import {
   STABILITY_PAUSED_MINUTES, STABILITY_PROBLEMS, STABILITY_PROBLEM_LABELS, STABILITY_WARNINGS,
-  type PublicStability, type StabilityDay, type StabilityProblem, type StabilityWarning,
+  hasStability, type MachineDay, type MachineStability, type PublicStability, type StabilityAnswer, type StabilityDay, type StabilityProblem, type StabilityWarning,
 } from './stability-contract'
 import { adminHref } from './admin-navigation'
 import { percent } from '../config/octatrack-load'
@@ -16,13 +16,12 @@ import { deviceHref, deviceTitle, type DeviceProfile } from '../devices/registry
 import baseReleases from '../../sdk/machines/octatrack/base-releases.json' with { type: 'json' }
 import './stability-admin.css'
 
-/** The machine whose base sends diagnostics; every other machine shows "In construction". */
-const LIVE = 'octatrack'
+const DEFAULT = 'octatrack'
 /** The machines in the order and with the names of the site's machine overview (#overview). */
 const MACHINES: DeviceProfile[] = machineOverview(availableModules(false)).machines.map(machine => machine.device)
 /** The machine a route or tab names, the Octatrack when it names none. */
-const stabilityMachine = (machine?: string | null) => MACHINES.find(device => device.id === machine) ?? MACHINES.find(device => device.id === LIVE)!
-const stabilityHref = (machine: string) => adminHref('stability') + (machine === LIVE ? '' : '?machine=' + encodeURIComponent(machine))
+const stabilityMachine = (machine?: string | null) => MACHINES.find(device => device.id === machine) ?? MACHINES.find(device => device.id === DEFAULT)!
+const stabilityHref = (machine: string) => adminHref('stability') + (machine === DEFAULT ? '' : '?machine=' + encodeURIComponent(machine))
 
 /** The UTC day each published base version was released (sdk/machines/octatrack/base-releases.json), as versions by day. */
 const RELEASES = new Map<string, string[]>()
@@ -33,23 +32,26 @@ const releaseText = (versions: string[]) => versions.map(version => 'Base ' + ve
  * the route's ?machine=, the Octatrack when absent or unknown. Share makes a private read-only link (StabilityLinks). */
 export function StabilityAdmin({ machine }: { machine?: string | null }) {
   const selected = stabilityMachine(machine)
-  const stability = useStability(selected.id === LIVE)
+  const stability = useStability(hasStability(selected.id), undefined, selected.id)
   return <div className="stability-admin">
     <StabilityLinks />
     <StabilityMachines selected={selected.id} stability={stability} onSelect={id => { window.location.hash = stabilityHref(id) }} />
   </div>
 }
 
-/** The machine tabs and the open machine's panel: the report for the Octatrack, In construction for the others. Shared
+/** The machine tabs and the open machine's panel, with a placeholder only for devices without logs. Shared
  * by the admin view and a share link's read-only view (StabilityView.tsx); `onSelect` opens another machine. */
 export function StabilityMachines({ selected, stability, onSelect }: {
-  selected?: string | null; stability: { data: PublicStability | null; error: string; loading: boolean; now: number }; onSelect: (machine: string) => void
+  selected?: string | null; stability: { data: StabilityAnswer | null; error: string; loading: boolean; now: number }; onSelect: (machine: string) => void
 }) {
   const device = stabilityMachine(selected), panel = useId() + '-panel'
+  const { data, ...status } = stability
   return <>
     <MachineTabs selected={device.id} panel={panel} onSelect={onSelect} />
     <div role="tabpanel" id={panel} aria-labelledby={'stability-tab-' + device.id}>
-      {device.id === LIVE ? <StabilityReport data={stability.data} error={stability.error} loading={stability.loading} now={stability.now} /> : <InConstruction device={device} />}
+      {device.id === DEFAULT ? <StabilityReport {...status} data={data && !('machine' in data) ? data : null} />
+        : hasStability(device.id) ? <MachineReport key={device.id} {...status} title={deviceTitle(device)} data={data && 'machine' in data && data.machine === device.id ? data : null} />
+          : <InConstruction device={device} />}
     </div>
   </>
 }
@@ -67,7 +69,7 @@ function MachineTabs({ selected, panel, onSelect }: { selected: string; panel: s
           event.preventDefault()
           ;(event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus()
         }}>
-        {device.name}{!!device.variants?.length && <small> {device.variants.join(' / ')}</small>}{device.id === LIVE && <> <span className="stability-tab-live"><span className="stability-live-dot" aria-hidden="true" />Live</span></>}
+        {device.name}{!!device.variants?.length && <small> {device.variants.join(' / ')}</small>}{hasStability(device.id) && <> <span className="stability-tab-live"><span className="stability-live-dot" aria-hidden="true" />Live</span></>}
       </button>
     })}
   </div>
@@ -167,6 +169,95 @@ function ColumnChart({ title, scale, columns, max, format, legend, overlay, tabl
   </section>
 }
 
+
+/** Each series names its own denominator. A missing series stays hatched even if another
+ * stream from the same instrument reached the publication threshold that day. */
+function MachineChart({ title, data, series, value, format = whole, detail, note, percentScale = false }: {
+  title: string; data: MachineStability; series: string; value: (day: MachineDay) => number | null
+  format?: (n: number) => string; detail: (day: MachineDay) => string; note: string; percentScale?: boolean
+}) {
+  const fewer = `Fewer than ${data.minSharers} members with readings`
+  const rows = data.daily.map(day => {
+    const n = value(day), label = dayLabel(day.start), name = label + (day.closed ? '' : ' (so far)')
+    const text = n === null ? fewer : format(n), context = n === null ? '' : detail(day)
+    const column: Column = { key: day.start, label, partial: !day.closed, releases: [], gap: n === null ? fewer : null,
+      segments: n === null ? [] : [{ series, value: n }], describe: name + ': ' + text + (context ? ' · ' + context : '') }
+    return { column, cells: [name, text, context], n }
+  })
+  const peak = Math.max(0, ...rows.map(row => row.n ?? 0))
+  const max = percentScale && peak <= 100 ? 100 : niceMax(peak)
+  return <ColumnChart title={title} columns={rows.map(row => row.column)} max={max} format={format} fewer={fewer}
+    scale={'Per UTC day · scale 0–' + format(max)} note={note}
+    empty={rows.every(row => row.n === null) ? fewer + ' in any day so far.' : undefined}
+    table={{ head: ['Day', title, 'Coverage'], rows: rows.map(row => row.cells) }} />
+}
+
+const asPercent = (n: number) => fixed(n, 1) + '%'
+const logged = (day: MachineDay) => plural(day.log!.windows, 'window')
+const sampled = (day: MachineDay) => plural(day.readings!.count, 'reading')
+const hours = (n: number) => hoursText(n) + ' h'
+
+function MachineReport({ title, data, error, loading, now }: {
+  title: string; data: MachineStability | null; error: string; loading: boolean; now: number
+}) {
+  const through = data?.through, fresh = !error && through && now - Date.parse(through) <= STABILITY_PAUSED_MINUTES * 60000
+  const dt2 = data?.machine === 'digitakt-ii'
+  const windows = data?.daily.reduce((n, d) => n + (d.log?.windows ?? 0), 0) ?? 0
+  const freezes = data?.daily.reduce((n, d) => n + (d.log?.freezes ?? 0), 0) ?? 0
+  const timing = data?.daily.reduce((n, d) => n + (d.timing?.windows ?? 0), 0) ?? 0
+  const slow = data?.daily.reduce((n, d) => n + (d.timing?.slow ?? 0), 0) ?? 0
+  const empty = <span className="stability-hidden">Waiting for data</span>
+  return <>
+    <section className="configuration-section stability-summary" aria-labelledby="stability-units-title" aria-busy={loading}>
+      <div className="section-title"><div><h2 id="stability-units-title">{title} units</h2>
+        {data && <p className="service-note stability-status">{through ? 'Counted up to ' + timeLabel(through) : 'Waiting for the first hour'} · {dayLabel(data.from)} – {dayLabel(data.to)} UTC</p>}
+      </div>
+      {data && <span className={'stability-live' + (fresh ? '' : ' is-paused')}><span className="stability-live-dot" aria-hidden="true" />{fresh ? 'Updated hourly' : 'Catching up'}</span>}</div>
+      {loading && <p role="status">Loading the stability figures…</p>}
+      {error && <p className="file-error" role="alert">{error} {data && 'Showing the last figures received.'}</p>}
+      {data && <>
+        <p className="stability-intro">Each chart needs at least {data.minSharers} verified members sharing that measurement on this machine in one UTC day. Guests can add readings. Administrators and developers are excluded.</p>
+        <dl className="stability-tiles">
+          <div><dt>Hours logged</dt><dd>{windows ? hoursText(windows / 12) : empty}</dd><small>{windows ? plural(windows, 'five-minute window') : 'Complete five-minute windows only'}</small></div>
+          <div><dt>UI freezes</dt><dd>{windows ? whole(freezes) : empty}</dd><small>Logged when the screen responds again after at least five seconds</small></div>
+          <div><dt>Windows with a UI gap ≥1 s</dt><dd>{timing ? share(slow / timing) : empty}</dd><small>{timing ? whole(slow) + ' of ' + plural(timing, 'timed window') : 'Only windows with UI timing'}</small></div>
+        </dl>
+      </>}
+    </section>
+    {data && <>
+      <section className="configuration-section stability-section" aria-labelledby="stability-log-title">
+        <h2 id="stability-log-title">Device log</h2>
+        <p className="stability-lead">The log starts over at power-on. A freeze that ends in a restart can be lost. Dates show when the site received each record.</p>
+        <div className="stability-pair">
+          <MachineChart title="Hours logged" data={data} series="hours" format={hours} value={d => d.log ? d.log.windows / 12 : null} detail={logged}
+            note="Each complete window adds five minutes, including time away from the computer." />
+          <MachineChart title="UI freezes" data={data} series="freeze" value={d => d.log?.freezes ?? null} detail={d => hours(d.log!.windows / 12)}
+            note="A freeze means the screen stopped updating for at least five seconds." />
+          <MachineChart title="Windows with a UI gap ≥1 s" data={data} series="gap" format={asPercent}
+            value={d => d.timing ? 100 * d.timing.slow / d.timing.windows : null} detail={d => whole(d.timing!.slow) + ' of ' + plural(d.timing!.windows, 'window')}
+            note="The longest pause between screen updates reached one second at least once in the window." />
+          {!dt2 && <MachineChart title="High CPU load" data={data} series="hot" value={d => d.log?.hot ?? null} detail={logged}
+            note="Times the device logged CPU load at or above 90%." />}
+        </div>
+      </section>
+      <section className="configuration-section stability-section" aria-labelledby="stability-load-title">
+        <h2 id="stability-load-title">{dt2 ? 'Live load samples' : 'CPU load'}</h2>
+        {dt2 ? <>
+          <p className="stability-lead">These optional half-second readings come from the open device page. They can capture changes and spikes. They add no logged hours.</p>
+          <div className="stability-pair">{(['cpuMean', 'dspMean'] as const).map(metric =>
+            <MachineChart key={metric} title={metric === 'cpuMean' ? 'Sampled CPU' : 'Sampled DSP'} data={data} series={metric} format={asPercent} percentScale
+              value={d => d.readings ? d.readings[metric] / 10 : null} detail={sampled} note="Mean of fresh readings with both meters complete." />)}
+          </div>
+        </> : <MachineChart title="Average CPU" data={data} series="cpuMean" format={asPercent} percentScale
+          value={d => d.log?.cpuMean == null ? null : d.log.cpuMean / 10} detail={logged} note="Mean of the five-minute CPU readings in the device log." />}
+      </section>
+      <details className="statistics-definitions stability-definitions"><summary>How these figures are counted</summary>
+        <p>Each update waits for {data.minSharers} eligible members per machine and measurement. Hatching marks days without enough data. A zero means the devices logged time and reported none of that event.</p>
+        <p>Figures cover 30 UTC days. At day close the server keeps only anonymous totals and drops unpublished readings. These logs identify a set or controller, so the charts combine builds without assigning them to a base version.</p>
+      </details>
+    </>}
+  </>
+}
 
 type Labelled = StabilityDay & { label: string; partial: boolean; releases: string[] }
 const soFar = (day: Labelled) => day.partial ? ', day so far' : ''

@@ -7,6 +7,7 @@
 .equ save, 0x200ea000 / 4
 .equ alt, 0x200c2000 / 4 + 6
 .equ steps, 0x200c2c24
+.equ one_x, 0x200c2c20 / 4  // the 1X step, whole samples
 .equ controls, 0x200c2d34
 .equ state, 0x200ea100
 .equ holds, 0x200ea600      // current hold length in blocks, one word per voice
@@ -219,7 +220,7 @@ elastic_play:
   R0 = LSHIFT R0 BY R1
   R1 = 0x40800000           // 1/16 bar * 16 steps * 4 Q2 units
   R0 = R0 + R1
-  F1 = FLOAT R9
+  CALL exact_step
   F0 = F0 * F1
   R9 = FIX F0
 
@@ -397,12 +398,31 @@ wrap:
   // without delaying its attack behind an outgoing grain.
   R11 = R11 - R9
   CALL edge
+  CALL fresh_reader
   I1 = DM(save+31)
   M0 = 3
   R0 = 0
   DM(M0,I1) = R0
   R3 = DM(save+28)
   JUMP advance
+// A wrap moves the read to the other end of the sample. Empty the stock
+// interpolator's working words as a trig does (words 1-0x40, 0x45-0x50),
+// so no samples from the old end leak into the first frames.
+fresh_reader:
+  // R4 is a byte address. Step by modifiers, which count words.
+  I0 = R4
+  M0 = 1
+  M1 = 4
+  R1 = 0
+  R0 = DM(I0,M0)            // skip word 0, the sample address
+  LCNTR = 32, DO cleared UNTIL LCE
+  DM(I0,M0) = R1
+cleared: DM(I0,M0) = R1
+  R0 = DM(I0,M1)            // skip the constants 0x41-0x44
+  LCNTR = 6, DO cleared_more UNTIL LCE
+  DM(I0,M0) = R1
+cleared_more: DM(I0,M0) = R1
+  RTS
 seek:
   CALL copy_voice
   F0 = FLOAT R9
@@ -727,6 +747,7 @@ idle:
   DM(save+23) = R0
   JUMP advance_stock
 done:
+  CALL seam_fade
   I2 = DM(save+22)
   I0 = DM(save+4)
   M0 = 0x6f
@@ -1204,6 +1225,112 @@ follow_cue:
   R0 = DM(M0,I1)
   M0 = 2
   DM(M0,I1) = R0
+  RTS
+
+// F1 = the track's step in samples, with its fraction. The base sends
+// 7,200,000 / tenths of a BPM rounded down, and the tempo moves in tenths.
+// The most tenths that round down to the 1X step give the exact length,
+// so a pass ends on the sequencer's loop instead of a few frames early.
+// Above 268 BPM two tempos share a step and the result stays inside it.
+// Keeps R0. Uses R1-R3, R12 and R13.
+exact_step:
+  R13 = PASS R0
+  R12 = DM(one_x)
+  R0 = 2400
+  COMP(R12,R0)
+  IF LT JUMP whole_step
+  R0 = 24000
+  COMP(R12,R0)
+  IF GT JUMP whole_step
+  F0 = FLOAT R12
+  CALL inverse
+  R12 = PASS R0             // 1 / 1X step
+  R1 = 0x4adbba00           // 7,200,000
+  F1 = F1 * F0
+  R2 = 0x3a83126f           // 0.001: an exact quotient must not round down
+  F1 = F1 + F2
+  R0 = FIX F1
+  F2 = FLOAT R0
+  COMP(F2,F1)
+  R1 = 1
+  IF GT R0 = R0 - R1        // floor in either FIX rounding mode
+  R3 = PASS R0              // tenths of a BPM
+  // Track speed: the base sends floor(1X step * pulses / 6).
+  F1 = FLOAT R9
+  R2 = 0x40c00000           // 6
+  F1 = F1 * F2
+  R2 = PASS R12             // 1 / 1X step
+  F1 = F1 * F2
+  R2 = 0x3f000000           // 0.5
+  F1 = F1 + F2
+  R12 = FIX F1
+  F2 = FLOAT R12
+  COMP(F2,F1)
+  R1 = 1
+  IF GT R12 = R12 - R1      // pulses per step: 3, 4, 6, 8, 12, 24 or 48
+  R0 = 3
+  COMP(R12,R0)
+  IF LT JUMP whole_step
+  R0 = 48
+  COMP(R12,R0)
+  IF GT JUMP whole_step
+  F0 = FLOAT R3
+  CALL inverse
+  F1 = FLOAT R12
+  R2 = 0x49927c00           // 1,200,000 = 7,200,000 / 6
+  F1 = F1 * F2
+  F1 = F1 * F0
+  // Never shorter than the whole step the base sent.
+  F2 = FLOAT R9
+  COMP(F1,F2)
+  IF LT JUMP whole_step
+  R0 = PASS R13
+  RTS
+whole_step:
+  F1 = FLOAT R9
+  R0 = PASS R13
+  RTS
+
+// Fade the last frames of a pass to silence one block before its end, so
+// a wrap or a retrig on the next downbeat starts from silence instead of
+// cutting the audio. Trigs land on whole blocks, up to one block early.
+// The incoming attack stays untouched. HOLD keeps the musical position,
+// so a held voice never fades.
+seam_fade:
+  I2 = DM(save+22)
+  I0 = DM(save+8)
+  R0 = DM(save+43)
+  R0 = PASS R0
+  IF NE JUMP no_fade
+  M0 = 3
+  R0 = DM(M0,I2)            // elapsed Q2 frames after this block
+  M0 = 4
+  R1 = DM(M0,I2)            // pass length in Q2 frames
+  R2 = R1 - R0
+  R3 = 384                  // 96 frames: the fade and its guard
+  COMP(R2,R3)
+  IF GE JUMP no_fade
+  R3 = 128
+  R2 = R2 + R3              // left at this block's first frame
+  F2 = FLOAT R2
+  R3 = 0x3e800000           // 0.25 frames per Q2 unit
+  F2 = F2 * F3
+  R3 = 0x42000000           // 32
+  F2 = F2 - F3
+  R1 = 0x3caaaaab           // 1/48: the fade lasts 48 frames
+  F2 = F2 * F1
+  R12 = 0x3f800000          // 1
+  R13 = 0
+  M0 = 0
+  M1 = 1
+  LCNTR = 32, DO faded UNTIL LCE
+  F3 = MIN(F2,F12)
+  F3 = MAX(F3,F13)
+  R0 = DM(M0,I0)
+  F0 = F0 * F3
+  F2 = F2 - F1
+faded: DM(I0,M1) = R0
+no_fade:
   RTS
 
 // Two Newton iterations after the hardware reciprocal seed. Denominator > 0.

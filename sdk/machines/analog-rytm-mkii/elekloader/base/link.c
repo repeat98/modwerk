@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The Rytm's link over USB MIDI. Every base (base.json's common) answers IDENT (with the set identity:
 // the CRC32 and length of the .run block, taken at boot), DIAG, LOAD and LOG (the diagnostics log,
-// diag.c). Nothing more on a release base. A base with the runtime loader (MODWERK_RUNTIME: development
-// bases for now, as sdk/runtime is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules) also
-// runs a module on trial (UP_PART, UP_RUN, MODS: modules.c) with nobody at the unit, as the Octatrack
-// does: any host with SysEx access to its USB MIDI port can send one and Keep it, and a power cycle
-// undoes it; without it those requests answer `bad request`. Development bases (base.json's dev, MODWERK_DEV, npm run
+// diag.c), and runs a module on trial (UP_PART, UP_RUN, MODS: the runtime loader, modules.c) with
+// nobody at the unit, as the Octatrack does: any host with SysEx access to its USB MIDI port can send
+// one and Keep it, and a power cycle undoes it. Nothing more on a release base. Development bases (base.json's dev, MODWERK_DEV, npm run
 // machine:base -- analog-rytm-mkii --dev) add the screen and read-only memory and, while the unit is
 // armed on its own panel, keys, encoder turns and pads as the panel posts them, the remote YES of
 // stock's OS upgrade and a RAM boot. Built so an agent can flash or RAM-boot a test image (stock's OS
@@ -451,29 +449,21 @@ void mw_link_project(int how, unsigned dropped)
 #endif
 
 // ---- replies ---------------------------------------------------------------
-#ifdef MODWERK_RUNTIME
 #define UP_RESPONSE 144                 // the upload controller's response (wire.h MU_WIRE_RESPONSE)
 #define MODS_MOST 3                     // inventory entries in one MODS reply
-#endif
 #ifdef MODWERK_DEV
 static uint8_t reply[HEADER + 1 + 5 + (SCREEN_PART / 7 + 1) * 8 + 1];   // the largest: SCREEN's
 #else
 #define REPLY_LOG (HEADER + 1 + 10 + (MEM_MAX / 7 + 1) * 8 + 1)
-#ifdef MODWERK_RUNTIME
 #define REPLY_UP_RUN (HEADER + 1 + (UP_RESPONSE / 7 + 1) * 8 + 1)
 static uint8_t reply[REPLY_LOG > REPLY_UP_RUN ? REPLY_LOG : REPLY_UP_RUN];   // the larger of LOG's and UP_RUN's
-#else
-static uint8_t reply[REPLY_LOG];
 #endif
-#endif
-#ifdef MODWERK_RUNTIME
 static uint8_t up_out[UP_RESPONSE];
 extern void mw_modules_identity(uint32_t crc);
 extern unsigned mw_modules_part(uint32_t offset, const uint8_t *packed, unsigned n);
 extern unsigned mw_modules_run(uint32_t length, uint8_t *out);
 extern unsigned mw_modules_list(uint32_t first, unsigned most, uint8_t *out);
 extern void mw_modules_tick(void);
-#endif
 
 static uint8_t *put32(uint8_t *p, uint32_t v)
 {
@@ -645,7 +635,6 @@ static void COLD act(const uint8_t *m, int len)
         send(pack(p, (const volatile uint8_t *)&mw_diag_log + at, (int)count));
         return;
     }
-#ifdef MODWERK_RUNTIME
     case CMD_UP_PART:                   // offset, then up to 96 bytes packed
         if (n < 7 || !mw_modules_part(get32(a), a + 5, (unsigned)(n - 5))) {
             send(begin(seq, cmd, n < 7 ? ST_BAD : ST_RANGE));
@@ -667,7 +656,6 @@ static void COLD act(const uint8_t *m, int len)
         send(pack(begin(seq, cmd, ST_OK), up_out, (int)got));
         return;
     }
-#endif
 #ifdef MODWERK_DEV
     case CMD_DISARM:
         disarm();
@@ -806,9 +794,7 @@ void mw_link_tick(char *ctrl)
         act(ring[t % RING], ring_len[t % RING]);
         ring_tail = t + 1;
     }
-#ifdef MODWERK_RUNTIME
     mw_modules_tick();                  // a host that went quiet mid-trial counts as unplugged (modules.c); idle: one test
-#endif
 #ifdef MODWERK_DEV
     if (ui_dirty) {
         ui_dirty = 0;
@@ -1058,9 +1044,7 @@ void COLD mw_boot_gate(void)
     boot_rsr = RSR;
     run_bytes = (uint32_t)__run_words * 4;
     run_crc = crc32(__run_start, run_bytes);
-#ifdef MODWERK_RUNTIME
     mw_modules_identity(run_crc);       // the base identity an upload's BEGIN names (modules.c)
-#endif
     mw_diag_start(DTCN0 ^ run_crc, run_crc);
 #ifdef MODWERK_DEV
     ramboot_gate();

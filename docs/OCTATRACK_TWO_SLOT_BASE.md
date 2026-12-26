@@ -122,13 +122,17 @@ so the base that was confirmed before stays the fallback (MKII, 23 November 2026
 
 - A base that raises the stage again becomes the next step base: copy its package, fills and variants over the three
   assets and update the pins, in the pull request that first publishes a base too big for the old stage.
-- The packed container is the limit that binds first, and it is RAM's, not the flash's: the base that writes a base
-  copies the container into its buffer `packed[FLASH_CONTAINER_BYTES]` (`flash.c`), 851,712 bytes once the page it
-  keeps back is taken off. A slot holds 982,784 (`slots.h`). On two slots the running base writes the spare slot, so
-  the old base's buffer decides: raising it takes a step base, as the stage did. The base build refuses a larger
-  container (`build_core.py` `FLASH_SLOT_BYTES`), as it refuses an image over the step base's stage. A `--dev` build
-  is the exception: it builds and says it is RAM boot only, and the unit refuses to write it to flash (`flash.c`
-  `f_prepare`, FLASH_FORMAT) before it erases anything.
+- The packed container is the limit that binds first, and it is RAM's, not the flash's: a base copies the container it
+  writes into its buffer `packed[FLASH_CONTAINER_BYTES]` (`flash.c`), 851,712 bytes once the page it keeps back is
+  taken off. A slot holds 982,784 (`slots.h`). The new base writes itself, so its own buffer decides: raising it to
+  what a slot holds takes 128 KB of its RAM, not a step base. The base build refuses a larger container
+  (`build_core.py` `FLASH_SLOT_BYTES`), as it refuses an image over the step base's stage. A `--dev` build is the
+  exception: it builds and says it is RAM boot only, and the unit refuses to write it to flash (`flash.c` `f_prepare`,
+  FLASH_FORMAT) before it erases anything.
+- A base that links `mw_main_cost` (`run_unpack.s`) is packed whole by the packer of its `.run` (`run_pack.py`, and
+  `run-pack.ts` in the browser), about 20 KB smaller than by the greedy one, which every older package keeps so that
+  its published image stays byte for byte. The format is the same: the bootloader, the stub, `flash.c` and the site
+  unpack it as before, the bootloader in 6 % fewer instructions (run in an emulator, not yet on a unit).
 - `node scripts/base-size.mjs` prints how full the committed base is, from the sizes in
   `sdk/machines/octatrack/base-sizes.json`; `npm run check` fails a base whose record is missing or over a limit.
   After `octatrack:base --write`, record the new base with `node scripts/base-size.mjs --stock OS.bin --write`.

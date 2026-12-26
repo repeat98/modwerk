@@ -136,6 +136,11 @@ describe('A share link’s read-only view', () => {
     expect(window.location.hash).toBe('#stability-view/' + TOKEN)
     expect(container.querySelector('.stability-construction .pill')?.textContent).toBe('In construction')
     expect(api).toHaveBeenCalledTimes(1)
+    vi.mocked(api).mockResolvedValueOnce({ ...data, machine: 'digitakt-ii', daily: [] })
+    await act(() => container.querySelector<HTMLButtonElement>('#stability-tab-digitakt-ii')!.click())
+    expect(api).toHaveBeenLastCalledWith('/stability/shared?machine=digitakt-ii', expect.objectContaining({ headers: { 'X-Stability-Share': TOKEN } }))
+    expect(container.textContent).toContain('Digitakt II units')
+    expect(window.location.hash).toBe('#stability-view/' + TOKEN)
   })
 
   it('shows a friendly page and no figures for a link that expired or was withdrawn, and for one that cannot be a link', async () => {
