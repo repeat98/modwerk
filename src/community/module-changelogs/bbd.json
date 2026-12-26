@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.3-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about 40% less of the DSP in our chip model, so more effects fit beside it.",
+      "Same sound: in the DSP emulator the output matches 0.1.2 bit for bit. Controls and saved settings are unchanged.",
+      "Not yet tried on an Octatrack."
+    ]
+  },
+  {
     "version": "0.1.2-experimental",
     "date": "2026-10-30",
     "changes": [

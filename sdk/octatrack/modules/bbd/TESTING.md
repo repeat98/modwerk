@@ -6,6 +6,36 @@ OS. 0.1.1 ran over USB on the owner's Octatrack MKII and the author played
 0.1.0's card image on an MKII; see [Hardware](#hardware). Firmware, images, dumps and renders stayed outside the
 repository.
 
+## 0.1.3-experimental: the same sound for less DSP (26 December 2026)
+
+Not tested on a unit: everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model
+(`sdk/cycle-scan`). Unit results below are of 0.1.2 or older.
+
+What changed is the DSP code only: slots, coefficients and constants in the order the sample loop reads them, parallel
+moves, two swapped banks of filter histories, and HPF's section in the loop instead of a subroutine. Controls, defaults,
+the effect id, saved values, `stopkill.s` and `runtime.json` are 0.1.2's. The ring and coefficients moved inside the
+slot's buffer, to +$1000..+$204b, so the first 4,096 words are left alone.
+
+| Check | Result |
+|---|---|
+| Against 0.1.2, bit for bit: `ident` in `verify.py`, 48 instances of 2,600 blocks, eight at a time (four a core): knobs held at their ends, turning every 1 to 400 blocks and in a loud loop, STGS changes, the stop kill, no split and a trig split at each of 1-15, noise, a full-scale square, bursts, near silence and silence | 48 of 48 identical |
+| The same with the state blocks and delay memory filled from a second seed | 48 of 48 alike |
+| `sdk/cycle-scan/verify_ident.py` | 40 of 40 settings bit-identical in sound (its state comparison differs by design: the slots moved) |
+| 16 faults planted one at a time in the DSP code (a sign turned, a doubling dropped) | each one seen by `ident` |
+| Words written, from two memory fills (`extent`) | 4,172, +$1000..+$204b, on both cores; `buffer_words` 0x204C |
+| Program words | 1,112 to 1,064 |
+| Executed instructions a sample, worst (`perf.py bench`) | 399.31 to 278.19 with a split, 363.06 to 240.50 without |
+| Cycle model, dearest block (dear knobs, a tick at 20.5 kHz) | 590 to 348 cycles a sample with a split, 528 to 284 without |
+| Cycle model, defaults, unsplit | 469 to 265 |
+
+The model is not a measurement: on the owner's MKII 0.1.1 read 453-469 cycles a sample at the defaults and 527 at the
+dearest knobs, against the model's 469 and 528.
+
+Every arithmetic and every move the code uses has run in stock's code or a released module's. As whole words, 74
+combinations of the two have not. No `rep` is used. Still to do on a unit: every combination above by playing it, T1 and
+T5, four copies on one core, STGS changes and the stop kill while playing, a recording against 0.1.2, a project saved
+with 0.1.2, and the cost reading.
+
 ## 0.1.2-experimental: the buffer claim is what BBD uses (30 October 2026)
 
 `buffer_words` drops from 16,384 to 0x203A (8,250), as octabam has had it since sambanks/octabam#783: BBD reads and writes its FX2 slot's Y buffer only at +$0000..+$0FFF (the ring, at most 4,095 words, and the 4,096-word clear on an STGS change or reset) and +$2000..+$2039 (the 58 filter coefficients); TIME changes how often the ring advances, not how far it reaches. The author confirmed the extent and agreed to the change ([#1064](https://github.com/repeat98/modwerk/issues/1064)). The DSP and ColdFire code are unchanged, and so is the native card image of BBD alone (MAIN OS `bd2015f2…`, built from main before and after this change).
@@ -41,19 +71,20 @@ which the author played, was `bc53d1b3…`; stock MAIN OS
 `164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e`). The
 browser builder reproduces it byte for byte (`sdk/native-comparisons/bbd.json`,
 the BBD-only selection with stock FX2 kept). BBD sits at `P:0x01000..0x01458` on
-payload A and `P:0x00dc0..0x01218` on B: 1,112 words. SPRING REV alone would
+payload A and `P:0x00dc0..0x01218` on B: 1,112 words (0.1.3: 1,064, `P:0x01000..0x01428` and
+`P:0x00dc0..0x011e8`). SPRING REV alone would
 hold it, but DARK REV calls a 35-word routine at SPRING REV+820; BBD starts at
 PLATE REV's base and ends before it (the `stock` gates).
 
 ## Render gates (`verify.py`)
 
-All 52 pass:
+All 56 pass (0.1.3, 26 December 2026):
 
 ```
 [PASS] source: init leaves r1/n1/m1 alone
-[PASS] source: static cycles: 378 cycles/sample per instance (the tick path), 4 per core = 1512 of 3120; marker no-op True
-[PASS] placement: payload A: BBD P:0x01000..0x01458 (1112 words) in P:0x01000..0x01679
-[PASS] placement: payload B: BBD P:0x00dc0..0x01218 (1112 words) in P:0x00dc0..0x01439
+[PASS] source: static cycles: 228 cycles/sample per instance (the tick path), 4 per core = 912 of 3120; marker no-op True
+[PASS] placement: payload A: BBD P:0x01000..0x01428 (1064 words) in P:0x01000..0x01679
+[PASS] placement: payload B: BBD P:0x00dc0..0x011e8 (1064 words) in P:0x00dc0..0x01439
 [PASS] dry: MIX 0 is the input sample for sample (static): 0 of 48000 words differ
 [PASS] dry: MIX 0 is the input sample for sample (moving knobs): 0 of 48000 words differ
 [PASS] dry: MIX 0 is the input sample for sample (moving knobs, split 5): 0 of 48000 words differ
@@ -97,6 +128,10 @@ All 52 pass:
 [PASS] isolation: each instance alone renders bit-identically: 8 of 8 identical
 [PASS] garbage: on silence, a garbage block renders exactly as a zeroed one, below -100 dBFS: 4 fills x 2 knob sets, 600 blocks, Y dirty too; loudest sample 2 LSB (-132.5 dBFS): the bucket noise
 [PASS] garbage: a tone from a garbage block starts like a zeroed one: first 256 blocks peak within 1 dB
+[PASS] ident: 48 instances render as 0.1.2 bit for bit: 48 identical, 48 of them wet
+[PASS] ident: whatever the state and delay memory held before: 48 of 48 alike from two seeds
+[PASS] extent: core A, all writes inside +$1000..+$204b of the block: 4172 words, +$1000..+$204b
+[PASS] extent: core B, all writes inside +$1000..+$204b of the block: 4172 words, +$1000..+$204b
 [PASS] zipper: no block-rate step on any continuous knob: 8 knobs, then TONE inside the loop; jump up / jump down / turn, move/static dBFS above; flagged none
 [PASS] stock: DARK REV on core A (fixed) renders as on the stock OS: 0 of 176384 words differ
 [PASS] stock: DARK REV on core A (moving) renders as on the stock OS: 0 of 176384 words differ
@@ -201,30 +236,30 @@ TIME/STGS/FDBK corners. The unsplit stock figures reproduce
 
 | effect | worst unsplit | worst with splits |
 | --- | ---: | ---: |
-| **BBD** | **363.06** | **399.31** (dearest, split 1) |
+| **BBD** | **240.50** | **278.19** (dearest, split 1) |
 | SPRING REV | 257.50 | 314.19 |
 | CHORUS (closest stock in function: a BBD-style line) | 253.62 | 293.06 |
 | DJ EQ (the dearest stock effect) | 293.38 | 330.94 |
 
-Executed instructions per sample, not chip cycles. The static loop is 378
-cycles (`cycle_count.py`, the tick path, HPF on), so four per core take 1,512
-of the 3,120 usable. BBD is 1.27× SPRING REV and 1.36× CHORUS with splits, and
-dearer than every stock effect. At the defaults (HPF 0, fixed knobs) it
-measures 326.44. 0.1.0 measured 439.44 with splits and 405.00 without: after a
-reset it rebuilt all nine clock sections in the first call that plays audio,
-and a split put a second full call in the same block. 0.1.1 builds them in the
-dry clear call before the reset, so the worst case is now a steady split call
-pair with HPF on.
+Executed instructions per sample, not chip cycles. The static loop is 228
+cycles (`cycle_count.py`, the tick path, HPF on, HPF's skip counted too), so
+four per core take 912 of the 3,120 usable. BBD is 0.89× SPRING REV and 0.95×
+CHORUS with splits. At the defaults (HPF 0, fixed knobs) it measures 216.38.
+0.1.2 measured 399.31 with splits and 363.06 without, 0.1.0 439.44 and 405.00:
+after a reset it rebuilt all nine clock sections in the first call that plays
+audio, and a split put a second full call in the same block. Since 0.1.1 they
+are built in the dry clear call before the reset, so the worst case is a steady
+split call pair with HPF on.
 
-The extra buys full filter orders: 8th-order anti-alias and 9th-order
+The cost buys full filter orders: 8th-order anti-alias and 9th-order
 reconstruction, both tracking the clock, about 90 words of the loop. It also
 buys a 24-step divide a sample for the compander, with the Padé tanh folded
 into it. Earlier passes already cut it: FDBK and TONE glide once a call, one
-filter section per call follows the clock instead of all nine, and a
-bookkeeping pass with bit-identical output. Going further means lower filter
+filter section per call follows the clock instead of all nine, and two
+passes with bit-identical output, 0.1.3's the larger. Going further means lower filter
 orders, which would change the sound.
 
-**Stress** (`perf.py stress --seconds 2`, 104 s of host time, on the 0.1.1 image; 0.1.0 ran 32 s. Since 15 October 2026 the audit asks for 2 s, the owner's limit on test length). E-Verb's
+**Stress** (`perf.py stress --seconds 2`, on the 0.1.3 image; 0.1.0 ran 32 s. Since 15 October 2026 the audit asks for 2 s, the owner's limit on test length). E-Verb's
 load, driven straight into `dsp_host` on the private image, because
 `stress_project.py` needs a template Octatrack project that isn't available
 here:
@@ -242,22 +277,22 @@ here:
 - `-guard 0x4000 -guard-shared -dirty 0x5a`.
 
 Result: no hang; BBD's eight instances 0 stray writes and 0 clobbers, and no
-instance clobbers another. The guard also counts 13,320,219 stray-write
+instance clobbers another. The guard also counts 1,564,740 stray-write
 regions for the stock CHORUS instances, not examined further. Per-core peak
-2,695.4 and 2,697.9 executed instructions per sample with all sixteen effects.
+2,210.4 and 2,212.8 executed instructions per sample with all sixteen effects.
 It exercises the DSP side only: the firmware's own LFO and lock delivery, Part
 switches and the ColdFire side are not in it.
 
 `npm run perf:audit -- check evidence/performance.json` (Node 24):
 
 ```
-✓ record          dsp record for bbd@0.1.1-experimental
-✓ cycles          4 x 378 = 1512 of 3120 per sample per core (48%), measured 399.31 per instance
-· stock benchmark 399.31 vs CHORUS 293.06 (1.36x); the dearest stock effect is 330.94; justified in the record
+✓ record          dsp record for bbd@0.1.3-experimental
+✓ cycles          4 x 228 = 912 of 3120 per sample per core (29%), measured 278.19 per instance
+✓ stock benchmark 278.19 vs CHORUS 293.06 (0.95x); the dearest stock effect is 330.94
 ✓ stress          4 per core, eight tracks, 3 LFOs and 17 locked slots, 2 s, no clobber, no hang
 ```
 
-What stays free: four BBDs on one core leave 1,608 of the 3,120 usable static
+What stays free: four BBDs on one core leave 2,208 of the 3,120 usable static
 cycles for the four FX1 effects on those tracks and any other module on that
 core. Real-chip headroom is unmeasured.
 
@@ -265,6 +300,9 @@ core. Real-chip headroom is unmeasured.
 hold image hashes only: no firmware, dump or audio.
 
 ## USB loader
+
+0.1.3's USB package is not built yet. The base charges a figure from the emulator
+at 7/4: 279 × 7/4 = 489, where 0.1.2's 400 were charged 700.
 
 0.1.1's USB package (`public/octatrack-modules/bbd/0.1.1-experimental.mwrm`,
 ABI 8, 5,322 bytes, `614bf23b…`) declares 400 executed instructions a sample.
