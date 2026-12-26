@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about a third less of the DSP in our chip model, so more effects fit beside it.",
+      "Same sound with the knobs held. After a trig, a moving knob can land up to 0.73 ms later.",
+      "The comb now comes in about 2 ms after you pick the effect. The dry track plays from the start."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-09",
     "changes": [

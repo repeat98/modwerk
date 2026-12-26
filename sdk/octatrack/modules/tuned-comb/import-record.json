@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "repository": "https://github.com/sambanks/octabam",
   "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.1-experimental",
   "root": "sdk/octabam/modules/tuned-comb",
   "modules": [
     "tuned-comb"
@@ -26,9 +26,10 @@
       "sourceBytes": 48900,
       "sourceGitBlob": "e0b4c798435efb76ccbb269f29982d741cae350a",
       "sourceSha256": "416f71108182ed47636cb5714e875ab5449aef4e078c884d1b5f6eb84b6981fe",
-      "vendoredSha256": "64ad2fa9481ed1341568317c79acb3149c330b48b435c1f5e61bfbd2ce1efd3b",
+      "vendoredSha256": "8c93de11c9ff5fda27accc9675adb61ea5efdcc604002c66e57eb7394f336651",
       "transforms": [
-        "The SLOTS FX1+FX2 variant fixed: the FX2 flag's line `tpl x0,b` becomes `nop` (octabam's stations.LIVE_FLAG text), so an FX2 instance runs live; a comment keeps the original line."
+        "The SLOTS FX1+FX2 variant fixed: the FX2 flag's line `tpl x0,b` becomes `nop` (octabam's stations.LIVE_FLAG text), so an FX2 instance runs live; a comment keeps the original line.",
+        "0.1.1: the pitch solve runs once a frame (a split's first call keeps the last one), the first solve and the line clear are spread over six frames, the loop and the solve are shortened and state slots moved; the sample loop's output is bit-identical (verify_against_0_1_0.py)."
       ]
     },
     {
@@ -39,8 +40,10 @@
       "sourceBytes": 19467,
       "sourceGitBlob": "0341de3d457e684abe0e87a8eba65103dc16464e",
       "sourceSha256": "3c198c14996af5f9dbe7e85b6ce027ea4fb612e1c45b75e175064ee9e3bc074b",
-      "vendoredSha256": "3c198c14996af5f9dbe7e85b6ce027ea4fb612e1c45b75e175064ee9e3bc074b",
-      "note": "Imported unchanged"
+      "vendoredSha256": "2198b6d2fb0ed874d313b2e66032134addcedde0b171928c3eb797c754770dbc",
+      "transforms": [
+        "0.1.1: TunedComb's start option models the DSP's start, spread over START blocks; the default is the imported behaviour."
+      ]
     },
     {
       "path": "comb.dsp",
@@ -61,14 +64,15 @@
       "sourceBytes": 5752,
       "sourceGitBlob": "bd671025122b226e32a118e0eb211c6230ae7ceb",
       "sourceSha256": "5e66cc3c8848ec0b639d7fefdc7d60b8d91fa64bcd264ef35225364a65e3c011",
-      "vendoredSha256": "40ce1127e85ad9b24f4782a263de20d584cc449029857fcd595db9afeb2db26b",
+      "vendoredSha256": "2a704e301417a1c10c85b8e2057b778a4c5a8ca1fa4067d2605b743d71e7c1a4",
       "transforms": [
         "No SLOTS setting: the stations import, Store, settings and variant are removed; Claims drops fx1_only (an FX2 instance runs live); the docstring and doc line say so.",
         "No FUNC stops: the Linked unit func_stops.s and every knob's word_12a=(unit, symbol) are removed, with the knob gate verify_tuned_comb_knobs.py, so each knob keeps COMB FILTER's own P+0x12a word (stock's FUNC + turn). A USB package's page carries formatter code only (the base's fxpage.c writes package code at P+0xca, never P+0x12a), so there is no place for a module's knob handler yet.",
         "Evidence(Level.UNIT, ...) records (builds 98 and 99) become this SDK's proof=Proof.HARDWARE with the author's notes in proof_note, their words kept.",
         "Module.author \"Bryan T\" -> \"bryantysinger\": Modwerk's package compiler requires the native author to equal the manifest's GitHub handle. \"Bryan T\" remains the display name in octamod.module.json.",
         "Harness layout_char \"5\" -> \"N\": AIR CHORUS holds \"5\" in this tree, and layout letters are unique (selftest, send_probe).",
-        "Gate paths tools/verify/verify_tuned_comb*.py -> modules/tuned-comb/verify_tuned_comb*.py."
+        "Gate paths tools/verify/verify_tuned_comb*.py -> modules/tuned-comb/verify_tuned_comb*.py.",
+        "0.1.1: a comment on the dry flag, which is gone."
       ]
     },
     {
@@ -79,11 +83,12 @@
       "sourceBytes": 25148,
       "sourceGitBlob": "03308617318f5d7d23a529cd7dfe106801b55843",
       "sourceSha256": "6b1b1fd74fcf389a379822c0fcedc50f3770f3b077a76d843d8ec6d6337b2c6b",
-      "vendoredSha256": "c9ac04e2dff258d9d0817a8a856d4c33683d8db05d1eb8d5092d417ba095f1a2",
+      "vendoredSha256": "7c37fecabc49b037c6c42f2e862c86a4ac538e357855da9d16a3dd0339dfbc8e",
       "transforms": [
         "Moved from tools/verify/ into the module folder; the toolpath line, the reference's import path and the usage line follow the new location.",
         "The scratch image is built in the script (TUNED COMB alone, fallback NONE, static_stock) and both payloads dumped, as Modwerk's VIBRATO gate does: this tree has no SEND module for octabam's audition to pair with; the 'module is in the image' guard compares with TAPEHEAD's id instead of SEND's.",
-        "Section 2 (an FX2 instance is a dry pass) is removed with the FX1-only build; section 9 runs on payload A's main dump instead of building octabam's tuned-comb-fx2 remix. Every other check, input and limit is unchanged."
+        "Section 2 (an FX2 instance is a dry pass) is removed with the FX1-only build; section 9 runs on payload A's main dump instead of building octabam's tuned-comb-fx2 remix. Every other check, input and limit is unchanged.",
+        "0.1.1: the reference is run with the spread start, and the loop impulse comes after it. No limit changed."
       ]
     },
     {
