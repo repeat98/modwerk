@@ -1,6 +1,6 @@
 # Verberation
 
-Version 0.1.0-experimental · by Sam Banks (sambanks) · imported from octabam · a draft, run on the owner's MKII (test procedure steps 6 to 11, 8 December 2026), not yet listened to.
+Version 0.1.1-experimental · by Sam Banks (sambanks) · imported from octabam · a draft. 0.1.1 is the same sound for less DSP and is not tested on a unit. 0.1.0 ran on the owner's MKII (test procedure steps 6 to 11, 8 December 2026) and was not listened to there.
 
 ## Overview
 
@@ -53,19 +53,21 @@ STOP, STOP, STOP cuts the tail, as it cuts the stock reverbs'; the reverb is bac
 - Analog BD refuses it, as it does every effect not in its companion list.
 - What is not ported: octabam's VERB PLATE, VERB ROOM and VERB HALL rows on the stock reverbs' ids, and VERB PARTS, which moved Parts saved with a stock reverb onto VERBERATION. Here a Part saved with PLATE, SPRING or DARK REV keeps the stock reverb.
 - SIZE, PRE, MOD, RATE and GAIN are on the SETUP page, so the OS does not lock, modulate or scene them.
-- The 14,366-word ring uses a non-power-of-2 modulo with (Rn+Nn) addressing, which no stock code uses at this size: the first thing to check on a unit.
+- The 14,366-word ring uses a non-power-of-2 modulo with (Rn+Nn) addressing, which no stock code uses at this size. 0.1.0 ran it on a unit; 0.1.1 steps its pointers through the ring in other strides and has not.
 
 ## Tests and measurements
 
-On the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Upstream did not run VERBERATION itself on a unit either. As reported upstream, its predecessor GATE VERB (a different, larger ring and no page 2) had cursory testing on the author's MKII (16 Oct 2026) and a measured slot cost of 7.76 % on a unit (27 Oct 2026), where its audio check flagged its dearest settings (every knob at 127) for clicks, static, level and clipping. None of that is evidence for this build. Details: [TESTING.md](TESTING.md).
+0.1.1 is not tested on a unit. In the DSP emulator its output equals 0.1.0's bit for bit. The worst case falls from 280.5 to 205.8 executed instructions a sample (stock PLATE REV: 218.25), the cycle model's dearest block from 473 to 256 cycles a sample, and the program from 822 to 677 words. Delay memory stays 14,366 words.
+
+0.1.0: on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Upstream did not run VERBERATION itself on a unit either. As reported upstream, its predecessor GATE VERB (a different, larger ring and no page 2) had cursory testing on the author's MKII (16 Oct 2026) and a measured slot cost of 7.76 % on a unit (27 Oct 2026), where its audio check flagged its dearest settings (every knob at 127) for clicks, static, level and clipping. None of that is evidence for this build. Details: [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
 VERBERATION is Sam Banks' (GitHub sambanks): the design, the DSP56300 code, the float model and the gates, in octabam ([sambanks/octabam](https://github.com/sambanks/octabam) `modules/verberation` at `ad1523f2`). Zac Kyoti (Zac-Kyoti) sized its ring, and Yves Rosius (yvesrosius) made its bit-identical tap passes. The algorithm is Émilie Gillet's reverb for Mutable Instruments Clouds (`clouds/dsp/fx/reverb.h`, MIT, 2014): its topology, delay lengths before scaling, the five setters' laws and the LFO rates and depths. No Clouds code is carried; the DSP is fixed-point assembly written from that design.
 
-The author's files are in `upstream/` as they were at that commit, and `import-record.json` gives each one's path and SHA-256. `verberation.asm` is upstream's, unchanged. LICENSE holds octabam's MIT licence (with its octamax notice) and the Clouds notice.
+The author's files are in `upstream/` as they were at that commit, and `import-record.json` gives each one's path and SHA-256. `verberation.asm` plays upstream's bit for bit: its sample loop is Sam Banks' own faster one ([sambanks/octabam #1539](https://github.com/sambanks/octabam/pull/1539)), and Modwerk shortened the setup around it. LICENSE holds octabam's MIT licence (with its octamax notice) and the Clouds notice.
 
-What Modwerk changed: one module, with TYPE's four modes and none of octabam's alias rows; the stop kill as the base's `ev_tail_kill` subscriber (`stopkill.s`, `runtime.json`) instead of a detour of the stock site; and `verify.py`, upstream's gates on Modwerk's shared DSP harness.
+What Modwerk changed: the setup code in `verberation.asm` (constants written once, one table for the loop, shared routines); one module, with TYPE's four modes and none of octabam's alias rows; the stop kill as the base's `ev_tail_kill` subscriber (`stopkill.s`, `runtime.json`) instead of a detour of the stock site; and `verify.py`, upstream's gates on Modwerk's shared DSP harness.
 
 ## Screens and audio
 
@@ -82,6 +84,6 @@ Press FX2 for its page. TIME (A), DIFF (B) and GATE (C) shape the tail, HP (D) a
 ## Develop
 
 - Check the DSP: `python3 -B verify.py` runs upstream's gates in dsp_host against the float model of Clouds' reverb.
-- Hear it: `npm run module:dev -- verberation` builds it and tries it on your unit over USB.
+- Hear it: `npm run module:dev -- verberation --cycles 206 --cycles-kind executed --state 66 --slots fx2 --buffer 14366` builds it and tries it on your unit over USB.
 - Check it: `npm run module:doctor -- --draft verberation`.
 - Before you change DSP code: the traps in sdk/octabam/AGENTS.md.

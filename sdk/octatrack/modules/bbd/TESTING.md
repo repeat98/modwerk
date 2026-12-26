@@ -302,7 +302,9 @@ hold image hashes only: no firmware, dump or audio.
 ## USB loader
 
 0.1.3's USB package is not built yet. The base charges a figure from the emulator
-at 7/4: 279 × 7/4 = 489, where 0.1.2's 400 were charged 700.
+at 7/4. A trace of the dearest split block counts 280.1 (the benchmark's 278.19
+leaves out what the empty effect runs), so 281 × 7/4 = 492, where 0.1.2's 400
+were charged 700.
 
 0.1.1's USB package (`public/octatrack-modules/bbd/0.1.1-experimental.mwrm`,
 ABI 8, 5,322 bytes, `614bf23b…`) declares 400 executed instructions a sample.
