@@ -25,16 +25,15 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener('hashchange', callback)
 }
 
-const current = () => getRoute('hiatus')
+const current = () => getRoute('overview')
 
 export function Site({ children }: { children: ReactNode }) {
   return SITE_HIATUS ? <SiteHiatus firmwarePaused={FIRMWARE_PAUSED}>{children}</SiteHiatus> : children
 }
 
-/** Only the home page and its companion pages take over. Saved links, including
- * account verification and private reports, still open the original interface. */
+/** Only the note and its companion pages take over. The home page and every other link open the interface. */
 export function SiteHiatus({ children, firmwarePaused = true }: { children?: ReactNode; firmwarePaused?: boolean }) {
-  const route = useSyncExternalStore(subscribe, current, () => 'hiatus')
+  const route = useSyncExternalStore(subscribe, current, () => 'overview')
   const [id, detail] = route.split('/')
   const page = pages.find(item => item.id === id)
   useLayoutEffect(() => {
@@ -80,14 +79,9 @@ function Octabam() {
   </>
 }
 
-export function HiatusNotice({ machine, only }: { machine: string; only?: 'note' | 'restore' }) {
-  const links = useHiatusLinks(machine)
-  if (!links) return null
-  const { note, restore } = links
-  return <>
-    {only !== 'note' && <a href={restore.href}><Icon name={restore.icon} /><span>{restore.label}</span></a>}
-    {only !== 'restore' && <a href={note.href} className="hiatus-note"><Icon name={note.icon} /><span>{note.label}</span></a>}
-  </>
+export function HiatusNotice() {
+  const note = useHiatusLinks()?.note
+  return note ? <a href={note.href} className="hiatus-note"><Icon name={note.icon} /><span>{note.label}</span></a> : null
 }
 
 export function InstallPause({ machine }: { machine: string }) {

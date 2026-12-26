@@ -14,7 +14,8 @@ export function widgetProblems(native) {
   for (const param of native) {
     const { formatter, count, labels } = param, where = `slot ${param.slot}` + (param.name ? ` (${param.name})` : '')
     if (!formatter || formatter === 'inherit' || count === null || count === undefined) continue
-    if (formatter === 'stepped' && count > 5) problems.push(`${where}: a switch for ${count} values; a switch has at most five positions, so use WIDE_STEPPED with labels`)
+    // Seven is stock's own 7-position switch (0x40047084, Param.switch_widget); the FX page check of base 0.8.11 and later accepts it (#3125).
+    if (formatter === 'stepped' && count > 5 && count !== 7) problems.push(`${where}: a switch for ${count} values; a switch has at most five positions, or exactly seven, so use WIDE_STEPPED with labels`)
     else if (formatter === 'stepped' && !labels) problems.push(`${where}: a switch without labels shows numbers; give each position a word`)
     // Its own switch (Param.only_widget_word) waits for a base whose FX page check accepts it: bases 0.8.7 and later drop the
     // whole effect from the FX lists (#3115), and the package still builds, so nothing else would say so.

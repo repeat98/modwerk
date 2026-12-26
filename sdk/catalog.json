@@ -59,7 +59,7 @@
     },
     {
       "id": "resonator",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-11-24T11:32:33Z"
     },
     {
@@ -169,7 +169,7 @@
     },
     {
       "id": "johnson-johnson",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "addedAt": "2026-12-20T16:42:01Z"
     },
     {
@@ -359,7 +359,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.2.5-experimental",
+      "version": "0.2.6-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {

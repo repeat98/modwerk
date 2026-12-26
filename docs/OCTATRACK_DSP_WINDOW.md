@@ -25,6 +25,8 @@ with no burn, 2,018.8 with the loop in private P (100.4 passes, about 2,000 cycl
   first. The resident build already keeps every buffered module out of FX2 block 2 (`mw_hook_buffer_permitted_held`:
   stock's staging and mailbox at its head), so a core's FX2 slots now hold two of them at once (were three); E-Verb,
   Mini Verb and every stock effect keep all their blocks. Owner's call, 28 October 2026: accepted for the room.
+  Since base 0.8.12 block 2 is open to module effects too ([below](#fx2-block-2-holds-module-buffers)): four of
+  them at once, three wide ones.
 - Arena, nothing placed: 5,021 / 5,017 → 5,470 / 5,466 words (plain loader); 4,292 / 4,418 → 4,741 / 4,867 (beta
   flags). Finding 53's heavy stock Part needs 4,665 on core 0.
 - On the owner's MKII (RAM boots, 28 October 2026): every build's boot uploads went through the window half on both
@@ -38,6 +40,65 @@ with no burn, 2,018.8 with the loop in private P (100.4 passes, about 2,000 cycl
 ## FX2 swaps keep their block
 
 Found while playing the twin like a player: a track swapping one buffered FX2 effect for another (DARK REV to E-Verb on T4) was refused "MEMORY FULL ... NEEDS A BUFFER, FX2 BUFFERS 4/4" whenever the core's four blocks were in use, because the planner reserved the outgoing effect's block until the transition retired. Stock gives every slot a fixed block, and in the switch frame the outgoing effect runs its last sub-block before the incoming one's init, so the slot now keeps its own block (`build_core.py`'s buffers.c edits, `test_window_buffers.c`). Where an effect still finds no block, the box says "NO ROOM", the effect, "FX2 ON T1-4 FULL", "CHANGE ONE FIRST" (`status.c`). On the twin of `00302a7f`, E-Verb replaced DARK REV on T4 with all four blocks in use.
+
+## FX2 block 2 holds module buffers
+
+Stock stages through the head of FX2 block 2: 72 words at `$30000` on core A, 16 at `$38000` on core B. Up to base 0.8.11 the
+planner kept every buffered module out of it. It need not: in OS 1.40C each core saves those words at the start of the frame
+and puts them back before its track loop.
+
+| | save | staging | restore | first effect call |
+|---|---|---|---|---|
+| core A | `P:$a8`-`$af` | `$b0`-`$e6` | `$36a`-`$371` | loop from `$385`, dispatch from `$4b4` |
+| core B | `P:$4b`-`$56` | `$4b`-`$af` | `$172`-`$179` | loop from `$18b`, dispatch from `$2a9` |
+
+Every read of the init and proc tables is in the track loop, so no effect inits or runs between save and restore, ours
+included. What the base patches between them (the committed image against stock's, 25 December 2026): on core B its counted wait
+for core A at `P:$57` (`c1wait`) and the frame hook at `P:$76`, on core A Output Matrix's two sites, `P:$257` and `P:$30a`. The
+wait writes only its count, one X word past the dispatch tables. The hook handles one packet (program words, table entries, a
+dormant feature's fixed words, reads). None of them writes a head word, calls an effect or clears a slot's buffer; a change to
+one must keep it so. The frame recovery of dev builds (`--frame-recovery`) keeps its words in block 3's tail.
+
+Checked in `dsp_host` on 25 December 2026, with stock's own frame code run from the OS image before every block: after it all 256
+words from the block's start are as before on both cores, and E-Verb rendered there is bit-identical to a render without it, over
+48,000 frames on each core. With stock's restore cut, it is not.
+
+On the owner's MKII (25 and 26 December 2026, RAM-booted development twin `09e5b12b` of base 0.8.12, all tracks muted): Mini Verb,
+Echo Hall, Glitchbox, Scat Johnson and Dub Johnson each ran on FX2 of all eight tracks at once, with FILTER on every FX1; base
+0.8.11's twin admitted six Mini Verbs there. With Sidechain Compressor keyed on both cores the first three still ran on all eight.
+Eight Mini Verbs recorded over USB before the track levels: the four copies of T5-T8 are alike in level and tail, no click in the
+tails, and Main and Cue stayed at exact zero. Not tested: an MKI. Core B's 16 words are the metronome's click. What stock's
+effects on T3 and T7 risk too when core B runs late: core A copies core B's mailbox (`$9b`-`$a2`) before it waits for core B
+(`$a3`), so it can take 16 words of the buffer for the click, and core B can read core A's staging after the restore.
+
+The click with block 2 in use (26 December 2026, `ot_emu --dsp`, twin `09e5b12b`, noise into eight THRU tracks, muted, each with
+Mini Verb on FX2): between clicks every Cue, Main and phones sample was 0, and no click differed more from the dry ones than
+those do from each other. On the MKII only the load with the metronome on was seen: USB Main and Cue leave the read-back
+(`P:$2df`, `$2e2`) before stock adds the click (`P:$2f2`), so no USB recording holds it.
+
+## Module effects start one a frame
+
+An effect's init runs in the 16-sample frame its id reaches the slot, and one that clears its delay memory there is dear. Up to
+base 0.8.11 `dl_start_gate` let every slot that was ready start at once, so a Part change could bring eight inits on one core in
+one frame. It now lets one module effect a core start in a frame; the rest wait in `queued` and are judged again when their turn
+comes, in the DSP's order. Stock's effects neither wait nor count. The last of eight starts 8 frames (2.9 ms) after the first; its
+track plays without that effect until then. No DSP word changes.
+
+Percent of a frame (72,520 cycles), the most copies the base admits, all in the dearest trig-split block, stock's own work
+included. Cycle model of 25 December 2026, raised by an effect's unit reading where there is one:
+
+| | T5-T8 at once | T5-T8 one a frame | T1-T4 at once | T1-T4 one a frame |
+|---|---|---|---|---|
+| Vibrato 0.1.0, 8 | 101 | 77 | 98 | 74 |
+| TZ Flanger 0.1.1, 8 | 68 | 47 | 65 | 44 |
+| Tuned Comb 0.1.0, 5 / 6 | 119 | 77 | 135 | 84 |
+| Cassettebox 0.1.0, 6 / 7 | 102 | 91 | 113 | 100 |
+
+On that twin, 180 Part changes while playing (60 each between stock and 16 Mackitys, stock and 16 Vibratos, 16 TZ Flangers and eight
+Mini Verbs) left no stop, no skipped frame and no new record. Tuned Comb and Cassettebox were not run.
+
+Cassettebox takes 89 and 98 % there with nothing starting: its price is too low, not its start too dear. After a late frame, which
+never reaches the DSP, two starts can share the next one.
 
 ## Played like a player
 

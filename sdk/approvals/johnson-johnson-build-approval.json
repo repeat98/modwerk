@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "johnson-johnson",
+  "version": "0.1.2-experimental",
+  "sourceSha256": "f052fbf7ca98f8ce80c08a934ca99997490dfd031bc7ecbbe9d0b4f61d4d02df",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-26",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "Approved by repeat98 in chat on 26 Dec 2026 (\"Approve and open PR\"), in answer to: \"Do you approve Johnson Johnson 0.1.2 and Resonator 0.1.3 for release without having listened to them, and should I push them with base 0.8.12 as a pull request?\" The report above that question listed the unit runs and what was not tested. The owner has not listened to this version.",
+  "reason": "0.1.2 needs about 40% fewer DSP cycles for nearly the same sound. This package ran on the owner's MKII on 25 and 26 Dec: priced, every TYPE on both cores, eight copies on four tracks, 40 Part changes without a stop or a skipped frame. SHFT and FM were recorded against 0.1.1 and differ by about 85 dB below the signal; VOWL, DECI, ENV and GATE were compared in the emulator only, where they are identical. Not tested: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure as one run."
+}
