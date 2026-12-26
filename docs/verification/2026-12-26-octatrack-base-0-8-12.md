@@ -62,9 +62,12 @@ The release image `369c74e1…` (`.bin` SHA-256 `ea5809f4…`) started from RAM 
 
 A Part saved with the old versions, in the emulator: Johnson Johnson 0.1.1 and Resonator 0.1.2 on FX1 and FX2 of T1–T3 with changed knobs, taken out, then 0.1.2 and 0.1.3 loaded and played. Each kept its effect id and slots, and no byte of the Part changed.
 
+## Flashed
+
+The owner flashed the release image (`369c74e1…`, .bin `ea5809f4…`) from the card with OS UPGRADE on 26 December, was asked to switch the unit off and on afterwards, and reported that it works. Read over USB afterwards, before anything else was sent: active base `369c74e1…`, 26 modules loaded by themselves with the same ids and handles as on its RAM start, nothing missing, Sidechain Compressor out with refusal 0x102. The modules saved on the unit were still Johnson Johnson 0.1.1 and Resonator 0.1.2. The log's one new incident is a freeze of the UI task inside stock's flash erase (PC `0x40020672`), right before the restart into 0.8.12: the upgrade itself.
+
 ## Not tested on a unit
 
-- The release image from flash, and a power cycle on it.
 - The metronome's click at the outputs while all four FX2 slots of a core hold delays or reverbs: the owner was asked to try it, but no result was noted.
 - A project saved with the old module versions and opened with the new ones.
 - Midiverb, E-Verb and Air Chorus with an empty FX1, Tuned Comb, Cassettebox, and each effect's dearest settings on full slots.
