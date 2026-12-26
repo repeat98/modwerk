@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {
+   "event": "module_key",
+   "fn": "module_papa_key"
+  },
+  {
+   "event": "module_tick",
+   "fn": "module_papa_tick"
+  },
+  {
+   "event": "ev_play_increment",
+   "fn": "papa_play_increment",
+   "order": 27
+  }
+ ],
+ "contribute": [
+  {
+   "to": "ot_machines",
+   "order": 79,
+   "data": "papa_machine"
+  }
+ ]
+}
