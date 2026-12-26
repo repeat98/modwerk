@@ -3,7 +3,7 @@
   "id": "ringbank",
   "key": "RINGBANK",
   "name": "RINGBANK",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "effects",
   "source": {
     "repository": "https://github.com/sambanks/octabam",
@@ -21,9 +21,9 @@
     "label": "RINGBANK",
     "family": "Filter",
     "summary": "Experimental FX: four high-Q bandpass rings on every hit; PIT1–PIT4, DECY, MIX, and on SETUP GN, SCAL, LIM.",
-    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. Version 0.1.0-experimental: behaviour matched the octabam port on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress.",
+    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time and has not run on a unit yet; 0.1.0 matched the octabam port on MKII trials. Treat loud SCAL and FX2 id 0x20 as works-in-progress.",
     "highlights": [
-      "0.1.0-experimental: first Modwerk listing of the octabam ring bank",
+      "0.1.1-experimental: the same sound for less than half of the DSP time",
       "Four detunable bandpass peaks (PIT1–PIT4); DECY and LIM shape the bank",
       "Resonator: eight partials, chords, Colundi, TYPE bodies; RINGBANK: four peaks and GN/SCAL/LIM",
       "Hits and noise become tuned tails; pair with Resonator on another FX for harmony elsewhere"
@@ -134,27 +134,27 @@
     "effectId": 32
   },
   "resources": {
-    "recorded": "2026-11-29",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
-      "display": "571 words / 132-word state",
+      "display": "321 words / 58-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "USB package with LIM subst; 132 state words in r7; 99-word P tables.",
+      "conditions": "321 assembled program words on each DSP core (222 code with LIM, 99 table); 58 words of the X block per instance; no buffer and no Y memory.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "431 instructions/sample per instance",
+      "display": "214 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "tools/build/cycle_count.py on substituted ringbank.asm; USB loader budgets 400 modeled cycles.",
+      "conditions": "Worst block in dsp_host with a trig split, SCAL, LIM and all GN at 127: 213.6 executed instructions/sample, 209.4 above the empty effect NONE. Chip model 282 cycles/sample there, 254 unsplit. Not read on a unit.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "One instance at dear knobs with LIM on; four per core at 431 static.",
+      "conditions": "One instance at the dearest knobs with LIM on, in the DSP emulator; eight per core in the stress render. No unit has timed 0.1.1.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
@@ -164,13 +164,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "431 static cycles/sample vs CHORUS 293 and SPRING REV 314 budget references.",
+        "rationale": "209.4 executed instructions/sample worst case with trig splits, against 293.1 for CHORUS and 314.2 for SPRING REV under the same cases. 0.1.0 needed about twice that.",
         "source": "evidence/performance.json"
       },
       "memory": {
-        "level": "moderate",
+        "level": "low",
         "basis": "source-estimate",
-        "rationale": "571-word DSP program per core plus 132-word state block per instance.",
+        "rationale": "321-word DSP program per core plus 58 state words per instance.",
         "source": "TESTING.md"
       }
     },
@@ -186,97 +186,14 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII dev twin: test:procedure steps 1-12 on package 8ee6b57e; matches octabam resonator by ear; Part reloads clean.",
-    "hardwareStatus": "reported",
+    "summary": "0.1.1 has not run on a unit. In the DSP emulator it is 0.1.0 sample for sample, over moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0: test:procedure steps 1-12 on package 8ee6b57e, MKII dev twin.",
+    "hardwareStatus": "historical",
     "evidenceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
     "gates": [
-      "verify.py (standalone dsp_asm + peak_limiter_gate)",
+      "verify.py (standalone dsp_asm + peak_limiter_gate + identity.py against 0.1.0)",
       "peak_limiter_gate under dsp_host render",
-      "Modwerk USB try: 571 words, LIM subst (dsp_packages.subst)"
-    ],
-    "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "394bd85a453656d717303e49a47899cd91296068168f6e6b3d7a9e0a877510df",
-      "cycles": [
-        {
-          "processor": "dsp",
-          "worstCase": 431,
-          "maxConfiguration": 1724,
-          "maxInstances": 4,
-          "budget": 3120,
-          "unit": "cycles/sample",
-          "method": "static",
-          "conditions": {
-            "parameterExtremes": "cycle_count.py: main loop with LIM arm 431 cycles/sample.",
-            "parameterModulation": "verify.py scheduler paths only; no separate LFO sweep.",
-            "modeSwitching": "No modes; single proc path.",
-            "maxLoad": "Four FX2 inserts per core: 4 x 431 = 1724 of 3120 usable static cycles.",
-            "inputConditions": "Straight-line sample loop; forward branches declared in header."
-          },
-          "report": "evidence/performance.json"
-        }
-      ],
-      "memory": {
-        "regions": [
-          {
-            "name": "DSP program with P tables",
-            "space": "dsp-p",
-            "words": 571,
-            "wordBits": 24,
-            "bytes": 1713,
-            "scope": "shared"
-          },
-          {
-            "name": "Instance state r7 $00..$83",
-            "space": "dsp-x",
-            "words": 132,
-            "wordBits": 24,
-            "bytes": 396,
-            "scope": "instance"
-          }
-        ],
-        "perInstanceBytes": 396,
-        "sharedBytes": 1713,
-        "maxInstances": 4,
-        "totalBytes": 3297,
-        "conditions": "571 P words per core from USB build report; 132-word r7 map in manifest.",
-        "report": "TESTING.md"
-      },
-      "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKII",
-        "testedOn": "2026-11-29",
-        "tester": "ilia-murzinov",
-        "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
-        "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
-        "summary": "MKII, dev twin 46a4d71d: test:procedure steps 1–10 (29 Nov) and by-hand 11–12 on kept package 8ee6b57e (30 Nov), including Part store/reload and power cycle.",
-        "limitations": [
-          "Emulator rehearsal not run (--no-emulator).",
-          "Steps 11–12 ran by hand after the automated pass, not inside test:procedure.",
-          "Informal MCP trial and earlier ear checks remain in TESTING.md.",
-          "fx:audit aliasing not measured."
-        ],
-        "report": "evidence/hardware.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Ring a hit into four bands",
-          "steps": [
-            "On a playing audio track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
-            "Press FX2: spread PIT1–PIT4 on a drum or noise hit; raise DECY to let the bands sing longer.",
-            "Turn MIX down to taste, then FUNC+FX2 for GN1–GN4 and SCAL. Add LIM if the wet layer clips.",
-            "Pick NONE in FX SETUP or set MIX to 0 to go dry."
-          ]
-        },
-        "screenshots": [
-          "media/ot-setup-chooser.png",
-          "media/ot-controls.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
-    }
+      "Unit: load reading, eight on a core, sound against 0.1.0, saved projects, power cycle"
+    ]
   },
   "license": {
     "spdx": "MIT",

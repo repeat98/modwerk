@@ -3,7 +3,7 @@
   "id": "shatter",
   "key": "SHATTER",
   "name": "Shatter",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "effects",
   "source": {
     "repository": "https://github.com/sambanks/octabam",
@@ -118,33 +118,33 @@
     ],
     "uiClaims": [],
     "limitations": [
-      "Current package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
+      "0.1.1 has not run on a unit. The 0.1.0 package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C.",
       "The current development base refused a USB module set containing SHATTER and Analog BD with RUNTIME_CONFLICT; combined playback is untested. Card placement has not been tested. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-06",
+    "recorded": "2026-12-26 in dsp_host for 0.1.1; the CPU price is 0.1.0's, MKII 2026-12-06.",
     "storage": {
       "label": "DSP program / state",
-      "display": "624 words / 32-word state",
+      "display": "485 words / 38-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "USB package 7d11bcdbb66a: 624 DSP P words copied to each core, 32 DSP X state words per instance, no delay buffer, and 760 ColdFire image bytes including code and data. Eight instances use 768 bytes of DSP X state. The ColdFire widget callback peaks at 76 bytes of additional stack: 44 saved-register bytes, seven 4-byte arguments plus the call return for STOCK_WIDGET. No module heap or BSS; the UI scratch data is included in the 2,412-byte image. Stock memory and base-owned stacks are excluded. DSP hardware canaries were not measured.",
+      "conditions": "485 assembled program words on each DSP core (357 code, 128 FOLD table); 38 words of the X block per instance; no delay buffer. The ColdFire side is unchanged: 760 image bytes including code and data, at most 76 bytes of module-added stack, no module heap or BSS.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "225 instructions/sample per instance",
+      "display": "201 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "cycle-scan models the SOFT/max path at 398.44 DSP56300 cycles/sample, including 39.5 modeled stalls, from 224.88 executed instructions/sample. It scans 12 knob configurations using a deterministic input at 0.3 full scale. This is a manual-based model, not chip timing or a proof for every signal-dependent branch. The native Octabam build separately counts 238 cycles/sample on its unadapted source. See TESTING.md.",
+      "conditions": "Dearest case of perf.py with a trig split, in dsp_host: 200.9 executed instructions/sample. Chip model 301 cycles/sample there, 275 unsplit. Not read on a unit.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "Per active FX2 insert at high drive, fold, crush, feedback and limiter settings with changing controls. The current Modwerk source modeled 398.44 cycles/sample at SOFT/max; the native Octabam count of 238 covers its unadapted code. The current USB package declares 624 DSP program words per core and 32 X-state words per instance.",
+      "conditions": "One instance at its dearest knobs, in the DSP emulator; eight per core in the stress render. No unit has timed 0.1.1.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
@@ -154,13 +154,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "The current Modwerk source models 398.44 cycles/sample at SOFT/max. Four FX2 instances account for 1,593.76 modeled cycles/sample on one core before stock work; the current package passed eight-instance playback on a development twin.",
-        "source": "TESTING.md"
+        "rationale": "200.8 executed instructions/sample worst case with a trig split, 0.73 of LO-FI. 0.1.0 needed 246.3.",
+        "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "The current USB package declares 624 DSP program words per core, 32 X-state words per instance, 760 ColdFire image bytes and no BSS or delay buffer. The package header supplies these sizes; hardware canaries were not measured.",
+        "rationale": "485 DSP program words per core with the FOLD table, 38 X-state words per instance, 760 ColdFire image bytes and no BSS or delay buffer.",
         "source": "TESTING.md"
       }
     },
@@ -176,124 +176,15 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Package 7d11bcdbb66a passed test procedure steps 1-4 and 6-10 on an MKII running OS 1.40C, development twin 5365a52b. Self-test, T1/T5 admission, eight FX2 instances, the 120-second soak and empty/medium admission passed with no drops or stalls; rollback, inventory and Part restore passed. In a direct exact-package trial, manual scrolling below the stock FX2 rows selected SHATTER on T2 and showed its controls. Earlier name-based selection did not find the row. Audible output is not yet verified.",
-    "hardwareStatus": "reported",
+    "summary": "0.1.1 has not run on a unit. In the DSP emulator it is 0.1.0 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0, package 7d11bcdbb66a.",
+    "hardwareStatus": "historical",
     "evidenceRevision": "fa38cd26d453ebe6a3ca8dcac610a6f776614295",
     "gates": [
-      "Enable Terminal microphone access and record MAIN/CUE with the selected Shatter effect and sustained sample audio.",
-      "Submitter: listen to the package on the MKII, then report sound, timing, MIDI, scenes and recording.",
-      "Submitter: decide whether to Keep and power-cycle; report saved-project and kept-set persistence.",
-      "The current base refused a combined SHATTER/Analog BD set with RUNTIME_CONFLICT; combined playback remains untested."
-    ],
-    "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "10c38a62fa2789260dd2d3d625fb9396b6bee85f449ef0987ae8fbbfa3bba5d2",
-      "cycles": [
-        {
-          "processor": "dsp",
-          "worstCase": 399,
-          "maxConfiguration": 1596,
-          "maxInstances": 8,
-          "budget": 3120,
-          "unit": "cycles/sample",
-          "method": "emulator",
-          "conditions": {
-            "parameterExtremes": "cycle-scan record: 12 configurations. Dearest SOFT/max measured 224.88 instructions/sample and modeled 398.44 cycles/sample, including 39.5 modeled stalls; rounded up to 399. Native Octabam make cycles separately reports 238 cycles/sample on its unadapted source.",
-            "parameterModulation": "Native stress project used 8 tracks, 3 LFOs per track, 12 locked FX2 controls, 1,024 trigs and 20,944 parameter-lock bytes. Native stress rendered 2,500 frames without hangs or silent output. The hardware procedure changed knobs and Parts on the earlier package. MIDI CC and scene modulation were not tested; each reaches the DSP through the same block parameter words.",
-            "modeSwitching": "HARD, SOFT and CHAOS are DSP parameter states; cycle-scan covers mode settings. MODE changes do not call init. The current package passed a 12-Part-switch scripted trial; its FX2 control and setup screens were captured on the MKII.",
-            "maxLoad": "Four instances per core, eight total: 4 x 399 = 1,596 modeled cycles/sample per core against the 3,120-cycle core budget, before stock work and contention. Native stress covered four instances per core. The current package ran all eight instances on the MKII development twin.",
-            "inputConditions": "The cycle model used a deterministic 0.3-full-scale input. verify.py separately checks silence, high drive and feedback, CHAOS, limiter behavior, rail bounds and exact dry output. Those signal tests do not measure cycle cost. Full-scale signal-dependent cycle paths remain unqualified."
-          },
-          "report": "evidence/performance.json"
-        }
-      ],
-      "memory": {
-        "regions": [
-          {
-            "name": "DSP P program on DSP core 0, including SHATTER code and FOLD table",
-            "space": "dsp-p",
-            "words": 624,
-            "wordBits": 24,
-            "bytes": 1872,
-            "scope": "shared"
-          },
-          {
-            "name": "DSP P program on DSP core 1, including SHATTER code and FOLD table",
-            "space": "dsp-p",
-            "words": 624,
-            "wordBits": 24,
-            "bytes": 1872,
-            "scope": "shared"
-          },
-          {
-            "name": "DSP X state per instance",
-            "space": "dsp-x",
-            "words": 32,
-            "wordBits": 24,
-            "bytes": 96,
-            "scope": "instance"
-          },
-          {
-            "name": "ColdFire package image and data, including UI scratch",
-            "space": "cpu-ram",
-            "words": 760,
-            "wordBits": 8,
-            "bytes": 760,
-            "scope": "shared"
-          },
-          {
-            "name": "Peak module-added widget callback stack: 44 saved-register bytes, 28 argument bytes and 4 call-return bytes",
-            "space": "cpu-ram",
-            "words": 76,
-            "wordBits": 8,
-            "bytes": 76,
-            "scope": "shared"
-          }
-        ],
-        "perInstanceBytes": 96,
-        "sharedBytes": 4580,
-        "maxInstances": 8,
-        "totalBytes": 5348,
-        "conditions": "Package header 7d11bcdbb66a reports 624 DSP P words per core, 32 X-state words per instance, 760 ColdFire image bytes, zero BSS and zero delay-buffer words. The UI assembly reserves 44 bytes for 11 saved registers, then at most 28 argument bytes and a 4-byte return address at STOCK_WIDGET, for 76 bytes of module-added stack. Internal helpers nest at most one return address and stay below that peak. DSP code has no subroutine stack use; its DO loops use the hardware loop stack. No module heap, DSP Y allocation, external buffer or additional scratch exists. DSP state bounds are checked by verify.py through r7+$1f. Base-owned and stock memory are excluded; hardware canaries were not measured.",
-        "report": "TESTING.md"
-      },
-      "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKII",
-        "testedOn": "2026-12-06",
-        "tester": "ilia-murzinov",
-        "sourceRevision": "fa38cd26d453ebe6a3ca8dcac610a6f776614295",
-        "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
-        "summary": "On an Octatrack MKII running OS 1.40C, package SHA-256 7d11bcdbb66a passed procedure steps 1-4 and 6-10 on development twin 5365a52bd14af34b. Self-test passed; T1 and T5 admitted in 116 ms and 115 ms; eight FX2 instances ran together with DSP peaks 540/599 per mille. The 120-second soak passed 2,400 operations at 19.7/second, CPU max 441. Empty and medium admission passed at 55% and 74.5% longest frame, with zero dropped renders and stalls. In a later exact-package trial, manual scrolling below stock FX2 effects selected SHATTER on T2 and showed its controls; the trial rolled back cleanly. Audible output was not verified.",
-        "limitations": [
-          "Emulator rehearsal did not run: no adapted ot_emu session was available.",
-          "The name-based picker did not find SHATTER, but manual scrolling below the stock effects and pressing YES selected it; the LCD showed SHATTER controls.",
-          "Earlier MAIN/CUE captures were made while the pattern was silent and SHATTER was not selected. They are invalid audio evidence. No valid audio capture exists; audible output remains untested.",
-          "A USB encoder sweep and FX2 screenshots matched the documented controls. SOFT mode was not verified on the unit.",
-          "Submitter listening and timing judgement, MIDI/scenes, own module-set coexistence, and Keep/project reload/power-cycle persistence remain unreported.",
-          "The current base refused a combined SHATTER/Analog BD set with RUNTIME_CONFLICT; combined playback remains untested.",
-          "Card placement remains untested."
-        ],
-        "report": "TESTING.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Quick tutorial",
-          "steps": [
-            "Select an audio track and choose SHATTER in FX2 SETUP.",
-            "Raise FOLD or CRSH to add strong harmonics or stepped, reduced-rate sound.",
-            "Raise FDBK and choose CHAOS for a changing feedback texture. Turn MIX to 0 for dry sound, or select NONE in FX2 SETUP to remove SHATTER."
-          ]
-        },
-        "screenshots": [
-          "media/controls.png",
-          "media/setup.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
-    }
+      "verify.py: signed products, state bounds, silence, dry path, limiter, identity.py against 0.1.0",
+      "evidence/performance.json: chip model + perf.py",
+      "Unit: load reading, eight on a core, sound against 0.1.0, saved projects, power cycle",
+      "The base refused a combined SHATTER/Analog BD set with RUNTIME_CONFLICT for 0.1.0; combined playback remains untested."
+    ]
   },
   "license": {
     "spdx": "MIT",
