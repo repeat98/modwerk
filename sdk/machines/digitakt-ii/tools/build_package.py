@@ -56,7 +56,8 @@ DT2 = ROOT / 'sdk/machines/digitakt-ii'
 _spec = importlib.util.spec_from_file_location('dt2_events', DT2 / 'events.py')
 events = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(events)
-TABLES = ('ev_settings', 'ev_seq_note', 'ev_seq_audio_phrase')  # the base calls these with the linked handlers' arguments
+TABLES = ('ev_settings', 'ev_seq_note', 'ev_seq_audio_phrase', 'ev_seq_midi_phrase',
+          'ev_midi_key_note')  # the base calls these with the linked handlers' arguments
 RECORDS = ('core_project_archive', 'core_kitdata')               # a contribution: the record's address
 DEFINE = re.compile(r'-D([A-Za-z_]\w*)(?:=(.*))?$')
 GENERATION = re.compile(r'\bcore_project(?:_kitdata)?_generation\b')

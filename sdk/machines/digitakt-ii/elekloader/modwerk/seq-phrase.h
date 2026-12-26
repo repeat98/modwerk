@@ -27,6 +27,11 @@ extern struct dt2_seq_grid_window core_seq_phrase_windows[16];
 extern uint32_t core_seq_transport_epoch;
 void core_seq_phrase_empty(unsigned int track);
 
+/* Move the window's end before the next step's micro timing, a frame early for a release. */
+void core_seq_phrase_bound(struct dt2_seq_grid_window *window, const uint8_t *pattern);
+/* Notes in order, whole, inside the window. */
+int core_seq_phrase_fits(const struct dt2_seq_grid_window *window, const struct dt2_seq_phrase_note *notes,
+                         unsigned int count);
 int core_seq_phrase_commit(uint8_t *source, const struct dt2_seq_phrase_note *notes, uint32_t count);
 int core_seq_phrase_atomic(uint8_t *source, const struct dt2_seq_phrase_note *notes, uint32_t count);
 int core_seq_phrase_replace(uint8_t *source, uint32_t deadline);

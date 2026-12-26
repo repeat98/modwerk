@@ -2,6 +2,7 @@
         .text
         .globl core_seq_note_start
         .globl core_seq_note_step
+        .globl core_seq_midi_step
 
 /* The stock event and deadline are already on the stack on PLAY. */
 core_seq_note_start:
@@ -95,3 +96,42 @@ step_empty:
         lea     16(%sp),%sp
 step_done:
         jmp     0x400d8204
+
+/* The MIDI constructor's last two arguments and its call, as core_seq_note_step has the audio one's. */
+core_seq_midi_step:
+        tst.l   ev_seq_midi_phrase
+        bne.s   midi_grid
+        move.l  %a0,-(%sp)
+        movea.l modwerk_runtime_event_row+28,%a0 /* row 11: (11 - 4) * 4 */
+        tst.l   (%a0)
+        movea.l (%sp)+,%a0
+        beq.s   midi_stock
+midi_grid:
+        lea     -16(%sp),%sp
+        movem.l %d0-%d1/%a0-%a1,(%sp)
+        move.l  %d2,-(%sp)             /* lookahead */
+        move.l  %d1,-(%sp)             /* step, including rests */
+        move.l  %d7,-(%sp)             /* MIDI track */
+        move.l  %d0,-(%sp)             /* scheduled pattern */
+        jsr     core_seq_midi_observe
+        lea     16(%sp),%sp
+        movem.l (%sp),%d0-%d1/%a0-%a1
+        lea     16(%sp),%sp
+midi_stock:
+        move.l  %d0,-(%sp)
+        move.l  %d7,-(%sp)
+        jsr     0x400d6e88
+        tst.l   %d0
+        bne.s   midi_done
+        tst.l   ev_seq_midi_phrase
+        bne.s   midi_empty
+        movea.l modwerk_runtime_event_row+28,%a0
+        tst.l   (%a0)
+        beq.s   midi_done
+midi_empty:
+        move.l  %d7,-(%sp)
+        jsr     core_seq_midi_empty
+        addq.l  #4,%sp
+        clr.l   %d0                    /* still no event */
+midi_done:
+        jmp     0x400d821e
