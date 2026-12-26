@@ -41,6 +41,7 @@ at the defaults ([record](evidence/cpu-price.json)), is 603 cycles a sample, and
 | Check | Result |
 |---|---|
 | 0.1.2's published source against 0.1.3's, 240 instances: random, extreme and moving knobs, five inputs (noise, a square, drums, a quiet signal, a sweep), random trig splits, one core, memory filled with 0x5a, 3,000 blocks each | output identical in all, sample for sample |
+| A second comparison, written separately: 891 copies in 245 sessions of one to eight on both cores, 600 to 9,000 blocks; knobs still, at the ends or moving in every block; splits at 1-15 and two splits in one block; 11 inputs (full scale, DC, silence, single bits, noise and more); other memory fills for each engine; address registers and modifiers left odd before `init` and `proc`; another reverb or delay run on the slot in between, then E-Verb started again | output identical in all. Modifiers, r7, n7 and the stack leave each call as with 0.1.2; X words above the 132 stay untouched |
 | `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.2, checked on 0.1.3 | 40 of 40 renders identical, both payloads, 16-frame blocks, ramps, stereo and splits. It ends with DIFFERS, because the state block's layout is new by design; it cannot compare the state word by word |
 | `verify.py`, 0.1.2 gates (new): REV and DPTH over their ranges, every knob at both ends, moving knobs with splits at 1-15, silence, both cores, two memory fills, four copies on a core | all six digests, taken from 0.1.2's source, match |
 | `verify.py` | 34 gates pass: the 28 of 0.1.2 and the six new ones |
@@ -67,19 +68,32 @@ with +$3DFD it proves both ends of the 15,870-word ring: lowest word 0, highest 
 **Buffer.** 15,870 Y words from the slot's first, as in 0.1.2.
 
 **Instruction forms no stock or shipped code has run.** The assembler's round trip and the emulator cannot prove these on
-the chip. Beside new register combinations of known operations and known parallel moves, seven dual X and Y moves have no
-exact precedent; each half has one:
+the chip. Beside new register combinations of known operations and known parallel moves, eight dual X and Y moves have no
+exact precedent:
 
 - `move x:(r3)+,x0 b,y:(r5)`
-- `move x:(r3)+,a a,y:(r5)+n5`
+- `move x:(r3)+,a a,y:(r5)+n5` and `move x:(r3)+,b b,y:(r5)+n5`
 - `lsr a b,x:(r2)+ b,y:(r5)+n5`
 - `mac -x1,x0,b x:(r3)+,x0 a,y:(r5)+n5`
 - `mac y0,x0,b a,x:(r2)+ a,y:(r5)+n5`
 - `move a,x:(r2)+ b,y:(r5)+n5`
 - `sub x0,b x:(r1)+,x0 a,y:(r5)+n5`
 
+All eight are legal by the family manual's rules for the XY move: one address register from r0-r3 and one from r4-r7, no
+destination written twice, and a source may be read twice, also by the operation. The new part is only an accumulator stored
+with `y:(Rn)+Nn` while X steps with `(Rn)+`. Stock runs that pair of address modes with a Y read
+(`mac y0,x0,b x:(r2)+,x0 y:(r5)+n5,y0`), stores an accumulator with `+Nn` beside an X read (`x:(r5)+n5,x0 b,y:(r3)+n3`), and
+stores and loads one accumulator in one move (`x:(r1)+,a a,y:(r4)+`). For the first form stock has
+`move x:(r3)+,x0 y0,y:(r4)`. The moves `a0,a1` and `b0,b1` have no precedent either; the manual lists every accumulator part as
+source and destination, and shipped modules run `a0,b1` and `b0,a1`. Legal by the manual is not the same as run on a unit.
+
 The loop's first instruction is a `bmi` that uses the flags set before the `do`: the manual says `do` leaves N alone, which
 is not measured on a unit.
+
+**Longest path.** Counted over the program's branches, the dearest block possible is 254.31 instructions a sample: a trig split
+at an odd frame, the longest knob group, REV on and two grain latches. The clock step is at most `$1387ea`, 6.55 tank ticks a
+quarter turn, so a block's eight ticks never hold a third latch. 255 declared therefore covers every setting. The renders
+reach 254.25.
 
 **Not done for 0.1.3:** a run on a unit (sound, DSP load, eight copies, trig locks, Part changes, power cycle), listening,
 `npm run fx:audit`, `func_stops.py` on the new image, new screen captures (no control or screen changed) and the package.
