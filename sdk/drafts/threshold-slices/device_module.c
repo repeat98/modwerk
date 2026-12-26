@@ -14,7 +14,7 @@
 /* The base reads a block on its engine task, and every call to read() checks
  * the whole source again. So ask for one block, leave it alone while the
  * engine works, and collect it READ_EVERY ticks later. */
-#define READ_EVERY 5u
+#define READ_EVERY 3u
 static const uint32_t levels[10]={10,20,30,40,50,60,70,80,90,100};
 static const uint32_t gaps[6]={10,20,50,100,200,400};
 static const struct modwerk_sample_editor_api *editor;

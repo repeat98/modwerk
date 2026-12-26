@@ -3,7 +3,7 @@
     "version": "0.1.5-experimental",
     "date": "2026-12-25",
     "changes": [
-      "Changed: a scan reads the sample once instead of twice, and asks the base for audio less often, to lower its CPU use (PR #1285). The slices it finds are the same: 4,800 random comparisons with 0.1.4 on a computer all matched. Not measured on a unit yet.",
+      "Changed: a scan reads the sample once instead of twice, and asks the base for audio less often (PR #1285). On a MKII with a pattern playing it adds about 1 point to the CPU meter, and 3 to 4 under heavy MIDI, where 0.1.4 added 12 to 16 and 9 to 18. A 16.5 MB sample took about five and a half minutes, against about four and a half in 0.1.4. The slices it finds are the same: 4,800 random comparisons with 0.1.4 on a computer all matched.",
       "Changed: turning THR or GAP no longer starts the scan again. A finished scan answers at once, except for a low THR on a long, busy sample, which reads it a second time.",
       "The module uses about 2 KB more memory to remember the hits."
     ]

@@ -100,7 +100,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package 0f3c2f74: 6628 bytes of ColdFire code and data and 4680 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
+      "conditions": "The USB package cb319537: 6628 bytes of ColdFire code and data and 4680 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
       "source": "TESTING.md"
     },
     "processing": {

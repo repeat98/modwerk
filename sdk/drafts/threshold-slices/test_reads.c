@@ -49,8 +49,8 @@ int main(void)
         CHECK(active && scan.status==TS_OK && scan.count==20u && blocks==need);
         /* At most two calls a block while the engine keeps up, and no more
          * than one extra for every second tick it is late. */
-        CHECK(calls<=blocks*(2u+(engine_ticks>5u?(engine_ticks-4u)/2u:0u))+1u);
-        CHECK(ticks<=need*(engine_ticks>5u?engine_ticks+1u:5u)+2u);
+        CHECK(calls<=blocks*(2u+(engine_ticks>3u?(engine_ticks-2u)/2u:0u))+1u);
+        CHECK(ticks<=need*(engine_ticks>3u?engine_ticks+1u:3u)+2u);
         if(engine_ticks==3u)printf("%u blocks, %u ticks, %u calls\n",(unsigned)blocks,(unsigned)ticks,(unsigned)calls);
     }
     /* A finished scan answers THR and GAP without another read. */

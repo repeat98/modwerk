@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "threshold-slices",
+  "version": "0.1.5-experimental",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": null,
+    "budget": null,
+    "method": "NOT MEASURED as a worst event. The base's profile step gives means only: the module runtime took 0.69 to 0.75 ms a UI tick over four 10 s windows of a scan, about 4.5 % of a 16.5 ms tick. The dearest single tick and a static bound are missing."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 224.2,
+    "moduleLongestUs": 208.6,
+    "stockIdlePercent": 12.5,
+    "moduleIdlePercent": 9.0,
+    "method": "Owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, no other module, same Flex sample on the audio editor SLICE page, pattern playing, same MIDI stream (1,000 messages a second, clock 250 BPM). Stock is the twin without the module; the module is scanning. Longest frame from guard (61.8 and 57.5 % of a frame), idle as 100 minus the mean of the stats CPU meter: 6 runs of 40 readings each, the meter swinging in cycles of about three minutes."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 420,
+    "stuckNotes": null,
+    "hangs": 0,
+    "dropped": null,
+    "droppedExplanation": "The stream held crossfader and unmapped control changes, active sensing and clock, no notes, so stuck notes were not tested. Messages the unit dropped were not counted; the computer's MIDI port refused none."
+  },
+  "scope": {
+    "packageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+    "hardware": "MKII only"
+  }
+}
