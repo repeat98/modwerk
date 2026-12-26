@@ -4,11 +4,12 @@
 #include "stock_hooks.h"
 /* Source-reviewed, exact-package policies are supplied by the private manager,
  * never by a module or a host readiness flag. Words include initialization. */
-struct mw_hook_buffer_claim { uint32_t words; uint8_t complete, head_safe; };
+struct mw_hook_buffer_claim { uint32_t words; uint8_t complete; };
 /* The claim of an effect with no reviewed exact policy entry. Stock's own effect (`stock`: a stock id that no module
  * handle owns) runs stock code with stock's slot layout: its FX2 ring is written no further than block + 0x3DA2
- * (octabam tools/remix/ledger.py; Sidechain's key window is the block's tail past it), and it shares FX2 block 2's
- * head with stock's tenants exactly as stock does. Anything else claims its whole block, with no head proof. */
+ * (octabam tools/remix/ledger.py; Sidechain's key window is the block's tail past it). Anything else claims its whole
+ * block. FX2 block 2 is open to all: each frame stock saves the words at its head (72 on core A, 16 on B) before it
+ * stages through them and puts them back before the first effect runs (docs/OCTATRACK_DSP_WINDOW.md). */
 #define MW_HOOK_STOCK_FX2_WORDS 0x3da3u
 struct mw_hook_buffer_claim mw_hook_default_claim(unsigned kind,unsigned stock);
 enum { MW_HOOK_P=0, MW_HOOK_X=1, MW_HOOK_Y=2 };

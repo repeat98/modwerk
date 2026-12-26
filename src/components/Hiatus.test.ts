@@ -38,9 +38,11 @@ afterEach(async () => {
 const follow = (href: string) => act(() => container.querySelector<HTMLAnchorElement>('a[href="' + href + '"]')!.click())
 
 it('opens the note as a page, keeps the four tabs in order and lets readers come back from the old interface', async () => {
+  window.history.replaceState(null, '', '/#hiatus')
   const backup = vi.fn()
   await act(() => root.render(createElement(SiteHiatus, null,
-    createElement(HiatusNotice, { machine: 'digitakt-ii' }),
+    createElement(HiatusNotice),
+    createElement('a', { href: '#restore/digitakt-ii' }),
     createElement(ConfigurationHandoff, { onExport: backup, exported: false }))))
   expect(container.querySelector('h1')?.textContent).toBe("We've completely lost the plot")
   expect(container.querySelector('dialog, [role=dialog], button')).toBeNull()
@@ -117,15 +119,19 @@ it('shows the remaining credits below the project link with one page title', asy
   expect(credits.querySelector('a[href$="THIRD_PARTY_NOTICES.html"]')).toBeTruthy()
 })
 
-it('keeps the note on the home page while the interface offers installs and USB sync again', async () => {
+it('opens the interface on the home page, with installs, USB sync and a link to the note', async () => {
   const set = newConfiguration('Live', ['track-names'], undefined, undefined, 'digitakt-ii')
   const onInstall = vi.fn(), noop = () => {}
   const render = (view: 'setup' | 'set') => act(() => root.render(createElement(Site, { children: [
-    createElement(HiatusNotice, { key: 'note', machine: 'digitakt-ii' }),
+    createElement(HiatusNotice, { key: 'note' }),
+    createElement('a', { key: 'restore', href: '#restore/digitakt-ii' }),
     createElement(Dt2Hub, { key: 'hub', view, link: null, header: null, grid: null, sets: [set], selectedId: set.id,
       onSelect: noop, onNew: noop, onSetAction: noop, onInstall, onSync: noop }),
   ] })))
   await render('setup')
+  expect(container.querySelector('.hiatus-page')).toBeNull()
+  expect(container.textContent).toContain('Modwerk is on hiatus')
+  await follow('#hiatus')
   expect(container.querySelector('h1')?.textContent).toBe("We've completely lost the plot")
   expect(container.querySelector('.hiatus-letter')?.textContent).toContain('indefinite hiatus')
   expect(container.querySelector('.hiatus-badge strong')?.textContent).toBe('Downloads enabled again')

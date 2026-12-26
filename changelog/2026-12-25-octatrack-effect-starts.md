@@ -1,0 +1,2 @@
+- Fix: on the Octatrack, module effects that a Part change, pattern change or project load brings in together no longer all start in the same instant. By our calculation, eight Vibratos or five Tuned Combs on T5 to T8 took more effect time than there is at that moment.
+- They now start one after the other within 3 ms on T1 to T4 and on T5 to T8. Until its turn an effect lets the track through dry. The Octatrack's own effects never wait. Ships with the next base. Tried on one Octatrack MKII, with 180 Part changes into and out of full FX slots.
