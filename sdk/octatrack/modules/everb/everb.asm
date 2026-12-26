@@ -269,247 +269,159 @@ ev_ready:
         move    x:(r7+$35),a
         add     #$1,a
         and     #>$000003,a
-        move    a1,x:(r7+$35)
+        nop
         move    a1,x0
-        tfr     x0,a
-        tst     a
-        beq     ev_gr0
-        cmp     #$1,a
-        beq     ev_gr1
-        cmp     #$2,a
-        beq     ev_gr2
-        bra     ev_gr3
+        move    a1,x:(r7+$35)
+        btst    #1,x0
+        bcs     ev_grhi
+        btst    #0,x0
+        bcs     ev_gr1
 ev_gr0:
-; envelope amounts: EDCY (slot 9), ESIZ (slot 10); envn = min(1, 4 env)
-        move    x:(r7+$22),a
-        asl     #$2,a,a
-        move    a,y1                            ; envn, limited
+; envelope amounts: EDCY (slot 9), ESIZ (slot 10), (v - 64)/63 each; envn = min(1, 4 env)
+; SIZE (slot 0): u + ESIZ env in [0,1] -> S = 2^(-6(1-u)), six octaves: the target every call glides toward
+; DCY (slot 1): u + EDCY env; g = 1 - (1 - 1.2u)^2 to 100% at u = 5/6, then 1.2u to 120%; G = 2g/3 drives
+; the saturator. EDCY may lengthen the decay up to u = 0.75 (DCY 95, g = 0.99) but never into the sustain
+; zone: only DCY itself goes there. u = min(u + EDCY env, max(u, 0.75))
         move    x:(r6+$e),a
-        bsr     ev_kth
-        mpy     x0,y1,b                         ; ESIZ env
-        move    b,x:(r7+$6)
-        move    x:(r6+$d),a
-        asl     #$8,a,a
-        bsr     ev_kth
-        mpy     x0,y1,b                         ; EDCY env
-        move    b,x:(r7+$7)
-; SIZE (slot 0): u + ESIZ env in [0,1] -> S = 2^(-6(1-u)), six octaves
-        move    x:(r6),x0
-        mpyi    #>$408102,x0,a
-        asl     a                               ; v/127
-        move    x:(r7+$6),x0
-        add     x0,a
-        tst     a
-        bge     ev_szlo
-        clr     a
-ev_szlo:
-        move    a,x0                            ; u, limited at 1
-        move    x0,x:(r7+$38)
-        mpyi    #>$600000,x0,a
-        sub     #>$600000,a                     ; v = 0.75u - 0.75
-        bsr     ev_exq
-        move    a,x0
-        mpy     x0,x0,a
-        tfr     a,b
-        move    b,x:(r7+$3a)                    ; the target; every call glides toward it
-; DCY (slot 1): u + EDCY env; g = 1 - (1 - 1.2u)^2 to 100% at u = 5/6, then 1.2u
-; to 120%; G = 2g/3 drives the saturator
-        move    x:(r6+$1),x0
-        mpyi    #>$408102,x0,a
-        asl     a                               ; v/127
-; EDCY may lengthen the decay up to u = 0.75 (DCY 95, g = 0.99) but never into the
-; sustain zone: only DCY itself goes there. u = min(u + EDCY env, max(u, 0.75))
-        tfr     a,b
-        move    #>$600000,x0
-        cmp     x0,b
-        tlt     x0,b                            ; max(u, 0.75)
-        move    b,y1
-        move    x:(r7+$7),x0
-        add     x0,a                            ; u + EDCY env
-        cmp     y1,a
-        tge     y1,a
-        tst     a
-        bge     ev_dclo
-        clr     a
-ev_dclo:
-        move    a,x0                            ; u, limited at 1
-        mpyi    #>$666666,x0,b                  ; G = 0.8u, the sustain zone
-        mpyi    #>$4ccccd,x0,a
-        asl     a                               ; 1.2u
-        cmp     #>$7fffff,a
-        bge     ev_dcsz
-        neg     a
-        add     #>$7fffff,a
-        move    a,x0
-        mpy     x0,x0,a
-        neg     a
-        add     #>$7fffff,a                     ; g
-        move    a,x0
-        mpyi    #>$555555,x0,b
-ev_dcsz:
-        move    #$5d,n1
-        bsr     ev_upd
-        bra     ev_loop
-ev_gr1:
-; ABSB (slot 2): diffusion 0..0.8 up to 0.3, then damping d = (u-0.3)/0.7,
-; absorb clp = 0.07 + 0.93 (1-d)^2
-        move    x:(r6+$2),x0
-        mpyi    #>$408102,x0,a
-        asl     a                               ; v/127
-        move    a,x:(r7+$6)
-        move    a,x0
-        mpyi    #>$555555,x0,b
+        move    x:(r7+$22),b
+        and     #>$ff0000,a
         asl     #$2,b,b
-        move    #>$666666,y1
-        cmp     y1,b
-        tge     y1,b
-        move    #$6e,n1
-        bsr     ev_upd
-        move    x:(r7+$6),a
-        sub     #>$266666,a
-        tst     a
-        bge     ev_dmlo
-        clr     a
-ev_dmlo:
-        move    a,x0
-        mpyi    #>$5b6db7,x0,a
-        asl     a                               ; d
-        neg     a
-        add     #>$7fffff,a
-        move    a,x0
-        mpy     x0,x0,a                         ; (1-d)^2
-        move    a,x0
-        mpyi    #>$770a3d,x0,b
-        add     #>$08f5c3,b
-        move    #$5b,n1
-        bsr     ev_upd
-; DPTH (slot 3), t: below 0 cyclic c = 0.9 t^2; to 0.75 ergodic e = 0.9 (t/0.75)^2;
-; above, shimmer s = (t-0.75)/0.25 of the grains glide up an octave, e = 0.9 (1-s)
-        move    x:(r6+$3),a
-        bsr     ev_ktp
-        move    a,x:(r7+$6)
-        clr     b
-        tst     a
-        bge     ev_cyc0
-        mpyi    #>$39999a,x0,a
-        move    a,y0
-        mpy     y0,x0,b                         ; c/2 = 0.45 t^2
-ev_cyc0:
-        move    #$3f,n1
-        bsr     ev_usn
-        move    x:(r7+$6),a
-        clr     b
-        move    b,x:(r7+$37)
-        tst     a
-        ble     ev_erg0
-        cmp     #>$600000,a
-        bgt     ev_shim
-        move    a,x0
-        mpyi    #>$555555,x0,a
-        asl     a
-        move    a,x0                            ; t/0.75
-        mpy     x0,x0,a
-        move    a,x0
-        mpyi    #>$733333,x0,b                  ; e
-        bra     ev_erg0
-ev_shim:
-        sub     #>$600000,a
+        move    a1,y0
+        tfr     y0,b            b,x0
+        sub     #>$400000,b
+        move    x:(r6+$d),a
+        move    b,y1
+        mpyi    #>$410410,y1,b
+        asl     #$2,b,b
+        asl     #$8,a,a
+        and     #>$ff0000,a
+        move    b,x1
+        mpy     x1,x0,a         a1,y1
+        move    x:(r6+$0),x1
+        tfr     y1,a            a,y1
+        sub     #>$400000,a
+        mpyi    #>$408102,x1,b
+        asl     b               a,x1
+        mpyi    #>$410410,x1,a
         asl     #$2,a,a
-        move    a,x0                            ; s, limited at 1
-; no new gliding grains until the cyclic depth has glided to exactly 0: a glide
-; under a large cyclic offset would read ahead of its line
-        move    x:(r7+$3f),b
-        tst     b
-        bne     ev_sblk
-        move    x0,x:(r7+$37)
-ev_sblk:
-        move    #>$733333,b
-        mpyi    #>$733333,x0,a
-        sub     a,b                             ; e = 0.9 (1 - s)
-ev_erg0:
-        move    #$41,n1
-        bsr     ev_usn
-; SPD (slot 4): f = 0.5 Hz 2^(9u): cyclic rotation and grain phase step; in the
-; shimmer zone the grain lasts 0.75 L2 S ticks instead (SIZE sets it)
-        move    x:(r6+$4),x0
-        mpyi    #>$408102,x0,a
-        asl     a                               ; v/127
+        add     y1,b            #$0,y0
+        tst     b               a,x1
+        tlt     y0,b
+        move    x:(r6+$1),y0
+        mpy     x1,x0,a         b,y1
+        mpyi    #>$600000,y1,b
+        sub     #>$600000,b
+        move    a,x1
+        move    b,x0
+        mpyi    #>$04c630,x0,b
+        add     #>$1d236d,b
+        mpyi    #>$408102,y0,a
+        asl     a               b,y0
+        mpy     y0,x0,b         #>$600000,y0
+        add     #>$585767,b
+        move    y1,x:(r7+$38)
+        tfr     a,b             b,y1
+        cmp     y0,b
+        tlt     y0,b
+        add     x1,a            #$0,y0
+        mpy     x0,y1,b         b,x1
+        add     #>$7ffc14,b
+        cmp     x1,a
+        tge     x1,a
+        tst     a               b,x0
+        tlt     y0,a
+        mpy     x0,x0,b
         move    a,x0
-        mpyi    #>$480000,x0,a
+        mpyi    #>$4ccccd,x0,a
         asl     a
-        sub     #>$7fffff,a                     ; v = (9u-9)/8
-        bsr     ev_exq
+        neg     a               b,y0
+        mpyi    #>$666666,x0,b
+        add     #>$7fffff,a
+        mpy     y0,y0,b         b,y0
         move    a,x0
-        mpy     x0,x0,a
-        move    a,x0                            ; f/256 Hz
-        mpyi    #>$095659,x0,a
-        move    a,x:(r7+$45)
-        mpyi    #>389566,x0,a
-        and     #>$fffffe,a
-        move    a1,x:(r7+$3c)
-        move    x:(r7+$37),a
+        mpy     x0,x0,b         b,x0
+        neg     b
+        add     #>$7fffff,b
+        move    x:(r7+$5d),x1
+        move    b,y1
+        mpyi    #>$555555,y1,b
         tst     a
-        beq     ev_loop
-        move    x:(r7+$38),x0
-        mpyi    #>$a00000,x0,a
-        bsr     ev_exq
-        move    a,x0
+        tle     y0,b
+        sub     x1,b
+        asr     #$3,b,b
         mpy     x0,x0,a
-        move    a,x0                            ; 2^(-6u)
-        mpyi    #>1279978,x0,a
-        and     #>$fffffe,a
-        move    a1,x:(r7+$3c)
+        move    b,x:(r7+$5e)
+        move    a,x:(r7+$3a)
         bra     ev_loop
-ev_gr2:
+ev_grhi:
+        btst    #0,x0
+        bcs     ev_gr3
 ; PRE (slot 7): D = 154 * 2^(5.16u) samples (7..250 ms), as a fraction of 5512, at most 5008 (227 ms, from PRE 124)
+; reverse heads advance 2/W of the window per tick: drho = 2^25/154 * 2^(-5.16 max(u, u42))
+ev_gr2:
         move    x:(r6+$c),a
         and     #>$00ff00,a
         asl     #$8,a,a
-        move    a1,x0
-        mpyi    #>$408102,x0,a
-        asl     a                               ; v/127
-        move    a,x:(r7+$6)
-        move    a,x0
-        mpyi    #>$5295ce,x0,a
-        sub     #>$5295ce,a
-        bsr     ev_exq
-        move    a,x0
-        mpy     x0,x0,a
-        move    #>$744bcc,x0
-        cmp     x0,a
-        tgt     x0,a                            ; D <= 5008
-        tfr     a,b
-        move    #$65,n1
-        bsr     ev_upd
-; reverse heads advance 2/W of the window per tick: drho = 2^25/154 * 2^(-5.16 max(u, u42))
-        move    x:(r7+$6),a
-        move    #>$402e50,x0
-        cmp     x0,a
-        tlt     x0,a
-        move    #>$7c91bf,x0
-        cmp     x0,a
+        move    x:(r7+$65),y1
+        move    a1,y0
+        mpyi    #>$408102,y0,a
+        asl     a
+        nop
+        move    a,y0
+        mpyi    #>$5295ce,y0,b
+        sub     #>$5295ce,b
+        tfr     y0,a            #>$402e50,y0
+        cmp     y0,a            #>$7c91bf,x0
+        tlt     y0,a
+        cmp     x0,a            b,x1
         tgt     x0,a
+        mpyi    #>$04c630,x1,b
+        add     #>$1d236d,b
         move    a,x0
         mpyi    #>$ad6a32,x0,a
-        bsr     ev_exq
+        move    b,x0
+        mpy     x1,x0,b         a,x0
+        mpyi    #>$04c630,x0,a
+        add     #>$1d236d,a
+        add     #>$585767,b
+        move    a,y0
+        mpy     y0,x0,b         b,y0
+        add     #>$585767,b
+        mpy     x1,y0,a
+        add     #>$7ffc14,a
+        move    b,y0
+        mpy     y0,x0,a         a,y0
+        add     #>$7ffc14,a
+        mpy     y0,y0,b
         move    a,x0
-        mpy     x0,x0,a
+        mpy     x0,x0,a         b,x0
+        mpy     x0,x0,b
         move    a,x0
-        mpyi    #>217886,x0,a
+        mpy     x0,x0,a         b,y0
+        mpy     y0,y0,b         #>$744bcc,x0
+        cmp     x0,b            a,y0
+        tgt     x0,b
+        mpy     y0,y0,a
+        sub     y1,b
+        move    a,y1
+        asr     #$3,b,b
+        mpyi    #>$03531e,y1,a
+        move    b,x:(r7+$66)
         move    a1,x:(r7+$1a)
 ; REV (slot 8): a change ducks the pre-delay output, switches at silence, reopens
         move    x:(r6+$d),a
         and     #>$ff0000,a
-        move    a1,x0
-        tfr     x0,a
-        tst     a
         move    #>$1,x0
+        move    a1,y0
+        tfr     y0,a
+        tst     a
         tne     x0,a                            ; requested mode
         move    x:(r7+$67),x0
+        move    x:(r7+$63),y1
         cmp     x0,a
         beq     ev_rvok
         move    a,x1
-        move    x:(r7+$63),b
+        tfr     y1,b
         cmp     #>$002000,b
         bge     ev_rvdk
         move    x1,x:(r7+$67)                   ; closed: switch
@@ -521,83 +433,306 @@ ev_rvdk:
 ev_rvok:
         move    #>$7fffff,b
 ev_rvup:
-        move    #$63,n1
-        bsr     ev_upd
+        sub     y1,b
+        asr     #$3,b,b
+        nop
+        move    b,x:(r7+$64)
+        bra     ev_loop
+ev_gr1:
+; ABSB (slot 2): diffusion 0..0.8 up to 0.3, then damping d = (u-0.3)/0.7, absorb clp = 0.07 + 0.93 (1-d)^2
+; DPTH (slot 3), t: below 0 cyclic c = 0.9 t^2; to 0.75 ergodic e = 0.9 (t/0.75)^2;
+; above, shimmer s = (t-0.75)/0.25 of the grains glide up an octave, e = 0.9 (1-s)
+        move    x:(r6+$2),y0
+        mpyi    #>$408102,y0,a
+        asl     a               #>$666666,y1
+        move    x:(r7+$6e),y0
+        move    a,x1
+        mpyi    #>$555555,x1,b
+        asl     #$2,b,b
+        cmp     y1,b            x1,a
+        tge     y1,b
+        sub     #>$266666,a
+        tst     a               #$0,y1
+        tlt     y1,a
+        move    x:(r7+$5b),x1
+        sub     y0,b            a,x0
+        asr     #$3,b,b
+        move    x:(r6+$3),a
+        sub     #>$400000,a
+        move    b,x:(r7+$6f)
+        move    a,y0
+        mpyi    #>$410410,y0,b
+        asl     #$2,b,b
+        mpyi    #>$5b6db7,x0,a
+        asl     a               b,x0
+        mpyi    #>$39999a,x0,b
+        neg     a
+        add     #>$7fffff,a
+        tfr     x0,b            b,y0
+        mpy     y0,x0,a         a,y0
+        tst     b
+        tge     y1,a
+        mpy     y0,y0,b
+        move    x:(r7+$3f),y1
+        sub     y1,a            b,y0
+        mpyi    #>$770a3d,y0,b
+        add     #>$08f5c3,b
+        sub     x1,b
+        asr     #$3,b,b
+        move    a,y0
+        move    b,x:(r7+$5c)
+        tfr     y0,b
+        asr     #$3,b,b
+        abs     a
+        tfr     y1,b            b,x1
+        add     y0,b
+        cmp     #>$000400,a
+        tge     y1,b
+        move    #$0,a
+        move    b,y0
+        tge     x1,a
+        move    y0,x:(r7+$3f)
+        move    a,x:(r7+$40)
+        clr     b                               ; t = x0, the cyclic depth now = y0
+        tfr     x0,a
+        move    b,x:(r7+$37)
+        tst     a
+        ble     ev_erg0
+        cmp     #>$600000,a
+        bgt     ev_shim
+        mpyi    #>$555555,x0,a
+        asl     a
+        nop
+        move    a,x0                            ; t/0.75
+        mpy     x0,x0,a
+        nop
+        move    a,x0
+        mpyi    #>$733333,x0,b                  ; e
+        bra     ev_erg0
+ev_shim:
+        sub     #>$600000,a
+        asl     #$2,a,a
+        nop
+        move    a,x0                            ; s, limited at 1
+; no new gliding grains until the cyclic depth has glided to exactly 0: a glide
+; under a large cyclic offset would read ahead of its line
+        tfr     y0,b
+        tst     b
+        bne     ev_sblk
+        move    x0,x:(r7+$37)
+ev_sblk:
+        move    #>$733333,b
+        mpyi    #>$733333,x0,a
+        sub     a,b                             ; e = 0.9 (1 - s)
+ev_erg0:
+; SPD (slot 4): f = 0.5 Hz 2^(9u): cyclic rotation and grain phase step; in the shimmer zone the grain
+; lasts 0.75 L2 S ticks instead (SIZE sets it). Both steps are worked out side by side
+        move    x:(r6+$4),y0
+        mpyi    #>$408102,y0,a
+        asl     a
+        move    x:(r7+$41),x0
+        sub     x0,b            a,y1
+        mpyi    #>$480000,y1,a
+        asl     a
+        sub     #>$7fffff,a
+        abs     b               b,y1
+        tfr     y1,a            a,x1
+        asr     #$3,a,a
+        nop
+        tfr     x0,a            a,y0
+        add     y1,a
+        cmp     #>$000400,b
+        tge     x0,a
+        move    #$0,b
+        tge     y0,b
+        move    a,x:(r7+$41)
+        mpyi    #>$04c630,x1,a
+        add     #>$1d236d,a
+        move    b,x:(r7+$42)
+        move    x:(r7+$38),x0
+        mpyi    #>$a00000,x0,b
+        move    a,y0
+        mpy     x1,y0,a         b,y0
+        add     #>$585767,a
+        mpyi    #>$04c630,y0,b
+        add     #>$1d236d,b
+        move    a,y1
+        mpy     y1,x1,b         b,x0
+        mpy     y0,x0,a
+        add     #>$585767,a
+        add     #>$7ffc14,b
+        move    a,x0
+        mpy     y0,x0,a         b,x0
+        add     #>$7ffc14,a
+        mpy     x0,x0,b
+        move    a,y0
+        mpy     y0,y0,a         b,x0
+        mpy     x0,x0,b
+        move    a,y0
+        mpy     y0,y0,a         b,y0
+        mpy     y0,y0,b
+        move    a,x0
+        mpy     x0,x0,a         b,x0
+        mpyi    #>$05f1be,x0,b
+        and     #>$fffffe,b
+        move    a,y1
+        move    b1,x1
+        mpyi    #>$1387ea,y1,b
+        move    x:(r7+$37),a
+        and     #>$fffffe,b
+        tst     a
+        teq     x1,b
+        mpyi    #>$095659,x0,a
+        move    b1,x:(r7+$3c)
+        move    a,x:(r7+$45)
         bra     ev_loop
 ev_gr3:
 ; MIX (slot 5): equal power, wg = sin(pi m/2), dg = cos(pi m/2); 0 is the exact dry
         move    x:(r6+$5),x0
         mpyi    #>$408102,x0,a
-        asl     a                               ; v/127
-        move    a,x:(r7+$7)
+        asl     a
+        lua     (r7+$3d),r1
+        move    a,x0
         tst     a
         beq     ev_mxz                          ; MIX 0: no wet gains or tilt to work out
-        bsr     ev_sin
-        move    a,x0                            ; wet gain, limited at 1
-        move    x0,x:(r7+$8)
-        move    x:(r7+$7),b
-        move    #>$7fffff,a
-        sub     b,a                             ; 1 - m
-        bsr     ev_sin
-        sub     #>$7fffff,a                     ; dg - 1
-        tfr     a,b
-        move    #$3d,n1
-        bsr     ev_usn
 ; TILT (slot 6, SETUP A), t: lows below 250 Hz 2^(-2t) (+-12 dB), highs above 2 kHz 2^(4t)
-; (-+24 dB), mids untouched: t0 = k wg, t1 = t0 (gL - 1), t2 = t0 (gH - 1), k = 3.5/64
-        move    x:(r6+$c),a
-        bsr     ev_kth
-        move    a,x:(r7+$6)
-        sub     #>$7fffff,a
-        asr     a
-        bsr     ev_exq
-        move    a,x0
+; (-+24 dB), mids untouched: t0 = k wg, t1 = t0 (gL - 1), t2 = t0 (gH - 1), k = 3.5/64.
+; A gain within 2^-13 of its target lands on it. The wet is never off here, so nothing to clear
         mpy     x0,x0,a
-        move    a,x:(r7+$7)                     ; gH/16
-        move    x:(r7+$6),a
-        add     #>$7fffff,a
-        asr     a
-        neg     a
-        bsr     ev_exq
-        move    a,x:(r7+$6)                     ; gL/4
-        move    x:(r7+$8),x0
-        mpyi    #>$070000,x0,b                  ; t0 = k wg
-        move    b,x:(r7+$8)
-        move    #$7b,n1
-        bsr     ev_usn
-        move    x:(r7+$6),a
-        sub     #>$200000,a                     ; (gL - 1)/4
-        move    a,x0
-        move    x:(r7+$8),y0
-        mpy     y0,x0,b
+        move    #>$7fffff,b
+        sub     x0,b            a,x1
+        mpyi    #>$0497e2,x1,a
+        add     #>$d6e7b8,a
+        move    b,y0
+        mpy     y0,y0,a         a,y1
+        mpy     y1,x1,b
+        move    a,y1
+        mpyi    #>$0497e2,y1,a
+        add     #>$d6e7b8,a
+        add     #>$648066,b
+        move    a,x1
+        mpy     y1,x1,a         b,y1
+        add     #>$648066,a
+        mpy     x0,y1,b         x:(r1),x0       ; v_dg
+        asl     b               a,x1
+        mpy     x1,y0,a
+        asl     a               #$3d,n1
+        sub     #>$7fffff,a
+        sub     x0,a            b,n2
+        move    x:(r6+$c),b
+        and     #>$ff0000,b
+        move    a,x1
+        tfr     x1,b            b1,y0
+        asr     #$3,b,b
+        abs     a
+        tfr     y0,b            b,y0
+        sub     #>$400000,b
+        nop
+        move    b,y1
+        mpyi    #>$410410,y1,b
         asl     #$2,b,b
-        move    #$7e,n1
-        bsr     ev_usn
-        move    x:(r7+$7),a
-        sub     #>$080000,a                     ; (gH - 1)/16
+        nop
+        tfr     x0,b            b,y1
+        add     x1,b
+        cmp     #>$000400,a
+        move    #$0,a
+        tge     x0,b
+        tge     y0,a
+        tfr     y1,b            b,x:(r1)+       ; v_dg
+        sub     #>$7fffff,b
+        asr     b               a,x:(r1)+n1     ; d_dg
+        nop
+        move    b,y0
+        mpyi    #>$04c630,y0,a
+        add     #>$1d236d,a
+        tfr     y1,b
+        add     #>$7fffff,b
+        asr     b
+        neg     b
         move    a,x0
-        move    x:(r7+$8),y0
-        mpy     y0,x0,b
-        asl     #$4,b,b
-        move    #$81,n1
-        bsr     ev_usn
-        bra     ev_mxc
+        mpy     y0,x0,b         b,x0
+        mpyi    #>$04c630,x0,a
+        add     #>$1d236d,a
+        add     #>$585767,b
+        move    a,x1
+        mpy     x1,x0,a         b,x1
+        add     #>$585767,a
+        mpy     x1,y0,b
+        add     #>$7ffc14,b
+        move    a,y0
+        mpy     y0,x0,b         b,x0
+        add     #>$7ffc14,b
+        mpy     x0,x0,a         n2,x1
+        move    b,y0
+        mpy     y0,y0,a         x:(r1),x0  a,y0 ; v_t0
+        mpyi    #>$070000,x1,b
+        mpy     y0,y0,a         a,y0
+        sub     x0,b            b,n5
+        mpy     y0,y0,a         a,y0
+        abs     b               b,y1
+        tfr     y1,a            a,n4
+        asr     #$3,a,a
+        move    #$2,n1
+        tfr     x0,a            a,x1
+        add     y1,a            n5,y1
+        cmp     #>$000400,b
+        tge     x0,a
+        move    n4,b
+        move    a,x:(r1)+                       ; v_t0
+        move    #$0,a
+        tge     x1,a
+        sub     #>$200000,b
+        move    a,x:(r1)+n1                     ; d_t0
+        mpy     y0,y0,b         b,x1
+        mpy     y1,x1,a         x:(r1),x1       ; v_t1
+        asl     #$2,a,a
+        sub     x1,a            b,n3
+        move    n3,b
+        sub     #>$080000,b
+        abs     a               a,y1
+        tfr     y1,b            b,x0
+        asr     #$3,b,b
+        nop
+        tfr     x1,b            b,y0
+        add     y1,b            n5,y1
+        cmp     #>$000400,a
+        tge     x1,b
+        move    #$0,a
+        tge     y0,a
+        move    b,x:(r1)+                       ; v_t1
+        mpy     x0,y1,a         a,x:(r1)+n1     ; d_t1
+        asl     #$4,a,a
+        move    x:(r1),y0                       ; v_t2
+        sub     y0,a
+        nop
+        move    a,x0
+        abs     a               x0,b
+        asr     #$3,b,b
+        nop
+        tfr     y0,b            b,y1
+        add     x0,b
+        cmp     #>$000400,a
+        tge     y0,b
+        move    #$0,a
+        tge     y1,a
+        move    b,x:(r1)+                       ; v_t2
+        move    a,x:(r1)                        ; d_t2
+        bra     ev_loop
 ev_mxz:
 ; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the
 ; full path computes there, for less: MIX 0 must not be the dearest setting)
-        clr     b
         move    #$3d,n1
-        bsr     ev_usn
         clr     b
+        bsr     ev_usn
         move    #$7b,n1
-        bsr     ev_usn
         clr     b
+        bsr     ev_usn
         move    #$7e,n1
-        bsr     ev_usn
         clr     b
-        move    #$81,n1
         bsr     ev_usn
-ev_mxc:
+        move    #$81,n1
+        clr     b
+        bsr     ev_usn
 ; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry
         clr     a
         move    x:(r7+$7b),b
@@ -1303,17 +1438,7 @@ ev_end:
         rts
 ev_tail:
         rts
-; Per-call subroutines. Only the knob groups call these, never the frame loop.
-; ev_upd: b = target, n1 = the offset of v_p: d_p = (target - v_p)/8
-ev_upd:
-        move    r7,r1
-        lua     (r1+n1),r1
-        move    x:(r1)+,a                       ; now
-        sub     a,b                             ; target - now
-        asr     #$3,b,b
-        move    b,x:(r1)
-        rts
-; ev_usn: the same, landing on the target when within 2^-13
+; ev_usn: b = target, n1 = the offset of v_p: d_p = (target - v_p)/8, or land on the target when within 2^-13
 ev_usn:
         move    r7,r1
         lua     (r1+n1),r1
@@ -1332,47 +1457,4 @@ ev_uglid:
         tfr     x0,b
         asr     #$3,b,b
         move    b,x:(r1+$1)
-        rts
-; ev_kth: a = a knob in the high byte (ev_ktp: a clean word) -> x0 = a = (v - 64)/63 limited to [-1, 1)
-ev_kth:
-        and     #>$ff0000,a
-        move    a1,x0
-        tfr     x0,a
-ev_ktp:
-        sub     #>$400000,a                     ; v/128 - 1/2
-        move    a,x0
-        mpyi    #>$410410,x0,a
-        asl     #$2,a,a
-        move    a,x0                            ; t, limited
-        tfr     x0,a
-        rts
-; ev_exq: a = v in [-1.125, 0] -> a = (2^v)^4. Clobbers x0, y0.
-ev_exq:
-        move    a,x0
-        mpyi    #>$04c630,x0,a
-        add     #>$1d236d,a
-        move    a,y0
-        mpy     y0,x0,a
-        add     #>$585767,a
-        move    a,y0
-        mpy     y0,x0,a
-        add     #>$7ffc14,a
-        move    a,x0
-        mpy     x0,x0,a
-        move    a,x0
-        mpy     x0,x0,a
-        rts
-; ev_sin: a = m in [0, 1] -> a = sin(pi m/2). Clobbers x0, x1, y0.
-ev_sin:
-        move    a,x0
-        mpy     x0,x0,a
-        move    a,x1                            ; m^2
-        mpyi    #>$0497e2,x1,a
-        add     #>$d6e7b8,a
-        move    a,y0
-        mpy     x1,y0,a
-        add     #>$648066,a
-        move    a,y0
-        mpy     y0,x0,a                         ; s/2
-        asl     a
         rts
