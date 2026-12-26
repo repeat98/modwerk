@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 2,
+  "id": "improved-readouts",
+  "key": "IMPROVED READOUTS",
+  "name": "Improved Readouts",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "npp1993",
+    "name": "Nathaniel Pavel",
+    "credits": [
+      "Nathaniel Pavel (@npp1993): the module, its design and code. The way times and frequencies read follows their Analog Rytm MKII modules Improved AMP and Filter Hz."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "IMPROVED READOUTS",
+    "family": "Workflow",
+    "summary": "Finer attack, release and filter envelopes, 37 steps up to 5 ms, with times in ms and filter and EQ frequencies in Hz.",
+    "overview": "Set an attack to 0.8 ms, 1.2 ms or 15 ms and read it on the knob. The AMP's ATK and REL and the stock FILTER's ATK and DEC get new times: fine steps where a hit is shaped, 10 s at the top. They, the AMP's HOLD, the FILTER's BASE and WDTH, the EQUALIZER's FRQ1 and FRQ2 and the DJ EQUALIZER's LS F and HS F show what they do in ms, seconds, Hz and kHz in place of 0-127. WDTH reads the upper end of the band, and turning BASE or WDTH shows both ends. Projects made without the module play with the new times while it is installed.",
+    "highlights": [
+      "AMP ATK and REL: 0.4 to 3 ms in 0.1 ms steps, 37 positions up to 5 ms where stock has 3, 10 s at the top",
+      "FILTER ATK and DEC: the same times, in steps of the filter's own 0.36 ms, fixed in ms when the tempo changes",
+      "FILTER BASE and WDTH as the two ends of the band in Hz, shown together; EQUALIZER and DJ EQUALIZER frequencies in Hz",
+      "Parameter locks, scenes and LFOs work as before, and locks read the same way",
+      "ENVELOPE TIMES under PROJ > MODWERK > SETTINGS: STOCK plays stock's times again, shown in ms"
+    ],
+    "usage": [
+      "Open the AMP page and turn ATK or REL: the text under the knob is the time, m for milliseconds and s from 1 second.",
+      "Open a track's FILTER and turn BASE or WDTH: BASE is where the band starts and WDTH where it ends, in Hz, with a k from 1 kHz. OPEN means no upper limit.",
+      "Hold a trig, or a scene key, and turn a knob: the locked value reads the same way."
+    ]
+  },
+  "controls": [
+    {
+      "name": "ENVELOPE TIMES",
+      "default": 0,
+      "count": 2,
+      "labels": [
+        "FINE",
+        "STOCK"
+      ],
+      "doc": "FINE plays the module's envelope times. STOCK plays stock's times again on every track, and the knobs show those in ms. Kept by the base under PROJ > MODWERK > SETTINGS, not in the project."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "OS 1.40C, MKII.",
+      "Projects made without the module sound different: a knob keeps its position, and the position now means another time (AMP ATK 64 was 0.7 s and is 36 ms). PROJ > MODWERK > SETTINGS > ENVELOPE TIMES at STOCK brings stock's times back, for the whole instrument.",
+      "Values are stored, locked and sent over MIDI as 0-127, as stock does. While the crossfader moves a value the page shows the set value, as stock does.",
+      "AMP ATK, HOLD and REL follow the project tempo with SYNC on in AMP SETUP; HOLD then keeps stock's steps. The FILTER's ATK and DEC no longer follow the tempo.",
+      "On a track with a module's effect on FX1 or FX2 the shortest time is 4.1 ms (AMP REL 2.1 ms) at 120 BPM, so that an effect that follows the tempo still finds it. There it follows the tempo: 8.1 ms at 60 BPM.",
+      "FM SYNTH and POLY8 shape their notes themselves, with stock's times: on their tracks the AMP page's times are not what they play.",
+      "REL is the time to -60 dB, not the length of its ramp.",
+      "FILTER frequencies are where its resonance sounds; with Q at 0 the -3 dB point is about 1.6 times away. An EQ shelf's frequency is where it is within 3 dB of its full gain."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-23",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "about 7 KB",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The package's header: 6,768 bytes of code and data and 532 of state; one call in the frame interrupt, 13 pointer words in four stock page descriptors, one row in the base's settings table, two hooks (ev_in_use, ev_bank_loaded), no DSP code.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire, in the frame interrupt",
+      "display": "0.8 points of the frame while no track uses it, 1.8 with all eight in use, 0 at rest (MKII)",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "At STOCK, and in a project that uses none of these envelopes, its call is taken out of the frame interrupt. Else, while no track needs it: one test a frame, and a look at the eight tracks when a note starts and every 12 ms. In use, for each track that sounds with ATK, REL or a FILTER with a DPTH: its values are compared with the last frame's, and looked up again when they changed. The texts are made in the UI task when their page is drawn, and the look for an envelope in the project is there too: a little of it a tick.",
+      "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "One instance; one setting, ENVELOPE TIMES. CPU measured on an MKII with no track using it, at STOCK, and with all eight tracks in use.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "In a project that uses it, up to 0.8 points of the frame interrupt while no playing track does, and 1.8 with all eight tracks playing AMP times and a FILTER envelope. At STOCK, or in a project without these envelopes, none: it rests.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code: the audio path is stock's.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "About 7 KB of ColdFire RAM.",
+        "source": "TESTING.md"
+      }
+    },
+    "cpuPrice": {
+      "value": 0.7,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-23",
+      "conditions": "G01, Part 1 (stock defaults): a trig every four steps on T3 and T5-T8 in their default slots; FILTER and DELAY on every track; 135 BPM; base development twin d324c269 of base 0.8.10, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 50.7 % before, 51.4 % installed and used nowhere; CPU meter 68.4 % before, 68.8 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the author's MKII, OS 1.40C (22 and 23 December 2026): the test procedure with the listed package, on base 0.8.10, with pattern changes, its CPU cost with no track using it, at STOCK and in use. With an earlier package that has the same code in the frame interrupt: Tape Echo and TZ Flanger keep the tempo beside a long ATK, recorded from MAIN, and ENVELOPE TIMES switched while playing. With packages of the day before that have the same times: attacks, releases, FILTER decays and the frequencies recorded against the text on screen, and the listed package kept beside 26 modules on base 0.8.6 through a power cycle. In the emulator: every knob position and hundreds of random settings through the DSP's own law, and when the module rests and wakes. An independent code review found no open defect. Not covered: an MKI, and the new envelope times judged by ear.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "19733102a3e2426f9ccc3d9009984ef5063b99e7",
+    "gates": [
+      "modules/improved-readouts/verify.py"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put a drum loop or a long sample on an audio track, place a few trigs and press PLAY.",
+          "Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.",
+          "Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.",
+          "Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.",
+          "To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's times on every track, choose STOCK under PROJ > MODWERK > SETTINGS > ENVELOPE TIMES."
+        ]
+      },
+      "screenshots": [
+        "media/ot-amp-times.png",
+        "media/ot-filter-band.png",
+        "media/ot-eq-frequencies.png",
+        "media/ot-envelope-times.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    },
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "e8e6a6e60009e39b58d5c3603c7e57cf47348837e76d7a7cdd28a77ba750fb8c",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 61168,
+          "maxConfiguration": 61168,
+          "maxInstances": 1,
+          "budget": 96505,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "One event is the module's one call in a frame interrupt. Static bound 3,823 instructions, 61,168 cycles at 16 cycles an instruction: all eight tracks on the longest path (every value changed since the last frame, SYNC on, REL over 5 s at 30 BPM or the offset of a track that keeps the tempo, a FILTER with a DPTH on FX1 and FX2) and the tempo changed in the same frame. Dearest frame provoked in the emulator: 2,476 instructions, 39,616 cycles; with all eight tracks keeping the tempo, 1,603. Evidence: evidence/performance.json.",
+            "parameterModulation": "ATK, REL and both FILTERs' ATK and DEC moved on all eight tracks by 1,000 MIDI messages a second for 15 s: mean 2,170 instructions a frame, most 2,399. A value that did not change costs its compare: eight tracks, 429.",
+            "modeSwitching": "AMP SYNC on and off, a tempo drop from 250 to 30 BPM, a Part change, STOP and PLAY while playing: all under the static bound. ENVELOPE TIMES at STOCK leaves after one test.",
+            "maxLoad": "Eight tracks playing at 250 BPM under that flood: the longest frame interrupt grew by 12.7 us of 362.8 us, idle time fell by 3.3 points, no message dropped, no hang (emulator). On the unit, eight tracks playing with AMP times and a FILTER envelope: 1.8 points of the frame interrupt, 0.7 of the CPU meter.",
+            "inputConditions": "No audio or MIDI input of its own. While no track uses it, it adds 0.7 to 0.8 points of the frame interrupt (unit, evidence/cpu-price.json): 39 instructions a frame, and a look at the tracks when a note starts and every 32nd frame. At STOCK, or in a project that uses none of these envelopes, its call is not in the frame interrupt."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 6768,
+            "wordBits": 8,
+            "bytes": 6768,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 532,
+            "wordBits": 8,
+            "bytes": 532,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 7300,
+        "maxInstances": 1,
+        "totalBytes": 7300,
+        "conditions": "From the header of the USB package bd56dd30: 6,768 bytes of code and data and 532 of bss in the base's module RAM. No DSP memory, no stock block reused and no scratch. In the frame interrupt it uses under 100 bytes of the interrupt's stack; the texts are made on the UI task's stack while their page is drawn.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "bd56dd30a4aa50809beb77414ddbd01eb4e1262d5e2680e0bff32a3bca59093b",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-23",
+        "tester": "npp1993",
+        "sourceRevision": "19733102a3e2426f9ccc3d9009984ef5063b99e7",
+        "imageSha256": "bd56dd30a4aa50809beb77414ddbd01eb4e1262d5e2680e0bff32a3bca59093b",
+        "summary": "On the author's Octatrack MKII (OS 1.40C), 23 December 2026, over USB, on a development twin of base 0.8.10: npm run test:procedure on package bd56dd30 passed every unit step, with 133 pattern changes in a 1-minute soak; 0.7 points of the frame interrupt while no playing track uses it, none at STOCK, 1.8 with all eight tracks in use. Package ab3909f7, which has the same code in the frame interrupt instruction for instruction, was recorded from MAIN with Tape Echo and TZ Flanger beside a long ATK: both keep the project's tempo, at 135 BPM and turned to 120. ENVELOPE TIMES was switched to STOCK and back while playing with bd56dd30: stock's values were back in the track record. Packages of 22 December, with the same times, had attacks, releases, FILTER decays and the frequencies recorded against the text on screen (TESTING.md).",
+        "limitations": [
+          "Not judged by ear yet: the author used an earlier package by hand, which had the texts and stock's envelope times. The new times were recorded and measured, not listened to.",
+          "Not run on an MKI: the author has none.",
+          "Not recorded as sound: the FILTER's ATK, and HOLD's time with SYNC off.",
+          "Recorded as sound on track 1 (FLEX) from MAIN only; the other tracks and machines rest on the emulator and on the per-track arithmetic being the same.",
+          "The limits in the README (a value that first appears in the middle of a note, REL over 5 s with a short FILTER stage) were found in the code and checked in the emulator, not heard on the unit.",
+          "The setting at STOCK through a power cycle was not tried; kept beside 26 modules on base 0.8.6, the package itself came back after one.",
+          "The knobs' texts, locks and pages were read on the unit with earlier packages that have the same code for them, not again with bd56dd30.",
+          "The emulator step of test:procedure was left out; the emulator runs in TESTING.md were made separately.",
+          "Resting at FINE, in a project without these envelopes, was seen in the emulator only; the project on the unit uses them."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put a drum loop or a long sample on an audio track, place a few trigs and press PLAY.",
+            "Open the AMP page and turn ATK up from 0, one click at a time: at 120 BPM it reads 0.4m, 0.5m, 0.6m. Hear the click at the start go soft.",
+            "Turn HOLD down, then REL up from 0, to shorten the notes and give them a tail.",
+            "Put a FILTER on FX1. Turn WDTH down until the text shows about 400, turn DPTH up, and set DEC to about 40m: each trig now opens the filter for a moment.",
+            "To get back, set ATK to 0, HOLD to 127 and REL to 127 (INF), DPTH to its middle and WDTH to 127. For stock's times on every track, choose STOCK under PROJ > MODWERK > SETTINGS > ENVELOPE TIMES."
+          ]
+        },
+        "screenshots": [
+          "media/ot-amp-times.png",
+          "media/ot-filter-band.png",
+          "media/ot-eq-frequencies.png",
+          "media/ot-envelope-times.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original authored source by Nathaniel Pavel (@npp1993). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+  },
+  "media": [
+    {
+      "path": "media/ot-amp-times.png",
+      "captureType": "hardware",
+      "caption": "Turn ATK or REL on the AMP page: the text is the time, m for milliseconds. Try an ATK of 0.8m for a tight start without a click.",
+      "alt": "The AMP page: ATK reads 0.8m, HOLD 1.375 and REL 2.1m; VOL and BAL show no text.",
+      "credit": "Nathaniel Pavel (capture on their MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "AMP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
+        "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
+      }
+    },
+    {
+      "path": "media/ot-filter-band.png",
+      "captureType": "hardware",
+      "caption": "Turn BASE or WDTH on a FILTER: both ends of the band show in Hz, here 72 Hz to 1.92 kHz.",
+      "alt": "The FX1 FILTER page: BASE reads 72 and WDTH 1.92k.",
+      "credit": "Nathaniel Pavel (capture on their MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 FILTER",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
+        "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
+      }
+    },
+    {
+      "path": "media/ot-eq-frequencies.png",
+      "captureType": "hardware",
+      "caption": "Turn FRQ1 or FRQ2 on an EQUALIZER to set a band by its frequency, in Hz and with a k from 1 kHz.",
+      "alt": "The FX1 EQUALIZER page: FRQ1 reads 1.95k and FRQ2 3.75k.",
+      "credit": "Nathaniel Pavel (capture on their MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 EQUALIZER",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "f9a95ae57d8a96b2ad333ff288e4735f5e03d686e4535f86396e2f95ae5cb04f",
+        "setup": "The author's MKII over USB, 22 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts alone in a 70-second trial (package SHA-256 a1157d89…), bank L pattern 1 of the author's scratch project, 135 BPM, stopped. The unit's LCD framebuffer read over USB (device-send png step) while the knob's text showed, 256 x 128, two pixels a dot. The trial rolled back and the Part was put back byte for byte."
+      }
+    },
+    {
+      "path": "media/ot-envelope-times.png",
+      "captureType": "hardware",
+      "caption": "Open PROJ > MODWERK > SETTINGS > ENVELOPE TIMES: FINE is the module's times, STOCK brings stock's back on every track.",
+      "alt": "The ENVELOPE TIMES setting: FINE is chosen, STOCK is the other choice.",
+      "credit": "Nathaniel Pavel (capture on their MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PROJ > MODWERK > SETTINGS",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
+        "setup": "The author's MKII over USB, 23 December 2026: a development twin of Modwerk base 0.8.10 (MAIN SHA-256 in imageSha256) booted from RAM, Improved Readouts (package SHA-256 ab3909f7…) with TZ Flanger and Tape Echo in a trial, bank L pattern 1 of the author's scratch project, playing. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back; nothing was kept."
+      }
+    }
+  ],
+  "access": {
+    "location": "The AMP page; FX1 or FX2 with FILTER, EQUALIZER or DJ EQUALIZER, on an audio track. The setting: PROJ > MODWERK > SETTINGS.",
+    "steps": [
+      "Open the AMP page and turn ATK or REL: the text under the knob is the time, m for milliseconds and s from 1 second.",
+      "Open a track's FILTER and turn BASE or WDTH: BASE is where the band starts and WDTH where it ends, in Hz, with a k from 1 kHz. OPEN means no upper limit.",
+      "Hold a trig, or a scene key, and turn a knob: the locked value reads the same way.",
+      "For stock's envelope times on every track: PROJ > MODWERK > SETTINGS > ENVELOPE TIMES, choose STOCK."
+    ],
+    "screenshots": [
+      "media/ot-amp-times.png",
+      "media/ot-filter-band.png",
+      "media/ot-eq-frequencies.png",
+      "media/ot-envelope-times.png"
+    ]
+  }
+}

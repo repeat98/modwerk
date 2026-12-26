@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 320 192" class="signal-art" fill="none" role="img" aria-labelledby="title description">
+<title id="title">Improved Readouts: finer envelope times, shown in ms</title>
+<desc id="description">A conceptual diagram: one envelope over a time ruler whose marks are close together at the start, with a few slower attacks behind it, and the chosen attack's time written beside its peak. It illustrates the idea, not a measured envelope or a screen.</desc>
+<style>.signal-art{ width: 100%; height: calc(100% - 46px); overflow: visible; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.signal-grid{ stroke: #ffffff; opacity: .035; stroke-width: .7; }
+.signal-main{ stroke: #b5a0ff; stroke-width: 2.3; }
+.signal-secondary{ stroke: #b5a0ff; opacity: .45; stroke-width: 1.7; }
+.signal-ghost{ stroke: #b5a0ff; opacity: .2; stroke-width: 1.3; }
+.signal-dot, .rhythm-on{ fill: #b5a0ff; }
+.rhythm-off{ stroke: #b5a0ff; fill: #2c2837; opacity: .4; }
+.signal-art text{ fill: #b5a0ff; opacity: .52; font: 8px monospace; letter-spacing: .7px; stroke: none; }
+.signal-art text.state{ opacity: .9; font: 11px monospace; letter-spacing: 1px; }</style>
+<rect width="320" height="192" fill="#1c1c22"/>
+<g class="signal-grid"><path d="M20 52H300"></path><path d="M20 97H300"></path><path d="M20 142H300"></path><path d="M64 33V163"></path><path d="M128 33V163"></path><path d="M192 33V163"></path><path d="M256 33V163"></path></g>
+<g><path class="signal-secondary" d="M44 142L104 58"/><path class="signal-ghost" d="M44 142L124 58"/><path class="signal-ghost" d="M44 142L144 58"/><path class="signal-main" d="M44 142L84 58C96 104 128 136 276 142"/><path class="signal-secondary" d="M44 146V156"/><path class="signal-secondary" d="M49 146V152"/><path class="signal-secondary" d="M54 146V152"/><path class="signal-secondary" d="M59 146V152"/><path class="signal-secondary" d="M64 146V152"/><path class="signal-secondary" d="M69 146V156"/><path class="signal-secondary" d="M74 146V152"/><path class="signal-secondary" d="M79 146V152"/><path class="signal-secondary" d="M84 146V152"/><path class="signal-secondary" d="M89 146V152"/><path class="signal-secondary" d="M94 146V156"/><path class="signal-secondary" d="M99 146V152"/><path class="signal-secondary" d="M104 146V152"/><path class="signal-secondary" d="M109 146V152"/><path class="signal-secondary" d="M114 146V152"/><path class="signal-secondary" d="M119 146V156"/><path class="signal-secondary" d="M124 146V152"/><path class="signal-secondary" d="M129 146V152"/><path class="signal-secondary" d="M134 146V152"/><path class="signal-secondary" d="M139 146V152"/><path class="signal-secondary" d="M144 146V156"/><path class="signal-ghost" d="M161 146V152"/><path class="signal-ghost" d="M185 146V152"/><path class="signal-ghost" d="M220 146V152"/><path class="signal-ghost" d="M268 146V152"/><circle class="signal-dot" cx="84" cy="58" r="3.6"/>
+<text class="state" x="166" y="62">0.8 ms</text><text x="166" y="78">ATK</text><text x="44" y="170">0</text><text x="136" y="170">2 ms</text><text x="252" y="170">10 s</text></g>
+</svg>
