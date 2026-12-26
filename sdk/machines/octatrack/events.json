@@ -2415,7 +2415,7 @@
    "results": "notify",
    "when": "stock is about to load the banks in a mask (LOAD PROJECT, the power-up, a reload)",
    "context": "the task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task)",
-   "contract": "A notification before stock's load. mask's low 16 bits name the banks; caller is the return address of stock's call, which tells the loads apart: 0x400853de is the load of a whole project (job 4). Stock has just switched its project directory (0x40025230) to that project there, so it is the place to read a module's own file for it (an MKI, OS 1.40C, 22 December 2026). A module that needs either at ev_bank_loaded keeps them here. d2-d7/a2-a6 must be kept, as C keeps them.",
+   "contract": "A notification before stock's load. mask's low 16 bits name the banks; caller is the return address of stock's call, which tells the loads apart: 0x400853de is the load of a whole project (job 4). Stock has just switched its project directory (0x40025230) to that project there, so it is the place to read a module's own file for it (an MKI, OS 1.40C, 22 December 2026). It is not the place for the other loads: for RELOAD PROJECT a module reads its file at ev_project_reloaded (seen on the same MKI), and after a power-up at ev_modules_ready, or in a card job of its own when that has not come yet (a module that does both had the right data there; which of the two read it was not recorded). The other two callers, 0x40084d66 (every bank but the current one, also the power-up's load) and 0x40085458 (the banks a job names), were only read in stock's code: whether a module sees them at a power-up, and what the directory names there, is not checked. A module that needs either at ev_bank_loaded keeps them here. d2-d7/a2-a6 must be kept, as C keeps them.",
    "order": "lower first, then module id; every handler runs. 10-90.",
    "subscribers": [],
    "orderEvidence": "No subscriber yet: MIDI Scenes and Kits are the first planned ones, and each keeps its own file, so neither depends on the other's order."
@@ -2538,7 +2538,7 @@
    "results": "or",
    "when": "RELOAD PROJECT has copied the project's .strd files back to .work; no stock site: the base raises it when the routine at 0x4008f180 returns",
    "context": "the task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task)",
-   "contract": "A module copies its own .strd file back to its .work file; stock's bank loads follow (ev_bank_load). The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): ev_project_new follows, and ev_banks_loaded did not.",
+   "contract": "A module copies its own .strd file back to its .work file and reads it here: the project stays the same, so stock's project directory is already right (an MKI, OS 1.40C, 22 December 2026). Stock's bank loads follow (ev_bank_load); which callers they come from is not checked. The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): ev_project_new follows, and ev_banks_loaded did not.",
    "order": "lower first, then module id; every handler runs. 10-90.",
    "subscribers": [],
    "raisers": [],
