@@ -72,6 +72,7 @@ Development base `cf0e6ea6` in RAM, no other module installed, on the MKII. The 
 | Case | Result |
 |---|---|
 | Part change while playing, no trig on the track | unit: 12 of 12, FB 60 and back (stress run) |
+| With Kits `5e7e0b17`, a Kit chosen by hand while playing | emulator with sound, 26 December 2026: **no fade**, the echo stays at about -20 dB and FB at 127, as without Defrost; the pattern stayed on Part 1. A known limit (README); not run on the unit |
 | Part change while playing, a trig on step 1 | unit: 12 of 12, FB stays 127 |
 | STOP, PLAY, a second STOP | heard on the unit, 25 December |
 | A Part by hand; a note on the last step before the change; a track muted in OTFX | emulator with sound; not heard on the unit |
