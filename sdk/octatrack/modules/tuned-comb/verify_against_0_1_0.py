@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """TUNED COMB held to its own 0.1.0 engine, sample for sample. No firmware, not hardware.
 
-    python3 -B verify_against_0_1_0.py [held] [moving] [split] [start] [memory]     (all: a few minutes)
+    python3 -B verify_against_0_1_0.py [held] [moving] [split] [start] [memory] [cost]     (all: a few minutes)
 
 Modwerk's tool, not part of Bryan T's module. 0.1.0's tuned_comb.asm is read from this repository's git history
 (its SHA-256 is checked) and both engines run in dsp_host on dsp_gate's synthetic image, as stress.py's does.
@@ -15,6 +15,7 @@ split   a trig at every position 1..15. Knobs held: bit-identical. Moving: 0.1.0
         samples, 0.36 ms). Bit-identical to 0.1.0 with only that changed.
 start   sound from the first sample: which settings differ from 0.1.0 at all, for how long and by how much; eight
         copies that start in one frame, their dearest frame in instructions; state memory from two seeds.
+cost    the dearest frame of moving knobs, split and unsplit, and of the start: at most DECLARED instructions a sample.
 memory  the words of the slot's buffer the lines touch: 0 .. 3,071 on an FX1 base, 128 .. 3,199 on an FX2 base.
 """
 import hashlib
@@ -37,6 +38,7 @@ APART = ("-r7", "1,2,3,4,5,6,7,8", "-audio", "9000")   # eight copies: state bel
 FX1, FX2, FX2B = 0x1000, 0x4000, 0x30000
 DATA = ((G.P, T.TABLE_AT, R.TABLE),
         (G.X, T.SINE_AT, [round(math.sin(2 * math.pi * i / 1024) * (G.Q - 1)) & 0xffffff for i in range(1024)]))
+DECLARED = 215                      # instructions a sample the package declares (octamod.module.json)
 LEAD = 32 * 16                      # silence before the sound: the start is over
 RND = random.Random(20261226)
 
@@ -212,6 +214,23 @@ def start(pr):
                    extra=DATA, x={0x256 + 2 * k: b for k, b in enumerate(eight)})
 
 
+def cost(pr):
+    r, n = random.Random(5), 3000
+    s = [c[:16 * n] for c in sound(16 * n, "noise", 0)]
+    edge = (0, 1, 24, 62, 63, 64, 65, 95, 126, 127)
+    kinds = {"all jump": lambda: [r.randrange(c) for c in T.COUNTS[:4]], "edges": lambda: [min(95, r.choice(edge))] + [r.choice(edge) for _ in range(3)],
+             "LP nearly open": lambda: [r.randrange(96), r.randrange(128), r.randrange(100, 128), r.choice(edge)]}
+    peaks = {}
+    for kind, draw in kinds.items():
+        rows = {b: draw() + [0, 100] for b in range(n)}
+        for sp in (None, 1, 8, 15):
+            peaks[f"{kind}, split {sp or 0}"] = pr.run(pr.new, [G.Instance(*s, rows=rows, split=sp)]).meter
+    worst = max(peaks, key=peaks.get)
+    pr.g(f"the dearest frame executes at most {DECLARED} instructions a sample", peaks[worst] <= DECLARED, f"{peaks[worst]:.2f} ({worst})")
+    peak = max(pr.run(pr.new, [G.Instance(*[c[:16 * 12] for c in s], knobs=k, split=sp)]).meter for k in knob_sets()[::3] for sp in (None, 1, 15))
+    pr.g("the start's frames execute no more", peak <= DECLARED, f"{peak:.2f}")
+
+
 def memory(pr):
     n = 16 * 700
     s = sound(n, "noise", 0)
@@ -237,7 +256,7 @@ def memory(pr):
 
 
 def main():
-    parts = {"held": held, "moving": moving, "split": split, "start": start, "memory": memory}
+    parts = {"held": held, "moving": moving, "split": split, "start": start, "memory": memory, "cost": cost}
     want = sys.argv[1:] or list(parts)
     G.require_tools(HERE)
     g = G.Gates("tuned-comb against 0.1.0")

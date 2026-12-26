@@ -114,7 +114,7 @@ proc:
 ; ---- the start: six main calls (b held at 0 in the first five: the loop is silent, the
 ; dry, faded into MIX as ever, passes) -- the setup and the gain; the steps, with LP
 ; closed; the rest of both lines cleared, a quarter each. Eight copies that start in one
-; frame stay inside it (README "Load").
+; frame stay inside it (TESTING.md "0.1.1").
         move    x:(r7+$0b),a
         add     #$1,a
         move    a1,x:(r7+$0b)           ; 1 .. 6
@@ -613,7 +613,7 @@ tq08z:
 ; four taps then R's ($600 - 3 on), r4 and r6 write L's s and its twin then
 ; R's ($600 on). Each sample: i and f from d, j = w - i - 1 (wrapped), the
 ; next write index w' and its twin; then each channel inline. Bit-identical to
-; the loop it replaced (verify_engine_0_1_0.py); README "Load".
+; the loop it replaced (verify_against_0_1_0.py).
         move    x:(r7+$01),r3           ; d
         move    x:(r7+$02),n3           ; its slope
         move    x:(r7+$07),r2           ; the MIX run
