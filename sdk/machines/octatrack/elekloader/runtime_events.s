@@ -1008,6 +1008,34 @@ modwerk_stock_4004a9d0_8:
         .space  8 | the site's own stock bytes
         jmp 0x4004a9d8
 
+| ---- 0x4004e474: ev_midi_knob_label
+        .globl  modwerk_site_4004e474
+modwerk_site_4004e474:
+        move.l -80(%fp),-(%sp) | the page's descriptor
+        move.l -56(%fp),-(%sp) | the label to draw: a handler may replace it here
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_midi_knob_label: int f(const char **label, uint32_t page, unsigned slot)
+        movea.l modwerk_runtime_event_row+356,%a2
+.L4004e474_ev_midi_knob_label:
+        move.l  (%a2)+,%d0
+        beq     .L4004e474_ev_midi_knob_label_end
+        move.l  %a4,-(%sp)
+        move.l  28(%sp),-(%sp)
+        pea     28(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        lea     12(%sp),%sp
+        tst.l   %d0
+        beq     .L4004e474_ev_midi_knob_label
+        bra     .L4004e474_tail
+.L4004e474_ev_midi_knob_label_end:
+.L4004e474_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        move.l (%sp)+,(%sp) | the label takes the descriptor's place: stock's one push
+        jmp 0x4004e480
+
 | ---- 0x4004fbde: ev_chromatic_release
         .globl  modwerk_site_4004fbde
 modwerk_site_4004fbde:

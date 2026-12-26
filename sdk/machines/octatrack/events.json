@@ -871,6 +871,21 @@
     "jmp 0x40039332"
    ],
    "done": null
+  },
+  {
+   "site": "0x4004e474",
+   "length": 6,
+   "guard": "b681a09a4a86a78a9ef066dd623205250d7b6d90858f7db330ba6eaa2e75b201",
+   "routine": "the main page's MIDI arm, about to push a knob's label for the text draw at 0x4004e480: a4 the slot (0-5), -80(fp) the page's descriptor, -56(fp) the stock label, d0/a0 the text's place, already set",
+   "head": [
+    "move.l -80(%fp),-(%sp) | the page's descriptor",
+    "move.l -56(%fp),-(%sp) | the label to draw: a handler may replace it here"
+   ],
+   "tail": [
+    "move.l (%sp)+,(%sp) | the label takes the descriptor's place: stock's one push",
+    "jmp 0x4004e480"
+   ],
+   "done": null
   }
  ],
  "events": [
@@ -3679,6 +3694,28 @@
    "order": "10-29: a machine claiming its own tracks (claims set); 30-49: a machine's bundled feature; 50-69: a standalone feature module. The first record that claims the call takes it.",
    "subscribers": [],
    "orderEvidence": "LFO Learn (#2690) claims encoder 0 for an LFO at DEP 0 and puts the track's last-turned slot in d3 on its first turn. Every other turn, and every PMTR past 29 that ot_lfo_pmtr_dest dials, stores as on the current base. In the emulator (14 December 2026) LFO Learn took only that turn and a second subscriber at order 60 got every turn it declined, with the Part byte and its copy equal after each."
+  },
+  {
+   "event": "ev_midi_knob_label",
+   "index": 93,
+   "site": "0x4004e474",
+   "length": 6,
+   "prototype": "int f(const char **label, uint32_t page, unsigned slot)",
+   "args": [
+    "&scratch",
+    "site+4",
+    "a4"
+   ],
+   "results": {
+    "0": "next",
+    "*": "tail"
+   },
+   "when": "the main screen draws a knob's label on a MIDI track's page",
+   "context": "the UI task, in the middle of a page draw: short, no firmware call that can block",
+   "contract": "page is the descriptor of the page in front (MIDI CONTROL 1 0x400d42f4, MIDI CONTROL 2 0x400d4486), slot the knob 0-5 (A-F), *label stock's label; the current track is the byte 0x100b14cc. To name the knob, set *label and return nonzero: later handlers are not asked. Return 0 and leave *label alone to pass. Stock centres the text as four characters and uses *label as a printf format, so write % as %%; the text must stay valid until the handler's next call. SETUP pages don't come through here",
+   "order": "10-39: a name the musician gave the knob; 40-69: a label for what the knob sends (a CC number); 70-90: anything else. The first handler that answers wins.",
+   "subscribers": [],
+   "orderEvidence": "Rename MIDI Parameters (#3200) at 30, so a name the musician gave wins; Midi Mode 2 (sdk/drafts/midi-cc-slots) patches this site today and would take 50. Claimed on the board as 105; built at the next free position until the hooks at 93-104 are in."
   }
  ]
 }
