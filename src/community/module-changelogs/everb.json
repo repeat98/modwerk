@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.3-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "E-Verb needs about a third less DSP work, measured in the DSP emulator.",
+      "The sound, the knobs and saved values are unchanged: in the emulator its output equals 0.1.2's sample for sample.",
+      "This version has not been tested on a unit yet."
+    ]
+  },
+  {
     "version": "0.1.2-experimental",
     "date": "2026-10-18",
     "changes": [

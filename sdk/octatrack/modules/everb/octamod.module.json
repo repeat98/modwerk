@@ -3,7 +3,7 @@
   "id": "everb",
   "key": "EVERB",
   "name": "E-Verb",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "effects",
   "author": {
     "github": "user1303836",
@@ -120,12 +120,12 @@
     "location": "FX2",
     "conflicts": [],
     "limitations": [
-      "0.1.1 and 0.1.2 have not run on hardware. 0.1.1 changed only FUNC + turn on SIZE, DCY, ABSB and SPD (four descriptor bytes); 0.1.2 shortens the DSP ring to 15,870 words and caps the pre-delay at 227 ms from PRE 124 (issue #696), measured on the DSP emulator. The owner's MKII report (working sound, two distinct simultaneous T1/T5 instances, Part/project save and reload, physical reboot) is for 0.1.0 on EVRB01T01. MKI, maximum-load silicon timing and broader hardware modulation/recovery tests remain unverified.",
+      "0.1.3 is not tested on a unit: it is a faster DSP engine whose output equals 0.1.2's sample for sample in the DSP emulator. 0.1.1 changed only FUNC + turn on SIZE, DCY, ABSB and SPD (four descriptor bytes); 0.1.2 shortens the DSP ring to 15,870 words and caps the pre-delay at 227 ms from PRE 124 (issue #696), measured on the DSP emulator; the only unit reading of 0.1.2 is its processor price. The owner's MKII report (working sound, two distinct simultaneous T1/T5 instances, Part/project save and reload, physical reboot) is for 0.1.0 on EVRB01T01. MKI, maximum-load silicon timing and broader hardware modulation/recovery tests remain unverified.",
       "FX2 only: the effect needs the 16K-word delay buffer the OS gives FX2 instances. It uses the first 15,870 words and leaves the last 514 (+$3DFE..+$3FFF) to Sidechain Compressor's cross-core key window on T3 and T7 (issue #696).",
       "Projects saved with 0.1.1 store the same knob values and should sound the same unless PRE is 124 or higher; those settings now play 227 ms (they gave 230 to 250 ms). Reloading a 0.1.1 project into 0.1.2 is not tested.",
-      "With stock DSP code built in, E-Verb's 1,602 words take the space of two FX2-only stock reverbs. On its own it gives up SPRING REV and DARK REV: they leave the FX2 chooser, and a saved project that uses either on FX2 plays that slot dry. PLATE REV and every other stock effect stay. Other modules in the same build can change the choice.",
+      "With stock DSP code built in, E-Verb's 1,593 words take the space of two FX2-only stock reverbs. On its own it gives up SPRING REV and DARK REV: they leave the FX2 chooser, and a saved project that uses either on FX2 plays that slot dry. PLATE REV and every other stock effect stay. Other modules in the same build can change the choice.",
       "The SETUP page (TILT, PRE, REV, EDCY, ESIZ) is not lockable: the OS keeps parameter locks, LFO, scene and CC targets for the six main-page knobs of an FX slot only.",
-      "Dearer than any stock effect: up to 376 executed instructions per sample without trig splits (SPRING REV 258, DJ EQ 293) and 382 with them (SPRING REV 314, DJ EQ 331). Four per core fit the static budget; real-chip headroom beside heavy FX1 effects is not measured.",
+      "Cost: up to 242 executed instructions per sample without trig splits (SPRING REV 258, DJ EQ 293) and 250 with them (SPRING REV 314, DJ EQ 331). Four per core fit the static budget; real-chip headroom beside heavy FX1 effects is not measured.",
       "A sustained full-scale tone on a room resonance can clip at high MIX, and TILT far right or a sustaining DCY can clip the wet at the tank rate; DCY above about 106 sustains and saturates by design.",
       "No tempo sync: as on the hardware and the stock reverbs, SPD is in Hz and PRE in milliseconds."
     ],
@@ -135,20 +135,20 @@
     "recorded": "2026-10-09",
     "storage": {
       "label": "DSP program / buffer",
-      "display": "1,602 words / 15,870-word ring",
+      "display": "1,593 words / 15,870-word ring",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,602 assembled program words on each DSP core, placed in the space of SPRING REV and DARK REV with 435 words to spare before PLATE REV's helper; a 132-word X state block per instance; the first 15,870 of the 16,384 Y words the OS already allocates to every FX2 instance.",
+      "conditions": "1,593 assembled program words on each DSP core, placed in the space of SPRING REV and DARK REV with 444 words to spare before PLATE REV's helper; a 132-word X state block per instance; the first 15,870 of the 16,384 Y words the OS already allocates to every FX2 instance.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "382 instructions/sample per instance",
+      "display": "250 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same cases: worst case at the dearest settings with a trig split, 381.7 (375.8 unsplit). Static loop count 468 cycles/sample. Executed instructions, not chip cycles.",
+      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same cases: worst case at the dearest settings with a trig split, 250.1 (241.6 unsplit). Static loop count 311 cycles/sample. Executed instructions, not chip cycles.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -160,15 +160,15 @@
         "source": "TESTING.md"
       },
       "dsp": {
-        "level": "high",
+        "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "381.7 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases; the full-call software bound for four per core is 47,680 of 49,920 modeled cycles per 16-frame block. Chip timing is unmeasured.",
+        "rationale": "250.1 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases; the full-call software bound for four per core is 33,184 of 49,920 modeled cycles per 16-frame block. Chip timing is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "1,602 program words per core in two given-up stock reverbs' space, a 132-word X block per instance, and 15,870 words of the 16K-word FX2 delay buffer every reverb already gets.",
+        "rationale": "1,593 program words per core in two given-up stock reverbs' space, a 132-word X block per instance, and 15,870 words of the 16K-word FX2 delay buffer every reverb already gets.",
         "source": "TESTING.md"
       }
     },
@@ -184,15 +184,15 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 stops E-Verb's delay ring at 15,870 words (modulus $3dfd), so on T3 and T7 it no longer writes or reads Sidechain Compressor's cross-core key window in the last 514 words of the FX2 buffer (issue #696). The 499 words come off the top of the pre-delay: PRE 124 to 127 now all give 227 ms. A new verify.py gate fails 0.1.1 (514 of 514 window words written on both cores) and passes 0.1.2 (none written or read; the frame loop reaches +$3DFD). Every tested setting with PRE at 123 or below renders bit-identically to 0.1.1, and the 27 earlier gates print 0.1.1's output except the placement lines (1,602 words) and PRE 127's onset. The matched benchmark reproduces 0.1.1's figures, a 2 s stress run with eight instances has no hang, stray write or clobber, the captures are byte-identical and FUNC stops pass on the 0.1.2 image. TESTING.md records where the zipper and DPTH-lock gates, unchanged, would also flag 0.1.1 at other alignments or seeds. Hardware evidence is the owner's MKII audition of 0.1.0 (EVRB01T01); 0.1.1 and 0.1.2 have not run on hardware.",
+    "summary": "0.1.3 is a faster DSP engine for the same sound: worst case 250 executed instructions/sample instead of 382, and 302 cycles/sample in the chip model. In the DSP emulator every compared render equals 0.1.2's sample for sample: 384 random, extreme and moving settings with trig splits, the 40 settings of the identity gate, and six digests that verify.py now keeps. It is not tested on a unit. 0.1.2 stops E-Verb's delay ring at 15,870 words (modulus $3dfd), so on T3 and T7 it no longer writes or reads Sidechain Compressor's cross-core key window in the last 514 words of the FX2 buffer (issue #696). The 499 words come off the top of the pre-delay: PRE 124 to 127 now all give 227 ms. A new verify.py gate fails 0.1.1 (514 of 514 window words written on both cores) and passes 0.1.2 (none written or read; the frame loop reaches +$3DFD). Every tested setting with PRE at 123 or below renders bit-identically to 0.1.1, and the 27 earlier gates print 0.1.1's output except the placement lines (1,602 words) and PRE 127's onset. The matched benchmark reproduces 0.1.1's figures, a 2 s stress run with eight instances has no hang, stray write or clobber, the captures are byte-identical and FUNC stops pass on the 0.1.2 image. TESTING.md records where the zipper and DPTH-lock gates, unchanged, would also flag 0.1.1 at other alignments or seeds. Hardware evidence is the owner's MKII audition of 0.1.0 (EVRB01T01) and the processor price of 0.1.2.",
     "hardwareStatus": "historical",
     "evidenceRevision": "1ba324004b56b0a051b8f01d06c41f39bb08626b",
     "gates": [
-      "verify.py: source and init rules, static cycles, native placement, exact dry, reverb laws, idle, eight-instance isolation (-guard -dirty), garbage start, zipper census, trig splits, REV switching, DPTH locks, EDCY latch, FUNC editor words in the built descriptor, Sidechain Compressor's key window on T3 and T7 never written or read",
+      "verify.py: source and init rules, static cycles, native placement, exact dry, reverb laws, idle, eight-instance isolation (-guard -dirty), garbage start, zipper census, trig splits, REV switching, DPTH locks, EDCY latch, FUNC editor words in the built descriptor, Sidechain Compressor's key window on T3 and T7 never written or read, the output of 0.1.2 sample for sample",
       "func_stops.py: FUNC + turn on all six main-page knobs in ot_emu stops at 0, 64 and 127; once a FUNC turn has settled, a plain turn still moves one step per detent",
-      "evidence/performance.json: perf:audit (static, stock benchmark under matched cases; stress 32 s on 0.1.0, 2 s on 0.1.2)",
-      "npm run fx:audit at the dearest settings, the defaults and each modulation mode",
-      "Hardware: 0.1.1 and 0.1.2 not run; owner-reported MKII functional audition of 0.1.0 on EVRB01T01, detailed coverage in evidence/owner-hardware.md."
+      "evidence/performance.json: perf:audit (static, stock benchmark under matched cases; stress 32 s on 0.1.0, 2 s on 0.1.2 and 0.1.3)",
+      "npm run fx:audit at the dearest settings, the defaults and each modulation mode (0.1.0; not run again)",
+      "Hardware: 0.1.3 not tested on a unit; 0.1.2 has a processor price only; owner-reported MKII functional audition of 0.1.0 on EVRB01T01, detailed coverage in evidence/owner-hardware.md."
     ],
     "documentation": {
       "tutorial": {
