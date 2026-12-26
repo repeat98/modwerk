@@ -13,7 +13,7 @@ Not tested on a unit: SONG mode, external clock, rotating while a pad is held in
 
 ## 0.1.0-experimental alone on Modwerk's base, 26 December 2026
 
-rytm-emu `2ac0f1f0`, build RAT01: the plain Rytm base `8c2aecf9` and this module's package, linked with `scripts/link-image.mjs`. Image sha256 `d9fc3a54fc855e606d9ae60cc381aa7b2561a1989b48fe20ebec20bcdbaa545b`. It starts from the author's own lockfile, so that projects of the author's other builds keep their mod data; with a fresh lockfile the same set links to `d9fc3a54fc855e606d9ae60cc381aa7b2561a1989b48fe20ebec20bcdbaa545b`.
+rytm-emu `2ac0f1f0`, build RAT01: the plain Rytm base `8c2aecf9` and this module's package, linked with `scripts/link-image.mjs`. Image sha256 `842cbabb8c02a606e5db12f17de276aaaaa3325d22e2ae5f6f396d5272e31c22`. It starts from the author's own lockfile, so that projects of the author's other builds keep their mod data; with a fresh lockfile the same set links to `d9fc3a54fc855e606d9ae60cc381aa7b2561a1989b48fe20ebec20bcdbaa545b`.
 
 ```sh
 node scripts/link-image.mjs --stock Analog-Rytm_MKII_OS1.74.syx --version RAT1 --out RAT01.syx \
