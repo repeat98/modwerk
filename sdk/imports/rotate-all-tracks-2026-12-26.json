@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/rotate-all-tracks",
+  "version": "0.1.0-experimental",
+  "date": "2026-12-26",
+  "changes": [
+    "First release. Rotate All Tracks: in GRID RECORDING, FUNC + UP or DOWN runs stock's track shift (0x400c1d7a) on all 13 tracks, turns TRO of Euclidean tracks along and keeps the FX track's retrig settings of steps without a retrig in place. One site, the main view's key slot 0x401cc934; no storage, no audio path."
+  ],
+  "runtimeSourceSha256": "5fb754a7d689a48bcac2575f1784b59ebeb56bf10c84e0d7053251e5a16cb9a2",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/rotate-all-tracks/rotate-all-tracks-0.1.0-experimental-os1.74.elemod",
+      "sha256": "8ade358acfc1ed1502a9f8945c923702e90ef9c2b828a602c9004aced138ede3"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/rotate-all-tracks/TESTING.md",
+  "requires": []
+}
