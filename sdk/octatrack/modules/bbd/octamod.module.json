@@ -110,14 +110,14 @@
     "uiClaims": [],
     "limitations": [
       "0.1.3 is not tested on a unit. 0.1.1 ran on the owner's MKII over USB (15 October 2026): install, both cores, two instances on core 1, Part switches, removal and reinstall, the stop kill and its release, chip load. MKI, MIDI load, project save and reload and a power cycle on that version, and the card build's stop-kill hook on hardware are untested.",
-      "On today's beta base a DSP core holds BBD's 1,064 words beside what the bank's Parts keep loaded there: core 0 (T5-T8) has 2,361 words, so a bank whose Parts keep DARK REV on T5-T8 refuses BBD there (DSP MEMORY FULL); core 1 (T1-T4) has 3,234. One instance a core fits the DSP budget beside seven stock effects; a second fits on core 1 only.",
+      "On today's beta base a DSP core holds BBD's 1,065 words beside what the bank's Parts keep loaded there: core 0 (T5-T8) has 2,361 words, so a bank whose Parts keep DARK REV on T5-T8 refuses BBD there (DSP MEMORY FULL); core 1 (T1-T4) has 3,234. One instance a core fits the DSP budget beside seven stock effects; a second fits on core 1 only.",
       "Over USB it needs the Modwerk beta base with the ev_tail_kill event (ba89721d or later) and keeps its card effect id, 14: a set where another module holds id 14 is refused.",
       "FX2 only: the bucket line needs the 16K-word delay buffer the OS gives FX2 instances.",
-      "With stock DSP code built in, BBD's 1,064 words take the space of SPRING REV and PLATE REV, which leave the FX2 chooser (DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is placed from PLATE REV's start, clear of it); a saved project that uses either on FX2 plays that slot dry. Every other stock effect stays, DARK REV bit-identical to stock. Other modules in the same build can change the choice.",
+      "With stock DSP code built in, BBD's 1,065 words take the space of SPRING REV and PLATE REV, which leave the FX2 chooser (DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is placed from PLATE REV's start, clear of it); a saved project that uses either on FX2 plays that slot dry. Every other stock effect stays, DARK REV bit-identical to stock. Other modules in the same build can change the choice.",
       "Free-running TIME: the DSP side has no tempo word, so the delay does not follow tempo, track speed or swing.",
       "Mono bucket line: the wet is the same on both channels; the dry stays stereo.",
       "Aliasing is the bucket brigade's own: -44 dBc for a 1.1 kHz tone at the fastest clock, -37 dBc at the slowest.",
-      "Up to 278 executed instructions per sample with trig splits, beside CHORUS 293, SPRING REV 314 and DJ EQ 331; 241 without splits. The cycle model gives 348 cycles a sample at worst (0.1.2: 590). No unit has timed this version.",
+      "Up to 279 executed instructions per sample with trig splits in the stock benchmark, beside CHORUS 293, SPRING REV 314 and DJ EQ 331; 241 without splits. Its dearest block, counted alone, runs 284, and the cycle model gives it 354 cycles a sample (0.1.2: 405 and 594). No unit has timed this version.",
       "STGS, LIM and HPF are on the SETUP page: the OS does not lock, modulate or scene them."
     ],
     "effectId": 14
@@ -126,20 +126,20 @@
     "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / buffer",
-      "display": "1,064 words / 4K ring",
+      "display": "1,065 words / 4K ring",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,064 assembled program words on each DSP core in the space of SPRING REV and PLATE REV; a 122-word X state block per instance (r7+$00..$79); 4,172 words written in one piece, +$1000..+$204b of the 16,384 Y words the OS allocates to every FX2 instance: the ring, then the filter coefficients and constants.",
+      "conditions": "1,065 assembled program words on each DSP core in the space of SPRING REV and PLATE REV; a 122-word X state block per instance (r7+$00..$79); 4,172 words written in one piece, +$1000..+$204b of the 16,384 Y words the OS allocates to every FX2 instance: the ring, then the filter coefficients and constants.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "279 instructions/sample per instance",
+      "display": "284 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with SPRING REV, CHORUS and DJ EQ through the same cases: worst case 278.19 with a trig split, 240.50 unsplit. Static loop count 228 cycles/sample. Executed instructions, not chip cycles; the cycle model's dearest split block is 348 cycles/sample.",
+      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with SPRING REV, CHORUS and DJ EQ through the same cases: worst case 278.69 with a trig split, 240.75 unsplit. The figure shown is the dearest block without the stub subtracted (LIM dividing on a loud loop, a STGS fade starting, a trig split): 283.25, 245.19 unsplit. Static loop count 228 cycles/sample. Executed instructions, not chip cycles; the cycle model's dearest split block is 354 cycles/sample.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -153,13 +153,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "278.19 executed instructions/sample worst case with trig splits against SPRING REV 314.19, CHORUS 293.06 and DJ EQ 330.94 (the dearest stock effect) under the same cases (0.1.2: 399.31); four per core are 912 of 3,120 static cycles. Chip timing of this version is unmeasured.",
+        "rationale": "278.69 executed instructions/sample worst case with trig splits against SPRING REV 314.19, CHORUS 293.06 and DJ EQ 330.94 (the dearest stock effect) under the same cases (0.1.2: 399.31); four per core are 912 of 3,120 static cycles. Chip timing of this version is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "1,064 program words per core in the space of SPRING REV and PLATE REV, a 122-word X block per instance, the 16K-word FX2 delay buffer every delay already gets.",
+        "rationale": "1,065 program words per core in the space of SPRING REV and PLATE REV, a 122-word X block per instance, the 16K-word FX2 delay buffer every delay already gets.",
         "source": "TESTING.md"
       }
     },
@@ -179,7 +179,7 @@
     "hardwareStatus": "historical",
     "evidenceRevision": "1a37637a73c274d92c3b3f9e85e89dbe8dba67c9",
     "gates": [
-      "verify.py: init rules, static cycles, native placement, exact dry, reference match (HPF at 1, 64, 127), splits, stages (TIME still and moving), the stop-kill input, freeze, idle and LIM level, eight-instance isolation (-guard -dirty), garbage start, bit-identity with 0.1.2, buffer extent, zipper census",
+      "verify.py: init rules, static cycles, native placement, exact dry, reference match (HPF at 1, 64, 127), splits, stages (TIME still and moving), the stop-kill input, freeze, idle and LIM level, eight-instance isolation (-guard -dirty), garbage start, bit-identity with 0.1.2, buffer extent, dearest-block cost, zipper census",
       "evidence/performance.json: perf.py bench (stock benchmark under matched cases) and a 2 s eight-instance stress render",
       "npm run module:verify: browser builder against native octabam",
       "Hardware: 0.1.1's USB package on the owner's MKII (evidence/usb-hardware.md); nothing for 0.1.3 yet."

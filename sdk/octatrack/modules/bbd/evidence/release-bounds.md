@@ -3,7 +3,7 @@
 Native source: the released folder (`bbd.asm`, `stopkill.s`, `manifest.py`,
 `runtime.json`, `bbd_ref.py`). MAIN OS SHA-256 of the private native card build
 of BBD beside the stock effects, as `perf.py` builds it:
-`bd55e07239d07b2249775ae936605b8fab993242f0b1859f7e2045ad13d032e3`.
+`1716024f47b579a1859a398fdc89d0e05494a5d4c0fee771e09d37e0c1528ff6`.
 The USB package and the browser's match (`sdk/native-comparisons/bbd.json`) are
 still 0.1.2's; 0.1.3's are not built yet.
 
@@ -16,16 +16,16 @@ Basis: 44.1 kHz, 16 frames/block, eight FX2 instances, four per core.
 skip past it. A block holds at most 16 samples, split or not:
 `16 * 228 = 3,648`.
 
-**Per-call work**, a union bound over the assembled program (1,064 words):
+**Per-call work**, a union bound over the assembled program (1,065 words):
 
 | part | modeled cycles |
 | --- | ---: |
-| every word outside the sample loop and the helpers, once: init (110, with the constant table), the per-call prologue with both the clear path and the run path (613), the tail (15) | 738 |
+| every word outside the sample loop and the helpers, once: init (112, with the constant table), the per-call prologue with both the clear path and the run path (612), the tail (15) | 739 |
 | extra iterations of the fixed loops: init zeroing (121), the clear's five loops (255 + 50 + 25 + 5 + 5), the three per-call 24-step divides (3 x 23) | 530 |
 | the coefficient rotation, up to nine passes in the clear call before a reset: 8 extra x 45 words | 360 |
 | helper bodies: ten `bbsect` calls, nine for the rotation and one for HPF's section (47 words + 23 extra divide steps each; `bbpole` is smaller), and two `bbexp2` (23 each: LIM and HPF) | 746 |
 | control overheads beyond the word count: 20 `do` x 4, 13 `bsr`/`rts` pairs x 6, 39 branches x 4 (each rotation pass's two counted) | 314 |
-| **total** | **2,688** |
+| **total** | **2,689** |
 
 Rounded up to **2,750 modeled cycles/call**. Charging the clear path and the
 run path together, and the reset's nine-section rotation on every call, keeps
@@ -38,10 +38,37 @@ original stock/scheduling reserve is kept outside this allowance. This is a
 conservative code-word model, not a whole-instrument contention or wall-clock
 guarantee; companion custom effects must fit the remaining budget separately.
 
-For comparison, the matched emulator benchmark (TESTING.md) measures at most
-278.19 executed instructions per sample with a trig split at every position
-(0.1.2: 399.31, 0.1.0: 439.44), and the cycle model with pipeline stalls
-(`sdk/cycle-scan`) 348 cycles a sample for the dearest split block. On the
+## The dearest block the code can run
+
+Counted along the assembled code, for calls that play audio:
+
+| part | executed instructions |
+| --- | ---: |
+| a sample on which the clock ticks, HPF on | 222 |
+| a sample without a tick, HPF on | 192 |
+| a call's own work, LIM dividing (24 steps), TONE at 64 or above: a STGS fade's first or last call | 611 |
+| the same inside the fade | 609 |
+| the same with no fade, MIX 127 | 607 |
+
+A tick comes at most every 2.15 samples (TIME 0), so 16 samples hold at most 8.
+A split block holds two calls, and only one can start or end a fade:
+`8 * 222 + 8 * 192 + 611 + 609 = 4,532`, 283.25 a sample; unsplit
+`3,312 + 611 = 3,923`, 245.19. The call after a reset adds a few instructions
+to snap to TIME, but its envelope is 0, so LIM does not divide in it. A clear
+runs no sample loop: at most 1,224 instructions a call. `dsp_host -meter`
+reaches exactly 4,532 and 3,923 (320 renders of loud loops, trig splits 0-15,
+STGS fades and moving knobs) and never more. **284 is the figure to declare**;
+the `cost` gate in `verify.py` fails above it. 0.1.2 reaches 404.50 in the same
+renders.
+
+The cycle model with pipeline stalls (`sdk/cycle-scan`'s `analyze`), over every
+path of such a call, prices the dearest split block at 5,662 cycles, 353.9 a
+sample, and the dearest unsplit one at 4,618, 288.6 (0.1.2, from traces: 594 and
+532).
+
+For comparison, the matched emulator benchmark (TESTING.md), which subtracts
+what the empty effect runs, measures at most 278.69 executed instructions per
+sample with a trig split at every position (0.1.2: 399.31, 0.1.0: 439.44). On the
 owner's MKII (15 October 2026, `evidence/usb-hardware.md`) one instance of 0.1.1
 cost 453-469 chip cycles a sample at the default settings and 527 at the
 dearest, 1.44-1.46 cycles an executed instruction. No unit has timed 0.1.3.
@@ -59,13 +86,13 @@ BBD uses X state `r7+$00..$79` (122 words) of the 256-word X block, and of the
 ring (at most 4,095 words; 4,096 cleared) and 76 words of coefficients and
 constants from `base+$2000`; the rest is reserved, unused padding.
 
-Shared: two 1,064-word P programs (6,384 bytes; `P:0x01000..0x01428` and
-`P:0x00dc0..0x011e8`, in the space of SPRING REV and PLATE REV), the system
+Shared: two 1,065-word P programs (6,390 bytes; `P:0x01000..0x01429` and
+`P:0x00dc0..0x011e9`, in the space of SPRING REV and PLATE REV), the system
 stack on both cores (72 bytes, below), the cloned 416-byte FX2 descriptor at
 `0x400D6B20`, the 54-byte STGS label formatter at `0x400D6CC0` and the stop
 kill's ColdFire code (32 bytes in the runtime arena on card builds; 22 bytes in
-the base's module pool over USB, counted at 32): **6,958 bytes**. Eight
-instances total **406,318 bytes**.
+the base's module pool over USB, counted at 32): **6,964 bytes**. Eight
+instances total **406,324 bytes**.
 
 Stack: the deepest nesting is the dispatcher's call, the rotation's `do`, a
 `bsr bbsect` and its divide's `do`: six system-stack entries (two 24-bit words

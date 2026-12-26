@@ -8,8 +8,8 @@ Needs your own OS 1.40C extraction at out/raw/section_3_MAIN_OS.bin and the patc
 the space of SPRING REV and PLATE REV, the site's own choice (see DONORS). The image, dumps and renders are deleted.
 
 Gates:
-  source      init leaves r1/n1/m1 alone (verify_initregs.py's scan); cycle_count.py prices the
-              per-sample loop and four instances fit a core's 3120 usable cycles
+  source      init leaves r1/n1/m1 alone (verify_initregs.py's scan) and makes m4 and m5 linear before
+              it uses r4 and r5; cycle_count.py prices the per-sample loop and four instances fit a core's 3120 usable cycles
   placement   the image builds and BBD sits in the donor region on both payloads
   dry         MIX 0 is the input sample for sample, every other knob moving, with trig splits
   reference   the DSP against bbd_ref.py, the float model of the same chain, across TIME, STGS,
@@ -23,6 +23,8 @@ Gates:
   idle        after a burst the repeats die away below -90 dBFS; FDBK 127 at TONE 0
               self-oscillates without reaching full scale, and LIM 127 (the default)
               settles it at least 8 dB under LIM 0 (the governor off)
+  cost        the dearest block at every trig split, LIM dividing and STGS fading, stays within DECLARED
+              executed instructions a sample
   isolation   eight instances, four per core, own knobs and input, under -guard 0x4000
               -guard-shared -dirty 0x5a: no stray write or clobber, each identical alone
   garbage     from an instance block pre-filled with garbage (verify_dirtystate.py's fills),
@@ -236,6 +238,9 @@ def gate_source(g):
     src = (FOLDER / 'bbd.asm').read_text()
     block = verify_initregs.init_block(src)
     g.check('source: init leaves r1/n1/m1 alone', bool(block) and not verify_initregs.WRITE.search(block))
+    walked = set(re.findall(r'\(r([0-7])[)+-]', re.sub(r';.*', '', block or '')))
+    linear = set(re.findall(r'#>\$ffffff,m([0-7])', (block or '').split('(r')[0]))
+    g.check('source: init makes every register it walks with linear first', bool(walked) and walked - {'7'} <= linear, f'r{", r".join(sorted(walked))}')
     registry.remix = lambda _: Remix(name='bbd-verify', doc='cycle count', modules=('BBD',), fallback='NONE')
     import cycle_count
     row = cycle_count.measure('bbd')
@@ -619,6 +624,29 @@ def gate_extent(g, host, work):
                 f'{len(wrote)} words, +${wrote[0] - 0x4000:x}..+${wrote[-1] - 0x4000:x}' if wrote else 'nothing written')
 
 
+DECLARED = 284                              # executed instructions a sample, the dearest block (the package's --cycles)
+
+
+def gate_cost(g, host, work):
+    """The dearest block at every trig split: the fastest clock (8 ticks in 16 samples), a loud loop that LIM is
+    dividing for, TONE at 64 or above, HPF on, and three fades of a loop 400 blocks loud (STGS turned). LIM 0 is the
+    control: without its 24-step divide in both calls the same block is at least 3 instructions a sample cheaper."""
+    blocks = 1400
+    inp = write_raw(work / 'cost_in.raw', noise(blocks * FR, 0.9, 12))
+    pf, meter, worst, at = work / 'cost.csv', work / 'cost.txt', {}, {}
+    for lim in (127, 0):
+        for split in range(16):
+            dear = {**MOD.dear, 'LIM': lim, 'TONE': (64, 127)[split % 2], 'MIX': (127, 64)[split // 2 % 2]}
+            rows = [(b, knobs(**{**dear, 'STGS': stgs})) for b, stgs in ((0, 0), (400, 1), (440, 0), (840, 1), (880, 0), (1287, 1))]
+            pf.write_text('\n'.join(','.join(map(str, [b, *k])) for b, k in rows) + '\n')
+            host.run([dict(core=0, pos=0, knobs=rows[0][1], paramfile=pf)], blocks, [inp], ('-split', str(split), '-meter', str(meter)))
+            peak = max(int(l.split()[1]) for l in meter.read_text().splitlines() if l.strip() and not l.startswith('#')) / FR
+            if peak > worst.get(lim, 0):
+                worst[lim], at[lim] = peak, split
+    g.check(f'cost: the dearest block stays within the {DECLARED} instructions a sample declared',
+            worst[127] <= DECLARED and worst[127] - worst[0] >= 3, f'{worst[127]:.2f} at split {at[127]}; {worst[0]:.2f} with LIM 0')
+
+
 # verify_knob_clicks.py's census, copied: importing it selects the rig fixture, which this
 # module's private image does not carry. Same tone, windows, metric and limits.
 KC_J1, KC_J2, KC_S0, KC_END = 1500, 2000, 2500, 3000
@@ -705,7 +733,7 @@ def main():
         if sys.argv[1:] == ['stamp']:
             gate_ident(g, host, work, stamp=True)
             return 0
-        for gate in (gate_dry, gate_reference, gate_splits, gate_stages, gate_kill, gate_freeze, gate_idle, gate_isolation, gate_garbage, gate_ident, gate_extent, gate_zipper, gate_stock_reverbs):
+        for gate in (gate_dry, gate_reference, gate_splits, gate_stages, gate_kill, gate_freeze, gate_idle, gate_isolation, gate_garbage, gate_ident, gate_extent, gate_cost, gate_zipper, gate_stock_reverbs):
             gate(g, host, work)
     print(f"== bbd: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
     return 1 if g.failed else 0

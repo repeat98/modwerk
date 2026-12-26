@@ -10,7 +10,7 @@ What changed is `verberation.asm` only. The sample loop is the author's faster o
 
 | Check | Result |
 |---|---|
-| `python3 -B verify.py` | all 56 gates pass: the 50 of 0.1.0 and six new ones |
+| `python3 -B verify.py` | all 55 gates pass: the 50 of 0.1.0 and five new ones |
 | Against 0.1.0, bit for bit: `ident`, 40 instances of 2,600 blocks, eight at a time (four a core, each on the buffer stock gives its slot): every TYPE, knobs held at their ends, turning every 1 to 400 blocks and in long loud tails, an LFO's fraction bits in the knob words, the stop kill, no split and a trig split at each of 1-15, noise, a full-scale square, bursts, near silence and silence | 40 of 40 identical |
 | The same with the state blocks and all eight buffers filled from a second seed | 40 of 40 alike |
 | 16 faults planted one at a time in the DSP code (a sign turned, an operation dropped) | each one seen by `ident` |

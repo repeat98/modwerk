@@ -82,7 +82,7 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 
 
 - Octatrack OS 1.40C, FX2 only: the line needs the 16,384-word delay buffer
   the OS gives every FX2 instance. An FX1 slot (3,072 words) is too small.
-- With the stock DSP code built in, BBD's 1,064 words take the space of SPRING
+- With the stock DSP code built in, BBD's 1,065 words take the space of SPRING
   REV and PLATE REV, which leave the FX2 chooser. SPRING REV alone would hold
   BBD, but DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is
   placed from PLATE REV's start, clear of it; DARK REV stays and renders
@@ -106,11 +106,12 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 
 - **Headroom.** The wet passes a soft output stage: linear to half scale, then
   rounding to exactly full scale. Heavy feedback and a boosted TONE can push
   the wet there; LIM keeps self-oscillation well below it by default.
-- **Cost.** Up to 278 executed instructions per sample with trig splits (241
-  unsplit), where SPRING REV takes 314, CHORUS 293 and DJ EQ 331 under the same
-  cases. 0.1.2 took 399. Four per core fit the static budget (4 × 228 of 3,120
-  cycles). The cycle model prices the dearest block at 348 cycles a sample
-  (0.1.2: 590). No unit has timed 0.1.3.
+- **Cost.** Up to 279 executed instructions per sample with trig splits (241
+  unsplit) in the stock benchmark, where SPRING REV takes 314, CHORUS 293 and
+  DJ EQ 331 under the same cases and 0.1.2 took 399. Counted alone, its dearest
+  block (LIM holding a loud loop, STGS just turned) runs 284 (0.1.2: 405). Four per core fit the static budget (4 × 228 of 3,120
+  cycles). The cycle model prices the dearest block at 354 cycles a sample
+  (0.1.2: 594). No unit has timed 0.1.3.
 - **Over USB** it needs the Modwerk beta base with the `ev_tail_kill` event
   (`ba89721d…` or later) and keeps its card effect id, 14: a module set where
   another module holds id 14 refuses it.

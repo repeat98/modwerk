@@ -64,6 +64,7 @@
 
 init:
         move    #>$ffffff,m4
+        move    #>$ffffff,m5            ; the constants below walk with r5: no modulo left from other code
         move    r7,r4
         clr     a
         do      #$7a,>bbzero
@@ -415,8 +416,7 @@ bbfrzdv:
         cmp     x0,b
         ble     bblimok
         move    b,x1
-        move    x0,a                    ; a clean load: a0 = 0, T < env
-        andi    #$fe,ccr
+        move    x0,a                    ; a clean load: a0 = 0, T < env, so cmp left C = 0
         do      #$18,>bblimdv           ; do, not rep: stock never holds interrupts off
         div     x1,a
 bblimdv:

@@ -1,5 +1,5 @@
 {
- "imageSha256": "bd55e07239d07b2249775ae936605b8fab993242f0b1859f7e2045ad13d032e3",
+ "imageSha256": "1716024f47b579a1859a398fdc89d0e05494a5d4c0fee771e09d37e0c1528ff6",
  "seconds": 2.0,
  "tailSeconds": 2.0,
  "blocks": 11325,
@@ -501,5 +501,5 @@
   "0": 2210.4,
   "1": 2212.8
  },
- "wallSeconds": 173.1
+ "wallSeconds": 286.2
 }

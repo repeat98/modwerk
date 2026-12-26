@@ -31,7 +31,7 @@ FX2_ID = 0x0e
 MODULE = Module(
     name="bbd", key="BBD", kind=Kind.HYBRID,
     category=Category.TRACK, author="JamCones", author_url="https://github.com/JamCones",
-    proof=Proof.RENDER, proof_note="`modules/bbd/verify.py` against bbd_ref.py, 51 gates; earlier builds played on an MKII (BBD01-BBD14)",
+    proof=Proof.RENDER, proof_note="`modules/bbd/verify.py` against bbd_ref.py, 58 gates; earlier builds played on an MKII (BBD01-BBD14)",
     doc="Clocked BBD delay: compander, clock/3 filters, bucket noise, freeze, governor; FX2.",
     menu=MenuEntry(fx2_id=FX2_ID, donor_desc=0x400d58b8,
                    abbr=b"BBD", fullname=b"BBD DELAY", build_tag=False),
@@ -70,5 +70,5 @@ MODULE = Module(
     ),
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/bbd/verify.py", remix_arg=False),),
-    dear={"TIME": 0, "FDBK": 127, "TONE": 0, "FREQ": 127, "MIX": 64, "STGS": 1, "HPF": 64},
+    dear={"TIME": 0, "FDBK": 127, "TONE": 127, "FREQ": 127, "MIX": 127, "STGS": 1, "LIM": 127, "HPF": 64},
 )
