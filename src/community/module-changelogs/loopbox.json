@@ -3,7 +3,7 @@
     "version": "0.1.2-experimental",
     "date": "2026-12-26",
     "changes": [
-      "Needs about 40% less of the DSP in our chip model, so more effects fit beside it. The sound, the controls and saved settings stay the same.",
+      "Needs about 40% less of the DSP in our chip model, so more effects fit beside it. The controls and saved settings stay the same.",
       "TYPE turned to DUB in the middle of a loop: DUB starts to record a few hundredths of a second later, once the old loops have faded.",
       "Not yet tried on an Octatrack."
     ]

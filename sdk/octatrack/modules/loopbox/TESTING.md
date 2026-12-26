@@ -34,7 +34,7 @@ The model's blocks were picked from random moving settings, 12 to 36 runs of 2,2
 | TYPE turned every 30 to 150 blocks on a sine, 60 runs with trig splits: samples whose second difference passes 2 % of full scale | 17,192 in 0.1.1, 17,108 now |
 | `perf.py --stress`, eight instances | 0 clobbers, 0 stray writes |
 
-One difference to 0.1.1 is left. If TIME or RPT is turned while a loop plays, the window can grow under a head until it meets the writer. 0.1.1 jumps there too, and this version may jump up to 8 samples earlier or later. It showed in 1 of 45 random runs against 0.1.1 with TYPE held, for 16 samples.
+One difference to 0.1.1 is left. If TIME or RPT is turned while a loop plays, the window can grow under a head until it meets the writer. 0.1.1 jumps there too, and this version may jump up to 8 samples earlier or later. It showed in 1 of 45 random runs against 0.1.1 with TYPE held, for 16 samples (-10.8 dBFS on a full-scale sine). With TIME and RPT held too, 80 of 80 runs were the same. Against 0.1.1's engine with only the DUB change added, 1 of 40 runs with TYPE turned and 1 of 40 with every knob turned differed, for 4 samples each.
 
 Before the first capture fills the ring, the loops can replay what the slot's buffer held before. 0.1.1 does the same.
 

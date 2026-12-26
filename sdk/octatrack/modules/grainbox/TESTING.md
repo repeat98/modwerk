@@ -9,7 +9,7 @@ Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulat
 What changed:
 
 - The block is worked through one stage at a time: the input, each head, the levels, then the sound. The words between the stages sit in the slot's buffer after BLUR's lines.
-- SHAP moves the grain by the samples of a call, 16 a block. 0.1.0 moved it 16 a call, so a block that a trig splits let the grain grow 32 while the ring took in 16, and a head could run over the writer.
+- The grain's length glides by the samples of a call, 16 a block. 0.1.0 moved it 16 a call, so a block that a trig splits let the grain grow 32 while the ring took in 16, and a head could run over the writer. The length glides when SHAP is turned. It also glides with no knob turned: a slow head caps it at once, and it grows back when the head is gone. So this version can sound different from 0.1.0 on any track that trigs.
 - A frozen ring (FDBK 127, or a long tail) is not written at all. 0.1.0 kept writing the word it rested on, which left one wrong sample in the held sound.
 
 | | 0.1.0 | 0.1.1 |
@@ -33,6 +33,18 @@ The model's blocks were picked from random moving settings, 24 and 36 runs of 2,
 | SHAP jumped on a sine with trig splits, 40 runs a TYPE: samples whose second difference passes 2 % of full scale | CLOUD 3,793 to 1,037, ORBIT 2,156 to 979, SPARK 13,390 to 12,229 |
 | The largest of them, of full scale | CLOUD 0.248 to 0.088, ORBIT 0.147 to 0.051, SPARK 0.395 to 0.387 |
 | `perf.py --stress`, eight instances | 0 clobbers, 0 stray writes |
+
+How often random settings differ from 0.1.0, on loud test signals, with every block split (far more than a pattern does):
+
+| Runs against 0.1.0's engine | Different |
+| --- | ---: |
+| No split, knobs turning, FDBK up to 126 | 1 of 60 (-96.7 dBFS) |
+| No split, all knobs still, FDBK up to 126 | 0 of 35 |
+| No split, knobs turning, FDBK 127 allowed | 8 of 30 |
+| Every block split, all knobs still, FDBK up to 126 | 14 of 35 |
+| Every block split, knobs turning, SHAP and FDBK still | 47 of 70 |
+
+The split runs with still knobs all match once 0.1.0's engine is given the new glide and nothing else (0 of 35 different). The single unsplit run differs because the heads now read a call's samples before the ring takes them.
 
 Before the first third of a second fills the ring, the grains can play what the slot's buffer held before. 0.1.0 does the same.
 

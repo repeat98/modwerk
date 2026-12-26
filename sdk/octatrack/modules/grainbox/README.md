@@ -50,7 +50,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the en
 
 ## Tests and measurements
 
-0.1.1 needs about 40 % less of the DSP than 0.1.0 in our chip model: 406 cycles a sample at worst, where 0.1.0 takes 687. It plays as 0.1.0 while SHAP and FDBK are left alone. Turning SHAP on a track that trigs clicks less: a trig splits a block in two, and 0.1.0 then let grains grow twice as fast as the ring fills. All of this comes from the DSP emulator.
+0.1.1 needs about 40 % less of the DSP than 0.1.0 in our chip model: 406 cycles a sample at worst, where 0.1.0 takes 687. In our random tests it matched 0.1.0 sample for sample in 94 of 95 runs without trigs and with FDBK under 127; the other differed by less than -90 dBFS. With trigs the grains can differ. A trig splits a block in two, and 0.1.0 then let grains grow twice as fast as the ring fills. That happened when SHAP was turned, and also with no knob turned, after a slow grain had forced the length down. Turning SHAP on a track that trigs clicks less for it. All of this comes from the DSP emulator.
 
 No unit has run this version yet. An earlier faster engine stopped the DSP of the author's unit in December 2026, and its cause was never found. It was not released. Try this version with an unsaved project first.
 

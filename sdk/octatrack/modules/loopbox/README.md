@@ -50,7 +50,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end
 
 ## Tests and measurements
 
-0.1.2 needs about 40 % less of the DSP than 0.1.1 in our chip model: 388 cycles a sample at worst, where 0.1.1 takes 649. With TYPE left alone it plays as 0.1.1. Turned to DUB in the middle of a loop, it starts to record once the old loop's other heads have faded, within about 43 ms. All of this comes from the DSP emulator. No unit has run this version yet.
+0.1.2 needs about 40 % less of the DSP than 0.1.1 in our chip model: 388 cycles a sample at worst, where 0.1.1 takes 649. With TYPE, TIME and RPT left alone it matched 0.1.1 sample for sample in 80 of 80 random runs. If TIME or RPT is turned while a loop plays, a jump that 0.1.1 also makes can come a few samples earlier or later. Turned to DUB in the middle of a loop, it starts to record once the old loop's other heads have faded, within about 43 ms. All of this comes from the DSP emulator. No unit has run this version yet.
 
 See [TESTING.md](TESTING.md).
 
