@@ -147,8 +147,10 @@ def main():
         old, asm = assemble(REFERENCE, work, "old"), assemble(HERE / "lofi2.asm", work, "new")
         problems = G.trap_problems(asm, forms=None)
         gate("every instruction decodes as written, no unsigned product, no rep", not problems, "; ".join(problems[:5]))
-        gate.seeded = True            # render() fills the state from each of G.SEEDS, not by gate.two_seeds
-        for name, case in groups().items():
+        cases = groups()
+        gate.two_seeds("the state memory's contents before init change nothing", asm, cases["splits"][0][:8],
+                       extra=[(G.P, 0x3000, list(MODULE.dsp.ptable))])
+        for name, case in cases.items():
             for k, seed in enumerate(G.SEEDS):
                 got, want = render(asm, case, seed), render(old, case, seed)
                 bad = [i for i in range(len(want)) if got[i] != want[i]]
