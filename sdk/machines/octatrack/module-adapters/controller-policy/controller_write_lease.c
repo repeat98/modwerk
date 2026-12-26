@@ -190,8 +190,11 @@ static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr
 }
 #ifndef MODWERK_HOST
 /* ColdFire C ABI, D0=result. Caller cannot pass its return PC, SP or saved SR.
- * Scratch A0 is caller-saved. No full SR restore occurs inside module code. */
-__asm__(".globl modwerk_controller_write_begin\n"
+ * Scratch A0 is caller-saved. No full SR restore occurs inside module code.
+ * Packages link these two by address: the unreached words before them keep both where base 0.8.11 had them, so its
+ * Sidechain Compressor, Output Matrix and Analog BD packages hold byte for byte. */
+__asm__("nop\nnop\n"
+".globl modwerk_controller_write_begin\n"
 "modwerk_controller_write_begin:\n"
 "move.l %sp,%a0\nmove.l %a0,-(%sp)\nmove.l (%a0),-(%sp)\n"
 "move.l 12(%a0),-(%sp)\nmove.l 8(%a0),-(%sp)\nmove.l 4(%a0),-(%sp)\n"

@@ -61,16 +61,16 @@ int main(void)
     assert(!modwerk_stock_hook_buffer_policy(UINT_MAX, UINT_MAX, 0));
     /* E-Verb 0.1.2 on T5 FX2: its reviewed 15,870 words end at Y $7DFD, clear of the key bus; Air Chorus's whole block
      * (no row, mw_hook_default_claim) reaches $7FFF and meets it, as does a module with no live package behind it. */
-    struct mw_hook_buffer_claim claim = {0, 0, 0};
+    struct mw_hook_buffer_claim claim = {0, 0};
     for (unsigned core = 0; core < 2; ++core) {
-        assert(modwerk_stock_hook_buffer_policy(core, 40u, &claim) && claim.words == 15870u && claim.complete == 1 && !claim.head_safe);
+        assert(modwerk_stock_hook_buffer_policy(core, 40u, &claim) && claim.words == 15870u && claim.complete == 1);
         assert(!meets_key_bus(&claim));
     }
     for (unsigned i = 0; i < OWN; ++i) {
-        assert(modwerk_stock_hook_buffer_policy(0, 50u + i, &claim) && claim.words == own[i].words && claim.complete == 1 && !claim.head_safe);
+        assert(modwerk_stock_hook_buffer_policy(0, 50u + i, &claim) && claim.words == own[i].words && claim.complete == 1);
         assert(!meets_key_bus(&claim));
     }
-    struct mw_hook_buffer_claim whole = {16384u, 1, 0}; /* mw_hook_default_claim(1, 0): a module's whole FX2 block */
+    struct mw_hook_buffer_claim whole = {16384u, 1}; /* mw_hook_default_claim(1, 0): a module's whole FX2 block */
     assert(!modwerk_stock_hook_buffer_policy(0, 41u, &whole) && whole.words == 16384u && meets_key_bus(&whole));
     for (unsigned feature = 0; feature < 8; ++feature)
         assert(!modwerk_stock_hook_fixed_ranges_idle(feature));

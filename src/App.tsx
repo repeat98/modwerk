@@ -809,7 +809,6 @@ export default function App() {
                 <a href="#projects" aria-current={projectsRoute ? 'page' : undefined}><Icon name="external" /><span>Other projects</span></a>
                 {!DEVELOP_HIGHLIGHT && <a href="#submit" aria-current={route.startsWith('submit') ? 'page' : undefined}><Icon name="plus" /><span>Start developing</span></a>}
                 <a href="#base" aria-current={route === 'base' ? 'page' : undefined}><Icon name="shield" /><span>Base firmware</span></a>
-                <HiatusNotice machine={currentDevice.id} only="restore" />
                 <a href="#faq" aria-current={faqRoute ? 'page' : undefined}><Icon name="help" /><span>Help &amp; FAQ</span></a>
                 <a href="#credits" aria-current={route === 'credits' ? 'page' : undefined}><Icon name="heart" /><span>Credits</span></a>
                 <a href="#support" aria-current={supportRoute ? 'page' : undefined}><Icon name="star" /><span>Support Modwerk</span><LiveSupportGoalChip /></a>
@@ -819,7 +818,7 @@ export default function App() {
             {drawerLayout && legalLinks}
           </div>
           <div className="sidebar-bottom">
-            <HiatusNotice machine={currentDevice.id} only="note" />
+            <HiatusNotice />
             <AccountMenu route={route} />
           </div>
         </>}

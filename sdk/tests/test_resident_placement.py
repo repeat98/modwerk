@@ -162,8 +162,9 @@ class ResidentPlacement(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('ELEKLOADER_DSP_HOST') and os.environ.get('ELEKLOADER_DSP_ASM'),
                          'Explicit independent native DSP host/assembler unavailable')
     def test_actual_imported_full_ring_init_overwrites_stock_head_and_shadow_preserves_it(self):
-        # This is a negative baseline for the placement fix, not a claim about
-        # the physical instrument's scheduling, timing or saved state.
+        # Stock saves these words before it stages there and puts them back before
+        # an effect runs, so a module's buffer may take the block (docs/OCTATRACK_DSP_WINDOW.md).
+        # This only says which modules write them.
         here=ROOT/'sdk/octabam/modules/airwindows-chorus'
         previous=sys.modules.get('verify'); old_path=list(sys.path)
         try:

@@ -614,6 +614,62 @@ twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, pu
 | A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
 | The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
 
+## Faster book switches again (0.2.6), package `23bd88a6`
+
+The first switch after a start or a load wrote the whole book left (book 1: 8 files and 8 backups), because the module
+could not know what the files hold. That write now runs as ARR > BOOKS opens, stopped, once: the same writer, the same
+files. A switch chosen while it runs follows it. A setlist started while it runs starts after it, and a switch
+still waiting when a project load begins is dropped. Host checks: 362.
+
+Emulator only (ot_emu, adapted, MKI panel, `--dsp --dsp-rt`), 23 December 2026, on a local combined base 0.8.11
+(60fa89cf) and a copy of the developer's card: ten other modules, a project with eight named arrangements in book 1.
+Not hardware evidence. Not tested on a unit: the test procedure, the CPU price.
+
+- `try` over the kept 0.2.5 accepted at the first attempt; the restored set after a restart ran 0.2.6; `uninstall`
+  accepted. MISSING MODULES stayed empty throughout.
+- Executed ColdFire instructions: the job as the list opens 12.5 million; the first 1 to 2 after it 5.7 to 5.8 million
+  (0.2.5: 20.6), every other switch 4.2 to 5.8 million (0.2.5: 5.6 to 6.0, 14.3 for the next 1 to 2).
+- RIGHT 60 ms after the list opened: the switch was made after the job, 18.3 million for both. PLAY 60 ms after it
+  opened: still playing 1.5 s later; stopped again, the next switch 5.8 million.
+- A project load right after the list opened, also with RIGHT pressed first: the project came up on book 1, its
+  arrangement files unchanged. A setlist started right after the list opened (YES, NO, RIGHT, YES, YES): it plays.
+- After six switches only `arrbook.work` (where the project is) differed in the project's folder from the card before.
+- Two runs of 10 cycles of PLAY, a switch while playing (STOP TO CHANGE BOOK), STOP twice, a switch: no hang.
+- The five captures retaken: identical to 0.2.5's.
+
+The same day on the next local combined base 0.8.11 (80cbb6d4), the same package and card: `try`, the restored set
+after a restart, the switches, RIGHT and PLAY 60 ms after the list opened, a project load right after it opened (also
+after RIGHT), the setlist start, both runs of 10 cycles and `uninstall`. Every screen is the same as on 755842f0, the
+base between them, except the clock; the job 12.5 million instructions, the switches 4.2 to 5.8 million. The five
+captures were not retaken.
+
+25 December 2026, main with base 0.8.11 merged: the package builds to the same `23bd88a6`. The same nine runs on the
+local release image cf0e6ea6 (0.8.11 with later base fixes): same results. One run, the project load, first broke off
+in the test harness (its load call did not return in time) and passed when repeated from a fresh start.
+
+By hand, reported by the developer: MKII, 24 December 2026, base 80cbb6d4 in RAM, package 23bd88a6 as a trial. The first
+1 to 2 as fast as the next switches; RIGHT right after the list opens is followed after a short pause; PLAY right after
+it plays on; a setlist starts; back in book 1 the arrangements and names are there. No times were taken.
+
+**Kept on the author's MKII, 25 December 2026.** Package `23bd88a6` beside ten other modules, on the flashed local base
+cf0e6ea6 (0.8.11 with later base fixes). Read over USB after a cold start: 11 of 11 modules, none missing, no new crash
+record. Reported by the author, project ScRATCH: book 1 to 2 with RIGHT and back works, and book 1 has its arrangements
+and names. After a Kit edit, a book change at once, SYNC TO CARD and a power cycle, the unit came back in book 2 with
+its arrangement, and the edit was kept. In the emulator the same kind of restart opened book 1. The first switch
+into each book after this start (1 to 2, then 2 to 3) was slower than the later ones, but bearable; then all were fast.
+No times were taken.
+
+**Test procedure on the same MKII, 25 December 2026 (289 s), run by the author's agent.** Package `23bd88a6`, revision
+cb5d5e69b, the development build of base cf0e6ea6 (8d7eda73) in RAM, no other modules, ScRATCH, B16, Part 1.
+- Passed: steps 1 to 4 and 6 to 10. 12 of 12 Part switches; no new crash record, no stall. All four Parts of bank B equal
+  their state before the run, unsaved edits included.
+- Soak: 2400 operations in 122 s. It made no pattern change (as in the runs of 0.2.3 and 0.2.4), so this soak does not
+  cover changing patterns.
+- Cost at rest, `device:price`: 0.1 points of the frame interrupt (29.0 to 29.1 %), CPU and both DSP cores 0.
+- Step 5, the emulator rehearsal, was left out. Tried before, without the unit, it failed on this base: Part 2 did not
+  become active at the first Part switch and a stall was recorded, with the emulator's DSP frames standing still. 0.2.5
+  fails there the same way, and 0.2.6 passes on bases 80cbb6d4 and d324c269, so the module is not the cause. Not explained.
+
 ## Two guards for book 1 (0.2.5, 20 December 2026), package `35ea319a`
 
 What changed, after the developer lost book 1 on their MKII (20 December 2026): a start with no set ran while book 2 was

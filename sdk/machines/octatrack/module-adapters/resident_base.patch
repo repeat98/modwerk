@@ -79,9 +79,9 @@
 +    return modwerk_controller_held() | live; /* and what they imply: mw_hook_buffer_permitted_held */
 +}
 +/* Every effect's ring lies inside its block. With no reviewed exact claim, stock's own effect claims stock's extent
-+ * and head (mw_hook_default_claim: it keeps T3/T7's FX2 block 2 as stock does), anything else the whole block (FX1
-+ * 3072 words, FX2 16384) and never FX2 block 2 (stock tenants at its head) without a reviewed head proof. It places
-+ * wherever no held or installed controller's fixed range meets its claim: the stock-hook leases and the board. */
++ * (mw_hook_default_claim: it keeps T3/T7's FX2 block 2 beside a key-bus reader), anything else the whole block (FX1
++ * 3072 words, FX2 16384). It places wherever no held or installed controller's fixed range meets its claim: the
++ * stock-hook leases and the board. */
 +int modwerk_dsp_buffer_permitted(unsigned core, unsigned kind, unsigned block, unsigned id)
 +{
 +    struct mw_hook_buffer_claim claim = mw_hook_default_claim(kind, id < 32u && !fx_in(modwerk_fx_modules, id)), exact = {0};

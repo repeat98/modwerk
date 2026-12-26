@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.6-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "Switching from book 1 is fast again: 0.2.5 read many extra files each time.",
+      "Every book switch does less work, and arrangements of book 1 that did not change are no longer written again.",
+      "The first switch after switching on is quicker too, though it can still take longer than the next ones: Songbook saves the book you are in as you open the list."
+    ]
+  },
+  {
     "version": "0.2.5-experimental",
     "date": "2026-12-20",
     "changes": [

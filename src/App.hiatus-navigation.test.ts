@@ -21,7 +21,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it.each([1440, 768, 390])('keeps the note and recovery in navigation at %ipx', async width => {
+it.each([1440, 768, 390])('keeps the note in navigation, and recovery in the phone menu, at %ipx', async width => {
   viewport.width = width
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
@@ -43,12 +43,13 @@ it.each([1440, 768, 390])('keeps the note and recovery in navigation at %ipx', a
       expect([...help].map(a => a.getAttribute('href'))).toEqual(['#base', '#restore/digitone', '#faq', '#hiatus'])
     } else {
       const sidebar = container.querySelector(width === 768 ? '#navigation-drawer .sidebar' : '.sidebar')!
-      expect(sidebar.querySelector('.sidebar-resources a[href="#base"] + a[href="#restore/digitone"]')?.textContent).toBe('Restore stock firmware')
+      expect(sidebar.querySelector('.sidebar-resources a[href="#base"]')).toBeTruthy()
+      expect(sidebar.querySelector('a[href^="#restore"]')).toBeNull()
       expect(sidebar.querySelector('.sidebar-bottom a[href="#hiatus"] + .sidebar-account')).toBeTruthy()
     }
     await render('paused')
     expect(document.querySelector('a[href="#hiatus"]')?.textContent).toBe('Modwerk is on hiatus')
-    expect(document.querySelector('a[href="#restore/digitone"]')).toBeTruthy()
+    expect(!!document.querySelector('a[href="#restore/digitone"]')).toBe(width === 390)
     await render(null)
     expect(document.querySelector('a:is([href="#hiatus"], [href^="#restore"])')).toBeNull()
   } finally {
