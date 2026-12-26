@@ -1630,6 +1630,7 @@ ev_armb:
 scheduled('BOUT')
 B_('''
 bne ev_rvrs
+ev_fwrd:
 ; forward: one head at D
 ''')
 scheduled('FWD')

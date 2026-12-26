@@ -1160,6 +1160,7 @@ ev_armb:
         mac     x0,y1,a         x:(r3)+,b       ; rmode
         tst     b               r5,r4
         bne     ev_rvrs
+ev_fwrd:
 ; forward: one head at D
         move    a,y0
         mpyi    #>$ffea78,y0,a
