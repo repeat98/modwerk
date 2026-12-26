@@ -77,6 +77,7 @@ struct sample {
 #define KNOB(id) ((volatile uint32_t *)(0x419a4888 + 84 * (id)))
 #define LIKE_MODE 70
 #define LIKE_SMP 41
+#define LIKE_SYN 34
 #define LARGE_FONT ((uint32_t (*)(uint32_t))0x40071be8)
 #define LARGE_TEXT ((void (*)(void *, uint32_t, int32_t, int32_t, int32_t, int32_t, const char *, const char *, ...))0x4007154c)
 
@@ -99,3 +100,7 @@ struct sample {
 #define EVENT_FUNC ((int8_t (*)(void *))0x40071f90)
 #define PRESSED 0x10
 #define KEY_YES 68
+
+// The object behind a parameter page: (project, track, page). TRIG's is the track's trigs, the SRC page's its sound.
+#define PARAMETER_SET ((uint32_t (*)(uint32_t, int32_t, int32_t))0x400af51a)
+#define PAGE_TRIG 1

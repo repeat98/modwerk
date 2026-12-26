@@ -3,8 +3,12 @@
 | `lea 0x8000e508,%a3`. d2 is the track, d3 four times it; stock sets d0
 | next and reads d1 and a0 only after setting them. The block's command for
 | the track is final here (1 a trig, 2 a release) and nothing has acted on it.
-| A track on REC keeps its command from the voices: a trig is noted for this
-| block's recorder call, which comes later in the same interrupt.
+| On a track on REC a trig is noted for this block's recorder call, which comes
+| later in the same interrupt. The track's voice gets the trig too when its SMP
+| is a slot, so it plays that sample as any track without a synth does; with
+| SMP OFF the trig is kept from it, which saves the voice's work. The trig's
+| locks are already in the played values here, so a lock on SMP counts. A
+| release always goes on: the note it ends may have had another SMP.
 
         .text
         .align  2
@@ -12,7 +16,7 @@
 rec_trigs_gate:
         lea     0x8000e508,%a3                    | stock's own instruction
         lea     0x8000ea00,%a0                    | each track's machine
-        moveq   #43,%d0
+        moveq   #48,%d0
         cmp.b   (%a0,%d2.l),%d0
         bne.s   1f
         moveq   #12,%d0                           | the FX track has no machine
@@ -20,11 +24,20 @@ rec_trigs_gate:
         ble.s   1f
         moveq   #1,%d0
         cmp.l   (%a3,%d3.l),%d0
-        bne.s   2f
+        bne.s   1f
+        movea.l -120(%fp),%a0                     | the trig's flags, 0x80: SYN, which is ARM on REC
+        move.l  (%a0),%d0
+        btst    #7,%d0
+        beq.s   2f                                | not armed: nothing is recorded
         move.l  %d2,%d0
         addq.l  #1,%d0
         move.l  %d0,rec_trigs_pending
-2:      clr.l   (%a3,%d3.l)
+2:      move.l  #168,%d0                          | 42 longs a track
+        muls.l  %d2,%d0
+        lea     0x8000ef38,%a0                    | played values, 16.16: SMP, its slot in the top byte
+        tst.b   (%a0,%d0.l)
+        bne.s   1f
+        clr.l   (%a3,%d3.l)
 1:      jmp     0x40120a6c
 
 | Stock's recorder block, past the six bytes the site replaced.
@@ -116,7 +129,7 @@ rec_trigs_icon:
         move.l  20(%sp),-(%sp)
         jsr     0x40072d38                        | its machine
         addq.l  #4,%sp
-        moveq   #43,%d1
+        moveq   #48,%d1
         cmp.l   %d0,%d1
         bne.s   2f
         subq.l  #2,%d4
@@ -131,3 +144,44 @@ rec_trigs_icon:
         mvz.b   %d0,%d0
         jmp     0x400de706
 2:      jmp     0x400de878
+
+| ARM. These stand in the sound's method table (stock's SoundParameterSet) in front of stock's methods. All take the
+| object and then the parameter's id. For ARM (438) they go on in the same method of the selected track's trigs
+| (TrigParameterSet), with SYN's id (34); for any other id in stock's.
+        .macro arm slot, stock
+        .align  2
+        .globl  rec_trigs_arm_\slot
+rec_trigs_arm_\slot:
+        move.l  8(%sp),%d0
+        cmpi.l  #438,%d0
+        bne.s   1f
+        moveq   #0x\slot,%d0
+        bra     arm_goes_on
+1:      jmp     \stock
+        .endm
+
+        .align  2
+arm_goes_on:
+        move.l  %d0,-(%sp)
+        jsr     rec_trigs_trig_set
+        move.l  (%sp)+,%d1
+        move.l  %d0,4(%sp)
+        movea.l %d0,%a0
+        moveq   #34,%d0
+        move.l  %d0,8(%sp)
+        movea.l (%a0),%a0
+        movea.l (%a0,%d1.l),%a0
+        jmp     (%a0)
+
+        arm     20, 0x400aa602
+        arm     24, 0x400aa4ac
+        arm     28, 0x400a8e66
+        arm     2c, 0x400a9648
+        arm     30, 0x400a9dea
+        arm     3c, 0x400a98b4
+        arm     40, 0x400a9926
+        arm     44, 0x400a99c2
+        arm     50, 0x400a8a08
+        arm     60, 0x400a91d0
+        arm     64, 0x400a94a2
+        arm     70, 0x400aa00a

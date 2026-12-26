@@ -2,8 +2,8 @@
  "schemaVersion": 1,
  "machine": "analog-rytm-mkii",
  "moduleId": "rec-trigs",
- "moduleVersion": "0.7.1-experimental",
- "imageSha256": "2cba00146402582e5b836e2102cb2089486f3332f099d5a06874d8d4bab8c616",
+ "moduleVersion": "0.9.1-experimental",
+ "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
  "firmware": "1.74",
  "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
  "build": "Plain Rytm base 8c2aecf9 + rec-trigs, scripts/link-image.mjs, m68k-elf-gcc 16.2.0",
@@ -19,7 +19,7 @@
   },
   {
    "path": "media/rec-page.png",
-   "sha256": "769022505e133d735a9d8c2852bc70f6076a505bd3b8242809ac8cf3400d9f5d",
+   "sha256": "39288402abd35b7f9775ff4c123c047fe55a9e182f621ec1cb8a47a5a0e733ba",
    "plan": "The same project: CB, SRC.",
    "frame": "DTBOOT_END_PNG at the end of the run"
   },

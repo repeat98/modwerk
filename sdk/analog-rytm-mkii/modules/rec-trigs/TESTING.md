@@ -8,9 +8,34 @@
 | 0.2.0 | RE02 | Locks on SRC and SLOT work; load up to 87 / 98 % beside Flanger |
 | 0.3.0 | RE04 | A looped player on the rec trig's own step crackles; almost none with the rec trig nudged -1/128 |
 | 0.5.0 (assumed, the build was not named) | combined | 25 December 2026: a drum loop on one track, REC with a straight trig, a third track playing the take: no crackle, slightly phasey beside the original |
-| **0.7.1** | | **Not reported yet** |
+| 0.8.0 | RE10, combined | 26 December 2026: a REC track that also plays the sample it is taking, also reversed or pitched up: "sounding great". CPU spikes suspected, not measured |
+| **0.9.1** | RE14, alone | **Not reported yet** |
 
-Not tested on a unit: 0.6.0 and later (the waiting message, SMPL WAVEFORM with a take, saving all takes, the list icon), AUDIO IN with a signal, SONG mode, external clock.
+Not reported from a unit: ARM, slot 48, the waiting message, SMPL WAVEFORM with a take, saving all takes, the list icon, AUDIO IN with a signal, SONG mode, external clock.
+
+## 0.9.1-experimental alone on Modwerk's base, 26 December 2026
+
+rytm-emu `2ac0f1f0`, build RE14: the plain Rytm base `8c2aecf9` and this module, compiled with m68k-elf-gcc 16.2.0 and linked with `scripts/link-image.mjs`. Image sha256 `f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970`. The package `sdk/imports/packages/rec-trigs/rec-trigs-0.9.1-experimental-os1.74.elemod` (sha256 `bbf00cfc6ba94300205d18a6d41ed5f9803e9e20b79fa2e1ebac950bdebeed0f`), linked on the same base, gives the same image byte for byte. Compiled with binutils 2.42, outside the pinned container (binutils 2.47).
+
+New since 0.7.1: the REC track plays its own SMP, ARM on knob D, REC in machine slot 48 instead of 43, and a take made by hand no longer keeps rec trigs waiting after it was saved.
+
+| Check | Result |
+| --- | --- |
+| REC in the machine list of all twelve tracks, with its icon; SYNTH page | Shown; four knobs, the other four places empty |
+| A rec trig on step 1, a player on step 9 | Records and plays |
+| Two slots, each with its player | Each plays its own take (correlation 0.995 and 0.997) |
+| SLOT turned while a rec trig fires on every step; LEN 128 on several slots | No takes overlap |
+| ARM off for the track, or for one step with its trig held | No take; the track's sample plays the same. SYN on the TRIG page follows, and the other way round |
+| Three REC tracks, slots 120, 122 and 125 | A rec trig ends another track's running take |
+| Three REC tracks on the same step (0.9.0, combined build) | Only the last, counted from BD to CB, records |
+| A take made by hand while they play | All wait. One discard, or saving it, frees them all; giving up the save does not |
+| Save all, two takes, then power off and on | Both slots hold their samples and play, the track is still REC |
+| The same +Drive on the base without this module | The REC track is DISABLE, the rest plays |
+| Random keys with RECORD, 16 runs of 16 s, 12 with three REC tracks | No crash. 15 play afterwards; one had cleared nearly all its trigs |
+| Memory | 3,695,068 bytes of the mod area free with the base alone, 3,681,412 with the module: 13,656 |
+| Load | A rec trig on every step, SMP OFF: 2.89 million instructions in 3 s, about 640 a block. An emulator count, not a unit's |
+
+Not tested: a unit, SCENE locks on ARM, SONG mode, external clock, AUDIO IN with a signal, other modules beside this version.
 
 ## 0.7.1-experimental alone on Modwerk's base, 26 December 2026
 
@@ -35,7 +60,7 @@ node scripts/link-image.mjs --stock Analog-Rytm_MKII_OS1.74.syx --version RU01 -
 | Memory | 3,695,068 bytes of the mod area free with the base alone, 3,681,960 with the module: 13,108 |
 | Load | A rec trig on every step costs 2.02 million instructions in 3 s, about 450 a block. An emulator count, not a unit's |
 
-The package `sdk/imports/packages/rec-trigs/rec-trigs-0.7.1-experimental-os1.74.elemod` (sha256 `b52bed4343e052e7be0b63a0f8b1e7f5c0d86a4fd506e3b43a7fafdfea900422`) is this source compiled with m68k-elf-gcc 16.2.0 and binutils 2.42, outside the pinned container (binutils 2.47). The same tools rebuild the committed packages of TURING 0.1.0, MIDI Engine 0.1.0 and Improved SMPL 0.7.1 byte for byte. The builds that ran on a unit were compiled from the same C and assembly with m68k-linux-gnu-gcc 13.3.0, so this package's own bytes have not run on a unit.
+The package of 0.7.1 (sha256 `b52bed4343e052e7be0b63a0f8b1e7f5c0d86a4fd506e3b43a7fafdfea900422`) is this source compiled with m68k-elf-gcc 16.2.0 and binutils 2.42, outside the pinned container (binutils 2.47). The same tools rebuild the committed packages of TURING 0.1.0, MIDI Engine 0.1.0 and Improved SMPL 0.7.1 byte for byte. The builds that ran on a unit were compiled from the same C and assembly with m68k-linux-gnu-gcc 13.3.0, so this package's own bytes have not run on a unit.
 
 Beside other modules, on the same base: with Improved Machine Browser 0.2.0, Improved SMPL 0.7.1, Loop Sync 0.3.2, MIDI Engine 0.1.0 and Slice Loop 1.0.0 it links, records, plays, shows the take in SMPL WAVEFORM and opens the SAMPLING page and its name screen; 4 random key runs without a crash. REC's icon is missing there, because MIDI is above it. With Silent Pad+Trig 0.9.0 it does not link: both change `0x40120a66`.
 

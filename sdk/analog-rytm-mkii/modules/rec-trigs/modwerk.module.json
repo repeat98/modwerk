@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "rec-trigs",
   "name": "Rec Trigs",
-  "version": "0.7.1-experimental",
+  "version": "0.9.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -19,16 +19,17 @@
     "label": "REC TRIGS",
     "family": "Sampler",
     "summary": "A machine whose trigs start the sampler, so any track can play the last bar back while the pattern runs.",
-    "overview": "Pick REC as a spare track's machine and its trigs record: SRC picks the source, LEN the length in sixteenths, SLOT the empty sample slot the take shows up in. Any other track plays that slot, also while the take is running. The SAMPLING page saves every slot's take at once.",
+    "overview": "Pick REC as a track's machine and its trigs record: SRC picks the source, LEN the length in sixteenths, SLOT the empty sample slot the take shows up in, ARM turns recording on and off. Any other track plays that slot, also while the take is running. The SAMPLING page saves every slot's take at once.",
     "highlights": [
       "Recordings start from the sequencer, with conditions, FILL, micro timing and mutes.",
       "Play a take from any track without saving it first.",
-      "SRC, LEN and SLOT take parameter locks; each slot keeps its own take.",
-      "Save all the takes at once, each to its own slot."
+      "SRC, LEN and SLOT take parameter locks, ARM is set per step; each slot keeps its own take.",
+      "Save all the takes at once, each to its own slot.",
+      "The REC track can play a sample of its own while it records."
     ],
     "usage": [
-      "On a spare track press FUNC + SRC, choose REC at the end of the machine list and press YES. Press SRC to see SRC, LEN and SLOT.",
-      "Put a trig on step 1 of the REC track. With LEN at 16 it records one bar of the main mix, over again each time round.",
+      "On a spare track press FUNC + SRC, choose REC at the end of the machine list and press YES. Press SRC to see SRC, LEN, SLOT and ARM. On its SMPL page turn SMP to OFF, so the track only records.",
+      "Put a trig on step 1 of the REC track. With LEN at 16 it records one bar of the main mix, over again each time round. There is one recorder, so one take at a time: a second rec trig ends the first one's take.",
       "On another track press SMPL, turn SMP to 127 and push the knob to confirm. Put a trig on step 9 and press PLAY: it plays what step 1 has just recorded.",
       "To keep the takes, press SAMPLING, then YES. Give a name and press YES again, then save the project."
     ]
@@ -37,7 +38,7 @@
     "location": "The end of any sound track's machine list, then its SYNTH page.",
     "steps": [
       "Select a spare track, press FUNC + SRC and choose REC, below DISABLE.",
-      "SYNTH page: A is SRC, B is LEN, C is SLOT.",
+      "SYNTH page: A is SRC, B is LEN, C is SLOT, D is ARM.",
       "To save the takes: SAMPLING, then YES."
     ],
     "screenshots": [
@@ -79,6 +80,15 @@
       "default": 127,
       "doc": "SYNTH C. The empty project sample slot that plays the recording, 1 to 127. A ! after it: the slot holds a sample, which is left alone.",
       "labels": null
+    },
+    {
+      "name": "ARM",
+      "default": 1,
+      "doc": "SYNTH D. Whether trigs record: the TRIG page's SYN, for the track or, with a trig held, for that step.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
     }
   ],
   "compatibility": {
@@ -90,13 +100,14 @@
       "silent-pad-trig"
     ],
     "limitations": [
-      "One recorder: mono, 33 seconds, shared with sampling by hand.",
+      "One recorder, so one take at a time: mono, 33 seconds, shared with sampling by hand.",
       "A take is lost at power-off unless it is saved from the SAMPLING page.",
       "A slot that holds a sample is left alone: rec trigs record to empty slots only.",
       "With SRC on MAIN the playing track is recorded too, so a loud loop can build up into noise.",
       "LEN counts sixteenths at the tempo, whatever the track's scale.",
-      "The REC track itself makes no sound.",
+      "Several rec trigs on the same step don't fill several slots: only the last track, counted from BD to CB, records.",
       "With MIDI Engine in the same build REC's icon is not drawn.",
+      "On stock OS, or without this mod, a REC track loads as DISABLE.",
       "Not tested: AUDIO IN with a signal, SONG mode, external clock, a full +Drive."
     ]
   },
@@ -108,22 +119,22 @@
       "ev_tick"
     ],
     "claims": [
-      "machine:43",
+      "machine:48",
       "ui:SYNTH page of the REC machine"
     ]
   },
   "resources": {
-    "memoryBytes": 13108,
+    "memoryBytes": 13656,
     "fastBytes": 0,
     "load": {
-      "display": "About 0.4 % of the audio block on average with a rec trig on every step (emulator count)",
+      "display": "About 0.5 % of the audio block on average with a rec trig on every step (emulator count)",
       "method": "emulator",
-      "conditions": "rytm-emu 2ac0f1f0, this module on the plain Rytm base 8c2aecf9, a pattern playing, REC with a trig on all 16 steps against the same pattern without them: 2.02 million more instructions in 3 seconds, about 450 an audio block of about 134,000. An emulator count, not a unit measurement. Memory: link-image with the plain base, 3,695,068 bytes of the mod area free alone and 3,681,960 with this module."
+      "conditions": "rytm-emu 2ac0f1f0, this module on the plain Rytm base 8c2aecf9, a pattern playing, REC with SMP OFF and a trig on all 16 steps against the same pattern without them: 2.89 million more instructions in 3 seconds, about 640 an audio block of about 134,000. An emulator count, not a unit measurement. Memory: link-image with the plain base, 3,695,068 bytes of the mod area free alone and 3,681,412 with this module."
     }
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.7.1-experimental",
+    "moduleVersion": "0.9.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -131,13 +142,13 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "rytm-emu on the plain Rytm base: recording, playing, two slots, saving, power cycle, random keys. Earlier versions ran on the author's unit. See TESTING.md.",
+    "summary": "rytm-emu on the plain Rytm base: recording, playing, ARM, two slots, saving, power cycle, random keys. Earlier versions ran on the author's unit. See TESTING.md.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
-          "On a spare track press FUNC + SRC, choose REC at the end of the machine list and press YES. Press SRC to see SRC, LEN and SLOT.",
-          "Put a trig on step 1 of the REC track. With LEN at 16 it records one bar of the main mix, over again each time round.",
+          "On a spare track press FUNC + SRC, choose REC at the end of the machine list and press YES. Press SRC to see SRC, LEN, SLOT and ARM. On its SMPL page turn SMP to OFF, so the track only records.",
+          "Put a trig on step 1 of the REC track. With LEN at 16 it records one bar of the main mix, over again each time round. There is one recorder, so one take at a time: a second rec trig ends the first one's take.",
           "On another track press SMPL, turn SMP to 127 and push the knob to confirm. Put a trig on step 9 and press PLAY: it plays what step 1 has just recorded.",
           "To keep the takes, press SAMPLING, then YES. Give a name and press YES again, then save the project."
         ]
@@ -178,24 +189,24 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "2cba00146402582e5b836e2102cb2089486f3332f099d5a06874d8d4bab8c616",
+        "moduleVersion": "0.9.1-experimental",
+        "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
         "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module. UI documentation only."
       }
     },
     {
       "path": "media/rec-page.png",
       "kind": "screenshot",
-      "caption": "Turn SLOT to an empty sample slot, and LEN to how many sixteenths each trig records.",
-      "alt": "The REC track's SYNTH page: SRC MAIN, LEN as a dial and SLOT 127; the other five knobs are empty.",
+      "caption": "Turn SLOT to an empty sample slot, and LEN to how many sixteenths each trig records. ARM turns recording off.",
+      "alt": "The REC track's SYNTH page: SRC MAIN, LEN as a dial, SLOT 127 and ARM on; the other four knobs are empty.",
       "credit": "bgeorge77 documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "2cba00146402582e5b836e2102cb2089486f3332f099d5a06874d8d4bab8c616",
+        "moduleVersion": "0.9.1-experimental",
+        "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
         "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module. UI documentation only."
       }
     },
@@ -210,8 +221,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "2cba00146402582e5b836e2102cb2089486f3332f099d5a06874d8d4bab8c616",
+        "moduleVersion": "0.9.1-experimental",
+        "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
         "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module. UI documentation only."
       }
     },
@@ -226,8 +237,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "2cba00146402582e5b836e2102cb2089486f3332f099d5a06874d8d4bab8c616",
+        "moduleVersion": "0.9.1-experimental",
+        "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
         "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module. UI documentation only."
       }
     },
@@ -242,8 +253,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "2cba00146402582e5b836e2102cb2089486f3332f099d5a06874d8d4bab8c616",
+        "moduleVersion": "0.9.1-experimental",
+        "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
         "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module. UI documentation only."
       }
     }
