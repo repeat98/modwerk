@@ -72,7 +72,11 @@ assert RING_USED <= RING
 # Straight code between two branches, in execution order. @name is a state word read
 # through r3 (its reading order here IS the layout of that stream); @name^r1 is read
 # through r1 or written through r2 in the order of RW below, @name^r4 through r4.
-# A trailing - counts the pointer down, . leaves it, n adds its n register.
+# A trailing - counts the pointer down, . leaves it, n adds its n register. &name is a word
+# at its fixed offset from r7, $NAME a constant from CON. A nop line only marks a wait the
+# chip's interlock makes by itself; it is not emitted. The instructions were ordered by a
+# scheduler for the fewest cycles: moving a line is safe where its registers allow it, and
+# scheduled() refuses a block whose pointers no longer meet the words they name.
 BLOCKS = {
     'FOLD': '''
 move #$3d,n1
@@ -502,68 +506,6 @@ tge x0,b
 move a,@v_t2^r1
 move b,@d_t2^r1.
 ''',
-    'KM': '''
-clr a | @v_dg^r1.,y0
-sub y0,a
-nop
-move a,x0
-tfr x0,b
-asr #$3,b,b
-abs a | #$43,n1
-tfr y0,b | b,y1
-add x0,b
-cmp #>$000400,a
-move #$0,a
-tge y0,b
-tge y1,a
-clr b | b,@v_dg^r1
-move a,@d_dg^r1n
-move @v_t0^r1.,y0
-sub y0,b
-nop
-move b,y1
-tfr y1,a
-asr #$3,a,a
-abs b
-tfr y0,a | a,x0
-add y1,a | #>$fffffa,n1
-cmp #>$000400,b
-tge y0,a
-move #$0,b
-tge x0,b
-move a,@v_t0^r1
-move b,@d_t0^r1n
-clr a | @v_t1^r1.,x1
-sub x1,a
-nop
-move a,x0
-tfr x0,b
-asr #$3,b,b
-abs a
-tfr x1,b | b,y1
-add x0,b | #$2,n1
-cmp #>$000400,a
-tge x1,b
-move #$0,a
-tge y1,a
-move b,@v_t1^r1
-move a,@d_t1^r1n
-clr a | @v_t2^r1.,y1
-sub y1,a
-nop
-move a,y0
-abs a | y0,b
-asr #$3,b,b
-nop
-tfr y1,b | b,x0
-add y0,b
-cmp #>$000400,a
-tge y1,b
-move #$0,a
-tge x0,a
-move b,@v_t2^r1
-move a,@d_t2^r1.
-''',
     'FRONT': '''
 move r6,x1
 move @v_dg,a
@@ -581,7 +523,7 @@ mac y1,x1,a
 add y0,a | @dz0^r1,y0
 move x:(r7+&dw1),x1
 tfr x0,a | a,x:(r0)+
-add y1,a | #>$24c882,x0
+add y1,a | #>$HD0,x0
 asr a | #$80,y1
 sub y1,b | @dz1^r1,y1
 sub y1,a | a,@dz0^r2
@@ -801,7 +743,7 @@ move r6,x0
 add y0,b | @v_dk,a a,y0
 move @d_dk,x1
 mac x1,x0,a | b,x:(r0)+
-tfr y1,b | #>$61f738,y1
+tfr y1,b | #>$HD1,y1
 mac y1,y0,b | a,n0
 move @v_prel,a
 move b,@dw1^r2
@@ -1039,6 +981,7 @@ add x0,b | n4,y1
 ''',
 }
 
+
 def words(name):
     """the r3 stream of a block"""
     return re.findall(r'@(\w+)(?![\w^])', BLOCKS[name])
@@ -1054,18 +997,18 @@ STREAM = ['dp'] + [w for n in ('FRONT', 'BACK', 'BOUT', 'REST') for w in words(n
 LAYOUT = RW + CALL + STREAM
 assert len(LAYOUT) == len(set(LAYOUT)) <= 0x84, len(LAYOUT)
 X = {n: i for i, n in enumerate(LAYOUT)}
-PARAMS = ['S', 'G', 'clp', 'c2', 'e', 'gap', 'prel', 't0', 't1', 't2', 'dg', 'dk']
-# words arm A rewrites before it reads them: scratch for the knob code; ct0 holds S for arm B across two calls
-TEMPS = {'tt': 'ct1', 'tm': 'ct2', 'tc': 'ct3', 'Ssv': 'ct0'}
+# arm A rewrites ct0 before it reads it: between calls it holds S for an arm B left over by a split
+X['Ssv'] = X['ct0']
 LAST = len(LAYOUT) - 1
 
 
 def addr(name):
-    return X[TEMPS.get(name, name)]
+    return X[name]
 
 
 M_WET = 3.5                       # wet makeup before tilt
 CON = {'NPRE': hx(-PRE)[1:], 'WMIN': fq(W_MIN / PRE)[1:], 'WFOUR': fq(4.0 / PRE)[1:], 'RDCIN': fq(RDCIN)[1:],
+       'HD0': fq(HD[0])[1:], 'HD1': fq(HD[1])[1:],
        'INJ': fq(INJ / 4)[1:], 'KENV': fq(KENV)[1:], 'KTLO': fq(KTLO)[1:], 'THG': fq(THG)[1:], 'THC': fq(THC)[1:],
        'HB0': fq(HB[0])[1:], 'HB1': fq(HB[1])[1:], 'HB2': fq(HB[2])[1:], 'RLEN': '%x' % len(STREAM),
        # the knob laws
@@ -1128,7 +1071,7 @@ def scheduled(name, r1=None):
 
 
 def B_(text):
-    """'mnemonic args | parallel ; comment' lines"""
+    """lines of 'mnemonic args | parallel moves ; comment', labels and comments"""
     for l in text.strip('\n').split('\n'):
         l = l.strip()
         if not l:
@@ -1145,34 +1088,9 @@ def B_(text):
         op(t[0], t[1] if len(t) > 1 else '', '  '.join(par.split()) if par else '  '.join(t[2:]), com.strip())
 
 
-INLOOP = [False]
-
-
 def m(name):
     a = addr(name)
-    if INLOOP[0] and a >= 0x40:
-        return 'x:(r6+$%x)' % (a - 0x40)
     return 'x:(r7+$%x)' % a
-
-
-def mi(name):
-    """indexed: r2 = r7 + j"""
-    a = addr(name)
-    assert 0 <= a <= 63, name
-    return 'x:(r2+$%x)' % a
-
-
-def X_(name):
-    a = addr(name)
-    return 'x:(r7+$%x)' % a if a < 0x40 else 'x:(r6+$%x)' % (a - 0x40)
-
-
-def LUA(name, reg):
-    a = addr(name)
-    if a < 0x40:
-        return 'lua     (r7+$%x),%s' % (a, reg)
-    assert INLOOP[0], ('outside the loop r6 is the knob pointer', name)
-    return 'lua     (r6+$%x),%s' % (a - 0x40, reg)
 
 
 out = []
@@ -1204,30 +1122,10 @@ def op(mn, args='', par='', comment=''):
     out.append(text.rstrip())
 
 
-def imm(v):
-    return '#>%s' % (fq(v) if isinstance(v, float) else hx(v))
-
-
-ONEQ = ONE
 HALF_SAT = (0.375 / 8, 0.125 / 8)       # the saturator stores s/8: the matrix then yields f/4, the allpasses' quarter scale
 
 
-def interp_read(P, Q, comment=''):
-    """P1:P0 = ring offset (integer:fraction), Q >= 0 holds a value with Q2 = 0.
-    -> P = linear interpolation. Clobbers Q, x0, y0, y1, n5, r4."""
-    op('move', '%s1,n5' % P)
-    op('move', '%s0,%s1' % (P, Q), comment='the fraction into a clean accumulator')
-    op('lua', '(r5+n5),r4')
-    op('lsr', Q, 'y:(r4)+,y1', 'psi ; s0')
-    op('move', '%s,x0' % Q, 'y:(r4),y0', 'psi ; s1')
-    op('mpy', 'y0,x0,%s' % P)
-    op('mac', '-x0,y1,%s' % P)
-    op('add', 'y1,%s' % P, comment=comment or 's0 + psi (s1 - s0)')
-
-
-# ---- header, init ---------------------------------------------------------------
 # =====================================================================================
-e('; CYCLES_FORWARD_BRANCHES')
 e('; E-Verb (everb): a four-line modulated feedback delay network reverb for FX2,')
 e('; written from Tom Erbe, "Building the Erbe-Verb: Extending the Feedback Delay')
 e('; Network Reverb for Modular Synthesizer Use", ICMC 2015 (CC BY 3.0). Original')
@@ -1240,8 +1138,9 @@ e('; frames. Tank tick: pre-delay or reverse -> four lines, each an in-loop allp
 e('; (diffusion) into a modulated delay, absorb low-pass, decay gain and cubic')
 e('; saturation, into a 4x4 Hadamard matrix and back. Taps: line outputs and the')
 e('; allpass outputs (early reflections), then three-band tilt and wet gain.')
-e('; Even frames (A) read the tank, odd frames (B) write it: the two arms are a')
-e('; MODEFORK, so cycle_count.py prices each frame at the dearer arm.')
+e('; One loop pass is a frame pair: arm A (the even frame) reads the tank, arm B (the odd')
+e('; one) writes it. A trig split at an odd frame runs A alone at the end of one call and')
+e('; B alone at the start of the next.')
 e(';')
 e('; Ring: the first %d words of the 16K Y allocator buffer, one head r5 (m5 = %d),' % (RING, RING - 1))
 e('; segments below it:')
@@ -1250,7 +1149,7 @@ for k, v in seg.items():
 e(';   %d of %d words.' % (RING_USED, RING))
 e('; X block r7+0..%d, every word cleared by init:' % LAST)
 row = ''
-for k, v in sorted(X.items(), key=lambda kv: kv[1]):
+for v, k in enumerate(LAYOUT):
     item = '%d %s' % (v, k)
     if len(row) + len(item) > 72:
         e(';   ' + row.rstrip(' ,'))
@@ -1301,6 +1200,8 @@ for i in range(4):
     CONST['stL%d' % i] = (seg['ap%d' % (i + 1)] if i < 3 else 1) - seg['ln%d' % i]
 todo = sorted((addr(n), n) for n in list(CONST) + list(POINT))
 ins('lua', '(r7+$%x),r4' % addr('K0'))
+ins('nop', comment='nobody has measured that a lua makes the chip wait')
+ins('nop')
 here = addr('K0')
 for a_, n in todo:
     if a_ - here > 3:
@@ -1326,10 +1227,6 @@ e('')
 
 # ---- proc entry: ring clearing, re-base, knob targets --------------------------
 # Clearing, re-basing the smoothed values, then one knob group per main call.
-
-def K_(k):
-    return 'x:(r6+$%x)' % k if k else 'x:(r6)'
-
 
 lab('proc')
 op('move', 'a1,n0', comment="the dispatcher's flag: nonzero for a block's main call, 0 for a split sub-call")
@@ -1503,7 +1400,11 @@ ev_mxz:
 ; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the
 ; full path computes there, for less: MIX 0 must not be the dearest setting)
 ''')
-scheduled('KM', r1='v_dg')
+gains = sorted(('dg', 't0', 't1', 't2'), key=lambda p: addr('v_' + p))
+assert gains[0] == 'dg'
+for p_, q_ in zip(gains, gains[1:] + gains[-1:]):
+    op('move', '#$%x,n1' % max(0, addr('v_' + q_) - addr('d_' + p_)))
+    op('bsr', 'ev_gzro', comment=p_)
 L_('; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry')
 B_(f'''
 move {m('d_t0')},a
@@ -1751,6 +1652,24 @@ B_('''
 ev_end:
 rts
 ev_tail:
+rts
+; ev_gzro: the smoothed gain at r1 toward 0: d = -v/8, or both 0 once it is within 2^-13. r1 steps on by 1 + n1
+ev_gzro:
+clr b
+move x:(r1),x1
+sub x1,b
+move b,y0
+tfr y0,a
+asr #$3,a,a
+abs b
+tfr x1,a | a,y1
+add y0,a
+cmp #>$000400,b
+move #$0,b
+tge x1,a
+tge y1,b
+move a,x:(r1)+
+move b,x:(r1)+n1
 rts
 ''')
 

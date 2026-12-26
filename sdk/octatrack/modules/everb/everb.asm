@@ -1,4 +1,3 @@
-; CYCLES_FORWARD_BRANCHES
 ; E-Verb (everb): a four-line modulated feedback delay network reverb for FX2,
 ; written from Tom Erbe, "Building the Erbe-Verb: Extending the Feedback Delay
 ; Network Reverb for Modular Synthesizer Use", ICMC 2015 (CC BY 3.0). Original
@@ -11,8 +10,9 @@
 ; (diffusion) into a modulated delay, absorb low-pass, decay gain and cubic
 ; saturation, into a 4x4 Hadamard matrix and back. Taps: line outputs and the
 ; allpass outputs (early reflections), then three-band tilt and wet gain.
-; Even frames (A) read the tank, odd frames (B) write it: the two arms are a
-; MODEFORK, so cycle_count.py prices each frame at the dearer arm.
+; One loop pass is a frame pair: arm A (the even frame) reads the tank, arm B (the odd
+; one) writes it. A trig split at an odd frame runs A alone at the end of one call and
+; B alone at the start of the next.
 ;
 ; Ring: the first 15870 words of the 16K Y allocator buffer, one head r5 (m5 = 15869),
 ; segments below it:
@@ -74,6 +74,8 @@ ev_izro:
         move    a,x:(r7+$4a)
         move    r4,x:(r7+$46)
         lua     (r7+$15),r4
+        nop                             ; nobody has measured that a lua makes the chip wait
+        nop
         move    #>$060000,a             ; K0
         move    a1,x:(r4)+
         move    #>$020000,a             ; K1
@@ -709,61 +711,14 @@ ev_gr3:
 ev_mxz:
 ; MIX 0: the dry gain glides to exactly 1 and every wet gain to 0 (the same targets the
 ; full path computes there, for less: MIX 0 must not be the dearest setting)
-        clr     a               x:(r1),y0       ; v_dg
-        sub     y0,a
-        move    a,x0
-        tfr     x0,b
-        asr     #$3,b,b
-        abs     a               #$43,n1
-        tfr     y0,b            b,y1
-        add     x0,b
-        cmp     #>$000400,a
-        move    #$0,a
-        tge     y0,b
-        tge     y1,a
-        clr     b               b,x:(r1)+       ; v_dg
-        move    a,x:(r1)+n1                     ; d_dg
-        move    x:(r1),y0                       ; v_t0
-        sub     y0,b
-        move    b,y1
-        tfr     y1,a
-        asr     #$3,a,a
-        abs     b
-        tfr     y0,a            a,x0
-        add     y1,a            #>$fffffa,n1
-        cmp     #>$000400,b
-        tge     y0,a
-        move    #$0,b
-        tge     x0,b
-        move    a,x:(r1)+                       ; v_t0
-        move    b,x:(r1)+n1                     ; d_t0
-        clr     a               x:(r1),x1       ; v_t1
-        sub     x1,a
-        move    a,x0
-        tfr     x0,b
-        asr     #$3,b,b
-        abs     a
-        tfr     x1,b            b,y1
-        add     x0,b            #$2,n1
-        cmp     #>$000400,a
-        tge     x1,b
-        move    #$0,a
-        tge     y1,a
-        move    b,x:(r1)+                       ; v_t1
-        move    a,x:(r1)+n1                     ; d_t1
-        clr     a               x:(r1),y1       ; v_t2
-        sub     y1,a
-        move    a,y0
-        abs     a               y0,b
-        asr     #$3,b,b
-        tfr     y1,b            b,x0
-        add     y0,b
-        cmp     #>$000400,a
-        tge     y1,b
-        move    #$0,a
-        tge     x0,a
-        move    b,x:(r1)+                       ; v_t2
-        move    a,x:(r1)                        ; d_t2
+        move    #$3e,n1
+        bsr     ev_gzro                         ; dg
+        move    #$2,n1
+        bsr     ev_gzro                         ; t1
+        move    #$1,n1
+        bsr     ev_gzro                         ; t2
+        move    #$0,n1
+        bsr     ev_gzro                         ; t0
 ; the wet fully off and settled: clear the interpolators, so MIX 0 is bit-exact dry
         move    x:(r7+$82),a
         move    x:(r7+$7d),x0
@@ -1440,4 +1395,22 @@ ev_pred:
 ev_end:
         rts
 ev_tail:
+        rts
+; ev_gzro: the smoothed gain at r1 toward 0: d = -v/8, or both 0 once it is within 2^-13. r1 steps on by 1 + n1
+ev_gzro:
+        clr     b
+        move    x:(r1),x1
+        sub     x1,b
+        move    b,y0
+        tfr     y0,a
+        asr     #$3,a,a
+        abs     b
+        tfr     x1,a            a,y1
+        add     y0,a
+        cmp     #>$000400,b
+        move    #$0,b
+        tge     x1,a
+        tge     y1,b
+        move    a,x:(r1)+
+        move    b,x:(r1)+n1
         rts
