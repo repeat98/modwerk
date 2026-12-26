@@ -9,8 +9,12 @@ emulated USB link, the machine picked on the panel, and the eight track stems re
 
 The readings below "On base 0.8.11" were first taken on base 0.8.10, on two builds of the same days: `f7d26dce` with the first four fixes,
 and `8fc84028` with the metronome's and the LEG POLY fix. This package differs from `8fc84028` in two places, both for base 0.8.11: where in the frame the engine's
-clock and masks run, and what a START does that comes late. On base 0.8.10 it gives the stems of `8fc84028`, sample for sample, main and cue included: three FM tracks with
-locks, a scale, GLIDE and an LFO beside a FLEX track, two random projects of three FM tracks (five takes each), and the sixteen metronome cases.
+clock and masks run, and what a START does that comes late. On base 0.8.10 it was compared with `8fc84028` sample by sample:
+
+- All eight stems, main and cue are the same in three FM tracks with locks, a scale, GLIDE and an LFO beside a FLEX track (four takes), and in two random projects of three FM tracks (five takes each).
+- In a third random project they are the same in three takes and within 1 LSB in the fourth. In the fifth, where the crossfader moves, the stems of two FM tracks, main and cue differ from 0.8 s on, by up to 180 of 32,768. `8fc84028` with an idle loop as
+  long as this package's extra code gives this package's output in all five, so what differs there is where in the frame the emulator moves the fader.
+- In the sixteen metronome cases only the stems of T1 and T3 were kept. They are the same; in one case they start a sample apart.
 
 ### On base 0.8.11
 
@@ -27,9 +31,13 @@ in the emulator for as long as a key or a trig lasted, and given back before, 4,
 | What came while the START was held back | 0.1.7 on 0.8.11 | This package on 0.8.11 |
 | --- | --- | --- |
 | STOP or a pause, 16 tries, HOLD INF | in 6 the note sounds after it, for 735 to 750 ms | silent in all |
-| The key or the MIDI note let go, VOIC 1, HOLD INF | silent, but the voice renders on until the next trig or STOP | silent, and the voice ends |
+| The key or the MIDI note let go, VOIC 1, HOLD INF, REL 40; the budget back 0.4 to 15 ms after its end | the note plays and hangs, the quieter the later it starts | silent, and the voice ends |
+| The same, 29 ms and later | at most 9 of 32,768 at 29 ms, then silent, but the voice renders on | silent, and the voice ends |
+| The same with REL 100, up to 60 ms after its end | the note plays near its full level and hangs | silent, and the voice ends |
 | The key held on, or a second MIDI note held | it plays, about 20 ms after the budget is back, and ends with the key | the same |
 | A slow attack (ATK 60 and 90), held back 15 ms | not run | the level rises as in a note that came in time |
+
+What ended the hanging note on 0.1.7: STOP at once while the pattern played, stock's own voice kill 0.75 s after a STOP pressed while stopped, or the next trig. With HOLD 40 it was a burst of 45 ms, with VOIC 4 one of 25 ms at most. This package is silent in both.
 
 **The main cases again**, this package on base 0.8.11, by the stems. T1 and T3 are FM SYNTH; T8 is a sample track with its LFOs at rest unless a row says otherwise.
 
@@ -146,8 +154,8 @@ tail was still fading when the recording ended.
 - **Live recording with PREROLL 1**: a key held 1.2 s through the count-in sounds until it is let go, STOP under a held key in the count-in ends it (stock's voice kill, about 0.75 s
   after STOP, as with any key held while stopped), and a key held 1.3 s while recording sounds through the clicks.
 
-The 76 STOP steps and the LEG OFF cases of notes played while muted, below, ran on `9353fba9`, a build without the LEG POLY change. Its sixteen
-runs with the metronome on are this package's, sample for sample.
+The 76 STOP steps and the LEG OFF cases of notes played while muted, below, ran on `9353fba9`, a build without the LEG POLY change. In its sixteen
+runs with the metronome on the stems of T1 and T3 are this package's, sample for sample.
 
 ### The other readings, 0.1.7 beside 0.1.8
 
