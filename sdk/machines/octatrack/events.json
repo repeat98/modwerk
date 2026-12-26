@@ -2381,7 +2381,7 @@
    "results": "notify",
    "when": "a project load is about to read every bank from the card",
    "context": "the task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task)",
-   "contract": "A notification before stock's load: what a module keeps per project is about to be replaced, so it marks its own copy stale here and reads its file once stock's project directory names the project being loaded (ev_banks_loaded). d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE raises it, then ev_banks_loaded, then ev_project_new; RELOAD PROJECT raised it once and once not at all.",
+   "contract": "A notification before stock's load: what a module keeps per project is about to be replaced, so it marks its own copy stale here and reads its file once stock's project directory names the project being loaded (ev_bank_load with caller 0x400853de). d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE raises it, then ev_banks_loaded, then ev_project_new; RELOAD PROJECT raised it once and once not at all.",
    "order": "lower first, then module id; every handler runs. 10-90.",
    "subscribers": [],
    "orderEvidence": "No subscriber yet: MIDI Scenes and Kits are the first planned ones, and each keeps its own file, so neither depends on the other's order."
@@ -2395,7 +2395,7 @@
    "results": "or",
    "when": "stock has read every bank of the project; no stock site: the base raises it when the routine at 0x40090504 returns",
    "context": "the task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task)",
-   "contract": "The project's banks are in memory. Loading another project, stock's project directory (0x40025230, built on the name at 0x100f8378) still names the last one here and at ev_banks_load (an MKI, 24 November 2026): a module reads its own file now only when that name equals the load job's (0x460bdec1), else from a card job after the load (Pattern Mute's try_read, Songbook's load_read). The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): stock reads the arrangements (arr01-08) after this, and RELOAD PROJECT did not raise it; a module that must act after a whole load waits until stock's card jobs are done.",
+   "contract": "The project's banks are in memory. Loading another project, stock's project directory (0x40025230, built on the name at 0x100f8378) still names the last one here and at ev_banks_load (an MKI, 24 November 2026): a module reads its own file at ev_bank_load with caller 0x400853de instead, where the directory names the new project. Don't compare that name with the one at 0x460bdec1 to tell the projects apart: it belongs to the bank job (type 6) and can still name the last project, so a module that did carried its data into every project opened (an MKI, OS 1.40C, 22 December 2026). The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): stock reads the arrangements (arr01-08) after this, and RELOAD PROJECT did not raise it; a module that must act after a whole load waits until stock's card jobs are done.",
    "order": "lower first, then module id; every handler runs. 10-90.",
    "subscribers": [],
    "raisers": [],
@@ -2415,7 +2415,7 @@
    "results": "notify",
    "when": "stock is about to load the banks in a mask (LOAD PROJECT, the power-up, a reload)",
    "context": "the task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task)",
-   "contract": "A notification before stock's load. mask's low 16 bits name the banks; caller is the return address of stock's call, which tells the loads apart. A module that needs either at ev_bank_loaded keeps them here. d2-d7/a2-a6 must be kept, as C keeps them.",
+   "contract": "A notification before stock's load. mask's low 16 bits name the banks; caller is the return address of stock's call, which tells the loads apart: 0x400853de is the load of a whole project (job 4). Stock has just switched its project directory (0x40025230) to that project there, so it is the place to read a module's own file for it (an MKI, OS 1.40C, 22 December 2026). A module that needs either at ev_bank_loaded keeps them here. d2-d7/a2-a6 must be kept, as C keeps them.",
    "order": "lower first, then module id; every handler runs. 10-90.",
    "subscribers": [],
    "orderEvidence": "No subscriber yet: MIDI Scenes and Kits are the first planned ones, and each keeps its own file, so neither depends on the other's order."
