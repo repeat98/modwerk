@@ -12,7 +12,7 @@ need a per-pass gain over 0.998, the gain is capped and an iteration solves
 the pitch instead. Held knobs cost nothing for the solve.
 
 FX1 or FX2. Two 1,536-word lines out of its slot (L at the allocator base,
-128 words in on FX2, R at +1,536), read at init. Modwerk: live on both slots, always. octabam's
+R at +1,536), read at init. Modwerk: live on both slots, always. octabam's
 SLOTS build setting (the stations' own) chose between an FX1-only build (an
 FX2 instance a dry pass) and FX1+FX2; Modwerk's base places an effect on
 either slot, so this manifest is octabam's FX1+FX2 variant fixed (no dry
@@ -89,7 +89,7 @@ MODULE = Module(
         gate_label=None,
     ),
     # Two 1,536-word lines, the whole 3,072 an FX1 slot gives (an FX2 slot
-    # gives 16,384; they lie at its words 128 .. 3,199). Modwerk: no fx1_only, an FX2 instance runs live.
+    # gives 16,384). Modwerk: no fx1_only, an FX2 instance runs live.
     claims=Claims(stock_instance_buffer=True, buffer_words=3072),
     # Modwerk: "N", not octabam's "5" (AIR CHORUS holds it here; layout letters are unique).
     harness=Harness(layout_char="N", is_server=False, bus_client=False),

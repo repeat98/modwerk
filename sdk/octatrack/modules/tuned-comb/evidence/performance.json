@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "tuned-comb",
   "version": "0.1.1-experimental",
-  "sourceSha256": "9181543919e448ce96936e146108aaa3cbaf324a8c51425ff28d95757cf781d4",
+  "sourceSha256": "9a4a795365df4b2111d93c9c630453722b5890a6dd54525f828fd1381e4971d9",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 156,
     "measured": 210.56,
     "instancesPerCore": 8,
-    "method": "static: the per-sample loop (both channels inline, no branch) is 156 words, counted from the assembler's output (190 in 0.1.0), a cycle a word; the per-frame pitch solve, which runs only while PTCH, FINE, LP or FB moves, is outside it. measured: modules/tuned-comb/perf.py bench (Modwerk's tool, Vibrato's adapted), benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance per core at positions 0 and 4, audio at X:0, 4,096 blocks of 16 frames, the null stub's peak subtracted) on a private native image with TUNED COMB 0.1.1-experimental beside eleven stock effects, 26 December 2026. Worst: the manifest's dearest knobs (PTCH 95, FINE 127, LP 0, FB 0, MIX 64) with a trig split, 210.56 executed instructions/sample, 206.31 unsplit (0.1.0: 333.44). With nothing subtracted, a wider search (verify_against_0_1_0.py cost: knobs that jump every frame, split and unsplit, and every frame of the start) reads 214.80 at most, the figure to declare: 215. Executed instructions in dsp_host, not chip cycles. The cycle model (sdk/cycle-scan) prices the dearest split frame at 286.6 cycles/sample: 174 in the loop, 1,666 in the solve, 135 in the split's first call (0.1.0: 420.9)."
+    "method": "static: the per-sample loop (both channels inline, no branch) is 156 words, counted from the assembler's output (190 in 0.1.0), a cycle a word; the per-frame pitch solve, which runs only while PTCH, FINE, LP or FB moves, is outside it. measured: modules/tuned-comb/perf.py bench (Modwerk's tool, Vibrato's adapted), benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance per core at positions 0 and 4, audio at X:0, 4,096 blocks of 16 frames, the null stub's peak subtracted) on a private native image with TUNED COMB 0.1.1-experimental beside eleven stock effects, 26 December 2026. Worst: the manifest's dearest knobs (PTCH 95, FINE 127, LP 0, FB 0, MIX 64) with a trig split, 210.56 executed instructions/sample, 206.31 unsplit (0.1.0: 333.44). With nothing subtracted, a wider search (verify_against_0_1_0.py cost: knobs that jump every frame, split and unsplit, and every frame of the start) reads 214.94 at most (3,439 instructions a frame), the figure to declare: 215. The one frame that also runs init, 210 instructions, reads 223.3. Executed instructions in dsp_host, not chip cycles. The cycle model (sdk/cycle-scan) prices the dearest split frame at 286.6 cycles/sample: 174 in the loop, 1,666 in the solve, 135 in the split's first call (0.1.0: 420.9)."
   },
   "stock": {
     "comparator": "COMB FILTER",

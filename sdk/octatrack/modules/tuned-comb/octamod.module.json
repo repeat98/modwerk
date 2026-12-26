@@ -79,7 +79,7 @@
       "0.1.1 is not tested on a unit; its gates render it in dsp_host against the float reference and against 0.1.0. 0.1.0 passed the test procedure on the owner's MKII (9 December 2026) and was not listened to there.",
       "Heavier than the stock comb on the DSP: at most 215 executed instructions a sample in dsp_host, about twice stock COMB FILTER and two thirds of SPRING REV.",
       "FUNCTION + turn steps as on the stock COMB FILTER: octabam's stops (octaves, quarter tones, octave-spaced LP, set decay times) need a knob handler a USB package cannot carry yet.",
-      "It uses 3,072 words of its slot's buffer for its two delay lines: all of an FX1 slot's, and words 128 to 3,199 of an FX2 slot's.",
+      "It uses 3,072 words of its slot's buffer for its two delay lines: all of an FX1 slot's, the first 3,072 of an FX2 slot's.",
       "Analog BD currently requires stock DSP effects, so Tuned Comb is refused beside it like other custom DSP effects."
     ]
   },
@@ -87,11 +87,11 @@
     "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
-      "display": "1317 words / 64-word state",
+      "display": "1310 words / 64-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,317 assembled program words on each DSP core it runs on (its 175-word table included); 64 words of state per instance (r7+$00..$3f); 3,072 words of the slot's buffer in Y memory for its two delay lines, from the buffer's first word on FX1 and from word 128 on FX2. ColdFire code and data as in 0.1.0 (280 bytes, no bss). The 0.1.1 USB package is not built yet.",
+      "conditions": "1,310 assembled program words on each DSP core it runs on (its 175-word table included); 64 words of state per instance (r7+$00..$3f); 3,072 words of the slot's buffer in Y memory for its two delay lines, from the buffer's first word on both slots. ColdFire code and data as in 0.1.0 (280 bytes, no bss). The 0.1.1 USB package is not built yet.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -100,7 +100,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "The dearest frame executes 214.8 with a trig split (0.1.0: 302.6 in the same search). Compared with stock by benchmark_stock_dsp.py's method (what the empty effect runs subtracted): worst 210.56 (static floor 156), against COMB FILTER 107.94 and 330.94 for the dearest stock effect (0.1.0: 333.44). Executed instructions, not chip cycles; the cycle model's dearest frame is 287 cycles a sample (0.1.0: 421). No unit has timed 0.1.1; 0.1.0 raised the DSP load of T1-T4 by 8.7 points on T1 FX2.",
+      "conditions": "The dearest frame executes 214.9 with a trig split (0.1.0: 302.6 once started, 340.0 in its first frame); the one frame that also runs init 223.3. Compared with stock by benchmark_stock_dsp.py's method (what the empty effect runs subtracted): worst 210.56 (static floor 156), against COMB FILTER 107.94 and 330.94 for the dearest stock effect (0.1.0: 333.44). Executed instructions, not chip cycles; the cycle model's dearest frame is 287 cycles a sample (0.1.0: 421). No unit has timed 0.1.1; 0.1.0 raised the DSP load of T1-T4 by 8.7 points on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -129,14 +129,14 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "3,072 delay words and 64 state words an instance (9,408 bytes), most of it the slot's own buffer, which stock COMB FILTER uses too; 1,317 program words a core.",
+        "rationale": "3,072 delay words and 64 state words an instance (9,408 bytes), most of it the slot's own buffer, which stock COMB FILTER uses too; 1,310 program words a core.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 has not run on a unit. In the DSP emulator it equals 0.1.0 bit for bit with held knobs at every trig split, and with moving knobs on frames without a trig; on frames with one it equals 0.1.0 made to solve its pitch once a frame, so a knob move lands at most 16 samples (0.36 ms) later. The author's 24 render gates pass, and the stress is clean with sixteen instances. 0.1.0 passed the test procedure on the owner's MKII (OS 1.40C, RAM-booted) on 9 December 2026, with picks on both slots and both cores by hand the day before; nobody listened to it there.",
+    "summary": "0.1.1 has not run on a unit. In the DSP emulator it equals 0.1.0 bit for bit, knobs held or moving, on frames without a trig split. On frames with one it equals 0.1.0 made to solve its pitch once a frame: one knob move lands at most 16 samples (0.36 ms) later, moves in a row with LP below 127 at most 32 (0.73 ms), and a held setting can settle up to 12/4096 of a sample from 0.1.0's delay. The author's 24 render gates pass, and the stress is clean with sixteen instances. 0.1.0 passed the test procedure on the owner's MKII (OS 1.40C, RAM-booted) on 9 December 2026, with picks on both slots and both cores by hand the day before; nobody listened to it there.",
     "hardwareStatus": "historical",
     "evidenceRevision": "d669ff0b5ef8691bf10b50c935a5bba6b9f65f82",
     "gates": [

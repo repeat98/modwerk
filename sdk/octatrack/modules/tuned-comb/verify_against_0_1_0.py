@@ -11,12 +11,14 @@ held    settings held from the start: every note's extremes, both polarities, LP
         (LEAD frames of silence lead each render in).
 moving  knobs that jump or glide every frame, unsplit: bit-identical.
 split   a trig at every position 1..15. Knobs held: bit-identical. Moving: 0.1.0 solved the pitch in both of the
-        frame's calls; this engine solves in the main call only, so a move lands at most one frame later (16
-        samples, 0.36 ms). Bit-identical to 0.1.0 with only that changed.
+        frame's calls; this engine solves in the main call only, so one move lands at most one frame later (16
+        samples, 0.36 ms), and with LP closed a move the frame after another two (32, 0.73 ms). Bit-identical to
+        0.1.0 with only that changed. Held with LP closed: the settled delay is within SETTLED/4096 of a sample of
+        0.1.0's (its walk stops within 8/4096 of the target, from wherever the split left it).
 start   sound from the first sample: which settings differ from 0.1.0 at all, for how long and by how much; eight
         copies that start in one frame, their dearest frame in instructions; state memory from two seeds.
 cost    the dearest frame of moving knobs, split and unsplit, and of the start: at most DECLARED instructions a sample.
-memory  the words of the slot's buffer the lines touch: 0 .. 3,071 on an FX1 base, 128 .. 3,199 on an FX2 base.
+memory  the words of the slot's buffer the lines touch: 0 .. 3,071 on FX1 and FX2 bases, the 3,072 declared.
 """
 import hashlib
 import math
@@ -39,6 +41,7 @@ FX1, FX2, FX2B = 0x1000, 0x4000, 0x30000
 DATA = ((G.P, T.TABLE_AT, R.TABLE),
         (G.X, T.SINE_AT, [round(math.sin(2 * math.pi * i / 1024) * (G.Q - 1)) & 0xffffff for i in range(1024)]))
 DECLARED = 215                      # instructions a sample the package declares (octamod.module.json)
+SETTLED = 16                        # 4096ths of a sample: twice the walk's dead zone
 LEAD = 32 * 16                      # silence before the sound: the start is over
 RND = random.Random(20261226)
 
@@ -182,6 +185,28 @@ def split(pr):
             late.append((at[1] - at[0], sp, slot))
     pr.g("a knob move lands at most one frame after 0.1.0's", 0 <= min(late)[0] and max(late)[0] <= 16,
          f"{min(late)[0]} .. {max(late)[0]} samples (at most {max(late)[0] / 44.1:.2f} ms), {len(late)} moves")
+    late = []
+    for sp in range(1, 16):     # the same behind a move of FB in the frame before, LP closed: that frame's steps read no knobs
+        for slot, to in ((0, 40), (1, 100), (2, 60)):
+            held, first = [26, 64, 100, 96, 0, 127], [26, 64, 100, 105, 0, 127]
+            second = list(first)
+            second[slot] = to
+            i = G.Instance(*s, rows={0: held, 100: first, 101: second}, split=sp)
+            h = G.Instance(*s, rows={0: held, 100: first}, split=sp)
+            at = [G.first_difference(*(pr.run(asm, [x]).outputs[0] for x in (i, h))) for asm in (pr.old, pr.new)]
+            late.append(at[1] - at[0])
+    pr.g("a move the frame after another, LP closed: at most two frames after 0.1.0's", 0 <= min(late) and max(late) <= 32,
+         f"{min(late)} .. {max(late)} samples (at most {max(late) / 44.1:.2f} ms), {len(late)} moves")
+    r, apart = random.Random(9), []
+    for _ in range(100):
+        k, at = tuple(r.randrange(c) for c in (96, 128, 127, 128)) + (0, 127), []
+        for asm in (pr.new, pr.old):
+            track = pr.work / "track.txt"
+            pr.run(asm, [G.Instance([0] * 960, knobs=k, split=1 + _ % 15)], extra=("-track", "1", "-trackout", track))
+            at.append(int(track.read_text().split()[-1]))
+        apart.append(abs(at[0] - at[1]))
+    pr.g("held, LP closed, a trig at 1 .. 15: the delay settles where 0.1.0's does", max(apart) <= SETTLED,
+         f"{sum(map(bool, apart))} of {len(apart)} settings apart, at most {max(apart)}/4096 of a sample")
 
 
 def start(pr):
@@ -235,7 +260,7 @@ def memory(pr):
     n = 16 * 700
     s = sound(n, "noise", 0)
     r = random.Random(3)
-    for base, lo, hi in ((FX1, 0, 3072), (FX2, 128, 3200), (FX2B, 128, 3200)):
+    for base, lo, hi in ((FX1, 0, 3072), (FX2, 0, 3072), (FX2B, 0, 3072)):
         outs, touched = [], None
         for seed in (0x5a5a5a, 0x3c96e1):       # the slot and what lies round it, garbage; two fills
             fill = G.garbage(seed, 0x1000 + 0x80)

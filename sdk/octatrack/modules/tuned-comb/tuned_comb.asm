@@ -6,9 +6,8 @@
 ;
 ; Insert contract (frames in place at x:(r0), L then R, n7 of them; knobs
 ; from r6; state in the r7 block). Init reads the allocator base (X:0x213 ->
-; this instance's entry); a base >= 0x4000 is an FX2 slot, whose lines start
-; 128 words in ($80 .. $c7f; $0 .. $bff on FX1). Two lines of 1,536 words,
-; the FX1 slot's 3,072: L at the line base, R at line base + 1,536; each
+; this instance's entry), on FX1 or FX2. Two lines of 1,536 words, the FX1
+; slot's 3,072 ($0 .. $bff): L at the base, R at base + 1,536; each
 ; is N = 1,533 data words plus 3 guard words that mirror words 0..2, so the
 ; four Hermite taps never wrap (they read descending, from TM). FX1 bases are not
 ; all 2048-aligned, so the lines are linear: the write index wraps by
@@ -69,15 +68,10 @@ init:
         move    a,x:(r5)+
 tq01z:
         nop
-; ---- the allocator base, and the FX1/FX2 decision ------------------------
+; ---- the allocator base --------------------------------------------------
         move    x:>$213,r4
         move    #>$ffffff,m4
         move    x:(r4),a
-        tfr     a,b
-        add     #>$80,b                 ; an FX2 block's first 128 words are never touched: on
-        cmp     #>$4000,a               ; block 2 stock's live words sit there
-        tge     b,a
-        nop
         move    a1,x:(r7+$0a)           ; the line base
 ; ---- the head of both lines cleared, 64 words each; proc clears the rest over its
 ; third to sixth frame, so an effect that starts never takes one long frame -----

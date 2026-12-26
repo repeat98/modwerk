@@ -6,23 +6,23 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 Not tested on a unit: everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results further down are 0.1.0's.
 
-What changed is `tuned_comb.asm`: a split frame's first call no longer solves the pitch (the main call does), the first solve and the clearing of the lines are spread over an instance's first six frames, the sample loop and the solve are shorter, and the lines start 128 words into an FX2 buffer, clear of the words stock uses at the head of the shared block. Controls, defaults, the effect id and saved values are 0.1.0's.
+What changed is `tuned_comb.asm`: a split frame's first call no longer solves the pitch (the main call does), the first solve and the clearing of the lines are spread over an instance's first six frames, and the sample loop and the solve are shorter. Controls, defaults, the effect id and saved values are 0.1.0's.
 
 | Check | Result |
 |---|---|
 | `verify_tuned_comb.py`, the author's render gate, on a private `sdk/octabam` copy | 24 of 24 pass. Its impulses now come after the start, and the reference models the start; no limit changed |
 | `python3 -B verify_against_0_1_0.py`: held knobs, 167 renders (notes, both polarities, LP open to closed, MIX 0 to 127), FX1, FX2 and the shared FX2 block, both cores, noise, full scale, silence | 0 samples differ from 0.1.0 once the start is over |
 | The same with moving knobs, no trig split (jumps every frame, steps, LFOs, LP open, full scale) | 0 samples differ |
-| Held knobs, a trig split at each of 1 to 15 | 0 samples differ |
+| Held knobs, a trig split at each of 1 to 15 | 0 samples differ in this gate's three settings. Over 400 random settings with LP below 127, 17 settle on a delay up to 12/4096 of a sample from 0.1.0's: the delay's walk stops within 8/4096 of its target, from wherever the split left it. The largest difference seen in a sample was -62 dBFS |
 | Moving knobs, a trig split at each of 1 to 15, against 0.1.0 made to solve in the main call only | 0 samples differ |
-| How late a knob move lands with a trig split, 90 moves | 1 to 16 samples after 0.1.0, at most 0.36 ms |
+| How late a knob move lands with a trig split | one move: 0 to 16 samples after 0.1.0, at most 0.36 ms. With LP below 127, a move the frame after another: up to 32 samples, 0.73 ms, because the frame between works out the first move and reads no knobs |
 | The start, with sound from the first sample | bit-identical to 0.1.0 at C3 (the defaults, MIX 127) and at C5; higher notes miss their first repeats, for about 2 ms |
 | State from two seeds, eight copies in one core, silence in | alike, alike, silence out |
-| Words of the buffer touched | 0 to 3,071 on FX1, 128 to 3,199 on FX2; what else the slot holds is not heard |
-| Dearest frame, executed instructions a sample | 214.8 with nothing subtracted (0.1.0: 302.6 in a search of the same kind) |
+| Words of the buffer touched | 0 to 3,071 on FX1 and FX2, the 3,072 it declares; what the slot held before is not heard |
+| Dearest frame, executed instructions a sample | 214.9 (3,439 a frame) with nothing subtracted, over about 400,000 settings; 215 is declared. 0.1.0: 302.6, and 340.0 in its first frame. The one frame that also runs init: 223.3 (0.1.0: 493.6) |
 | Cycle model, dearest frame | 286.6 cycles a sample with a trig split (0.1.0: 420.9), 278.1 without |
-| Eight copies that start in one frame | 1,684 instructions a sample at most (0.1.0: 2,350, its line clear not counted). In the cycle model a start frame is 278.7 cycles a sample a copy at most; init adds about 280 cycles, counted by hand (0.1.0: 407.6 and about 3,250) |
-| Program words | 1,336 to 1,317 |
+| Eight copies that start in one frame | 1,684 instructions a sample at most (0.1.0: 2,350, its line clear not counted). In the cycle model a start frame is 278.7 cycles a sample a copy at most; init adds about 280 cycles, counted by hand (0.1.0: 407.6 and about 3,250). Base 0.8.12 starts one module effect a core in a frame. With LP below 127 the pitch then settles by the twelfth frame (4.4 ms), in 0.1.0 by the seventh |
+| Program words | 1,336 to 1,310 |
 | `stress.py`, sixteen instances, 32 s | exit 0, no hang, 0 stray writes, 0 clobbers; per-core peaks 1,703.5 and 1,703.7 instructions a sample (0.1.0: 2,599.6 and 2,597.5) |
 | `sdk/effects/tuned-comb/tests/ot_compare.py`, the Digitakt II port against this folder's reference | all pass, as before |
 
@@ -30,7 +30,7 @@ Zipper noise: six-second renders of a drum and saw loop and of a sine, with lock
 
 The model is not a measurement: on the owner's MKII 0.1.0 read 231.3 cycles a sample with held knobs, 3 % above the model. No unit has timed moving knobs.
 
-Every instruction form in the new code has run in stock's code or a released module (disassembly compared, 940 instructions).
+Every instruction form in the new code has run in stock's code or a released module (disassembly compared, 936 instructions; 22 of the forms only with other registers of the same class).
 
 Still to do on a unit: the test procedure, T1 and T5, eight copies on one core, FX2 of T3 and T7 beside three others, Part changes with several copies, knob locks and LFOs with trigs, a recording against 0.1.0, a project saved with 0.1.0, listening, and the cost reading with moving knobs.
 
