@@ -11,12 +11,14 @@ arrive as value << 16; MODE is slot 6, in bits 16-23 of r6+$c. What this cannot 
 real dispatcher, the panel and the sound on a unit.
 
 Gates:
-  1. Every instruction decodes as written: no mpysu/macsu, no rep, every product the signed mpy/mac x0,y1
-     form, no label a prefix of another, and the state inside X:(r7+$00..$4f).
+  1. Every instruction decodes as written: no mpysu/macsu, no rep, every product in one of the operand orders
+     dsp_asm encodes signed (SIGNED; the disassembly is compared with the source), no label a prefix of
+     another, and the state inside X:(r7+$00..$4f).
   2. Bit for bit the model: each mode at the defaults and at the dearest setting, every knob swept over its
      range in each mode, MODE changed mid-render (the fade), a 5-frame trig split every block, a knob word
      carrying an LFO's fraction bits, garbage in the state block before init, and two instances with their
-     own knobs and modes. The same output with the state filled from two seeds.
+     own knobs and modes. The same output with the state filled from two seeds. A trig split at every
+     position 1-15 in each mode with the knobs moving, and eight instances, four a core, under -guard.
   3. Silence in is exact silence out in every mode at the defaults, the dearest setting and every knob at 0;
      a burst's tail ends in exact silence in every mode.
   4. The cycle meter per mode, printed for TESTING.md and evidence/performance.json.
@@ -44,6 +46,8 @@ import reference as R  # noqa: E402
 SOURCE = HERE / "engine.asm"
 STATE_LAST = 0x4f      # the last word of X:(r7+...) the module may use
 MODE_SLOT = 6
+# the operand orders dsp_asm encodes as signed products (the others come out as mpysu/macsu: TRAPS.md)
+SIGNED = ("x0,y1", "x0,x0", "y0,x0", "y1,x1", "x1,x0", "x1,y0", "y1,y0", "y0,y0")
 
 
 def with_mode(knobs, mode):
@@ -94,8 +98,8 @@ def main():
             return
 
         # 1. decodes as written
-        problems = G.trap_problems(asm, forms=("x0,y1",))
-        gate("1 decodes as written: signed mpy/mac x0,y1, no rep, no mpysu/macsu", not problems,
+        problems = G.trap_problems(asm, forms=SIGNED)
+        gate("1 decodes as written: signed products only, no rep, no mpysu/macsu", not problems,
              "; ".join(problems[:4]))
         labels = re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", SOURCE.read_text(), re.M)
         clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)]
@@ -156,6 +160,27 @@ def main():
         a, b = G.run(asm, [G.Instance(nl, nr, knobs=ka), G.Instance(t, t, knobs=kb)]).outputs
         gate.same("2 two instances: the first", a, R.render(nl, nr, {0: ka})[:2])
         gate.same("2 two instances: the second", b, R.render(t, t, {0: kb})[:2])
+
+        # every split position, and eight instances at once; the knobs move all the time
+        m = 16 * 48
+        for mode, word in enumerate(R.MODE_NAMES):
+            rows = {b: tuple((k * 37 + b * (11 + 2 * k)) % 128 if k in (0, 1, 2, 3, 8) else 0 for k in range(9))
+                    for b in range(0, 48, 3)}
+            rows = {b: with_mode(row, mode) for b, row in rows.items()}
+            wrong = [split for split in range(1, 16)
+                     if G.run(asm, [G.Instance(t[:m], nr[:m], rows=rows)], split=split).outputs[0]
+                     != tuple(R.render(t[:m], nr[:m], rows, split=split)[:2])]
+            gate(f"2 {word}: a trig split at each position 1-15, knobs moving", not wrong, f"(differs at {wrong})" if wrong else "")
+        eight = [G.Instance(t[:m] if k % 2 else nl[:m], nr[:m], core=k // 4, split=(0, 5, 0, 11, 1, 0, 15, 8)[k],
+                            knobs=with_mode(R.DEAREST if k % 3 else R.DEFAULTS, k % 4)) for k in range(8)]
+        r8 = G.run(asm, eight, dirty=0x5a5a5a, guard=True)
+        for k, inst in enumerate(eight):
+            if r8.harness_word(k):
+                continue    # dsp_host writes a word of its own into this one every block
+            gate.same(f"2 eight instances: core {k // 4}, instance {k % 4}", r8.outputs[k],
+                      R.render(inst.left, inst.right, {0: inst.knobs}, split=inst.split or 0)[:2])
+        gate("2 eight instances: nothing written outside their own blocks", not sum(r8.stray) and not sum(r8.clobbers),
+             f"(stray {r8.stray}, clobbers {r8.clobbers})")
 
         # 3. silence
         z = [0] * n
