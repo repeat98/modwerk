@@ -28,7 +28,7 @@ export function restoreReason(outcome: Pick<RestoreOutcome, 'refusal' | 'check' 
     case 9: return 'It changes a part of the Octatrack the base now shares between modules. Install its newer version.'
     case 10: return 'The key bus it needs couldn’t start. Turn the Octatrack off and on.'
     case 11: return 'A module window was open.'
-    case 12: return 'Another module’s effect keeps its delay buffer in the memory this one reads. Move that effect off FX2 of track 1, 5 or 7.'
+    case 12: return 'Another module’s effect keeps its delay buffer in the memory this one reads. Move that effect off FX2 of track 1, 3, 5 or 7.'
     default: return `The Octatrack refused it (reason ${outcome.refusal}).`
   }
 }
