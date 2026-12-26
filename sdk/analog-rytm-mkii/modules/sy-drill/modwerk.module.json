@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 3,
+  "id": "sy-drill",
+  "name": "SY Drill",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "SY DRILL",
+    "family": "Machine",
+    "summary": "SY DRILL: a cinematic braaam voice, a hammer drill biting a concrete wall without its motor's whine, through the Rytm's own analog filter and AMP.",
+    "overview": "An original voice computed on the Rytm's ColdFire at 48 kHz. A train of impacts at 12 to 90 Hz, each with a short burst of friction noise and a little random jitter, strikes a comb resonator tuned to the note. LOAD presses harder: slower, harder hits, more drive and more sub. WALL runs from hollow metal to dense, dark concrete, and BEND brakes the pitch at the hit. A soft clip and a fixed low-pass keep it massive and never shrill; the track's analog filter, AMP and OVR shape the rest.",
+    "highlights": [
+      "Impacts at 12 to 90 Hz, from a rhythm to a tone, with four jitter settings on a tap of RATE.",
+      "A comb resonator tuned chromatically to the note: hollow metal to dense concrete.",
+      "LOAD, one knob for pressure: brakes the rate, hits harder, drives and adds sub.",
+      "BEND drops the pitch at each hit, up to two octaves."
+    ],
+    "usage": [
+      "Select the BD track, press FUNC + SRC, scroll to SY DRILL in the SY section and press YES. Play the pad: the braaam.",
+      "Turn RATE down for separate hits, up for a growling tone; tap the RATE encoder to step JITT.",
+      "Raise LOAD for pressure and WALL for a darker, denser wall; BEND for the brake at the hit."
+    ]
+  },
+  "access": {
+    "location": "The machine list of any track on pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT): SY DRILL, in the SY section. Its SYNTH page.",
+    "steps": [
+      "Select a track and press FUNC + SRC.",
+      "Choose SY DRILL and press YES.",
+      "On the SYNTH page, tap the RATE encoder to step JITT."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_amp_record"
+    ],
+    "claims": [
+      "machine:35",
+      "ui:SYNTH page of the SY DRILL machine"
+    ]
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "about 1 % of a block per ringing voice (10 % at the dearest block), nothing once its AMP has closed",
+      "method": "hardware",
+      "conditions": "mw_voice_meter for slot 35 on a MKII, OS 1.74, DR01: mean over 1,372,002 voice blocks of the author's playing; dearest block 8,746 of 88,000 ticks."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: tools/host_test.c (2^x, pitch and period, RATE and LOAD, the soft clip, renders over the knobs' corners for level, DC and brightness)."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: no code, samples or tables from any instrument."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "SY DRILL",
+      "alt": "Sharp irregular impacts, each followed by a ringing wave that dies away, under a dashed falling pitch.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    }
+  ]
+}
