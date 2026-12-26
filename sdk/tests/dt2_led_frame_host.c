@@ -27,6 +27,10 @@ static void flush(void)
     }
     memset(dirty, 0, sizeof dirty);
 }
+/* The host passes a test panel to render. Device bindings must stay unused. */
+void fw_led_take(void *m) { (void)m; assert(0); }
+void fw_led_give(void *m) { (void)m; assert(0); }
+void fw_led_flush(void) { assert(0); }
 static void first(const struct dt2_led_frame *f, struct dt2_led_colours *p)
 {
     assert(!locked && !p->colour[1] && f->value[1] == 0x11);

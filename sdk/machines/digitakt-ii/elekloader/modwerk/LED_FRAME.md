@@ -39,4 +39,12 @@ python3 -m unittest discover -s sdk/tests -p test_dt2_led_frame.py -v
 python3 scripts/machine-base.py digitakt-ii --dev --stock /private/Digitakt_II_OS1.17.syx
 ```
 
+Before a unit test, run the final OS 1.17 base-only candidate through the ColdFire check with Node 24 and Python with Unicorn 2.1.4. Give it the private directory from `scripts/digitakt-ii-candidate.py`.
+
+```sh
+python3 sdk/machines/digitakt-ii/tools/check_led_image.py /private/candidate
+```
+
+The check loads the final image and its controller bytes into a CFV4E CPU. It starts at the UI tail jump with initialized RAM, executes the real handler and runtime dispatch, and checks the return stack and saved registers. It supplies two small callbacks in the runtime pool and models the stock mutex and panel flush. It does not boot the OS, exercise USB loading or measure physical timing. A host test alone missed GCC 16.2 folding numeric function pointers in the panel into unreachable paths at -O2. Keep the calls bound through `fw-bindings.s`. Reject a trap or missing normal return even on the empty path.
+
 For later [unit qualification](../../RELEASE_TESTS.md), record the installed build and SHA-256. Compare no subscriber, one USB subscriber, then linked and USB handlers on separate and overlapping keys. Check PLAY, REC, mute, trig position and PAGE while stopped and running. Watch temporary indications expire. Stop, remove the winner, undo the remaining trial and check the next frame without changing page. Reject flicker, missing or stuck status, stale callbacks, lag or audio disruption. Hardware observations remain outstanding.

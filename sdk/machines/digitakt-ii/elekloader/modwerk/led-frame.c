@@ -99,6 +99,13 @@ static void render(const struct panel *p, dt2_led_handler const *linked, const v
     p->give(p->mutex);
 }
 
+/* Keep these as function symbols until link time. GCC 16.2 at -O2
+ * treats numeric targets folded through the panel as non-functions
+ * and makes both the empty and subscribed paths unreachable. */
+extern void fw_led_take(void *);
+extern void fw_led_give(void *);
+extern void fw_led_flush(void);
+
 /* Tail jump from the UI finisher only. Timeout and temporary flushes stay native. */
 void mw_led_frame(void)
 {
@@ -107,8 +114,7 @@ void mw_led_frame(void)
         (const int32_t *)0x4020adb8, (volatile uint8_t *)0x47e283cc,
         (volatile uint8_t *)0x47e283fe, (volatile uint8_t *)0x47e28430,
         (volatile uint8_t *)0x44e4ae80, (void *)0x44e4ae88,
-        (void (*)(void *))0x400015a0, (void (*)(void *))0x400016d2,
-        (void (*)(void))0x40133da4
+        fw_led_take, fw_led_give, fw_led_flush
     };
     const volatile uintptr_t *row = mw_runtime_row(MW_ROW_LED_FRAME);
     render(&panel, ev_led_frame, row, previous);
