@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/row.s",
+    "src/main.c",
+    "src/steps.c"
+  ],
+  "defsym": {},
+  "cflags": [
+    "-std=c99",
+    "-Os",
+    "-fno-common",
+    "-Wextra",
+    "-Werror"
+  ],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_settings",
+      "fn": "blab_settings_row",
+      "order": 50
+    },
+    {
+      "event": "ev_key",
+      "fn": "blab_key",
+      "order": 50
+    },
+    {
+      "event": "ev_enc",
+      "fn": "blab_enc",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "blab_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "blab_draw",
+      "order": 90
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "settings:BREAK_LAB"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.54": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}
