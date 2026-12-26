@@ -39,8 +39,8 @@ the shared hooks, so only the main cases were run again. T1 and T3 are FM SYNTH;
 | --- | --- |
 | Four Mini Verbs 0.3.1, MIX 0 | They start one a frame, in four frames in a row. T1 plays all 39 trigs, T3's chord sounds through and ends with STOP. The stems of T1, T3 and T8 and the main output are, sample for sample, those of the run without effects |
 | The same on 0.8.11, where the fourth is refused | the stems of T1, T3 and T8 and the main output are those of 0.8.12, to 1 LSB |
-| Four ECHO HALLs 0.1.0, REV 60, on 0.8.12 | They start one a frame. T1 plays all 39 trigs with the hall behind them, and the largest step from one sample to the next stays the one of the dry chord's own attack |
-| PROJECT > RELOAD of a project with four Mini Verbs while the pattern plays | Stock stops the sequencer for a load, on 0.8.11 too. The chord ends with it and nothing hangs. All four effects run after the load, and PLAY sounds right the first time |
+| Four ECHO HALLs 0.1.0, REV 60, on 0.8.12 | They start one a frame. T1 plays all 39 trigs with the hall behind them. When the effect comes in under the sounding chord, its first echo starts with a hard edge, with three ECHO HALLs on 0.8.11 too |
+| PROJECT > RELOAD of a project with four Mini Verbs while the pattern plays | Stock stops the sequencer for a load, on 0.8.11 too. The chord ends with it and nothing hangs. All four effects run after the load (three on 0.8.11), and PLAY sounds right the first time: the stems of 0.8.11, to 1 LSB |
 
 ### On base 0.8.11
 
