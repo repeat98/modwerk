@@ -48,6 +48,10 @@ Package sha256 `0be7220a3a3abdc2f688360c7a80519f2a163cca680622d6da4bdc4ac121c80d
 - The author's report: "file scrolls as smoothly as the other popups and theres no dropouts when audio plays". They did not report on ATTR or the ends.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 
+## The package that would ship
+
+Built as the site publishes it (`titled()` in `scripts/octatrack-module-packages.py`): ABI 8, 416 bytes, sha256 `2eb524b3e57314120a41487dec6177a4d6f302ecfae01e7af80498803d76e947`, the same from two builds. Its code, data and relocations are byte for byte those of the 0.1.3 trial package above; only the header differs. This file has not run on a unit.
+
 ## On the unit
 
 A release run still has to cover this full list; the hand trials above cover part of it:
@@ -66,7 +70,8 @@ A release run still has to cover this full list; the hand trials above cover par
 | AED > ATTR (FX1) and the other AED tabs, LEVEL turned | as stock |
 | LEVEL with the menu closed, on a track page | as stock |
 | LEVEL while a question or message is over the menu | nothing |
-| The other pages that open this kind of menu | LEVEL scrolls; name each page here |
+| AED > TRIM > YES and AED > EDIT > YES, and one list opened from each | LEVEL scrolls; leave with NO |
+| The menu to edit or save a recording; RENAME and DELETE; RANDOMIZE and INVERT | LEVEL scrolls; leave with NO |
 | The same while a pattern plays | no dropout; no crash, stall or skipped render logged |
 
 ## Stock flows

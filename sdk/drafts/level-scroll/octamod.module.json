@@ -46,12 +46,12 @@
   "resources": {
     "recorded": "2026-12-26",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "304 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "Not measured yet.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 2eb524b3: 300 bytes of ColdFire code and data and 4 bytes of bss, from the package header. No DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -78,7 +78,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Original code by jonathanwardle1992-beep. It calls two routines in the OS by address and contains no Elektron code, tables or media."
+    "declaration": "Original code by jonathanwardle1992-beep. It calls four routines in the OS by address and contains no Elektron code, tables or media."
   },
   "media": [],
   "access": {
@@ -88,6 +88,7 @@
       "Turn LEVEL to move the cursor.",
       "Press YES to choose, or NO to close the menu."
     ],
-    "screenshots": []
+    "screenshots": [],
+    "noUiReason": "It draws nothing of its own: LEVEL moves the cursor that stock's own menus and AED's FILE page already show."
   }
 }

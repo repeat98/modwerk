@@ -26,7 +26,7 @@ Open AED, press AMP for SLICE, then YES. Turn LEVEL to the row you want and pres
 
 ## Changes to stock
 
-- **What changes, and for whom:** LEVEL moves the cursor in stock's pop-up action menus and on AED's FILE page. Stock ignores LEVEL there. OS 1.40C opens this kind of menu from 13 places in its code; not all of them have been matched to a page yet.
+- **What changes, and for whom:** LEVEL moves the cursor in stock's pop-up action menus and on AED's FILE page. Stock ignores LEVEL there. OS 1.40C opens this kind of menu from 13 places in its code: the menus of AED's TRIM, SLICE and EDIT tabs, with their view, slice-count, mix, preview, invert and combine lists; the slot choice after SAVE AND ASSIGN SAMPLE; the menu to edit or save a recording; RANDOMIZE and INVERT; and RENAME and DELETE. LEVEL works in all of them, by reading the code; only the SLICE menu has been tried.
 - **Why:** LEVEL scrolls the file browser and other lists, so a hand on it expects the same here. A new gesture or page would be harder to find.
 - **What stays stock:** every other knob, all keys, and FUNC held over the menu. LEVEL is unchanged everywhere else, including AED > ATTR, where it changes values. The module acts only where UP would move that list and stock's LEVEL does nothing.
 - **How to turn it off:** remove the module. It has no setting.
@@ -48,4 +48,4 @@ Original code by @jonathanwardle1992-beep, MIT. See [LICENSE](LICENSE).
 
 ## Screens and audio
 
-None yet.
+None. The module draws nothing of its own and makes no sound: LEVEL moves the cursor stock already shows.
