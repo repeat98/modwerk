@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-26",
+    "changes": [
+      "New: SPOS, an LFO destination that chooses which step of an audio track plays.",
+      "Set it by hand with FUNC + TRACK + LEVEL; FUNC + TRACK + NO goes back to the normal playhead.",
+      "Installed and unused, it changes nothing: tracks play as before until you set SPOS.",
+      "Audio tracks only, and not in the same set as Play Modes.",
+      "SPOS settings are not saved yet: they reset when the Octatrack restarts."
+    ]
+  }
+]
