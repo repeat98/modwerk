@@ -1,6 +1,6 @@
 # Grainbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII on the released package 808a2cdb (steps 1-11, the cheaper engine); on the earlier package 192662ab, with the same sound bit for bit, the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
+Version 0.1.1-experimental · by @jrs1717 · **0.1.1 is not tested on a unit.** 0.1.0 passed the test procedure on the author's MKII (package 808a2cdb, steps 1-11); on the earlier package 192662ab, with the same sound bit for bit, the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
 
 ## Overview
 
@@ -50,6 +50,10 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the en
 
 ## Tests and measurements
 
+0.1.1 needs about 40 % less of the DSP than 0.1.0 in our chip model: 406 cycles a sample at worst, where 0.1.0 takes 687. It plays as 0.1.0 while SHAP and FDBK are left alone. Turning SHAP on a track that trigs clicks less: a trig splits a block in two, and 0.1.0 then let grains grow twice as fast as the ring fills. All of this comes from the DSP emulator.
+
+No unit has run this version yet. An earlier faster engine stopped the DSP of the author's unit in December 2026, and its cause was never found. It was not released. Try this version with an unsaved project first.
+
 See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
@@ -70,5 +74,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- grainbox --cycles 379 --cycles-kind executed --state 130 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- grainbox --cycles 292 --cycles-kind executed --state 130 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft grainbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

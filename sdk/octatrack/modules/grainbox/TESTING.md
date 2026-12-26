@@ -2,6 +2,46 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.1.1-experimental: the same grains for less DSP (26 December 2026)
+
+Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.0.
+
+What changed:
+
+- The block is worked through one stage at a time: the input, each head, the levels, then the sound. The words between the stages sit in the slot's buffer after BLUR's lines.
+- SHAP moves the grain by the samples of a call, 16 a block. 0.1.0 moved it 16 a call, so a block that a trig splits let the grain grow 32 while the ring took in 16, and a head could run over the writer.
+- A frozen ring (FDBK 127, or a long tail) is not written at all. 0.1.0 kept writing the word it rested on, which left one wrong sample in the held sound.
+
+| | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Cycles a sample in the model, dearest block with a trig split | 686.9 | 405.7 |
+| The same without a split | 593.3 | 308.9 |
+| Executed instructions a sample, dearest block | 382.9 | 288.4 |
+| Program words | 1,815 | 1,657 |
+| State words | 130 | 130 |
+
+The model's blocks were picked from random moving settings, 24 and 36 runs of 2,200 blocks, so a dearer block may exist. The package can declare 292 executed instructions, which the base books as 511 cycles. Four copies a core beside a FILTER on every FX1 need a reading on a unit.
+
+| Check | Result |
+| --- | --- |
+| `verify.py`: the older gates, bit for bit against `reference.py` | pass |
+| 42 instances, four a core, against `reference.py`: every TYPE and VAR, still and turning knobs, a trig split at each of 1-15 and none, noise, a full-scale square, bursts, near silence, silence | bit for bit |
+| 21 instances against 0.1.0's engine, SHAP held at 40 or less, FDBK under 127 | bit for bit |
+| State filled from two seeds | 48 of 48 alike |
+| Words written in the slot's buffer, both cores | 15,831, +0..+15830 |
+| X words above the state | unchanged |
+| SHAP jumped on a sine with trig splits, 40 runs a TYPE: samples whose second difference passes 2 % of full scale | CLOUD 3,793 to 1,037, ORBIT 2,156 to 979, SPARK 13,390 to 12,229 |
+| The largest of them, of full scale | CLOUD 0.248 to 0.088, ORBIT 0.147 to 0.051, SPARK 0.395 to 0.387 |
+| `perf.py --stress`, eight instances | 0 clobbers, 0 stray writes |
+
+Before the first third of a second fills the ring, the grains can play what the slot's buffer held before. 0.1.0 does the same.
+
+**The build that stopped the DSP.** Its cause (below) is still unknown, so this engine leaves out what that build brought in: no `brkle`, no (Rn+Nn) address beside an operation, no use of r6, n6 or m6 beyond reading the knobs. `verify.py` holds it to that. It does use r2 and n2, as that build did. Phaser, TZ Flanger and Resonator use them too.
+
+**Instruction forms.** 53 combinations of an operation and a parallel move are in neither the stock OS nor another released module. Taken apart, all but a few of the halves are: `tgt` and `tge` between address registers (stock uses `tne`), `sub x,a` and `sub x,b` (stock uses `sub y`), `x1,nN`, `y0,x:(rN)-`, and two moves that read X and use Y at once with b. The emulator cannot prove these on the chip.
+
+Still to do on a unit, before anything else: every knob swept on T1 while it plays, which is where the earlier build stopped. Then T1 and T5, four copies on one core, a project saved with 0.1.0, and the price readings. The pictures are 0.1.0's.
+
 ## On the unit
 
 ### Test procedure: grainbox 0.1.0-experimental, 2026-12-04

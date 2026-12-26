@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
+Version 0.1.2-experimental · by @jrs1717 · **0.1.2 is not tested on a unit.** 0.1.1 passed the test procedure on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 
@@ -50,6 +50,8 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end
 
 ## Tests and measurements
 
+0.1.2 needs about 40 % less of the DSP than 0.1.1 in our chip model: 388 cycles a sample at worst, where 0.1.1 takes 649. With TYPE left alone it plays as 0.1.1. Turned to DUB in the middle of a loop, it starts to record once the old loop's other heads have faded, within about 43 ms. All of this comes from the DSP emulator. No unit has run this version yet.
+
 See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
@@ -70,5 +72,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- loopbox --cycles 363 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- loopbox --cycles 257 --cycles-kind executed --state 132 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- loopbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
