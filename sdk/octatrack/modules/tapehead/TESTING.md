@@ -18,8 +18,9 @@ and 0.1.1.
 The full record is [evidence/performance.json](evidence/performance.json). The
 model is `sdk/cycle-scan/interlock_scan.py`; the dearest blocks come from
 960 blocks of full-scale noise with fixed and moving knobs and splits at 0, 1,
-5, 8, 11 and 15. The cost does not depend on DRIVE or TRIM, and COLOR changes
-it by less than half an instruction. For the package, 105 executed
+5, 8, 11 and 15. Without a split a block takes 100.1 to 100.5 instructions a
+sample, depending on COLOR. With one it takes 104.25 to 105.0 over all
+settings and split positions. For the package, 105 executed
 instructions are what to book:
 `npm run module:dev -- tapehead --build-only --cycles 105 --cycles-kind executed --state 12 --slots both --buffer 0`.
 Booked at 7/4 that is 184 cycles, and eight copies on a core 1,470 of 3,120.
