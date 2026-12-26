@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.7.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: REC, a machine whose trigs start the sampler.",
+      "SRC picks the source, LEN the length and SLOT the empty sample slot; all three take parameter locks.",
+      "Any other track plays the take from that slot, also while it is still being recorded.",
+      "Press SAMPLING, then YES, to save the takes of all slots at once.",
+      "Known issue: it can't be used together with Silent Pad+Trig."
+    ]
+  }
+]

@@ -83,6 +83,7 @@ const modules: Readonly<Partial<Record<string, Classification>>> = {
   'analog-rytm-mkii/quick-velocity-aftertouch-assign': ['modulation', 'Modulation routing'],
   'analog-rytm-mkii/voice-dac': ['effects', 'Voice processing'],
   'analog-rytm-mkii/euclid-accents': ['sequencing', 'Rhythm generation'],
+  'analog-rytm-mkii/rec-trigs': ['playback', 'Recording'],
   'analog-rytm-mkii/slice-loop': ['sequencing', 'Pattern generation'],
   'analog-rytm-mkii/quick-fill-trig-condition': ['sequencing', 'Pattern editing'],
   'analog-rytm-mkii/kit-ab': ['system', 'Kits & parts'],
