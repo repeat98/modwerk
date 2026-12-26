@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -142,12 +142,6 @@ it('picks a machine by its row and puts the track back on STATIC', () => {
   expect(machinePick('T3')).toContain('T3 T3 w500 LEFT w400 UP*12 w200 DOWN*5 w200 YES')
   expect(machineToStatic('T3')).toMatch(/UP\*12 w200 YES/)
   expect(machineToStatic('T3')).not.toMatch(/DOWN/)
-})
-
-it('takes stock\'s reserve from the delays-awake reading and one track\'s share from eight playing tracks', () => {
-  // Owner's MKII, 22 Nov 2026: empty C02 40.8 %, eight sample tracks 98.7 %, delays awake 105.6 %.
-  expect(stockFit({ empty: 40.8, quiet: 98.7, awake: 105.6 })).toEqual({ reserve: 105.6, trackStock: 7.2 })
-  expect(stockFit({ empty: 50, quiet: 40, awake: 39 })).toEqual({ reserve: 40, trackStock: 0 }) // never negative, never under the quiet reading
 })
 
 it('counts a module at rest from REST_NOISE up, the readings\' scatter below it as 0', () => {

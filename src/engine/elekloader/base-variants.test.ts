@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { BASE_HISTORY } from '../../components/base-releases'
 import { sha } from '../elektron/bytes'
 import { describe, expect, it } from 'vitest'
 import { publishedBinding as baseBinding, publishedManifest as manifest, publishedPackageText, publishedVariants as published } from './published-octatrack.fixture'
@@ -136,5 +138,18 @@ describe('a base’s version', () => {
     for (const version of Object.keys(releases)) expect(published.slice(undated.length), `${version} is not a published version after 0.7.5`).toContain(version)
     const days = published.slice(undated.length).map(version => releases[version])
     expect(days).toEqual([...days].sort()) // non-decreasing in version order
+  })
+
+  it('lists every release note written for the newest version on the Base firmware page', async () => {
+    const { CURRENT_BASE_VERSION } = await import('./base-variants')
+    const { releases } = (await import('../../../sdk/machines/octatrack/base-releases.json', { with: { type: 'json' } })).default as { releases: Record<string, string> }
+    const [latest, before] = BASE_HISTORY.octatrack, folder = new URL('../../../changelog/', import.meta.url)
+    expect(latest.version).toBe(CURRENT_BASE_VERSION)
+    const written = readdirSync(folder).filter(file => {
+      const day = file.slice(0, 10), text = file + readFileSync(new URL(file, folder), 'utf8')
+      return day > releases[before.version!] && day <= releases[latest.version!] && /octatrack/i.test(text) && /ships with the next (Octatrack )?base/i.test(text)
+    }).map(file => file.replace(/\.md$/, ''))
+    const listed = [latest.note, ...latest.changes.map(change => change.note)]
+    expect(written.filter(note => !listed.includes(note)), 'add a line with this note to src/components/base-releases.ts').toEqual([])
   })
 })

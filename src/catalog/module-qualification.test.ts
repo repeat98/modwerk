@@ -129,6 +129,8 @@ describe('module qualification hard gates',()=>{
       mkdirSync(resolve(root,'sdk','approvals'),{recursive:true});mkdirSync(folder)
       writeFileSync(resolve(folder,'manifest.py'),'SOURCE = 1\n')
       const document=parseModuleDocument(JSON.parse(readFileSync('sdk/octatrack/modules/euclid/octamod.module.json','utf8')))
+      // Captures of an earlier version, whatever Euclid's release shows today.
+      for(const item of document.media) if(item.otUi) item.otUi.moduleVersion='0.1.3-experimental'
       const approval={kind:'owner-approved-update',id:document.id,version:document.version,sourceSha256:await moduleNativeSourceSha256(folder,document),approvedBy:'repeat98',approvedOn:'2026-10-07',waived:['current-build-hardware','chip-worst-case-cycles','complete-memory-bounds','release-documentation'],ownerStatement:'Approved.',reason:'Test.',retainedUiVersion:'0.1.3-experimental'}
       const write=(value:object)=>writeFileSync(resolve(root,'sdk','approvals',document.id+'-build-approval.json'),JSON.stringify(value))
       const check=()=>requireFolderQualification(folder,document,new Map(),new Map(),{root})

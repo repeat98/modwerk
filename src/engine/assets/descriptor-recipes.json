@@ -560,6 +560,11 @@
           "value": 40
         },
         {
+          "offset": 100,
+          "width": 1,
+          "value": 0
+        },
+        {
           "offset": 202,
           "width": 4,
           "value": 0
@@ -695,6 +700,21 @@
           "value": 0
         },
         {
+          "offset": 226,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 322,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 170,
           "width": 4,
           "value": 8
@@ -705,9 +725,19 @@
           "value": 0
         },
         {
+          "offset": 178,
+          "width": 4,
+          "value": 2
+        },
+        {
+          "offset": 130,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 398,
           "width": 4,
-          "value": 1118481
+          "value": 17895697
         },
         {
           "offset": 394,
@@ -755,9 +785,14 @@
           "offset": 52,
           "width": 6,
           "value": "MIX"
+        },
+        {
+          "offset": 58,
+          "width": 6,
+          "value": "MODE"
         }
       ],
-      "sourceSha256": "42e2dde8b2005fb0c41ca02c6b898f1ffb2b6c441b9d4cda1022a8eefbc73724"
+      "sourceSha256": "123dc3610ef0e741ebb4d8e462c116d65702dd10e367301677850aebe2d12e60"
     },
     {
       "id": "tapeecho",
@@ -1012,7 +1047,7 @@
           "value": "MIX"
         }
       ],
-      "sourceSha256": "8444fc496776df2c719401f6967aba44a5922e15f0906268286663d012dd94b8"
+      "sourceSha256": "d7f48057d1f17c17f6c02883eba8ac50a648a05c332ce69d6f8fbe00d1cee8c3"
     },
     {
       "id": "tapehead",

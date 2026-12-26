@@ -157,6 +157,11 @@ class MachineEventTests(unittest.TestCase):
                             source, '-o', temp + '/' + source.stem + '.o'], check=True, capture_output=True)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/machine_registry.s', '-o', temp + '/s.o'],
                            check=True, capture_output=True)
+            # The registry's C needs its assembly half: that takes the direct FLEX render and a dropped start's render, and
+            # clears a finished event's sample offset where stock's instruction (the placeholder) kept it.
+            names = subprocess.run(['m68k-elf-nm', temp + '/s.o'], check=True, capture_output=True, text=True).stdout.split()
+            self.assertLessEqual({'mw_frame_plain', 'mw_owed_render', 'mw_stock_fn'}, set(names))
+            self.assertNotIn('modwerk_stock_4000d52e_4', names)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/lfo_pmtr_dest.s', '-o', temp + '/ls.o'],
                            check=True, capture_output=True)
 

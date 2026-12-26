@@ -19,7 +19,7 @@ changes have their own commits. The package links identify the exact files serve
   On [28 November 2026](https://github.com/repeat98/modwerk/commit/80d98c2a8ec56ee05cdb6bae6020ef040651a472)
   Modwerk replaced [core-ar2](../machines/analog-rytm-mkii/elekloader/core-ar2) and
   the headers, keeping the interfaces and storage format. This history covers
-  [plain `1ff3ad57`, send-bus `9e3a63be` and voices `93c5cf27`](elekloader-modwerk-base-analog-rytm-mkii-2026-11-06.json).
+  [plain `8c2aecf9`, send-bus `644850ab` and voices `10094e43`](elekloader-modwerk-base-analog-rytm-mkii-2026-11-06.json).
 - **Model:Cycles** · drumkilla wrote [core-mc 0.3](core-mc-source-f20ffda.json) on
   irpina’s hook bus. On [28 November 2026](https://github.com/repeat98/modwerk/commit/871513319b948060c731023e8af9b228244e7681)
   Modwerk replaced the [boot hook, firmware symbols and recipe](../machines/model-cycles/elekloader/core-mc)

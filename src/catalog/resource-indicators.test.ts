@@ -36,7 +36,8 @@ describe('module resource gauges', () => {
         const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
         if (indicator.id === 'cpu' && booked) {
           // a machine shows what admission charges (frame-costs.json), not its descriptor price
-          expect(indicator).toMatchObject({ value: booked.first + '%', score: booked.first, maximum: 100, fill: booked.first, source: booked.source })
+          const first = Math.round((booked.first + booked.rest) * 10) / 10 // its first track wakes the module
+          expect(indicator).toMatchObject({ value: first + '%', score: first, maximum: 100, fill: first, source: booked.source })
           expect(indicator.valueText).toContain(booked.each + '% for each further one')
         } else if (indicator.id === 'cpu' && price) {
           const top = price.measure !== 'machine-render' && (measuredInUseCpu(document)?.points ?? 0) > price.value ? measuredInUseCpu(document)!.points : undefined
@@ -128,13 +129,17 @@ describe('module resource gauges', () => {
   it('shows a machine by what the base charges its pick, with the measured active CPU load beside it', () => {
     const analog = MODULE_DOCUMENTS.find(module => module.id === 'analog-bassdrum')!
     for (const [id, first, active] of [
-      ['amiga', '26.6%', '7.4%'], ['analog-bassdrum', '24.4%', '10.1%'], ['vector', '0.2%', '0.6%'],
+      ['amiga', '8.8%', '7.4%'], ['analog-bassdrum', '24.4%', '10.1%'], ['vector', '0.2%', '0.6%'],
     ]) {
       const document = MODULE_DOCUMENTS.find(module => module.id === id)!
       const [cpu] = moduleResourceIndicators(document)
       expect(cpu, id).toMatchObject({ value: first, status: 'Measured · first track' })
       expect(cpu.benchmark?.value, id).toContain(active.slice(0, -1) + '% of a frame added with')
     }
+    // FM Synth's module runs on every Part while one uses it: its first track costs both, and the text says which part stays
+    const [fm] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === 'synth')!)
+    expect(fm.value).toBe('23.1%')
+    expect(fm.valueText).toContain('18.9% of that runs on all its other Parts too')
     // POLY8's booked curve was read on 0.3.4, not the published 0.3.3: its active load, as before
     const [poly8] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === 'poly8')!)
     expect(poly8).toMatchObject({ value: '41.9%', status: 'Measured · in use' })

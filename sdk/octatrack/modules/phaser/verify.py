@@ -12,8 +12,9 @@ the first instance (an FX2 state block) and r6+$19 on the second (an FX1 one). W
 image, the real dispatcher and track record, the panel and the sound on a unit.
 
 Gates:
-  1. Every instruction decodes as written: no mpysu/macsu, no rep, every product the signed x0,y1 form, no label a
-     prefix of another, and the state inside X:(r7+$00..$4f).
+  1. Every instruction decodes as written: no mpysu/macsu, no rep, every product one of four signed forms, no label a
+     prefix of another, and the state named by offset inside X:(r7+$00..$4f). The scratch above it holds nothing
+     between calls: gate 2's two seeds and garbage state would show a word read before it is written.
   2. Bit for bit the model: the defaults and the dearest setting, every knob swept over its range at each stage
      count, STGS stepped while playing, FREE and BEAT at several tempos and divisions (a tempo change mid-render
      included), a 5-frame trig split every block, a knob word carrying an LFO's fraction bits, garbage in the state
@@ -100,8 +101,8 @@ def main():
             return
 
         # 1. decodes as written
-        problems = G.trap_problems(asm, forms=("x0,y1",))
-        gate("1 decodes as written: signed x0,y1 products, no rep, no mpysu/macsu", not problems,
+        problems = G.trap_problems(asm, forms=("x0,y1", "y0,x0", "x1,x0", "y1,x1"))
+        gate("1 decodes as written: signed products, no rep, no mpysu/macsu", not problems,
              "; ".join(problems[:4]))
         labels = re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", SOURCE.read_text(), re.M)
         clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)]

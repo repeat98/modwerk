@@ -31,18 +31,23 @@
 ; rises steeply (0 to -15 dB in MIX's first step), so a moving MIX, by
 ; hand, fader or LFO, stepped it audibly at every block's edge (#2173).
 ; The dry's steps are at most 0.14 dB and stay exact.
+; The sample loop's order leaves the core one wait (interlock_scan.py): moves ride
+; on the multiplies, and each mode's stores share its neighbour's loads. dmac ss is
+; the asr #$18 and the mac in one.
 ; Every product uses an operand pair dsp_asm encodes as signed mpy/mac.
 ;
 ; r7 block, 91 words ($00-$5a), all zeroed by init:
 ;   mode m at 7m: C, S, ul, vl, uh, vh, G      ($00-$37)
-;   $38/$3f right sum (low, high)  $39 wet gain  $3a ring's mix gain  $3b tone state
-;   $3c tone k  $3d low-pass weight  $3e direct weight  $40 mode counter
-;   per block: $41 PTCH $42 chord row $43 DCAY $44 damping step $45 COLUN
+;   $38 mode counter
+;   in the order the sample loop reads them: $39 wet gain  $3a ring's mix gain
+;   $3b tone state  $3c tone k  $3d low-pass weight  $3e direct weight
+;   $3f ring's mix target  $40 one third (set by init)  $41 the dry's mix gain minus 1
+;   per block: $4c PTCH $42 chord row $43 DCAY $44 damping step $45 COLUN
 ;   $46 SCALE $47 key $48 snap row $49 root note $4a target $4b unused
-;   $4c the dry's mix gain minus 1 $4d sin $4e cos $4f note
+;   $4d sin $4e cos $4f note
 ;   (also rzlerp's index) $50 mode $51 voice $52 partial $53 type row
 ;   $54 voice row $55 partial ratio $56 partial level $57 voice theta
-;   $58 exciter (read through r3)  $59 ring's mix target  $5a nonzero once
+;   $58 exciter (read through r3)  $59 unused  $5a nonzero once
 ;   the first block has set the mix
 ; P table (tables.py OFF): NOTE 0 (note 127 first), COL 24, R 152, G 185, SEMI 218, CRATIO 274,
 ; TRATIO 330, TAMP 386, VJ 442, TONEK 474, SNAP 508, KERNEL 628, WMIX 634.
@@ -53,10 +58,12 @@ init:
         do      #>91,>rzwipe
         move    a,x:(r5)+
 rzwipe:
-        nop
+        move    #>$2aaaab,x0
+        move    x0,x:(r7+$40)
         rts
 
 proc:
+        move    #>$ffffff,m1
         move    #>$ffffff,m2
         move    #>$ffffff,m3
         move    #>$ffffff,m4
@@ -101,7 +108,7 @@ rztlow:
 rztdone:
 ; MIX m = v/128, at constant power: the dry falls as d = (1 - m)^2 (-26 dB
 ; at 100), the ring rises as sqrt(1 - d^2), interpolated from the table.
-; $4c = d - 1 = m^2 - 2m, exactly -1 at 127 (only the ring); at 0 both
+; $41 = d - 1 = m^2 - 2m, exactly -1 at 127 (only the ring); at 0 both
 ; products are zero, so the dry passes bit for bit.
         move    x:(r6+$5),a
         and     #>$7f0000,a
@@ -110,7 +117,7 @@ rztdone:
         move    a1,x:(r7+$4f)
         move    #>634,x0
         bsr     rzlerp
-        move    a,x:(r7+$59)
+        move    a,x:(r7+$3f)
         move    y1,x0
         mpy     x0,x0,b
         move    x0,a
@@ -121,18 +128,18 @@ rztdone:
         cmp     y0,a
         move    #>$800000,y0
         teq     y0,b
-        move    b,x:(r7+$4c)
+        move    b,x:(r7+$41)
 ; The ring's gain snaps onto its target within 64 LSB, so MIX at rest is
 ; exact (MIX 0 passes the dry bit for bit); the first block after init
 ; starts on it.
-        move    x:(r7+$59),a
+        move    x:(r7+$3f),a
         move    x:(r7+$3a),x0
         sub     x0,a
         abs     a
         move    #>64,x0
         cmp     x0,a
         move    x:(r7+$3a),b
-        move    x:(r7+$59),y0
+        move    x:(r7+$3f),y0
         tlt     y0,b
         move    x:(r7+$5a),a
         tst     a
@@ -143,7 +150,7 @@ rztdone:
         move    x:(r6+$0),a
         and     #>$7f0000,a
         asr     #$10,a,a
-        move    a1,x:(r7+$41)
+        move    a1,x:(r7+$4c)
         move    x:(r6+$1),a
         and     #>$7f0000,a
         asr     #$10,a,a
@@ -215,15 +222,15 @@ rztdone:
         add     x0,a
         move    a1,x:(r7+$48)
 rzscoff:
-        move    x:(r7+$41),a
+        move    x:(r7+$4c),a
         bsr     rzsnap
         move    a1,x:(r7+$49)
 ; This block's mode m, its voice and partial, and its slot r3 = r7 + 7m.
-        move    x:(r7+$40),a
+        move    x:(r7+$38),a
         move    #>1,x0
         add     x0,a
         and     #>$7,a
-        move    a1,x:(r7+$40)
+        move    a1,x:(r7+$38)
         move    a1,x:(r7+$50)
         move    x:(r7+$50),a
         move    x:(r7+$54),x0
@@ -277,7 +284,7 @@ rzscoff:
         move    r5,r2
         move    (r2)+n2
         move    p:(r2),x1
-        move    x:(r7+$41),a
+        move    x:(r7+$4c),a
         move    #>24,x0
         add     x0,a
         move    a1,n2
@@ -388,252 +395,202 @@ rzaudio:
         move    x:(r6+$4),a
         asr     #$2,a,a
         move    a,x:(r7+$39)
-        move    #>$1,n0
+        move    #>7,n4
         move    #>4,n5
-        move    #>7,n2
-        move    r7,r3
         move    #>$58,n3
+        move    r7,r3
         move    (r3)+n3
-        do      n7,>rzframe
-        move    x:(r0),a
-        move    x:(r0+n0),x0
-        add     x0,a
-        asr     #$3,a,a
-        move    a,x1
-        move    x:(r7+$3b),b
-        sub     b,a
-        move    a,x0
-        move    x:(r7+$3c),y1
-        mpy     x0,y1,a
-        add     b,a
-        move    a,x:(r7+$3b)
-        move    a,y0
-        move    x:(r7+$3d),y1
-        mpy     y1,y0,a
-        move    x:(r7+$3e),y1
-        mac     y1,x1,a
-        move    a,x:(r3)
-        move    r7,r4
+; n0, n2 and n3 hold where r4, r1 and r5 start again. They are set through R
+; registers: neither stock nor a released effect has a lua into an N register.
+        lua     (r7+$4),r4
+        lua     (r7+$3b),r1
         lua     (r7+$2),r5
-; ---- mode 0
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 1
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 2
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 3
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 4
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 5
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 6
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- mode 7
-        move    x:(r4)+,y1
-        move    x:(r4)+,y0
-        move    x:(r4)+,x0
-        mpy     x0,y1,a     x:(r4)+,x1
-        mac     -x1,y0,a
-        mpy     y0,x0,b     x:(r4)+,x0
-        mac     y1,x1,b     x:(r4)+,x1
-        asr     #$18,a,a
-        asr     #$18,b,b
-        mac     x0,y1,a
-        mac     -x1,y0,a
-        mac     y0,x0,b     x:(r3),x0
-        mac     y1,x1,b     x:(r4)+,y1
-        mac     x0,y1,a
-        move    a0,x:(r5)+
-        rnd     a           b0,x:(r5)+
-        rnd     b           a,x:(r5)+
-        move    b,x:(r5)+n5
-; ---- both sums at once: left takes modes 0,1,2,4,6, right 0,1,3,5,7.
-        move    x:(r7+$39),y1
-        lua     (r7+$4),r2
-        move    x:(r2)+n2,x0
-        mpy     x0,y1,a     x:(r2)+n2,x1
-        mpy     x0,y1,b
-        mac     y1,x1,a     x:(r2)+n2,x0
-        mac     y1,x1,b
-        mac     x0,y1,a     x:(r2)+n2,x1
-        mac     y1,x1,b     x:(r2)+n2,x0
-        mac     x0,y1,a     x:(r2)+n2,x1
-        mac     y1,x1,b     x:(r2)+n2,x0
-        mac     x0,y1,a     x:(r2)+n2,x1
-        mac     y1,x1,b
-        move    b,x:(r7+$3f)
-        move    b0,x:(r7+$38)
-; the ring's gain glides 1/64 toward its target
-        move    x:(r7+$59),b
-        move    x:(r7+$3a),x1
-        sub     x1,b
+        move    r4,n0
+        move    r1,n2
+        move    r5,n3
+        move    r1,r2
+        move    r7,r4
+        do      n7,>rzframe
+; ---- the exciter: (L+R)/8 through TONE's one-pole. x1 the input, x0 the
+; one-pole's new state; the ring's mix gain glides 1/64 toward its target
+; beside it (b, from the target; x1 the gain).
+        move    x:(r0)+,a
+        move    x:(r0)-,x0
+        add     x0,a        x:(r1)+,b
+        asr     #$3,a,a
+        move    x:(r1)+,y1
+        sub     b,a         a,x1
+        move    x:(r1)+,y0
+        move    a,x0
+        mpy     x0,y1,a     x:(r1)+,y1
+        add     b,a         x:(r1)+,b
+        move    a,x0
+        mpy     y0,x0,a     a,x:(r2)-
+        mac     y1,x1,a     x:(r2),x1
+        sub     x1,b        x:(r4)+,y1
         asr     #6,b,b
-        add     x1,b
-        move    b1,x:(r7+$3a)
-; ---- left: gain x256 in two limited steps of x16 (the accumulator keeps its
-; eight guard bits), soft clip, then out = dry + ring*wet + (d - 1)*dry.
+        add     x1,b        a,x:(r3)
+        move    x:(r4)+,y0
+        move    x:(r4)+,x0
+; ---- mode 0
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b1,x:(r2)-
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 1
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 2
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 3
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 4
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 5
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 6
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     x:(r4)+,y1
+        move    x:(r4)+,y0
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+,x0
+        rnd     b           a,x:(r5)+
+; ---- mode 7
+        mpy     x0,y1,a     x:(r4)+,x1
+        mac     -x1,y0,a    b,x:(r5)+n5
+        mpy     y0,x0,b     x:(r4)+,x0
+        mac     y1,x1,b     x:(r4)+,x1
+        dmac    ss x0,y1,a
+        dmac    ss x0,y0,b
+        mac     -x1,y0,a    x:(r3),x0
+        mac     y1,x1,b     x:(r4)+,y1
+        mac     x0,y1,a     n0,r4
+        move    x:(r2)+,y1
+        move    a0,x:(r5)+
+        rnd     a           b0,x:(r5)+
+        move    x:(r4)+n4,x0
+        rnd     b           a,x:(r5)+
+; ---- both sums at once: left takes modes 0,1,2,4,6, right 0,1,3,5,7.
+        mpy     x0,y1,a     x:(r4)+n4,x1
+        mac     y1,x1,a     b,x:(r5)
+        tfr     a,b         x:(r4)+n4,x0
+        mac     x0,y1,a     x:(r4)+n4,x1
+        mac     y1,x1,b     x:(r4)+n4,x0
+        mac     x0,y1,a     x:(r4)+n4,x1
+        mac     y1,x1,b     x:(r4)+n4,x0
+        mac     x0,y1,a     x:(r4)+n4,x1
+        mac     y1,x1,b     r7,r4
+; ---- left in a, right in b: gain x256 in two limited steps of x16 (the
+; accumulator keeps its eight guard bits), soft clip, then
+; out = dry + ring*wet + (d - 1)*dry.
         asl     #$4,a,a
+        asl     #$4,b,b
         move    a,x0
-        move    x0,a
+        tfr     x0,a        b,y0
+        tfr     y0,b        n3,r5
         asl     #$4,a,a
+        asl     #$4,b,b
         move    a,x0
-        mpy     x0,x0,a
+        mpy     x0,x0,a     b,y0
+        mpy     y0,y0,b
         move    a,x1
-        mpy     x1,x0,a
-        move    a,y0
-        move    #>$2aaaab,y1
-        move    x0,a
-        mac     -y1,y0,a
-        move    a,x0
-        move    x:(r0),x1
-        move    x1,b
-        move    x:(r7+$3a),y1
-        mac     x0,y1,b
-        move    x:(r7+$4c),y0
-        mac     x1,y0,b
-        move    b,x:(r0)+
-; ---- right, its sum restored to 48 bits like the left's
-        move    x:(r7+$3f),a
-        move    x:(r7+$38),a0
-        asl     #$4,a,a
-        move    a,x0
-        move    x0,a
-        asl     #$4,a,a
-        move    a,x0
-        mpy     x0,x0,a
-        move    a,x1
-        mpy     x1,x0,a
-        move    a,y0
-        move    #>$2aaaab,y1
-        move    x0,a
-        mac     -y1,y0,a
-        move    a,x0
-        move    x:(r0),x1
-        move    x1,b
-        move    x:(r7+$3a),y1
-        mac     x0,y1,b
-        move    x:(r7+$4c),y0
-        mac     x1,y0,b
+        mpy     x1,x0,a     b,y1
+        mpy     y1,y0,b     x:(r1)+,x1
+        move    a,y1
+        tfr     x0,a        b,x0
+        mac     -y1,x1,a    x:(r1)+,y1
+        tfr     y0,b        x:(r0)+,y0
+        mac     -x1,x0,b    a,x0
+        move    x:(r2)+,x1
+        mpy     x1,x0,a     b,x0
+        mac     y1,y0,a     n2,r1
+        add     y0,a        x:(r0)-,y0
+        mpy     x1,x0,b
+        mac     y1,y0,b     a,x:(r0)+
+        add     y0,b
+        nop
         move    b,x:(r0)+
 rzframe:
         nop

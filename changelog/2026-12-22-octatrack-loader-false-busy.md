@@ -1,0 +1,1 @@
+- Fix: the Octatrack base no longer refuses to update or remove a module, on every try and after every restart, because two neighbouring values in memory happen to read as an address inside it. Ships with the next base.

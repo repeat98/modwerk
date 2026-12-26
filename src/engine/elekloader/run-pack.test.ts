@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
 import { packSection } from '../elektron/codec/pack.ts'
 import { depackSection } from '../elektron/codec/depack.ts'
-import { packRun } from './run-pack.ts'
+import { packMain, packRun } from './run-pack.ts'
 
 const load = 0x40000400, runLoad = 0x40000500, start = 0x40a955e0
 
@@ -32,18 +33,29 @@ describe('the base .run stored packed', () => {
     expect(sha(packSection(data))).toBe('5b6b45e7041999bafc6b033b54293555634303df90ce3fb8cfa39e0f52951eb3')
   })
 
+  // test_run_pack.py packs these bytes too and pins the same digest.
+  const prefix = new TextEncoder().encode('ABCD'.repeat(64) + 'ACDDC')
+  const block = new Uint8Array([...prefix, ...Uint8Array.from({ length: 256 }, (_, i) => i)])
+  const data = new Uint8Array(block.length * 4)
+  for (let i = 0; i < 4; i++) data.set(block, i * block.length)
+  const byCost = '18a1ec5957209010d48c7b5be07baa265d0382a0119a7af893f2802b9a2bd7f3'
+
   it('selects the same lower-cost stream as the native beta builder', () => {
-    const prefix = new TextEncoder().encode('ABCD'.repeat(64) + 'ACDDC')
-    const block = new Uint8Array([...prefix, ...Uint8Array.from({ length: 256 }, (_, i) => i)])
-    const data = new Uint8Array(block.length * 4)
-    for (let i = 0; i < 4; i++) data.set(block, i * block.length)
     const main = new Uint8Array(runLoad - load + data.length)
     main.set(data, runLoad - load)
     const layout = { run_load: runLoad, ddr: [start, start + data.length] as [number, number] }
     const packed = packRun(main, layout, load, 'cost').subarray(runLoad - load)
     expect(packed.length).toBeLessThan(packSection(data, true, true).length)
-    expect(sha(packed)).toBe('18a1ec5957209010d48c7b5be07baa265d0382a0119a7af893f2802b9a2bd7f3')
+    expect(sha(packed)).toBe(byCost)
     expect(depackSection(packed)).toEqual(data)
+  })
+
+  it('packs the whole image that way only for a base that asks for it, so the published ones keep their bytes', () => {
+    expect(packMain(data, new Map([['mw_run_unpack', 0], ['mw_run_cost', 0]]))).toEqual(packSection(data))
+    // The name the next base's boot exports: build_core.py packs its image by cost.
+    const boot = readFileSync(new URL('../../../sdk/machines/octatrack/elekloader/run_unpack.s', import.meta.url), 'utf8')
+    const symbols = new Map([...boot.matchAll(/^\s*\.globl\s+(\w+)$/gm)].map(([, name]) => [name, 0]))
+    expect(sha(packMain(data, symbols))).toBe(byCost)
   })
 
   it('matches the boot decoder fixture when lookahead and a deeper search save space', () => {

@@ -1,1 +1,0 @@
-On a heavy Octatrack project, one very long audio frame, such as a bank or Part change, could make every following frame late, even with stock machines only. The base now gives up one frame and is back on time.

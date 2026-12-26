@@ -353,7 +353,12 @@ modwerk_stock_4006d784_8:
         .space 8
         jmp 0x4006d78c
 mw_source_render:
-        jmp mw_source_render_impl
+        move.l 4(%sp),%d0               | the track, 0 to 7
+        move.l mw_frame_plain,%d1
+        btst %d0,%d1
+        beq.s 1f
+        jmp 0x40004008                  | no machine of ours, seen earlier in this frame: stock's FLEX render
+1:      jmp mw_source_render_impl
 | The frame builder's two renderer calls (jsr (%a0), arguments pushed): stock's own renderers and the base's go
 | straight; a renderer a module put into the slots itself goes through mw_foreign_render (machine_registry.c).
         .global mw_render_first, mw_render_second
@@ -363,12 +368,21 @@ mw_render_first:
 modwerk_stock_4000d440_4:
         .space 4
         jmp 0x4000d444
+| Stock keeps the event's sample offset (bits 0-3) after the frame, so every later frame renders this track in two
+| calls until its next event. The event is over: clear the offset. A track with retrigs left keeps stock's split,
+| so its retrigs land on the same samples. d4 is 0 here: stock's loop test sets only its low byte.
 mw_render_second:
         bsr mw_render_call
-        .globl modwerk_stock_4000d52e_4
-modwerk_stock_4000d52e_4:
-        .space 4
-        jmp 0x4000d532
+        moveq #0,%d0
+        movea.l 0x800062a4,%a0          | this track's render state: +4, retrigs left
+        tst.l 4(%a0)
+        beq.s 1f
+        move.b (%a2),%d0
+        moveq #15,%d4
+        and.l %d4,%d0
+1:      move.b %d0,(%a2)+
+        moveq #0,%d4
+        jmp 0x4000d536
 mw_render_call:
         cmpa.l #0x40010000,%a0          | stock's renderers end at 0x400047f0
         bcs 1f
@@ -376,7 +390,11 @@ mw_render_call:
         beq 1f
         move.l %a0,mw_foreign_fn
         jmp mw_foreign_render
-1:      jmp (%a0)
+1:      cmpa.l #0x400047f0,%a0          | stock's silent supplier, in the frame after a dropped start?
+        bne 2f
+        move.l %a0,mw_stock_fn
+        jmp mw_owed_render
+2:      jmp (%a0)
 | The frame guard's clock (machine_registry.c): after stock's register save the frame interrupt's entry waits out a
 | late entry and stamps DTCN3 (mw_frame_enter: the save holds every data and address register, so C's d0-d1/a0-a1
 | are free, as at mw_frame_exit), and its exit times the frame before stock's restore and rte.

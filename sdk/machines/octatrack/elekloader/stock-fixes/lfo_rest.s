@@ -6,15 +6,21 @@
  * the TRIG mask, the waveform handler (`jsr` through 0x400d6210), the store of its output into the live
  * (+8) or held (+4) word, and `dest + DEP * value`, saturated, written back to the destination. At
  * DEP = 0 that write gives the destination its own value back, so only the records the handler and the
- * store keep can differ. They are left alone only where nothing later reads them stale:
+ * store keep can differ. They are left alone only where nothing later reads them stale while WAVE and TRIG
+ * stay as they are. Changed at depth 0, EXP, iEXP or a HOLD mode starts from an older output than stock's,
+ * until the next trig or, for EXP and iEXP, the next cycle:
  *
  *   - DEP's word is 0;
  *   - the TRIG mode stores live (record byte 12 = 8) with the trig bit clear and with it set, so +8 is
  *     written again in the first frame DEP is not 0, before it is read (a HOLD mode keeps +8 from the
  *     trig, and a trig taken at depth 0 would be lost);
- *   - the waveform is not RND (10), whose handler keeps a generator other LFOs share;
+ *   - MODWERK: the waveform reads the phase alone (0..5, 8, 9 and the designer's 11..18). EXP (6) and
+ *     iEXP (7) decay their own last output, RND (10) keeps a generator other LFOs share and a module's
+ *     wave (19..31) may keep anything;
  *   - PMTR is below 30: CX OSC's destinations 30..34 keep a target and a scratch word of their own
- *     through the depth site (cx_lfo_apply), which must see depth 0.
+ *     through the depth site (cx_lfo_apply), which must see depth 0;
+ *   - MODWERK: it is not track 1's LFO 3 while a module takes the depth site: FM Synth counts its clock
+ *     there, once a frame.
  *
  * The phase still advances: the phase value (+0, which the next frame's `mac` loads and steps) and its
  * fraction (+24) are stored before this detour, TRIG's restart included, so the LFO is where stock's
@@ -24,26 +30,30 @@
  *                         WAVE, d2 the LFO, a2 the page record, a3 the state record, fp the TRIG record;
  *                         d0/d3 the handler's flags. Free here: d4, d6, a0. A rest goes to the loop's
  *                         tail (0x4000d080) with a3 stepped as stock's `lea -28(%a3),%a3` (0x4000d068)
- *                         does; acc0 is clear (movclr at 0x4000cfd2).
+ *                         does; acc0 is clear (movclr at 0x4000cfd2). a4 is 0x80004858 + 8 * track.
  */
         .text
         .global lfo_rest
 lfo_rest:
         mvs.w   0x12(%a2,%d2.l*2),%d4   /* DEP */
         bne.s   9f
-        moveq   #10,%d4
-        cmp.l   %d4,%d7                 /* RND */
+        move.l  #0x7fb3f,%d4            /* the waves that read the phase alone */
+        btst    %d7,%d4
         beq.s   9f
         mvs.b   0x1e(%a2,%d2.l),%d4     /* PMTR */
         moveq   #30,%d6
         cmp.l   %d6,%d4
         bcc.s   9f                      /* MODWERK: exclude invalid signed indices too */
         .ifdef MW_LFO_DEPTH_ROW
-        /* FM Synth runs its clock here, even at depth zero. Any registered
-         * depth handler must see all 24 calls, including a resting slot. */
+        cmpa.l  #0x80004858,%a4         /* track 1 */
+        bne.s   1f
+        moveq   #2,%d4
+        cmp.l   %d4,%d2                 /* LFO 3 */
+        bne.s   1f
         movea.l modwerk_runtime_event_row+MW_LFO_DEPTH_ROW,%a0
         tst.l   (%a0)
         bne.s   9f
+1:
         .endif
         mvz.b   0x27(%a2,%d2.l),%d4     /* TRIG */
         lsl.l   #4,%d4
