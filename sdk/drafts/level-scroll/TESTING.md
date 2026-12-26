@@ -39,11 +39,18 @@ Package sha256 `f735a2252b30c0d6cdd198a89a382d8c5fcf97d008262b90f7254b505bfdcbcd
 
 - The author's report: FILE is "still not as smooth as the other menus but much better". They did not report on ATTR, the ends, listening while playing, or the pop-up menu on this version.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
-- A likely cause of what is left: 0.1.2 drew at most every 16 ms and gave any sooner turn to stock's timed draw, up to about 66 ms later, the last click of a spin included. 0.1.3 draws such a turn on the next UI tick, about 16 ms at most. Not confirmed on the unit.
+- A likely cause of what is left: 0.1.2 drew at most every 16 ms and gave any sooner turn to stock's timed draw, up to about 66 ms later, the last click of a spin included. 0.1.3 draws such a turn on the next UI tick, about 16 ms at most. The 0.1.3 trial bears this out.
+
+## Hand trial: 0.1.3-experimental, 26 December 2026
+
+Package sha256 `0be7220a3a3abdc2f688360c7a80519f2a163cca680622d6da4bdc4ac121c80d`, the same unit, base and 31 modules, `--seconds 600`, rolled back.
+
+- The author's report: "file scrolls as smoothly as the other popups and theres no dropouts when audio plays". They did not report on ATTR or the ends.
+- Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 
 ## On the unit
 
-0.1.3 has not run. The full list for a release run:
+A release run still has to cover this full list; the hand trials above cover part of it:
 
 | Case | What should happen |
 | --- | --- |

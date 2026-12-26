@@ -1,6 +1,6 @@
 # Level Scroll
 
-Version 0.1.3-experimental · by @jonathanwardle1992-beep · a draft. 0.1.2 was tried by hand on one MKII; 0.1.3 has not run on a unit.
+Version 0.1.3-experimental · by @jonathanwardle1992-beep · a draft. Tried by hand on one MKII.
 
 ## Overview
 
