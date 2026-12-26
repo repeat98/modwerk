@@ -149,7 +149,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 212.2 executed instructions a sample at the dearest setting with a trig split of 1 frame (214.2 over 60,000 blocks with more events), unsplit 170.8 to 171.4, static loop floor 130 (0.1.0: 264.1, 220.2 and 192); SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 306.1 cycles a sample. Not read on a unit. 0.1.0 on the author's MKII: the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2, measured on 534be9f6 before the cost pass.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 212.2 executed instructions a sample at the dearest setting with a trig split of 1 frame (214.9 in the dearest block the event generator can reach), unsplit 170.8 to 171.4, static loop floor 130 (0.1.0: 264.1, 220.2 and 192); SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 313.2 cycles a sample. Not read on a unit. 0.1.0 on the author's MKII: the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2, measured on 534be9f6 before the cost pass.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -172,7 +172,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "214.2 executed instructions a sample worst case (0.68 of SPRING REV's 314.19, 0.65 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. Chip timing is unmeasured for this version; six of 0.1.0 were admitted at once on the unit.",
+        "rationale": "214.9 executed instructions a sample worst case (0.68 of SPRING REV's 314.19, 0.65 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. Chip timing is unmeasured for this version; six of 0.1.0 were admitted at once on the unit.",
         "source": "evidence/performance.json"
       },
       "memory": {
@@ -185,7 +185,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 makes 0.1.0's sound in the DSP emulator, but for a trace of hiss in the first moments after it loads, at a worst 214.2 instructions a sample instead of 264.1, and is not tested on a unit. 0.1.0 on the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 7 December 2026: npm run test:procedure on package ab55aa03 (the 6 December hiss and synthwave rework) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. Step 11 by hand passed on ab55aa03: HISS 0 to 127 raised MAIN's quietest moments by 3 to 5 dB on T1 FX2, T6 FX2 (core 0) and T1 FX1, and DECK stepped through every voice while the pattern played with no gap or stall. Step 12, as reported by the author: kept ab55aa03 on the flashed base, listened, saved the Part with it and power-cycled: \"Sounds great, everything survived\". The earlier packages 716461fc (the cost pass) and 534be9f6 each passed steps 1-11 and the author's stage. perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
+    "summary": "0.1.1 makes 0.1.0's sound in the DSP emulator, but for a trace of hiss in the first moments after it loads, at a worst 214.9 instructions a sample instead of 264.1, and is not tested on a unit. 0.1.0 on the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 7 December 2026: npm run test:procedure on package ab55aa03 (the 6 December hiss and synthwave rework) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. Step 11 by hand passed on ab55aa03: HISS 0 to 127 raised MAIN's quietest moments by 3 to 5 dB on T1 FX2, T6 FX2 (core 0) and T1 FX1, and DECK stepped through every voice while the pattern played with no gap or stall. Step 12, as reported by the author: kept ab55aa03 on the flashed base, listened, saved the Part with it and power-cycled: \"Sounds great, everything survived\". The earlier packages 716461fc (the cost pass) and 534be9f6 each passed steps 1-11 and the author's stage. perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
     "hardwareStatus": "reported",
     "evidenceRevision": "bf2dc93413d0b3f639474ae1727394ad685451e5",
     "gates": [

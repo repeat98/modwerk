@@ -200,11 +200,11 @@ proc:
         move    #>$3,y0
         cmp     y0,a
         tgt     y0,a
-        move    a1,n2
-        lua     (r7+$3f),r2
+        move    a1,n1
+        lua     (r7+$3f),r1
         nop
-        move    (r2)+n2
-        move    #$04,n2
+        move    (r1)+n1
+        move    #$04,n1
         move    #>$00ff00,x1
         move    x:(r6+$c),b
         and     x1,b
@@ -359,16 +359,16 @@ cbe2:
         move    x:(r7+$3c),x0
         mpy     x0,y1,a
         move    a,x:(r7+$3c)
-; ---- the deck's figures (r2 from $3f + DECK, n2 = 4: drive, hiss, top, drift, flutter, their rates, bump, read in that
+; ---- the deck's figures (r1 from $3f + DECK, n1 = 4: drive, hiss, top, drift, flutter, their rates, bump, read in that
 ; order down to the bump): the drive's target ($65), the hiss, the top, the swings; y0 holds g up to them
         move    x:(r7+$24),x0
         move    #$3c,y1
-        move    x:(r2)+n2,a
+        move    x:(r1)+n1,a
         mac     x0,y1,a         #>$140000,y1
         move    x:(r7+$5f),x0
         mac     x0,y1,a
         move    a,x:(r7+$65)
-        move    x:(r2)+n2,y1
+        move    x:(r1)+n1,y1
         move    x:(r7+$25),x0
         mpy     x0,y1,a
         move    a,x0
@@ -389,7 +389,7 @@ cbe2:
         move    #>$7fffff,a
         mac     -x0,y1,a
         move    a,y1
-        move    x:(r2)+n2,x0
+        move    x:(r1)+n1,x0
         mpy     x1,x0,a
         move    a,x0
         mpy     x0,y1,a
@@ -454,7 +454,7 @@ cbe2:
         move    a,x:(r7+$06)
         move    a,x:(r7+$15)
 ; the swings: drift's ($30, and half of it at $60) and flutter's ($31), each x g
-        move    x:(r2)+n2,y1
+        move    x:(r1)+n1,y1
         move    x:(r7+$22),x0
         mpy     x0,y1,a
         move    a,x0
@@ -463,7 +463,7 @@ cbe2:
         move    a,x:(r7+$30)
         asr     #1,a,a
         move    a,x:(r7+$60)
-        move    x:(r2)+n2,y1
+        move    x:(r1)+n1,y1
         move    x:(r7+$23),x0
         mpy     x0,y1,a
         move    a,x0
@@ -471,13 +471,13 @@ cbe2:
         asl     #1,a,a
         move    a,x:(r7+$31)
 ; ---- drift's and flutter's phases (by the call's length); each channel's wander a 256th of the way to a new random word
-        move    x:(r2)+n2,y1
+        move    x:(r1)+n1,y1
         move    x:(r7+$77),x0
         move    x:(r7+$66),a
         mac     x0,y1,a
         and     #>$7fffff,a
         move    a1,x:(r7+$66)
-        move    x:(r2)+n2,y1
+        move    x:(r1)+n1,y1
         move    x:(r7+$68),a
         mac     x0,y1,a
         and     #>$7fffff,a
@@ -719,7 +719,7 @@ cbk2:
         move    a1,x:(r7+$6a)
 cbk3:
 ; the bump's level ($3b, once the crease's random word there is read)
-        move    x:(r2)+n2,a
+        move    x:(r1)+n1,a
         move    x:(r7+$5f),x0
         move    #>$266666,y1
         mac     -x0,y1,a

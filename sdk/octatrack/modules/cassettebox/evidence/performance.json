@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "cassettebox",
   "version": "0.1.1-experimental",
-  "sourceSha256": "05426a845dcfc123ddb688566b15c54eb85860fd44ef3f9f077be256e841160e",
+  "sourceSha256": "5fda379ea50d221105535e2f9ae9a93f0c374802935084d0538cbf86220b9426",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 130,
     "measured": 212.2,
     "instancesPerCore": 8,
-    "method": "static: perf.py, the words of the loops a sample runs (the loudest input once, a channel twice) by tools/build/cycle_count.py's rule (one cycle a word): 130. measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from the meter's worst block: measured defaults: unsplit 170.80, worst with a split 210.90; measured moving: unsplit 171.00, worst with a split 211.90; measured dearest HIFI, HOME, POCKT and VHS: unsplit 171.40, worst with a split 212.20. Worst 212.2 (dearest HIFI, split 1). 60,000 blocks with more events in a call: 214.2. Re-measured for 0.1.1 on 26 December 2026; 0.1.0: static 192, worst 264.1. Not read on a unit."
+    "method": "static: perf.py, the words of the loops a sample runs (the loudest input once, a channel twice) by tools/build/cycle_count.py's rule (one cycle a word): 130. measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from the meter's worst block: measured defaults: unsplit 170.80, worst with a split 210.90; measured moving: unsplit 171.00, worst with a split 211.90; measured dearest HIFI, HOME, POCKT and VHS: unsplit 171.40, worst with a split 212.20. Worst 212.2 (dearest HIFI, split 1). The dearest block the event generator can reach, found by counting every state of its cycle and then run in dsp_host: 214.9. Re-measured for 0.1.1 on 26 December 2026; 0.1.0: static 192, worst 264.1. Not read on a unit."
   },
   "stock": {
     "comparator": "SPRING REV",
