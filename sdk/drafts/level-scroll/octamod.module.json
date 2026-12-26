@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 2,
+  "id": "level-scroll",
+  "key": "LEVEL SCROLL",
+  "name": "Level Scroll",
+  "version": "0.1.3-experimental",
+  "category": "system",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "jonathanwardle1992-beep: the idea and the module."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LEVEL",
+    "family": "System",
+    "summary": "Scroll stock's pop-up action menus and AED's FILE page with LEVEL.",
+    "overview": "LEVEL scrolls most lists on the Octatrack, but not the pop-up action menus, such as the one YES opens in the sample editor's SLICE tab, nor the list on its FILE tab. There only UP and DOWN move the cursor. Level Scroll makes LEVEL work in both.",
+    "highlights": [
+      "LEVEL moves the cursor a row at a time and stops at both ends",
+      "UP, DOWN, YES, NO and the FUNC shortcuts stay as they are",
+      "Rows other modules add to the menu scroll as well"
+    ],
+    "usage": [
+      "Open AED, press AMP for SLICE, then YES to open the menu, or press FX2 for FILE.",
+      "Turn LEVEL to move the cursor.",
+      "Press YES to choose, or NO to close the menu."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Flex / Static",
+    "conflicts": [],
+    "uiClaims": [
+      "key:LEVEL@ACTION MENU",
+      "key:LEVEL@AED FILE"
+    ],
+    "limitations": [
+      "Changes two stock lists: with the module installed, LEVEL moves the cursor where stock ignores it. There is no OFF setting; remove the module to get stock back.",
+      "Tried by hand on one MKII. LEVEL on AED > ATTR is meant to stay stock; that is checked in the host test only."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "304 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 2eb524b3: 300 bytes of ColdFire code and data and 4 bytes of bss, from the package header. No DSP memory.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Not measured yet.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host test: every row and turn in lists of 1 to 12 rows, each case where the turn must go on to stock, and how often FILE is drawn. 0.1.0 (menu), 0.1.1 and 0.1.2 (menu and FILE) each ran 600 s on the author's MKII with no fault logged; FILE scrolled less smoothly than the menus in 0.1.1; 0.1.2 was much better but still not as smooth. 0.1.3 ran 600 s the same way: FILE scrolls as smoothly as the menus, no dropouts while playing, no fault logged.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by jonathanwardle1992-beep. It calls four routines in the OS by address and contains no Elektron code, tables or media."
+  },
+  "media": [],
+  "access": {
+    "location": "Any stock pop-up action menu, for example AED > SLICE > YES, and AED > FILE",
+    "steps": [
+      "Open AED, press AMP for SLICE, then YES to open the menu, or press FX2 for FILE.",
+      "Turn LEVEL to move the cursor.",
+      "Press YES to choose, or NO to close the menu."
+    ],
+    "screenshots": [],
+    "noUiReason": "It draws nothing of its own: LEVEL moves the cursor that stock's own menus and AED's FILE page already show."
+  }
+}
