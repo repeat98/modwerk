@@ -3,7 +3,7 @@
   "id": "level-scroll",
   "key": "LEVEL SCROLL",
   "name": "Level Scroll",
-  "version": "0.1.1-experimental",
+  "version": "0.1.2-experimental",
   "category": "system",
   "author": {
     "github": "jonathanwardle1992-beep",
@@ -39,7 +39,7 @@
     ],
     "limitations": [
       "Changes two stock lists: with the module installed, LEVEL moves the cursor where stock ignores it. There is no OFF setting; remove the module to get stock back.",
-      "0.1.0 ran on a MKII for the pop-up menu. FILE is new in 0.1.1 and has not run on a unit."
+      "0.1.1 ran on a MKII for the pop-up menu and FILE. 0.1.2 draws FILE sooner and has not run on a unit."
     ],
     "effectId": null
   },
@@ -66,7 +66,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host test: every row and turn in lists of 1 to 12 rows, and each case where the turn must go on to stock. 0.1.0 ran 600 s on the author's MKII, menu only: right speed, works as expected, no fault logged. 0.1.1 has not run on a unit.",
+    "summary": "Host test: every row and turn in lists of 1 to 12 rows, each case where the turn must go on to stock, and how often FILE is drawn. 0.1.0 (menu) and 0.1.1 (menu and FILE) each ran 600 s on the author's MKII with no fault logged; FILE scrolled, but less smoothly than the menus. 0.1.2 has not run on a unit.",
     "hardwareStatus": "reported",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

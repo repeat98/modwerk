@@ -14,6 +14,11 @@
  * The row is set and drawn as stock does it. A turn adds its delta to the
  * row, as in stock's scrolling lists, and stops at both ends.
  *
+ * Stock draws the menu at once, but an AED page only every fourth UI tick,
+ * about 15 times a second, which looks coarse under a knob. So a turn on FILE
+ * draws the page itself, at most once in 16 ms; a turn sooner than that asks
+ * for stock's timed draw instead. Stock's draw runs on this task too.
+ *
  * Addresses are OS 1.40C. LS_HOST builds the file for test_level_scroll.py.
  */
 #include <stdint.h>
@@ -47,7 +52,12 @@ void ls_draw(uint32_t routine);
 #define FILE_UP     0x40076f5cu
 #define FILE_LEVEL  0x40076900u
 #define FILE_LIST   0x460e7086u
-#define FILE_DRAW   0x4006dbdcu     /* asks for the page to be drawn */
+#define FILE_DRAW   0x4006df20u     /* draw the open AED page now */
+#define FILE_ASK    0x4006dbdcu     /* have stock draw it on its next turn */
+#define CLOCK       0xfc07c00cu     /* DMA timer 3: 132 counts a microsecond */
+#define DRAW_EVERY  (16u * 132000u)
+
+static uint32_t drawn_at;
 
 int module_enc(int encoder, int delta)
 {
@@ -55,7 +65,7 @@ int module_enc(int encoder, int delta)
     if (encoder != LEVEL || !delta) return 0;
     uint32_t up = M32(UP_HANDLER), level = M32(LEVEL_HANDLER);
     if (up == MENU_UP && !level && M32(MENU_WINDOW)) { list = MENU_LIST; draw = MENU_DRAW; }
-    else if (up == FILE_UP && level == FILE_LEVEL) { list = FILE_LIST; draw = FILE_DRAW; }
+    else if (up == FILE_UP && level == FILE_LEVEL) { list = FILE_LIST; draw = FILE_ASK; }
     else return 0;
     uint32_t rows = M32(list + ROWS), row = M32(list + ROW);
     if (!rows || rows > MOST_ROWS || row >= rows) return 0;
@@ -65,6 +75,12 @@ int module_enc(int encoder, int delta)
     to = (int32_t)row + delta;
     if (to < 0) to = 0;
     if (to > last) to = last;
-    if (to != (int32_t)row) { SELECT(list, to); DRAW(draw); }
+    if (to == (int32_t)row) return 1;
+    SELECT(list, to);
+    if (draw == FILE_ASK) {
+        uint32_t now = M32(CLOCK);
+        if (now - drawn_at >= DRAW_EVERY) { drawn_at = now; draw = FILE_DRAW; }
+    }
+    DRAW(draw);
     return 1;
 }

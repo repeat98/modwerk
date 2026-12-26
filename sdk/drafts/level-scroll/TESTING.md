@@ -1,18 +1,21 @@
 # Level Scroll testing
 
-## Host test: 0.1.1-experimental, 26 December 2026
+## Host test: 0.1.2-experimental, 26 December 2026
 
-`python3 -B sdk/drafts/level-scroll/verify.py` compiles `level_scroll.c` against a model of the memory it reads: 9 tests pass.
+`python3 -B sdk/drafts/level-scroll/verify.py` compiles `level_scroll.c` against a model of the memory it reads: 11 tests pass.
 
 - For the menu and for FILE: every start row and turns of -14 to 14, plus the largest possible turns, in lists of 1 to 12 rows. The cursor lands where it should and stops at both ends. The right list is drawn once a turn, and not at all at an end.
 - The turn goes on to stock, with nothing touched, when the menu is closed, another encoder turns, UP belongs to something else (a window on top, FUNC held, another page), LEVEL has a use (ATTR), or the list's numbers make no sense.
-- Eleven faults put into the code one at a time each failed the test.
+- FILE is drawn at once, but not twice within 16 ms: a turn sooner than that asks for stock's timed draw. The menu is drawn every turn.
+- Sixteen faults put into the code one at a time each failed the test.
 
 The model cannot show that the addresses are right or how it feels. They were read from OS 1.40C.
 
 ## What stock does
 
-Read from the OS 1.40C code, not measured: the menu's key layer lists all seven encoders with no handler, so a turn does nothing there. AED's FILE page gives all seven a handler that returns at once. Ten of the 14 encoder tables of this form in the OS put LEVEL to use. The file browser's adds the turn to its row, as this module does. The owner of an MKII saw LEVEL do nothing in the AED SLICE menu on 26 December 2026.
+Read from the OS 1.40C code, not measured: the menu's key layer lists all seven encoders with no handler, so a turn does nothing there. AED's FILE page gives all seven a handler that returns at once. Ten of the 14 encoder tables of this form in the OS put LEVEL to use. The file browser's adds the turn to its row, as this module does. Stock draws an AED page only when a timer that runs every fourth UI tick finds a request, about 15 times a second, UP and DOWN included. The menu is drawn on every press.
+
+The owner of an MKII saw LEVEL do nothing in the AED SLICE menu on 26 December 2026.
 
 ## Hand trial: 0.1.0-experimental, 26 December 2026
 
@@ -22,9 +25,17 @@ Package sha256 `8fbe66f12dceb7e08bb47d9011d004b89e1cbc593b85b125ace4d894dd2cfaa7
 - They found that LEVEL does not scroll AED > FILE, which is a page and not a pop-up menu. 0.1.1 adds it. ATTR stays stock, as they asked: LEVEL changes values there.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 
+## Hand trial: 0.1.1-experimental, 26 December 2026
+
+Package sha256 `35efa4b835d9b3fd602cb3e9b1ea59a3a43d756e548a2ce5fb859d6c4d72ae9e`, the same unit, base and 31 modules, `--seconds 600`, rolled back.
+
+- The author's report: FILE scrolls, though not as smoothly as the other menus, and no dropouts while a pattern plays. They did not report on ATTR, the ends or the other steps.
+- 0.1.1 asked for stock's timed draw, which explains the coarse look. 0.1.2 draws the page at once.
+- Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
+
 ## On the unit
 
-0.1.1 has not run. Its rule for the menu changed too, so the plan covers both:
+0.1.2 has not run. The plan:
 
 | Case | What should happen |
 | --- | --- |
@@ -34,7 +45,8 @@ Package sha256 `8fbe66f12dceb7e08bb47d9011d004b89e1cbc593b85b125ace4d894dd2cfaa7
 | YES after LEVEL on a harmless row, then NO at the question | the row under the cursor is the one chosen; nothing changes |
 | UP, DOWN, NO, FUNC + UP and FUNC + DOWN in the menu | as stock |
 | FUNC held, LEVEL turned | nothing, as stock |
-| AED > FILE (FX2), LEVEL one click each way and past both ends | one row a click, stops at the ends |
+| AED > FILE (FX2), LEVEL one click each way and past both ends | one row a click, stops at the ends, as smooth as the menu |
+| AED > FILE, LEVEL spun fast, stopped and playing | no lag behind the knob, no dropout |
 | A question or window opened from FILE, LEVEL turned | the list behind it does not move |
 | AED > ATTR (FX1) and the other AED tabs, LEVEL turned | as stock |
 | LEVEL with the menu closed, on a track page | as stock |
@@ -48,4 +60,4 @@ Not compared on a unit yet. The table above names them.
 
 ## Performance
 
-Not measured. The module runs only when an encoder turns: a few reads, and with the menu open one list update and one draw of the menu. The USB package is 188 bytes of code and no other memory.
+Not measured. The module runs only when an encoder turns: a few reads, and with the menu open one list update and one draw of the menu. The USB package is 240 bytes of code and 4 of memory.

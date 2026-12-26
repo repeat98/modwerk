@@ -17,7 +17,8 @@ WINDOW, MENU_LIST, FILE_LIST = 0x460e5e30, 0x460e5e38, 0x460e7086
 MENU_UP, MENU_PAGE_UP, FILE_UP, FILE_PAGE_UP = 0x4006d938, 0x4006d8e0, 0x40076f5c, 0x40076e88
 FILE_LEVEL, ATTR_UP, ATTR_LEVEL, SLICE_LEVEL = 0x40076900, 0x4006f088, 0x4006ecf8, 0x40072a68
 # name: list, draw routine, UP's live handler, LEVEL's live handler
-PLACES = {'menu': (MENU_LIST, 0x4006d784, MENU_UP, 0), 'file': (FILE_LIST, 0x4006dbdc, FILE_UP, FILE_LEVEL)}
+PLACES = {'menu': (MENU_LIST, 0x4006d784, MENU_UP, 0), 'file': (FILE_LIST, 0x4006df20, FILE_UP, FILE_LEVEL)}
+FILE_ASK, CLOCK, MS = 0x4006dbdc, 0xfc07c00c, 132000
 
 MODEL = r'''
 #include <stdint.h>
@@ -60,12 +61,16 @@ class LevelScroll(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def open(self, place='menu', rows=6, row=0, up=None, level=None, window=0x1234):
+    now = 0
+
+    def open(self, place='menu', rows=6, row=0, up=None, level=None, window=0x1234, after=1000):
+        """`after`: milliseconds since the turn before."""
+        type(self).now = (self.now + after * MS) & 0xffffffff
         at, _, its_up, its_level = PLACES[place]
         self.at = at
         self.m.h_reset()
         for cell, value in ((UP, its_up if up is None else up), (LEVEL, its_level if level is None else level),
-                            (WINDOW, window), (at + 8, row), (at + 16, rows)):
+                            (WINDOW, window), (at + 8, row), (at + 16, rows), (CLOCK, self.now)):
             self.m.h_set(cell, value)
 
     def turn(self, delta, encoder=6):
@@ -100,6 +105,21 @@ class LevelScroll(unittest.TestCase):
     def test_file_does_not_need_a_menu_window(self):
         self.open('file', window=0)
         self.assertEqual(self.turn(1), 1)
+
+    def test_file_draws_at_once_but_not_more_than_every_16_ms(self):
+        self.open('file')
+        self.turn(1)
+        self.assertEqual(self.count('drawn'), 0x4006df20)
+        for after, want in ((0, FILE_ASK), (8, FILE_ASK), (7, FILE_ASK), (1, 0x4006df20), (15, FILE_ASK), (1, 0x4006df20), (16, 0x4006df20)):
+            self.open('file', after=after)
+            self.turn(1)
+            self.assertEqual((self.count('draws'), self.count('drawn')), (1, want), after)
+
+    def test_menu_draws_every_turn(self):
+        for _ in range(3):
+            self.open('menu', after=0)
+            self.turn(1)
+            self.assertEqual((self.count('draws'), self.count('drawn')), (1, 0x4006d784))
 
     def test_other_encoders_and_no_turn(self):
         for place in PLACES:

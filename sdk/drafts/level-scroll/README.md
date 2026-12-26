@@ -1,6 +1,6 @@
 # Level Scroll
 
-Version 0.1.1-experimental · by @jonathanwardle1992-beep · a draft. The menu ran on a MKII with 0.1.0; FILE is new and has not run on a unit.
+Version 0.1.2-experimental · by @jonathanwardle1992-beep · a draft. 0.1.1 ran on a MKII; 0.1.2 draws FILE sooner and has not run on a unit.
 
 ## Overview
 
@@ -30,13 +30,13 @@ Open AED, press AMP for SLICE, then YES. Turn LEVEL to the row you want and pres
 - **Why:** LEVEL scrolls the file browser and other lists, so a hand on it expects the same here. A new gesture or page would be harder to find.
 - **What stays stock:** every other knob, all keys, and FUNC held over the menu. LEVEL is unchanged everywhere else, including AED > ATTR, where it changes values. The module acts only where UP would move that list and stock's LEVEL does nothing.
 - **How to turn it off:** remove the module. It has no setting.
-- **Neighbouring flows checked:** the pop-up menu on a MKII with 0.1.0; see [TESTING.md](TESTING.md).
+- **Neighbouring flows checked:** the pop-up menu and FILE on a MKII, by hand; see [TESTING.md](TESTING.md).
 
 ## Compatibility and limitations
 
 - OS 1.40C and a Modwerk base over USB. It patches no stock code, stores nothing and needs no other module.
 - It does not change menus that other modules draw themselves, such as the Threshold Slices popup.
-- FILE has not run on a unit yet.
+- Stock redraws AED pages about 15 times a second. LEVEL redraws FILE at once, up to about 60 times a second. UP and DOWN there keep stock's pace.
 
 ## Tests and measurements
 
