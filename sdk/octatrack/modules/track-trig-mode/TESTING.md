@@ -1,5 +1,24 @@
 # Track Trig Mode testing
 
+## 0.1.1-experimental: all six modes per track
+
+Not run on a unit as a Modwerk package yet. The record below is 0.1.0's and stays until 0.1.1 has its own test procedure run.
+
+- `verify.py` passed on 11 December 2026: the take-hook frame is 32 bytes and `trigmode.s` assembles.
+- Reported by Hteah, for the same change in his own octabam-based image and not this package (ACCLOOP36, MKI, OS 1.40C, flashed, 10 December 2026): every track given a different one of the six modes, changed track, SAVE PROJECT, reopened the project, changed them all again: every track kept its mode. Once, on the first try (T1 CHROMATIC, T2 SLOTS, back to T1), T1 showed TRACKS; it did not happen again and is not explained. Not reported: a power cycle with the six-mode version.
+- Emulator, octabam build and not this package (ot-mods 7935568): its gate `verify_track_trig_mode.py` passed 9 of 9, the steps of #2842 among them.
+
+Edge cases this change creates, none run on this package yet:
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| T1 on TRACKS, T2 on SLOTS, back to T1 (#2842) | TRACKS is now kept per track | | not run |
+| QUICK MUTE and DELAY CONTROL on one track, another mode on the next | both are now kept per track | | not run |
+| A project saved with 0.1.0 | its line holds only 0 to 3 | | not run |
+| A project saved with 0.1.1, digits 4 to 6, SAVE, reload and a power cycle | the line and the battery RAM table hold new values | | not run |
+| Beside Play Modes | a track change can now put the trig mode word on TRACKS | | not run |
+| MIDI mode and back | the hooks are gated on audio tracks | | not run |
+
 ## On the unit
 
 Steps 6 to 10 of the test procedure ran on the owner's unit (development twin 17abd3e0 of base 0.8.5 (RAM boot, nothing flashed), MKII, OS 1.40C), step 11 by hand in timed trials; the owner's own stage (listening, the Keep, a power cycle) has not run yet.
