@@ -20,8 +20,8 @@ MODULE = Module(
     category=Category.MACHINES,
     author="repeat98",
     author_url="https://github.com/repeat98",
-    proof=Proof.HARDWARE,
-    proof_note="Host gate on the engine; RAM trials of 0.1.0 on an MKII on a development base, 11 Nov 2026 (TESTING.md).",
+    proof=Proof.RENDER,
+    proof_note="Hybrid playback tested in two interpreters. Private RAM package tested on the emulator only (hybrid/README.md).",
     doc="Track machine: a Flex sample at 8 bits and a lower storage rate, with a cyclic time-stretch.",
     linked=(
         Linked("amiga", "modules/amiga/amiga_core.s", cpu="5475", dram=True),  # the filter uses the EMAC

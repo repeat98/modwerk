@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.3.2-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "Amiga shares grain blending, sample-rate reduction, bit depth and LED filtering with the DSP. Your controls and saved track settings stay the same."
+    ]
+  },
+  {
     "version": "0.3.0-experimental",
     "date": "2026-11-14",
     "changes": [
