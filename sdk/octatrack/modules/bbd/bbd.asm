@@ -22,27 +22,41 @@
 ; slot 11: 127, 0 while the kill holds). A STGS change fades the wet out over 16
 ; calls, clears the ring (256 words a call, dry) and fades back in.
 ;
-; ---- r7 slots ($00..$5a; the OS allows $00..$83) --------------------------
-;   $00 Y buffer base (allocator, FX2: 16,384 words)   $01 clear calls left
+; ---- r7 slots ($00..$79; the OS allows $00..$83) --------------------------
+;   $00 ring base: the allocator's (FX2: 16,384 words) + $1000   $01 clear calls left
 ;   $02 fade calls left  $03 stage (knob word)  $04 ring modulo (stages-2)
-;   $05 noise LCG        $06 ring write pointer
-;   ---- zeroed by every reset ($07..$3f) ----
-;   $07 P16 (clock period / 16, Q23)   $08 clock time / 16   $09 v[n-1]
-;   $0a held bucket   $0b compressor average   $0c q[n-1]   $0d expander avg
-;   $0e $0f DC blocker x1 y1   $10 tone 200 Hz LP   $11..$14 tone BP w1 w2 y1 y2
-;   $15..$19 smoothed FDBK MIX (TONE: low-minus-high, high, peak) / 8
-;   $1a..$1e their targets      $1f P16 target
-;   $20..$29 AA boundaries (input, then after each of 4 sections; x1 x2)
-;   $2a one-pole input x1      $2b..$34 recon boundaries (4 sections)
-;   $35 wet/2   $36 snap P16 to its target   $37 K   $38 K^2 (HPF's after the rotation)
-;   $39 FRZ hold   $3a FRZ 127   $3b rotation   $3c..$3e FREQ bandpass b0/2 -a1/2 -a2/2
-;   $3f FDBK after LIM
-;   ---- zeroed by init only ($40..$5a) ----
-;   $40..$48 1/(2Q) table   $49..$4c HPF x1 x2 y1 y2   $4d HPF error feedback
-;   $59 HPF on (0 = bypass)   $5a HPF's K, gliding
-; Y: ring at base..base+4094, coefficients at base+$2000 (5 per section),
-; HPF's high-pass at base+$2030 (written each call), and FREQ's bandpass at
-; base+$2035 (b0 0 -b0 -a1 -a2, halved), copied from $3c..$3e each call.
+;   $06 ring write pointer
+;   ---- S, in the order the sample loop walks it (r2) ----
+;   $07 wet/2            $08 tone 200 Hz LP    $09..$0c HPF x1 x2 y1 y2
+;   $0d FRZ hold         $0e FDBK after LIM    $0f compressor average + eps
+;   $10 P16 target       $11 P16 (clock period / 16, Q23)   $12 clock time / 16
+;   $13 FRZ 127          $14 held bucket       $15 $16 DC blocker y1 x1
+;   $17 expander avg     $18 $19 MIX's target, MIX
+;   ---- once a call ----
+;   $1a $1b the history banks' pointers        $1c the caller's r6
+;   $20..$23 smoothed FDBK (TONE: low-minus-high, high, peak) / 8
+;   $24..$27 their targets
+;   $36 snap P16 to its target   $37 K   $38 K^2 (HPF's after the rotation)
+;   $3b rotation   $3c..$3e FREQ bandpass b0/2 -a1/2 -a2/2
+;   $40..$48 1/(2Q) table
+;   $59 HPF on (0 = bypass)      $5a HPF's K, gliding
+;   $60..$79 the filters' histories, two banks of 13 words (one past and two past)
+;     in one modulo of 26: r1 and r3 swap banks every sample instead of moving
+;     the words. A bank: tone BP in and out, AA (input, then after each of 4
+;     sections), the pole's input, recon (input, then after each of 4 sections)
+; A reset zeroes $07, $08 and $0d..$79 but the 1/(2Q) table, $59 and $5a; init
+; zeroes everything.
+; Y, all of it in one piece from +$1000 to +$204b of the slot's block, clear of
+; stock's words at the head of T3's and T7's: ring at base..base+4094, and T at
+; base+$1000, in the order the sample loop walks it (r5):
+;   0..3 FREQ bandpass b0 -b0 -a2 -a1 (halved)   4 the 200 Hz LP
+;   5..7 TONE: peak, high, low-minus-high   8..12 HPF b0 b1 b2 -a1 -a2 (halved;
+;   b0 is 0 while HPF is OFF)   13 HPF's error feedback   14 15 the Pade range
+;   16 27/128   17 the compressor's 10 ms   18 eps   19..38 AA, 5 a section
+;   39 P's glide   40..46 the tick: v^2, DC, the noise LCG's factor, addend and
+;   seed, its level, the clock's step   47..49 the real pole   50..69 recon
+;   70 DC blocker   71 the expander's 10 ms   72..75 the output stage and MIX
+; The clock sections are stored b1 b2 -a2 -a1 b0 (halved).
 ;
 ; Multiplies use only the canonical operand pairs (dsp_asm encodes the
 ; others as mpysu/macsu): x0x0 y0y0 x1x0 y1y0 x0y1 y0x0 x1y0 y1x1.
@@ -52,17 +66,64 @@ init:
         move    #>$ffffff,m4
         move    r7,r4
         clr     a
-        do      #$5b,>bbzero
+        do      #$7a,>bbzero
         move    a,x:(r4)+
 bbzero:
         nop
         move    x:>$213,r4
         move    x:(r4),a
+        add     #>$1000,a               ; past stock's words at the head of T3's and T7's block
         move    a,x:(r7+$00)
+        move    a,b                     ; T's constants, 4 on, in walk order (the map above)
+        add     #>$1004,b
+        move    b,r5
+        move    #>$03988d,b
+        move    b1,y:(r5)+
+        lua     (r5+$8),r5
+        move    #$00,b
+        move    b1,y:(r5)+
+        move    #$30,b
+        move    b1,y:(r5)+
+        move    #$d0,b
+        move    b1,y:(r5)+
+        move    #$1b,b
+        move    b1,y:(r5)+
+        move    #>$004a23,b
+        move    b1,y:(r5)+
+        move    #>$00002a,b
+        move    b1,y:(r5)+
+        lua     (r5+$14),r5
+        move    #>$002522,b
+        move    b1,y:(r5)+
+        move    #>$018acc,b
+        move    b1,y:(r5)+
+        move    #$04,b
+        move    b1,y:(r5)+
+        move    #>$0cb306,b
+        move    b1,y:(r5)+
+        move    #>$6ef35f,b
+        move    b1,y:(r5)+
+        move    #>$5a5a5b,b
+        move    b1,y:(r5)+
+        move    #>$000a5b,b
+        move    b1,y:(r5)+
+        move    #$08,b
+        move    b1,y:(r5)+
+        lua     (r5+$17),r5
+        move    #>$7fd150,b
+        move    b1,y:(r5)+
+        move    #>$004a23,b
+        move    b1,y:(r5)+
+        move    #$60,b
+        move    b1,y:(r5)+
+        move    #$04,b
+        move    b1,y:(r5)+
+        move    #$20,b
+        move    b1,y:(r5)+
+        move    #$80,b
+        move    b1,y:(r5)+
         move    #>$10,a                 ; clear 16 x 256 words: the longest ring, 4,095
         move    a,x:(r7+$01)
-        move    #>$5a5a5b,a
-        move    a,x:(r7+$05)
         move    #>$7d8a5f,a             ; 1/(2Q), in section order, for the rotation
         move    a,x:(r7+$40)
         move    #>$6a6d99,a
@@ -82,9 +143,11 @@ bbzero:
         rts
 
 proc:
-        move    #>$ffffff,m1            ; r1, r4, r5 walk linearly until the loop
-        move    #>$ffffff,m4
-        move    #>$ffffff,m5
+        move    #>$ffffff,x0            ; r1 and r4 walk linearly until the loop,
+        move    x0,m1                   ; r2 and r5 in it too
+        move    x0,m2
+        move    x0,m4
+        move    x0,m5
 ; ---- the stop-kill input: hidden slot 11 ($e bits 8-15) is 127, 0 while
 ; the kill holds: cut to dry and clear now, no fade; again while it holds
         move    x:(r6+$e),a
@@ -121,28 +184,39 @@ bbwipe:
         tst     b
         bne     bbdry
         move    r7,r4
-        move    #>$7,n4
+        move    a,x:(r7+$07)
+        move    a,x:(r7+$08)
+        move    #>$d,n4
         move    (r4)+n4
-        do      #$39,>bbwipx
+        do      #$33,>bbwipx
         move    a,x:(r4)+
 bbwipx:
-        nop
+        move    #>$20,n4
+        move    (r4)+n4                 ; $60: the two history banks
+        do      #$1a,>bbwipz
+        move    a,x:(r4)+
+bbwipz:
+        lua     (r4-$19),r4
+        move    r4,x:(r7+$1a)
+        lua     (r4+$c),r4
+        move    r4,x:(r7+$1b)
         move    #>$040000,a             ; poly(0): the DC every bucket carries, already
-        move    a,x:(r7+$0a)            ; through the reconstruction and the DC blocker,
-        move    a,x:(r7+$0e)            ; so a reset starts quiet
-        move    r7,r4
-        move    #>$2a,n4
-        move    (r4)+n4
-        do      #$b,>bbwipr
+        move    a,x:(r7+$14)            ; through the reconstruction and the DC blocker,
+        move    a,x:(r7+$16)            ; so a reset starts quiet
+        lua     (r4+$7),r4              ; $74: the second bank's reconstruction half
+        do      #$6,>bbwipr
         move    a,x:(r4)+
 bbwipr:
+        lua     (r4-$13),r4
+        do      #$6,>bbwipq
+        move    a,x:(r4)+
+bbwipq:
         nop
-        move    #>$400000,a             ; warm start: the compressor's last output = 1
-        move    a,x:(r7+$0b)
-        move    a,x:(r7+$0c)
+        move    #>$40002a,a             ; warm start: the compressor's average = 1, + eps
+        move    a,x:(r7+$0f)
         move    #>$100000,a             ; TONE flat: high gain 1/8
-        move    a,x:(r7+$18)
-        move    a,x:(r7+$1d)
+        move    a,x:(r7+$22)
+        move    a,x:(r7+$26)
         move    #>$1,a
         move    a,x:(r7+$36)
         move    x:(r7+$00),a
@@ -172,7 +246,7 @@ bbnine:
         mpy     x0,y1,a
         move    #>$113a00,x0
         add     x0,a
-        move    a,x:(r7+$07)
+        move    a,x:(r7+$11)
         move    #>$1,a
         move    a,x:(r7+$36)
         bra     bbsnapped
@@ -213,10 +287,10 @@ bbnofade:
         bne     bbmixdone
         move    #>$7fffff,a
 bbmixdone:
-        move    a,x:(r7+$1b)
+        move    a,x:(r7+$18)
         move    x:(r6+$1),a
         and     #>$7f0000,a
-        move    a,x:(r7+$1a)
+        move    a,x:(r7+$24)
 ; ---- TONE: u = |value-64|/64, gains / 8 from cubic fits of 10^(+-0.45u) ----
         move    x:(r6+$3),a
         and     #>$7f0000,a
@@ -248,64 +322,64 @@ bbmixdone:
         blt     bbtneg
         move    #>$100000,a             ; treble: high = 1 + pg, low = 1 + pc
         add     y1,a
-        move    a,x:(r7+$1d)
+        move    a,x:(r7+$26)
         move    x1,a
         sub     y1,a
-        move    a,x:(r7+$1c)
+        move    a,x:(r7+$25)
         clr     a
-        move    a,x:(r7+$1e)
+        move    a,x:(r7+$27)
         bra     bbtdone
 bbtneg:
         move    #>$100000,a             ; low-mid peak: flat plus pg * bandpass
-        move    a,x:(r7+$1d)
+        move    a,x:(r7+$26)
         clr     a
-        move    a,x:(r7+$1c)
-        move    y1,x:(r7+$1e)
+        move    a,x:(r7+$25)
+        move    y1,x:(r7+$27)
 bbtdone:
 ; ---- FDBK and TONE glide 1/16 a call (~256 samples); MIX glides per sample
-        move    x:(r7+$1a),a
-        move    x:(r7+$15),b
+        move    x:(r7+$24),a
+        move    x:(r7+$20),b
         sub     b,a
         asr     #$4,a,a
         add     b,a
-        move    a,x:(r7+$15)
-        move    x:(r7+$1c),a
-        move    x:(r7+$17),b
+        move    a,x:(r7+$20)
+        move    x:(r7+$25),a
+        move    x:(r7+$21),b
         sub     b,a
         asr     #$4,a,a
         add     b,a
-        move    a,x:(r7+$17)
-        move    x:(r7+$1d),a
-        move    x:(r7+$18),b
+        move    a,x:(r7+$21)
+        move    x:(r7+$26),a
+        move    x:(r7+$22),b
         sub     b,a
         asr     #$4,a,a
         add     b,a
-        move    a,x:(r7+$18)
-        move    x:(r7+$1e),a
-        move    x:(r7+$19),b
+        move    a,x:(r7+$22)
+        move    x:(r7+$27),a
+        move    x:(r7+$23),b
         sub     b,a
         asr     #$4,a,a
         add     b,a
-        move    a,x:(r7+$19)
+        move    a,x:(r7+$23)
 ; ---- FRZ h = value/128: below 127 the input fades out of the line by h and
 ; FDBK goes h of the way up to sustain, (127/128) / TONE's peak gain, never
 ; down (an oscillating loop keeps its FDBK and LIM its level); into y1 for
 ; LIM. At 127 the line loops its own buckets exactly
         move    x:(r6+$2),a
         and     #>$7f0000,a
-        move    a,x:(r7+$39)
+        move    a,x:(r7+$0d)
         clr     b
         move    #>$1,x1
         move    #>$7f0000,x0
         cmp     x0,a
         teq     x1,b
-        move    b,x:(r7+$3a)
-        move    x:(r7+$17),a            ; (low - high) / 8
-        move    x:(r7+$18),b            ; high / 8
+        move    b,x:(r7+$13)
+        move    x:(r7+$21),a            ; (low - high) / 8
+        move    x:(r7+$22),b            ; high / 8
         add     b,a                     ; low / 8
         cmp     b,a
         tlt     b,a
-        move    x:(r7+$19),x0           ; peak / 8
+        move    x:(r7+$23),x0           ; peak / 8
         add     x0,a
         move    a,x0                    ; G / 8 = (max(low, high) + peak) / 8, 1/8..0.36
         move    #>$0fe000,a             ; (127/128) / 8
@@ -314,14 +388,14 @@ bbtdone:
         div     x0,a
 bbfrzdv:
         move    a0,y0                   ; sustain
-        move    x:(r7+$15),b            ; FDBK
+        move    x:(r7+$20),b            ; FDBK
         move    y0,a
         sub     b,a
         move    #0,y0
         tst     a
         tlt     y0,a                    ; never down
         move    a,y0
-        move    x:(r7+$39),x0           ; h
+        move    x:(r7+$0d),x0           ; h
         mpy     y0,x0,a
         add     b,a
         move    a,y1                    ; FDBK + h max(0, sustain - FDBK)
@@ -329,7 +403,7 @@ bbfrzdv:
 ; T = 2^(-3.5v/127) (0: 1, off; 127: 2^-3.5, BBD08's 96) the expander's
 ; envelope scales FDBK by (T/env)^2, so a self-oscillating loop settles near
 ; T, even dB a value.
-; Halves: T/2 against $0d = env/2.
+; Halves: T/2 against $17 = env/2.
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a,x0                    ; v/128
@@ -337,7 +411,7 @@ bbfrzdv:
         mpy     y0,x0,a                 ; e/8, e = 3.5v/127 = 0..3.5
         bsr     bbexp2                  ; T/2 = 2^-e / 2
         move    a,x0                    ; T/2
-        move    x:(r7+$0d),b            ; env/2
+        move    x:(r7+$17),b            ; env/2
         cmp     x0,b
         ble     bblimok
         move    b,x1
@@ -352,7 +426,7 @@ bblimdv:
         mpy     x0,y1,a
         move    a,y1                    ; FDBK (T/env)^2
 bblimok:
-        move    y1,x:(r7+$3f)
+        move    y1,x:(r7+$0e)
 ; ---- FREQ: the bandpass at 400 * 5^(v/127) Hz, Q 1.5, unity peak: b0/2, -a1/2,
 ; -a2/2 from polynomials in u = v/128, gliding 1/16 a call like TONE ----------
         move    x:(r6+$4),a
@@ -449,14 +523,14 @@ bblimok:
         mpy     x0,y1,a
         move    #>$113a00,x0
         add     x0,a
-        move    a,x:(r7+$1f)
+        move    a,x:(r7+$10)
         move    x:(r7+$36),b
         tst     b
         beq     bbsnapped
-        move    a,x:(r7+$07)
+        move    a,x:(r7+$11)
 bbsnapped:
 ; ---- coefficients for this call's clock: K = tan(pi / (3 P)) ---------------
-        move    x:(r7+$07),x0
+        move    x:(r7+$11),x0
         move    #>$0860a9,a             ; pi / 48
         andi    #$fe,ccr
         do      #$18,>bbdivk            ; do, not rep: stock never holds interrupts off
@@ -484,8 +558,7 @@ bbdivk:
         mpy     x0,x0,a
         move    a,x:(r7+$38)
         move    x:(r7+$00),a
-        move    #>$2000,x0
-        add     x0,a
+        add     #>$1000,a
         move    a,r2                    ; the coefficients, for the loop
         move    #>$1,x1                 ; one section a call ...
         move    x:(r7+$36),b
@@ -511,13 +584,13 @@ bbrot:
         asl     #$2,a,a
         add     b,a                     ; 5 words a section ...
         move    a,y0
-        move    #>$2,x0
-        sub     x0,a
+        add     #$6,a
         move    a,x1
         move    y0,a
         move    #>$5,x0
         cmp     x0,b
-        tge     x1,a                    ; ... less the real pole's 2 past it
+        tge     x1,a                    ; ... past the pole and the tick's constants
+        add     #$13,a
         move    r2,x0
         add     x0,a
         move    a,r5
@@ -532,6 +605,7 @@ bbrot:
         bsr     bbsect
         bra     bbrjoin
 bbrpole:
+        lua     (r2+$2f),r5
         bsr     bbpole
 bbrjoin:
         move    x:(r7+$3b),b
@@ -548,7 +622,9 @@ bbrend:
         bne     bbcoefs                 ; call goes on)
         rts
 bbcoefs:
-        move    x:(r7+$59),a            ; HPF OFF: its section waits, unused
+        lua     (r2+$8),r5
+        move    x:(r7+$59),a            ; HPF OFF: a 0 for its b0, which the loop reads
+        move    a,y:(r5)                ; as OFF; its section waits, unused
         tst     a
         beq     bbpreok
         move    x:(r7+$5a),a            ; HPF's section from its K: the low-pass's
@@ -557,145 +633,119 @@ bbcoefs:
         mpy     x0,x0,a
         move    a,x:(r7+$38)
         move    #>$5a827a,y1            ; 1/(2Q), Q = 1/sqrt(2)
-        lua     (r2+$30),r5
         bsr     bbsect                  ; leaves y0 = 1/(2d)
-        lua     (r2+$30),r5
-        move    y0,y:(r5)+              ; b0/2 = 1/(2d)
+        lua     (r2+$a),r5
         move    y0,a
-        asl     a
-        neg     a
+        neg     a       y:(r5)+,x0      ; -a2/2
+        asl     a       (r5)+
+        move    x0,y:(r5)
+        lua     (r2+$8),r5
+        move    y0,y:(r5)+              ; b0/2 = 1/(2d)
         move    a,y:(r5)+               ; b1/2 = -1/d
         move    y0,y:(r5)+              ; b2/2
 bbpreok:
-        lua     (r2+$35),r5             ; the FREQ bandpass into Y for the loop:
-        move    x:(r7+$3c),a            ; b0/2 0 -b0/2 -a1/2 -a2/2
+        move    r2,n4                   ; T, the loop's Y walk
+        move    r2,r5
+        move    x:(r7+$3c),a            ; FREQ's bandpass: b0/2 -b0/2 -a2/2 -a1/2
         move    a,y:(r5)+
-        clr     b
-        move    b,y:(r5)+
         neg     a
-        move    a,y:(r5)+
-        move    x:(r7+$3d),a
         move    a,y:(r5)+
         move    x:(r7+$3e),a
         move    a,y:(r5)+
-; ---- the sample loop -------------------------------------------------------
+        move    x:(r7+$3d),a
+        move    a,y:(r5)+
+        move    (r5)+
+        move    x:(r7+$23),a            ; TONE: peak, high, low - high (/ 8)
+        move    a,y:(r5)+
+        move    x:(r7+$22),a
+        move    a,y:(r5)+
+        move    x:(r7+$21),a
+        move    a,y:(r5)+
+; ---- the sample loop, bit-identical to 0.1.2's (verify.py's ident gates) ----
+; r2 walks S (r7+$07..$19), r5 walks T (Y), r1 and r3 the two banks of filter
+; histories ([n-1] and [n-2], swapped by the modulo each sample), r6 the wet
         move    x:(r7+$06),r4
         move    x:(r7+$04),m4
-        move    #>$1,n0
-        move    #>$ffffff,m3
-        move    r7,b
-        move    #>$49,x0
-        add     x0,b
-        move    b,r3                    ; r7 + $49: the HPF states, past lua's +63
+        move    x:(r7+$1a),r1
+        move    x:(r7+$1b),r3
+        move    #>$19,m1
+        move    #>$19,m3
+        move    #>$2,n1
+        move    n1,n2
+        move    #>$7,n5
+        move    r6,x:(r7+$1c)
+        lua     (r7+$7),r2
+        move    r2,n3
+        move    r2,r6
+        move    n4,r5
         do      n7,>bbend
-; glides: P (20 ms) and MIX (1/32)
-        move    x:(r7+$1f),a
-        move    x:(r7+$07),b
-        sub     b,a
-        move    a,x0
-        move    #>$2522,y0
-        mac     y0,x0,b
-        move    b,x:(r7+$07)
-        move    x:(r7+$1b),a
-        move    x:(r7+$16),b
-        sub     b,a
-        asr     #$5,a,a
-        add     b,a
-        move    a,x:(r7+$16)
-; mono / 8
-        move    x:(r0),b
-        move    x:(r0+n0),x0
-        add     x0,b
+; TONE on the previous wet/2: the FREQ bandpass, the 200 Hz split
+        move    x:(r2)+,x0      y:(r5)+,y0
+        mpy     y0,x0,a         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         x0,x:(r3)+      y:(r5)+,y0
+        asl     a               x:(r2),x1
+        mpy     y0,x0,b
+        mac     -x1,y0,b        a,x:(r3)+       y:(r5)+,y0
+        add     x1,b            a,y1            ; bp
+        mpy     y1,y0,a         y:(r5)+,y0
+        mac     y0,x0,a         b,x1            y:(r5)+,y0
+        mac     x1,y0,a         x1,x:(r2)+      y:(r5)+,y0
+; mono / 8, HPF
+        move    x:(r0)+,b
+        move    x:(r0)-,x0
+        add     x0,b            a,y1            ; T = tone / 16
         asr     #$4,b,b
-        move    x:(r7+$59),a            ; HPF: the HPF on mono/8, skipped when OFF
-        tst     a
-        beq     bbpreoff
         move    b,x0
-        move    r3,r1
-        lua     (r2+$30),r5
-        bsr     bbhsec
-        move    x0,b
-bbpreoff:
-        move    b,x0
-        move    x:(r7+$39),y0           ; FRZ h: the input fades out of the line
-        mac     -y0,x0,b
-; tone on the previous wet/2: the unity-peak FREQ bandpass (DF1 from Y, b1 = 0,
-; b2 = -b0), then the 200 Hz split
-        move    x:(r7+$35),x0
-        lua     (r7+$11),r1
-        lua     (r2+$35),r5
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    x:(r1),x1
-        move    a,x:(r1)+
-        move    x1,x:(r1)+
-        move    a,y1                    ; bp
-        move    x:(r7+$10),x1
-        move    x1,a
-        move    #>$03988d,y0
-        mac     y0,x0,a
-        mac     -x1,y0,a
-        move    a,x:(r7+$10)
-        move    a,x1                    ; l
-        move    x:(r7+$17),y0
-        mpy     x1,y0,a                 ; (low - high) * l
-        move    x:(r7+$18),y0
-        mac     y0,x0,a                 ; + high * w
-        move    x:(r7+$19),x0
-        mac     x0,y1,a                 ; + peak * bp: T = tone / 16
+        btst    #$15,y0                         ; b0/2 is over 1/4 with HPF on, 0 with it off
+        bcs     bbhpin
+        lua     (r2+$4),r2                      ; OFF: past its histories and coefficients
+        lua     (r5+$5),r5
+        bcc     bbhon                   ; always: C is still clear
+bbhpin:
+        mpy     y0,x0,a         x:(r2),x1       y:(r5)+,y0
+        mac     x1,y0,a         x0,x:(r2)+      y:(r5)+,y0
+        move    x:(r2),x0
+        mac     y0,x0,a         x1,x:(r2)+      y:(r5)+,y0
+        move    x:(r2)+,x1
+        mac     x1,y0,a         x:(r2),x0       y:(r5)+,y0
+        mac     y0,x0,a         x1,x:(r2)-
+        asl     a               y:(r5),x0       ; error feedback
+        move    #0,x1
+        add     x,a
+        move    a0,y:(r5)+
         move    a,x0
-        move    x:(r7+$3f),y0           ; FDBK after LIM
-        mpy     y0,x0,a
-        asl     a
-        add     b,a                     ; x / 8
-        move    #>$300000,x0            ; Pade range: |x| <= 3
-        cmp     x0,a
-        tgt     x0,a
-        move    #>$d00000,x0
-        cmp     x0,a
-        tlt     x0,a
-        asl     a
-        move    a,x0                    ; xs = x / 4
-; the compressor: q/2 = N / D, N = 27/128 xs + xs^3/8 (Pade numerator / 512),
-; D = (27/128 + 9/8 xs^2) * (avg + 5e-6)
-        mpy     x0,x0,a
-        move    a,y1
-        mpy     x0,y1,b
-        asr     #$3,b,b
-        move    #>$1b0000,y0
-        mac     y0,x0,b                 ; N, full precision
-        move    a,y0
+        tfr     x0,b            x0,x:(r2)+n2
+bbhon:
+; FRZ's input fade, FDBK, the Pade range
+        move    x:(r2)+,x1
+        mac     -x1,x0,b        x:(r2)+,y0
+        mac     y1,y0,b
+        mac     y1,y0,b         y:(r5)+,y1
+        cmp     y1,b            y:(r5)+,y0
+        tgt     y1,b
+        cmp     y0,b            y:(r5)+,y1
+        tlt     y0,b
+        asl     b
+        move    b,x0                            ; xs = x / 4
+; the compressor: |q|/2 = |N| / D
+        mpy     x0,x0,a         x:(r2),y0       ; avg + eps
+        move    a,x1
+        mpy     x1,x0,b
         asr     #$3,a,a
-        add     y0,a
-        add     #>$1b0000,a
-        move    a,x1                    ; 27/128 + 9/8 xs^2
-        move    x:(r7+$0c),a
-        abs     a
-        move    x:(r7+$0b),y1
-        sub     y1,a
+        asr     #$3,b,b
+        add     x1,a
+        add     y1,a
+        mac     x0,y1,b                         ; N
+        abs     b               a,x1
+        mpy     x1,y0,a         x0,y1           ; D; y1 keeps the sign
         move    a,x0
-        move    #>$004a23,y0
-        move    y1,a
-        mac     y0,x0,a
-        move    a,x:(r7+$0b)            ; avg += (|q[n-1]| - avg) / 442
-        add     #>$00002a,a
-        move    a,y0
-        mpy     x1,y0,a
-        move    a,x0                    ; D
-        move    b,y1                    ; N's sign
-        abs     b
-        move    x0,a
-        sub     #>$1,a
-        move    a,y0
-        cmp     y0,b
-        tgt     y0,b                    ; |N| >= D clips q at +-2
-        andi    #$fe,ccr
+        tfr     x0,a
+        sub     #$1,a
+        cmp     a,b
+        tfr     a,b             ifgt            ; |N| >= D clips q at +-2
+        asl     a                               ; C = 0: a is never negative
         div     x0,b
         div     x0,b
         div     x0,b
@@ -720,249 +770,163 @@ bbpreoff:
         div     x0,b
         div     x0,b
         div     x0,b
+        tfr     y1,a            x:(r2),x1       y:(r5)+,y1
         move    b0,y0
-        move    y0,a
-        neg     a
-        move    y1,b                    ; N's sign
-        tst     b
-        tpl     y0,a
-        move    a,x:(r7+$0c)
-        move    a,x0                    ; q / 2
-; anti-alias: four DF1 sections, coefficients halved, from Y
-        lua     (r7+$20),r1
-        move    r2,r5
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
+        tfr     y0,b
+        tst     a
+        neg     b               iflt
+        mpy     y1,y0,a
+        mac     -y1,x1,a        b,x0            y:(r5)+,y0
+        mac     y1,y0,a
+        add     x1,a            x:(r1)+,x1      y:(r5)+,y0
+; anti-alias: four DF1 sections, six cycles each
+        mpy     x1,y0,b         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         a,x:(r2)+       y:(r5)+,y0
+        mac     y0,x0,b         x0,x:(r3)+      y:(r5)+,y0
+        asl     b
+        mpy     x1,y0,a         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         b,x0            y:(r5)+,y0
+        mac     y0,x0,a         x0,x:(r3)+      y:(r5)+,y0
         asl     a
-        move    a,x0
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0                    ; v
-        move    x:(r1),x1
-        move    x0,x:(r1)+
-        move    x1,x:(r1)+
-; the bucket line: a tick when the clock time passes P
-        move    x:(r7+$09),x1           ; v[n-1]
-        move    x0,x:(r7+$09)
-        move    x:(r7+$08),a
-        move    x:(r7+$07),y1
-        cmp     y1,a
-        ble     bbnotick
-        sub     y1,a
-        move    a,x:(r7+$08)
-        asl     #$4,a,a
-        move    a,y0                    ; frac: samples past the clock edge
+        mpy     x1,y0,b         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         a,x0            y:(r5)+,y0
+        mac     y0,x0,b         x0,x:(r3)+      y:(r5)+,y0
+        asl     b
+        mpy     x1,y0,a         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         b,x0            y:(r5)+,y0
+        mac     y0,x0,a         x0,x:(r3)+      y:(r5)+n5,y0
+        asl     a               x:(r2)+,x0
+; P glides; the bucket line ticks when the clock time passes it
+        mpy     y0,x0,b         x:(r2)+,x0
+        mac     -y0,x0,b        x:(r2)-,y1
+        add     x0,b            a,x0            y:(r5)+,y0      ; v
+        tfr     y1,a            x0,x:(r3)+
+        add     y0,a            b,x:(r2)+
+        cmp     y1,b            b,y1
+        move    a,x:(r2)+n2
+        bge     bbnotick
+        sub     y1,a            x:(r2)-,y1
+        tfr     a,b             x:(r2)-,y1      ; y1: FRZ 127
+        sub     y0,b            a,x:(r2)+n2
+        asl     #$4,b,b
+        move    (r5)-n5
+        move    b,y0                            ; frac: samples past the clock edge
         mpy     y0,x0,b
         add     x1,b
-        mac     -x1,y0,b                ; the input at the edge
-        move    y:(r4),x0               ; the bucket that went in stages-1 ticks ago
-        move    x:(r7+$3a),a
+        mac     -x1,y0,b        y:(r4),y0       ; the input at the edge; the old bucket
+        tfr     y1,a            y:(r5)+,x1
         tst     a
-        tne     x0,b                    ; FRZ 127: the old bucket, exactly
+        tne     y0,b                            ; FRZ 127: the old bucket, exactly
+        mpy     y0,y0,a
         move    b,y:(r4)+
-        move    x0,a
-        mpy     x0,x0,b
-        move    b,y1
-        mpy     x0,y1,b
-        asr     #$3,b,b
-        sub     b,a
-        move    #>$018acc,y0
-        mac     -y1,y0,a
-        add     #>$040000,a             ; v - v^2/83 - v^3/8 + 1/32 at half scale
-        move    x:(r7+$05),x0
-        move    #>$0cb306,y0
-        mpy     y0,x0,b         #0,x1
-        add     x,b             #>$6ef35f,y0
-        move    #0,y1
-        add     y,b
-        move    b0,x0
-        move    x0,x:(r7+$05)
-        move    #>$000a5b,y0
-        mac     y0,x0,a
-        move    a,x:(r7+$0a)
-bbnotick:
-        move    x:(r7+$08),a
-        add     #>$080000,a
-        move    a,x:(r7+$08)
-; reconstruction: the real pole, then four DF1 sections
-        move    x:(r7+$0a),x0
-        move    x:(r7+$2a),x1
-        move    x0,x:(r7+$2a)
-        move    y:(r5)+,y0
-        mpy     y0,x0,a         y:(r5)+,y0
-        mac     x1,y0,a         y:(r5)+,y0
-        move    x:(r7+$2b),x1
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    (r1)+
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    a,x0
-        move    x:(r1),x1
-        move    x0,x:(r1)+
-        move    x1,x:(r1)+
-; 10 Hz DC blocker, then the expander: wet = y * LP10ms|y|
-        move    x0,a
-        move    x:(r7+$0e),x1
-        sub     x1,a
-        move    x:(r7+$0f),y1
-        move    #>$7fd150,y0
-        mac     y1,y0,a
-        move    x0,x:(r7+$0e)
-        move    a,x:(r7+$0f)
-        move    a,x1                    ; y / 2
-        abs     a
-        move    x:(r7+$0d),y1
-        sub     y1,a
-        move    a,x0
-        move    #>$004a23,y0
-        move    y1,a
-        mac     y0,x0,a
-        move    a,x:(r7+$0d)
-        move    a,y0
-        mpy     x1,y0,a
-        asl     a
-        rnd     a                       ; a sub-LSB product of silence is 0, never -1
-        move    a,x:(r7+$35)            ; wet / 2: FDBK reads it unlimited
-; the output stage: linear to half scale, then 0.25 + e - e^2 at half scale
-; (e = |wet/2| - 0.25, at most 0.5): exactly full scale, flat, from 1.5
         move    a,y1
-        abs     a
-        move    a,x1                    ; |wet/2|
-        sub     #>$200000,a
-        move    #>$400000,x0
-        cmp     x0,a
-        tgt     x0,a
-        move    a,x0                    ; e
-        mpy     -x0,x0,a
-        add     x0,a
-        add     #>$200000,a
-        move    a,x0                    ; 0.25 + e - e^2
-        move    x1,a
-        cmp     #>$200000,a
-        tge     x0,a
-        move    a,x0
-        neg     a
-        move    y1,b
-        tst     b
-        tpl     x0,a
-        move    a,x1                    ; limited wet / 2
-; MIX m: the wet rises to unity by 64 with the dry whole, then the dry fades
-; out by 127. out = dry - k dry + g wet, g = min(1, 2m), k = max(0, 2m - 1);
-; a sum past full scale saturates in the store
-        move    x:(r7+$16),a
+        mpy     y1,y0,a
+        asr     #$3,a,a
+        tfr     y0,b            y:(r5)+,y0
+        sub     a,b             y:(r5)+,x0
+        mac     -y1,x1,b        y:(r5)+,y1
+        add     y0,b            y:(r5)+,y0      ; v - v^2/83 - v^3/8 + 1/32; the seed
+        mpy     y0,x0,a         y0,x0
+        move    #0,x1
+        add     x,a             y1,x0
+        add     x,a             y:(r5)-,y0
+        move    a0,x0
+        mac     y0,x0,b         x0,y:(r5)+
+        move    (r5)+
+        move    b,x:(r2)                        ; the held bucket
+        move    (r5)+
+bbnotick:
+; reconstruction: the real pole, then four DF1 sections
+        move    x:(r1)+,x1      y:(r5)+,y0
+        mpy     x1,y0,b         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r2)+,x0      y:(r5)+,y0
+        mac     y0,x0,b         x0,x:(r3)+      y:(r5)+,y0
+        asl     b
+        mpy     x1,y0,a         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         b,x0            y:(r5)+,y0
+        mac     y0,x0,a         x0,x:(r3)+      y:(r5)+,y0
         asl     a
-        move    a,y0                    ; g: the move limits 2m at 1
-        move    #>$400000,x0
-        sub     x0,a
-        sub     x0,a                    ; 2m - 1
-        move    #0,x0
-        tst     a
-        tlt     x0,a
-        move    a,y1                    ; k
-        move    x:(r0),x0
-        move    x0,a
+        mpy     x1,y0,b         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         a,x0            y:(r5)+,y0
+        mac     y0,x0,b         x0,x:(r3)+      y:(r5)+,y0
+        asl     b
+        mpy     x1,y0,a         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,a         x:(r1)+,x1      y:(r5)+,y0
+        mac     x1,y0,a         b,x0            y:(r5)+,y0
+        mac     y0,x0,a         x0,x:(r3)+      y:(r5)+,y0
+        asl     a
+        mpy     x1,y0,b         x:(r3)+,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r3)-,x1      y:(r5)+,y0
+        mac     x1,y0,b         x:(r1)+n1,x1    y:(r5)+,y0
+        mac     x1,y0,b         a,x0            y:(r5)+,y0
+        mac     y0,x0,b         x0,x:(r3)+      y:(r5)+,y0
+        asl     b               x:(r2)+,x1
+; 10 Hz DC blocker, the expander
+        mpy     x1,y0,a         x:(r2),x1
+        sub     x1,a            b,x0
+        add     x0,a            x0,x:(r3)+
+        move    x0,x:(r2)-
+        move    a,x1                            ; y / 2
+        abs     a               x1,x:(r2)+n2
+        move    x:(r2),y1
+        sub     y1,a            y:(r5)+,y0
+        tfr     y1,b
+        move    a,x0
+        mac     y0,x0,b         y:(r5)+,y1
+        move    b,y0
+        mpy     x1,y0,a         y0,x:(r2)+
+        macr    x1,y0,a         x:(r2)+,x0      y:(r5)+,y0      ; wet / 2, rounded
+; the output stage and MIX's glide, interleaved
+        mpy     y0,x0,b         x:(r2),x0
+        mac     -y0,x0,b        a,x1
+        abs     a               x1,x:(r6)
+        cmp     y1,a            y:(r5)+,y0
+        tgt     y1,a                            ; m = min(|wet/2|, 3/4)
+        add     x0,b            y:(r5)+,y1
+        sub     y0,a            a,x0
+        clr     a               iflt            ; e = max(0, m - 1/4)
+        move    b,x:(r2)
+        tfr     x0,a            x:(r2)+,b       a,y0
+        mac     -y0,y0,a        n3,r2           ; m - e^2
+        asl     b               n4,r5
+        move    a,x0
+        add     y1,b            b,y0            ; g = min(1, 2m)
+        clr     b               iflt            ; k = max(0, 2m - 1)
+        add     y1,b
+        mpy     y0,x0,a
+        mac     y0,x0,a         b,y1            ; k - 1
+        tfr     x1,b            x:(r0)+,x0
+        tst     b
+        neg     a               iflt            ; g * limited wet
+        mpy     -x0,y1,b        x:(r0)-,x0
+        add     a,b
         mac     -x0,y1,a
-        mac     x1,y0,a
-        mac     x1,y0,a
-        move    a,x:(r0)+
-        move    x:(r0),x0
-        move    x0,a
-        mac     -x0,y1,a
-        mac     x1,y0,a
-        mac     x1,y0,a
+        move    b,x:(r0)+
         move    a,x:(r0)+
 bbend:
         nop
         move    r4,x:(r7+$06)
-        move    #>$ffffff,m4
-        move    #>$ffffff,m3
+        move    r1,x:(r7+$1a)
+        move    r3,x:(r7+$1b)
+        move    x:(r7+$1c),r6
+        move    #>$ffffff,x0
+        move    x0,m4
+        move    x0,m3
+        move    x0,m1
         rts
-
-; HPF's DF1 section in the sample loop: x0 in and out,
-; r1 -> x1 x2 y1 y2, r5 -> b0/2 b1/2 b2/2 -a1/2 -a2/2
-bbhsec:
-        move    x:(r1)+,x1      y:(r5)+,y0
-        mpy     y0,x0,a         x:(r1)-,y1
-        move    x0,x:(r1)+      y:(r5)+,y0
-        mac     x1,y0,a         x1,x:(r1)+      y:(r5)+,y0
-        mac     y1,y0,a         x:(r1)+,x1      y:(r5)+,y0
-        mac     x1,y0,a         x:(r1)-,x1      y:(r5)+,y0
-        mac     x1,y0,a
-        asl     a
-        move    #0,x1                   ; error feedback: last sample's truncation goes
-        move    x:(r7+$4d),x0           ; back in, or the poles near DC (20 Hz) lift
-        add     x,a                     ; the rounding noise ~40 dB
-        move    a0,x:(r7+$4d)
-        move    a,x0
-        move    x:(r1),x1
-        move    x0,x:(r1)+
-        move    x1,x:(r1)+
-        rts
-
 ; one Butterworth section's DF1 coefficients, halved, into y:(r5)+:
 ; y1 = 1/(2Q); K, K^2 in $37, $38
 bbsect:
@@ -984,20 +948,11 @@ bbdivs:
         move    a0,y0                   ; 1 / (2d)
         move    x:(r7+$38),x0
         mpy     y0,x0,a
-        move    a,y:(r5)+               ; b0/2
+        move    a,y1                    ; b0/2, stored last
         move    a,b
         asl     b
         move    b,y:(r5)+               ; b1/2
         move    a,y:(r5)+               ; b2/2
-        move    x:(r7+$38),a
-        asr     a
-        move    #>$400000,b
-        sub     a,b
-        asl     b
-        move    b,x0                    ; 1 - K^2
-        mpy     y0,x0,a
-        asl     a
-        move    a,y:(r5)+               ; -a1/2 = (1 - K^2) / d
         move    #>$400000,b
         sub     x1,b
         move    x:(r7+$38),a
@@ -1007,6 +962,16 @@ bbdivs:
         mpy     -y0,x0,a
         asl     a
         move    a,y:(r5)+               ; -a2/2
+        move    x:(r7+$38),a
+        asr     a
+        move    #>$400000,b
+        sub     a,b
+        asl     b
+        move    b,x0                    ; 1 - K^2
+        mpy     y0,x0,a
+        asl     a
+        move    a,y:(r5)+               ; -a1/2 = (1 - K^2) / d
+        move    y1,y:(r5)+              ; b0/2
         rts
 
 ; the real pole's DF1 coefficients, halved, into y:(r5)+: b0/2 b1/2 -a1/2
@@ -1025,7 +990,7 @@ bbdivp:
         move    x:(r7+$37),x0
         mpy     y0,x0,a
         move    a,y:(r5)+
-        move    a,y:(r5)+
+        move    a,x1
         move    x:(r7+$37),a
         asr     a
         move    #>$400000,b
@@ -1034,6 +999,7 @@ bbdivp:
         move    b,x0                    ; 1 - K
         mpy     y0,x0,a
         move    a,y:(r5)+
+        move    x1,y:(r5)+
         rts
 
 ; 2^-e / 2 for e/8 in a (e = 0..8): the fraction by a cubic, the integer by a shift

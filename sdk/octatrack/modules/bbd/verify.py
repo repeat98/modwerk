@@ -28,11 +28,16 @@ Gates:
   garbage     from an instance block pre-filled with garbage (verify_dirtystate.py's fills),
               silence renders exactly as from a zeroed block (the bucket noise: at most 2 LSB)
               and a tone starts like a zeroed start
+  ident       48 instances, eight at a time (four per core), against 0.1.2 bit for bit: its output's hashes,
+              stamped from its bbd.asm (IDENT). Still and moving knobs at their ends and between, STGS changes,
+              the kill, every trig split, five kinds of input, state and delay memory filled from two seeds
+  extent      BBD writes +$1000..+$204b of its slot's block and nothing else there
   zipper      every continuous knob (HPF too) and TONE in the loop jumped and turned under a steady tone: no block-rate
               step above -70 dBFS and 6 dB over the knob held still (verify_knob_clicks.py)
 """
 import array
 import contextlib
+import hashlib
 import importlib
 import io
 import math
@@ -68,7 +73,7 @@ KNOWN = registry.modules()
 MOD = KNOWN['BBD']
 NAMES = [p.name.decode() if p.name else '' for p in MOD.params]
 # The site's own choice for BBD beside the stock effects: SPRING REV alone would hold BBD's
-# 1,075 words, but DARK REV calls a 35-word routine at SPRING REV+820, so PLATE REV goes too
+# words, but DARK REV calls a 35-word routine at SPRING REV+820, so PLATE REV goes too
 # and BBD is placed from PLATE REV's start, clear of that routine (gate_stock_reverbs).
 DONORS = ('SPRING REV', 'PLATE REV')
 FR, SR = 16, 44100
@@ -504,6 +509,116 @@ def gate_garbage(g, host, work):
     g.check('garbage: a tone from a garbage block starts like a zeroed one', within, 'first 256 blocks peak within 1 dB')
 
 
+# 0.1.2's output, a hash an instance, in gate_ident's order. To stamp it again, put 0.1.2's bbd.asm and manifest.py
+# (git show 66112cc7a:sdk/octatrack/modules/bbd/...) in this file's folder and run `verify.py stamp`.
+IDENT = """
+3597fdd59b3f c22c4891fe37 902da4e6f14a 2b99ed786146 5b76ef347775 336878ab450b d45de8764057 8a779eaa31e3
+5c20b0ca6266 a2681c66dff6 f67821899dd4 6701b518dc9e c5f095325a09 ea55adf900a4 eac3fad302d6 8eda49d54299
+e382fa3b8324 269d125cc9eb b3f13030b3bc 4be5635f6cf0 0ca682a55696 e0843496d187 17392de67f1a c6b6d204f6c1
+c7ad24b0520a 6ccacd46fc4d d207306f406d f67821899dd4 f3a09d840237 4d71374760c9 51258691c84c 2044aa45e088
+ad8474f4d25d 995ae6bd01dc aa8322eb61d2 341c3aee55f9 f99d769483c4 7197a3665917 2a3f328131a2 a5d2ede3009b
+06b6e6946a50 9299c8e77fd5 9ba2a4966acd fbb1c43734ba f67821899dd4 0e98607d06dd f91c7f8e6d58 1cc484ca8bcb
+""".split()
+IDENT_BLOCKS = 2600                         # 0.94 s: STGS 4096 at the slowest clock repeats after 0.8 s
+
+
+def ident_frames(kind, seed):
+    """Integer inputs, the same on every computer: noise, a full-scale square, bursts, near silence, silence."""
+    rnd = random.Random(seed)
+    n, a = IDENT_BLOCKS * FR, array.array('i')
+    for i in range(n):
+        x, y = rnd.getrandbits(24) - (1 << 23), rnd.getrandbits(24) - (1 << 23)
+        if kind == 1:
+            x, y = (FS, -FS - 1) if i // 200 % 2 else (-FS - 1, -FS - 1)
+        elif kind == 2:
+            x, y = (x >> i % 11025 // 1000, 0) if i % 11025 < 9000 else (0, 0)
+        elif kind == 3:
+            x, y = x >> 20, y >> 21
+        elif kind == 4:
+            x = y = 0
+        a.extend((x, y))
+    return a
+
+
+def ident_rows(rnd, style):
+    """(block, knobs) rows: style 0 holds one setting at the ends of the knobs, 1 turns them, 2 plays a loud loop."""
+    def pick(name):
+        return rnd.randrange(2) if name == 'STGS' else rnd.choice((0, 127, 64, rnd.randrange(128), rnd.randrange(128)))
+    now = {n: pick(n) for n in NAMES if n}
+    if style == 0:
+        now.update({n: rnd.choice((0, 127)) for n in now if n != 'STGS'}, MIX=rnd.choice((127, 64)))
+    if style == 2:
+        now.update(FDBK=127, FRZ=0, TONE=rnd.choice((0, 127)), LIM=rnd.choice((0, 20, 127)), MIX=127)
+    rows = [(0, knobs(**now))]
+    for b in range(1, IDENT_BLOCKS if style else 0, rnd.choice((1, 8, 40, 400))):
+        name = rnd.choice([n for n in now if n != 'STGS']) if rnd.randrange(400) else 'STGS'
+        now[name] = pick(name)
+        k = knobs(**now)
+        if rnd.randrange(300) == 0:
+            k[11] = 0                       # the kill, until the next row
+        rows.append((b, k))
+    return rows
+
+
+def gate_ident(g, host, work, stamp=False):
+    seeds = []
+    for seed in (1, 2):                     # X state of all four slots, and the shared window (T3, T4, T7, T8)
+        rnd = random.Random(seed)
+        fill = b''.join(b'%c' % space + array.array('I', (lo, n)).tobytes()
+                        + array.array('I', (rnd.getrandbits(24) for _ in range(n))).tobytes()
+                        for space, lo, n in [(1, 0x6200 + 0x300 * pos, 0x84) for pos in range(4)] + [(2, 0x30000, 0x10000)])
+        mems = {}
+        for c in (0, 1):
+            blob = host.mems[c].read_bytes()
+            mems[c] = work / f'ident_{seed}_{c}.mem'
+            mems[c].write_bytes(blob[:-9] + fill + blob[-9:])
+        seeds.append((mems, hex(0x5a + seed)))
+    inputs = [work / f'ident_{k}.raw' for k in range(5)]
+    for k, p in enumerate(inputs):
+        p.write_bytes(ident_frames(k, 50 + k).tobytes())
+    got, alike, wet = [], 0, 0
+    for run in range(6):
+        insts, feeds, splits = [], [], []
+        for k in range(8):
+            rnd = random.Random(100 * run + k)
+            rows = ident_rows(rnd, (run + k) % 3)
+            pf = work / f'ident_{run}_{k}.csv'
+            pf.write_text('\n'.join(','.join(map(str, [b, *kn])) for b, kn in rows) + '\n')
+            insts.append(dict(core=k // 4, pos=k % 4, knobs=rows[0][1], paramfile=pf))
+            feeds.append(inputs[(2 * run + k) % 5])
+            splits.append((8 * run + k + run // 2 * 3) % 16)
+        extra = ('-split', ','.join(map(str, splits)))
+        outs = [host.run(insts, IDENT_BLOCKS, feeds, extra + ('-dirty', dirty), mems=mems)[1] for mems, dirty in seeds]
+        for k in range(8):
+            got.append(hashlib.sha256(outs[0][k].tobytes()).hexdigest()[:12])
+            alike += outs[0][k] == outs[1][k]
+            wet += outs[0][k] != read_raw(feeds[k])
+    if stamp:
+        print('\n'.join(' '.join(got[i:i + 8]) for i in range(0, 48, 8)))
+        return
+    bad = [i for i, (a, b) in enumerate(zip(got, IDENT)) if a != b]
+    g.check('ident: 48 instances render as 0.1.2 bit for bit', len(IDENT) == 48 and not bad and wet == 48,
+            f'{48 - len(bad)} identical, {wet} of them wet' + (f'; differ: {bad}' if bad else ''))
+    g.check('ident: whatever the state and delay memory held before', alike == 48, f'{alike} of 48 alike from two seeds')
+
+
+def gate_extent(g, host, work):
+    """The words two different fills leave alike are the ones BBD wrote."""
+    k = knobs(TIME=0, FDBK=90, STGS=1, HPF=64)
+    inp = write_raw(work / 'ext_in.raw', noise(1500 * FR, 0.9, 8))
+    for core in (0, 1):
+        y = []
+        for dirty in ('0x5a', '0x33'):
+            dump = work / 'extent.bin'
+            host.run([dict(core=core, pos=0, knobs=k)], 1500, [inp], ('-split', '5', '-dirty', dirty, '-dumpcore', str(core),
+                                                                      '-dumpy', f'1000,c000,{dump}'))
+            y.append(read_raw(dump))
+        wrote = [0x1000 + i for i, (a, b) in enumerate(zip(*y)) if a == b]
+        ok = bool(wrote) and wrote[0] == 0x5000 and wrote[-1] == 0x4000 + MOD.claims.buffer_words - 1
+        g.check(f'extent: core {"AB"[core]}, all writes inside +$1000..+${MOD.claims.buffer_words - 1:x} of the block', ok,
+                f'{len(wrote)} words, +${wrote[0] - 0x4000:x}..+${wrote[-1] - 0x4000:x}' if wrote else 'nothing written')
+
+
 # verify_knob_clicks.py's census, copied: importing it selects the rig fixture, which this
 # module's private image does not carry. Same tone, windows, metric and limits.
 KC_J1, KC_J2, KC_S0, KC_END = 1500, 2000, 2500, 3000
@@ -587,7 +702,10 @@ def main():
         mems = {c: send_probe.dump_mem(image, work / f'mem_{t}.mem', t) for c, t in ((0, 'A'), (1, 'B'))}
         gate_placement(g, log)
         host = Host(mems, work)
-        for gate in (gate_dry, gate_reference, gate_splits, gate_stages, gate_kill, gate_freeze, gate_idle, gate_isolation, gate_garbage, gate_zipper, gate_stock_reverbs):
+        if sys.argv[1:] == ['stamp']:
+            gate_ident(g, host, work, stamp=True)
+            return 0
+        for gate in (gate_dry, gate_reference, gate_splits, gate_stages, gate_kill, gate_freeze, gate_idle, gate_isolation, gate_garbage, gate_ident, gate_extent, gate_zipper, gate_stock_reverbs):
             gate(g, host, work)
     print(f"== bbd: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
     return 1 if g.failed else 0
