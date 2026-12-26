@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "id": "multi-sample",
+  "key": "MULTI SAMPLE",
+  "name": "Multi",
+  "version": "0.8.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "AForceTrulyEvil",
+    "name": "A Force Truly Evil",
+    "credits": [
+      "A Force Truly Evil, with Claude (Anthropic) as programming assistant (MIT).",
+      "Tim Hastie: the scale quantizer's extended octaves (MIT).",
+      "Grain and AMIGA (MIT): sample pool handling."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Multi",
+    "family": "Sample track machine",
+    "summary": "Play large multisampled instruments from one track, with up to four voices.",
+    "overview": "The Octatrack is built around samples, and Multi takes that all the way. Load huge libraries and play them as real instruments: acoustic ones such as the piano, or any multisampled synthesizer. Libraries with several velocity layers are supported: the VEL knob loads the layer.",
+    "highlights": [
+      "Large SFZ instruments, streamed from the card.",
+      "Up to four voices on the following tracks.",
+      "Vibrato and velocity layers."
+    ],
+    "usage": [
+      "Choose MULTI in the machine list and load an instrument into a Static slot."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 64,
+      "count": 121,
+      "doc": "Pitch, one octave down or up.",
+      "labels": null
+    },
+    {
+      "name": "VEL",
+      "default": 127,
+      "count": 128,
+      "doc": "Velocity: loads the layer of the instrument that answers to it.",
+      "labels": null
+    },
+    {
+      "name": "VOIC",
+      "default": 0,
+      "count": 4,
+      "doc": "Voices, 1 to 4.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "name": "VIB",
+      "default": 0,
+      "count": 128,
+      "doc": "Vibrato depth, up to 3 semitones.",
+      "labels": null
+    },
+    {
+      "name": "SPD",
+      "default": 79,
+      "count": 128,
+      "doc": "Vibrato speed, 1 to 10 Hz.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Experimental. Tried on one MKI; not on an MKII.",
+      "Shared effects for the extra voices need a base change that is not in this pull request.",
+      "One velocity layer is loaded at a time, for the whole instrument. Up to 512 zones across loaded instruments.",
+      "Each extra voice takes a track."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-22",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU load",
+      "display": "About the same as a stock sample track, per voice",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "The author compared one voice with a stock Static track on one MKI, before SFZ reading was added.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Used by the author on one MKI. Much is still open (TESTING.md).",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by A Force Truly Evil under MIT, with the MIT notices in LICENSE. No firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
+    "screenshots": [],
+    "steps": [
+      "Double-tap a track key, choose MULTI in the machine list and press YES.",
+      "Load an instrument (.sfz or .elmulti) into a Static slot and pick it for the track.",
+      "Play in CHROMATIC mode. VOIC 2 to 4 adds voices on the following tracks."
+    ]
+  }
+}
