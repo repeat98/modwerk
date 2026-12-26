@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 2,
+  "id": "level-scroll",
+  "key": "LEVEL SCROLL",
+  "name": "Level Scroll",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "jonathanwardle1992-beep: the idea and the module."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LEVEL",
+    "family": "System",
+    "summary": "Scroll stock's pop-up action menus with LEVEL.",
+    "overview": "LEVEL scrolls most lists on the Octatrack, but not the pop-up action menus, such as the one YES opens in the sample editor's SLICE tab. There only UP and DOWN move the cursor. Level Scroll makes LEVEL work in those menus too.",
+    "highlights": [
+      "LEVEL moves the cursor a row at a time and stops at both ends",
+      "UP, DOWN, YES, NO and the FUNC shortcuts stay as they are",
+      "Rows other modules add to the menu scroll as well"
+    ],
+    "usage": [
+      "Open AED, press AMP for SLICE, then YES to open the menu.",
+      "Turn LEVEL to move the cursor.",
+      "Press YES to choose or NO to close."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Flex / Static",
+    "conflicts": [],
+    "uiClaims": [
+      "key:LEVEL@ACTION MENU"
+    ],
+    "limitations": [
+      "Changes a stock menu: with the module installed, LEVEL moves the cursor where stock ignores it. There is no OFF setting; remove the module to get stock back.",
+      "Not run on a unit yet. The menu's code was read from OS 1.40C."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Not measured yet.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Not measured yet.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host test only: every row and turn in menus of 1 to 12 rows, and each case where the turn must go on to stock. Not run on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by jonathanwardle1992-beep. It calls two routines in the OS by address and contains no Elektron code, tables or media."
+  },
+  "media": [],
+  "access": {
+    "location": "Any stock pop-up action menu, for example AED > SLICE > YES",
+    "steps": [
+      "Open AED, press AMP for SLICE, then YES to open the menu.",
+      "Turn LEVEL to move the cursor, then press YES to choose or NO to close."
+    ],
+    "screenshots": []
+  }
+}
