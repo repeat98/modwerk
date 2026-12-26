@@ -1,9 +1,9 @@
 # Kits testing
 
-## Kits 0.1.3-experimental after the code inspection, emulator only, 23 December 2026
+## Kits 0.1.3-experimental after the code inspection, 23 to 26 December 2026
 
 The whole of `kits.s` was read before the release. Package SHA-256 prefix `5e7e0b17` replaces `8fef8e47`; the sections below are
-about `8fef8e47` and earlier. **Not tested on a unit yet**, neither MKI nor MKII. MKII panel, base 0.8.11 with the FX page fix
+about `8fef8e47` and earlier. On a unit only its CPU use was read (MKII, below). **Not tested by hand on a unit yet**, neither MKI nor MKII. The other results are from the emulator: MKII panel, base 0.8.11 with the FX page fix
 (`188dfd82`) and nine other modules in the silent emulator; the runs with sound on a development build of base 0.8.10, with
 Arr Rows, Mute Modes, Smart Reload and Songbook.
 
