@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about 40% fewer DSP instructions than 0.1.0, counted in our DSP emulator.",
+      "The output is the same there, sample for sample. Not tested on an Octatrack yet."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-06",
     "changes": [
