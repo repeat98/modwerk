@@ -30,13 +30,19 @@ Dearest setting: MODE SOFT with CLIP, CRSH, DRV and FOLD on and low enough that 
 
 ### CRSH does not reduce bits, in 0.1.0 or 0.1.1
 
-Found while comparing, and left as it is because this version keeps the sound. CRSH shifts the sample right by 1 to 12 bits and left again to drop its low bits, but the accumulator is 56 bits wide and keeps them, so nothing is dropped. Taking the two shifts out changes no sample in any of the 388 renders. What CRSH does today is the sample-rate reduction alone. Making the bit reduction work would change the sound of saved projects; that is the author's decision.
+Found while comparing, and left as it is because this version keeps the sound. CRSH shifts the sample right by 1 to 12 bits and left again to drop its low bits, but the accumulator is 56 bits wide and keeps them, so nothing is dropped. Taking the two shifts out changes no sample in any of the 388 renders. What CRSH does today is the sample-rate reduction alone. README and the module page say so since 0.1.1. Making the bit reduction work would change the sound of saved projects; that is the author's decision.
 
 ### The old unit readings of 0.1.0
 
 - **618 to 639 cycles** (`evidence/cpu-price.json`, 6 December: +14.1 points on T1) is not one SHATTER. The core's load rose by 14.5 points when the package was installed and used nowhere, and picking SHATTER on T1 then changed it by -0.4. On 16 December, on another base, installing it changed nothing (`docs/verification/2026-12-16-octatrack-module-load.csv`: 40.42 % against 40.3 % for its neighbours in the list). The likely reason is that the Part under test still named SHATTER on three of T1 to T4, which play dry until the package is installed: 3 x 206.2 = 619. The record does not hold the Part, so this stays an inference.
-- **466 cycles** (a sweep on 22 December, core 0, all knobs at maximum) is above the peak of 395.3 read for the same setting on the same core. Core 0 read 388 and 363 at that setting in the two other sweeps of that day, and core 1 read 399.3 in the same sweep. One bad reading.
-- What is left agrees with the model: 206.2 at the defaults on both cores (model 207.2), and 386 at maximum after the 3.4 % by which core 1 always reads higher (model 381).
+- **The sweeps of 22 December do not agree with each other**, and no price is taken from them. The three, in the order sweep, steady sweep, audio sweep (cycles; the raw files are not in this repository):
+
+  | | core 1 | core 0 |
+  |---|---|---|
+  | defaults or as picked | 439.6, 213.3, 375.7 | 206.2, 206.2, 185.3 |
+  | every knob at maximum | 681.8, 399.3, 600.7 | 388.0, 465.6, 363.4 |
+
+  Their own note says the meter swung by up to 160 cycles in the first one. The model gives 207.2 and 381 for 0.1.0, which the lower readings are near and the higher ones are not.
 
 0.1.1 still needs its own reading.
 
@@ -115,3 +121,7 @@ An earlier RAM boot failed to restore USB on its first attempt; power cycling re
 ## Submitter's test still needed
 
 Ilia reported that the requested manual checks, listening, Keep, Part save and reload, and power cycle passed. He did not provide a post-cycle USB read. The current base refused a combined SHATTER/Analog BD set with `RUNTIME_CONFLICT`; this remains a known pairing limit. Card placement and the developer's installed module set remain untested.
+
+### Limit of the comparison with 0.1.0
+
+CRSH is identical for every knob value from 0 to 127. A CRSH word with bit 23 set, which no path of the firmware is known to send, takes another rate than in 0.1.0.

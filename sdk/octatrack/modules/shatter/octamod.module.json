@@ -22,10 +22,10 @@
     "label": "SHATTER",
     "family": "Destruction",
     "summary": "Fold, clip, crush and feed the result back through a tone shelf.",
-    "overview": "SHATTER turns a track into a self-modulating crush effect. Drive and fold the signal, choose hard or soft clipping, then add bit and sample-rate reduction. CHAOS flips the feedback polarity. MIX sets the dry/wet balance, and LIM controls a stereo-linked peak limiter after the mix.",
+    "overview": "SHATTER turns a track into a self-modulating crush effect. Drive and fold the signal, choose hard or soft clipping, then add sample-rate reduction. CHAOS flips the feedback polarity. MIX sets the dry/wet balance, and LIM controls a stereo-linked peak limiter after the mix.",
     "highlights": [
       "Shape the input with drive, folding and hard or soft clipping.",
-      "Combine bit-depth and sample-rate reduction with feedback and tone.",
+      "Combine sample-rate reduction with feedback and tone.",
       "Use CHAOS for changing feedback polarity, or LIM to cap the mixed peak."
     ],
     "usage": [
@@ -176,7 +176,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 has not run on a unit. In the DSP emulator it is 0.1.0 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0, package 7d11bcdbb66a.",
+    "summary": "0.1.1 has not run on a unit. In the DSP emulator it is 0.1.0 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0, package 7d11bcdbb66a; its listening, Keep and power cycle are the submitter's report and were not measured.",
     "hardwareStatus": "historical",
     "evidenceRevision": "fa38cd26d453ebe6a3ca8dcac610a6f776614295",
     "gates": [

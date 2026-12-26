@@ -49,7 +49,7 @@ MODULE = Module(
         Param(b"CLIP", 0, active=True, **_W("wid_clip"),
               doc="Clip threshold. 0 is open; 127 is a brick wall."),
         Param(b"CRSH", 0, active=True, **_W("wid_crsh"),
-              doc="Bit-depth and sample-rate crush together."),
+              doc="Sample-rate reduction."),
         Param(b"FDBK", 0, active=True, **_W("wid_fdbk"),
               doc="Feedback around the fold, clip and crush. CHAOS flips its polarity."),
         Param(b"MIX", 127, active=True, formatter=_P,

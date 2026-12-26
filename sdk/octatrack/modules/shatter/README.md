@@ -17,7 +17,7 @@ Open the FX2 control page for the first six controls. Open FX2 SETUP to select S
 | FX2 | A | DRV | 0–127 | 0 | Drives the signal before the dirt stages. Output compensation follows the chain. |
 | FX2 | B | FOLD | 0–127 | 0 | Folds the waveform. 0 is off; higher values fold more. |
 | FX2 | C | CLIP | 0–127 | 0 | Sets the clip threshold. 0 is open; 127 is a brick wall. |
-| FX2 | D | CRSH | 0–127 | 0 | Combines bit-depth and sample-rate reduction. |
+| FX2 | D | CRSH | 0–127 | 0 | Sample-rate reduction. |
 | FX2 | E | FDBK | 0–127 | 0 | Feeds the dirt stages back into the signal. CHAOS flips its polarity. |
 | FX2 | F | MIX | 0–127 | 127 | Blends dry and processed sound. 0 is exact dry when LIM is off. |
 | FX2 SETUP | A | MODE | HARD / SOFT / CHAOS | HARD | Selects hard clipping, soft clipping or changing feedback polarity. |

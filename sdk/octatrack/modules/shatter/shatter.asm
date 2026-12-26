@@ -7,7 +7,7 @@
 ; serves left and right, and what it needs stays in registers and in one table.
 ; It is the published 0.1.0 sample for sample (identity.py).
 ;
-; Insert: frames in place at x:(r0)/x:(r0+n0), knobs from r6, state in r7.
+; Insert: frames in place, L then R, at x:(r0)+, knobs from r6, state in r7.
 ; No bus, no buffers, no shared window.
 ;
 ;   fb  = FDBK * tone_lp * polarity      (NOT driven — drive×fb self-oscillates)
@@ -188,8 +188,8 @@ shdrvcombine:
         clr     a
         move    a,x:(r7+$08)
 sh00:
-; ---- block setup: what the sample loop holds in registers (none of them addresses memory)
-; n1 FOLD, n2 the clip threshold, n6 its negative, n3 CLIP, n4 MODE - 1, r5 CRSH, n5 the bits
+; ---- block setup: what the sample loop holds in registers (only n3 addresses memory)
+; n1 FOLD, n2 the clip threshold, n6 its negative, n0 CLIP, n3 the table's step back for r3, n4 MODE - 1, r5 CRSH, n5 the bits
 ; to drop, r1 the block's peak, r2 the hold's wrap flag; and the table r3 walks, one half a channel.
         clr     a
         move    x:(r7+$0c),x0
