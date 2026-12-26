@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { cp } from 'node:fs/promises'
-import { FIRMWARE_PAUSED, SITE_HIATUS, PAUSE_MESSAGE } from './src/config/hiatus.ts'
+import { FIRMWARE_PAUSED, PAUSE_MESSAGE } from './src/config/hiatus.ts'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { modulePages } from './scripts/module-pages.ts'
@@ -51,7 +51,7 @@ export default defineConfig(({ command, mode }) => {
  return {
   // Local dt2-preview mode only. Neither images nor unqualified modules enter a public build.
   define: { __DT2_PREVIEW__: preview ?? 'null' },
-  plugins: [FIRMWARE_PAUSED && pausedDownloads(), react(), modulePages(), forumPages(api), sitePages(), seo(SITE_HIATUS), !FIRMWARE_PAUSED && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
+  plugins: [FIRMWARE_PAUSED && pausedDownloads(), react(), modulePages(), forumPages(api), sitePages(), seo(), !FIRMWARE_PAUSED && octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
    // GitHub Pages does not apply Cloudflare's _headers file. Vite HMR needs a separate dev policy.
    return command === 'build' ? [
     { tag:'meta', attrs:{ 'http-equiv':'Content-Security-Policy', content:csp }, injectTo:'head-prepend' },

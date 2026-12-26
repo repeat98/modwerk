@@ -25,16 +25,15 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener('hashchange', callback)
 }
 
-const current = () => getRoute('hiatus')
+const current = () => getRoute('overview')
 
 export function Site({ children }: { children: ReactNode }) {
   return SITE_HIATUS ? <SiteHiatus firmwarePaused={FIRMWARE_PAUSED}>{children}</SiteHiatus> : children
 }
 
-/** Only the home page and its companion pages take over. Saved links, including
- * account verification and private reports, still open the original interface. */
+/** Only the note and its companion pages take over. The home page and every other link open the interface. */
 export function SiteHiatus({ children, firmwarePaused = true }: { children?: ReactNode; firmwarePaused?: boolean }) {
-  const route = useSyncExternalStore(subscribe, current, () => 'hiatus')
+  const route = useSyncExternalStore(subscribe, current, () => 'overview')
   const [id, detail] = route.split('/')
   const page = pages.find(item => item.id === id)
   useLayoutEffect(() => {
