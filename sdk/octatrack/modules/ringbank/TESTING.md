@@ -22,7 +22,7 @@ What changed: one loop body serves left and right, the four band-passes run in a
 | Chip model, a trig inside the block | 678.1 | 282.2 |
 | Executed instructions a sample, a trig inside the block | 411.6 | 213.6 |
 
-Dearest setting in all rows: SCAL, LIM and all GN at 127 over loud noise. Silence, MIX 64, moving knobs and LIM letting go cost no more. The package should declare **214 executed instructions**, which the base books at 7/4: 375 cycles, so eight copies take 2,996 of the 3,120 it has on T5 to T8.
+Dearest setting in all rows: SCAL, LIM and all GN at 127 over loud noise. Silence, MIX 64, moving knobs and LIM letting go cost no more. The package should declare **214 executed instructions**, which the base books at 7/4: 375 cycles, so eight copies take 3,000 of the 3,120 it has on T5 to T8.
 
 | Check, all in `dsp_host` | Result |
 |---|---|
@@ -74,7 +74,7 @@ Not tested on this revision. `npm run fx:audit` (aliasing, DC, clipping, idle) h
 
 ## Emulator cost (static)
 
-0.1.1: by the same rule (a cycle a word), counted from the listing because the tool refuses a nested loop, the sample loop is **182** cycles a sample.
+0.1.1: by the same rule (a cycle a word), counted from the listing because the tool refuses a nested loop, the sample loop is **185** cycles a sample: 2 x 91 words for left and right and 3 words a frame around them.
 
 0.1.0: `tools/build/cycle_count.py` on substituted `ringbank.asm`: **431** cycles/sample in the main loop with LIM armed (`evidence/performance.json`). USB loader budgets **400 modeled** cycles (under the static figure). Four instances per core: 4 × 431 = 1724 of 3120 usable static cycles.
 

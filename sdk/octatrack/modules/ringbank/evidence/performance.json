@@ -6,10 +6,10 @@
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 182,
+    "static": 185,
     "measured": 209.44,
     "instancesPerCore": 8,
-    "method": "static: a cycle a word of the sample loop, counted from the assembler listing because tools/build/cycle_count.py refuses a nested loop: 182 a sample at every setting, no branch in the loop. LIM's gain pass adds 4 a sample when it works. measured: perf.py bench, benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's 67 a block subtracted) on a private native image, 26 December 2026: fixed knobs, the moving-knob pattern, the dearest knobs, LIM 127 and SCAL 127, each with a trig split at every position 1 to 15. Worst 209.44 executed instructions/sample above NONE (moving knobs with a split; 195.62 unsplit). A block executes 3,418 instructions in all, 213.63 a sample, so the package should declare 214 executed. Chip model (sdk/cycle-scan) at the dearest setting: 254.1 cycles/sample, 282.2 with a trig split. Not read on a unit."
+    "method": "static: a cycle a word of the sample loop, counted from the assembler listing because tools/build/cycle_count.py refuses a nested loop: 185 a sample (2 x 91 words for left and right, 3 a frame around them) at every setting, no branch in the loop. LIM's gain pass adds 4 a sample when it works. measured: perf.py bench, benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's 67 a block subtracted) on a private native image, 26 December 2026: fixed knobs, the moving-knob pattern, the dearest knobs, LIM 127 and SCAL 127, each with a trig split at every position 1 to 15. Worst 209.44 executed instructions/sample above NONE (moving knobs with a split; 195.62 unsplit). A block executes 3,418 instructions in all, 213.63 a sample, so the package should declare 214 executed. Chip model (sdk/cycle-scan) at the dearest setting: 254.1 cycles/sample, 282.2 with a trig split. Not read on a unit."
   },
   "stock": {
     "comparator": "CHORUS",
