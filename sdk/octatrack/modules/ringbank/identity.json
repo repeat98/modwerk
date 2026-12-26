@@ -1,0 +1,293 @@
+{
+ "engine": "0.1.0-experimental",
+ "renders": {
+  "defaults to dear PIT1 1": [
+   "97ab39a01576dca5",
+   "2b9fd35ab32bd10f",
+   "3459ebf198b5bc43",
+   "17f52f8102ebb14e",
+   "b0bcd5ae73325d16",
+   "04d8a2820be25e9c",
+   "25a473f4b26a92e5",
+   "f011f0d38c4ec0f9"
+  ],
+  "defaults PIT1 126 to dear PIT2 1": [
+   "bb1b697ce000e45e",
+   "3c42b6f9371a878b",
+   "ca1dd445f525635e",
+   "7fc5f09000f87d3b",
+   "0299027c7f425631",
+   "42970dcb5d91303c",
+   "6ae9540f13507aa4",
+   "9dd937a0cee8177f"
+  ],
+  "defaults PIT2 126 to dear PIT3 1": [
+   "4c6c34ee4203d906",
+   "01fb79ce5d30bc2d",
+   "df00b67f6cb0bc86",
+   "143039a9a45a0a9f",
+   "20203826db3204a4",
+   "efa6a843615c63ee",
+   "bfed5ff41fadc40b",
+   "bb08000f25e88641"
+  ],
+  "defaults PIT3 126 to dear PIT4 1": [
+   "688f14de004f6140",
+   "efb0307a607e72b5",
+   "cfe90942ecbe7f5f",
+   "da8723aa46eb47df",
+   "793608a74979dca4",
+   "85c65353189ac389",
+   "4b24c7fb6dc1025e",
+   "fde0cf467faec4ad"
+  ],
+  "defaults PIT4 126 to dear DECY 1": [
+   "f2619d1c53219f05",
+   "7fac144c72a02777",
+   "6543fdc8995e03ea",
+   "69b92b9c631f7eb9",
+   "1cfbf9c4f76dec82",
+   "d2e090e32bbad270",
+   "c3de6a970c3093b9",
+   "8f4b5368cfb67b10"
+  ],
+  "defaults DECY 126 to dear MIX 1": [
+   "e05359f5e0918646",
+   "066a663680fef551",
+   "97ab39a01576dca5",
+   "2b9fd35ab32bd10f",
+   "3459ebf198b5bc43",
+   "3459ebf198b5bc43",
+   "4888e7ddabeda340",
+   "abfb5c2e3f5ddb3c"
+  ],
+  "defaults MIX 126 to dear GN1 1": [
+   "3e7af76abc93e582",
+   "66e8c914109361aa",
+   "97ab39a01576dca5",
+   "2b9fd35ab32bd10f",
+   "0044b43166800b0c",
+   "8a680a0c243736e6",
+   "35387cc923b056e4",
+   "6591786904ed1b5c"
+  ],
+  "defaults GN1 126 to dear GN2 1": [
+   "f7032951201a03f0",
+   "63634e273d6e00c2",
+   "40e2d9f39b53d11a",
+   "7aaeb7e433daea15",
+   "5e2eb20b986422e4",
+   "3d2b8deda983b6f0",
+   "65b06f99e8ee94f8",
+   "cee7db4e3204e00a"
+  ],
+  "defaults GN2 126 to dear GN3 1": [
+   "9ea71c64dd79633f",
+   "3526724ebdf6dc59",
+   "b712f32c46534523",
+   "40c43f0ddb0b01f9",
+   "f399515f0625f256",
+   "e34a660bda799271",
+   "0a6228ad7893ad5b",
+   "200a9009628ee8ed"
+  ],
+  "defaults GN3 126 to dear GN4 1": [
+   "b6ce65b12fb2b6a8",
+   "f0a03d38684e757d",
+   "f4549485f0862f5b",
+   "71a3bc5470f82344",
+   "055d53d438b76d3e",
+   "609ced7dc68eed7a",
+   "8cba3e459c25d46d",
+   "9c62db8357239c24"
+  ],
+  "defaults GN4 126 to dear SCAL 1": [
+   "e7f737d2c6b7644c",
+   "1499ff74e9eeaae4",
+   "330c08b0fcc1e361",
+   "807ecb91db3c55a1",
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3",
+   "53e417618ba61295",
+   "2b9fd35ab32bd10f"
+  ],
+  "defaults SCAL 126 to dear LIM 1": [
+   "2acb0b1eb7392a07",
+   "57778ce0ab5a1f2f",
+   "b924b2ab956ad660",
+   "83e745f6fb768ff0",
+   "97ab39a01576dca5",
+   "2b9fd35ab32bd10f",
+   "53e417618ba61295",
+   "2b9fd35ab32bd10f"
+  ],
+  "defaults LIM 126 to dear LIM 127": [
+   "ff18bf0925548849",
+   "09e4c49043b6ac80",
+   "d789e1412df8394b",
+   "d23a50a535446af5"
+  ],
+  "split 0, knobs that jump": [
+   "ee7fd9f4fdb609e7",
+   "c28e273e62a4557f",
+   "41e4f0684a8aa2af",
+   "fa7dbc3a881806f4"
+  ],
+  "split 1, knobs that jump": [
+   "02bff16c711df1ee",
+   "20e88773161cb0ea",
+   "8cbcb3ba0df91421",
+   "6bccdf5e0f068c0a"
+  ],
+  "split 2, knobs that jump": [
+   "c1e2a363505a10d5",
+   "8760fb93bee51b45",
+   "f13bd06df50ac197",
+   "0cb1ea50382bfaed"
+  ],
+  "split 3, knobs that jump": [
+   "7da095a9d3f3b474",
+   "0ae9da6b43e9224c",
+   "cf14f67937be55a8",
+   "22288ba4bf32853e"
+  ],
+  "split 4, knobs that jump": [
+   "34895a2735fb1f68",
+   "f8cfc96a4cc32c27",
+   "c1ed0da209cefc3d",
+   "128b1c9f14aa31cb"
+  ],
+  "split 5, knobs that jump": [
+   "95656f799cfcebbc",
+   "f7382ce7f26cedaa",
+   "dc3306dbcfcc0481",
+   "b4ba71ed7986901a"
+  ],
+  "split 6, knobs that jump": [
+   "7f21a186cd52d828",
+   "3f5c7b84e020a0cb",
+   "ac63dbda253caab5",
+   "5a96949defd194c0"
+  ],
+  "split 7, knobs that jump": [
+   "02cb77ebeaa895dd",
+   "d7016fed02d4c475",
+   "da06c0ca4306be6e",
+   "8a1412529feca1b7"
+  ],
+  "split 8, knobs that jump": [
+   "3f0e1fbe18a5d354",
+   "5818b4793f18d4e1",
+   "846f6f23f1520fa1",
+   "48a2d5b169fb9657"
+  ],
+  "split 9, knobs that jump": [
+   "d0ff24349eea1f69",
+   "701cfb8a1a62b442",
+   "70761c52b495aee5",
+   "d2f9802686b0cf66"
+  ],
+  "split 10, knobs that jump": [
+   "15908ed46f73747d",
+   "de6a96ca194e1527",
+   "d0a31f032ee707e6",
+   "e70402f55928230c"
+  ],
+  "split 11, knobs that jump": [
+   "dec5e9699bc121e9",
+   "09b13beb8eeed515",
+   "9a8521f0bae0b383",
+   "f5a110c47c292feb"
+  ],
+  "split 12, knobs that jump": [
+   "469de7b37a2385f9",
+   "e47b5355f0d90dba",
+   "fb226d798af83895",
+   "67d1f18262980ff4"
+  ],
+  "split 13, knobs that jump": [
+   "eeefc7ef92cc77e0",
+   "b8cde801cdc15434",
+   "59a26775f3e15c82",
+   "3435aa6974b577e3"
+  ],
+  "split 14, knobs that jump": [
+   "6c30c45280a2f5ae",
+   "54ace56f177ed02c",
+   "5f1ec763a4a4db62",
+   "e0b97fd5747756a5"
+  ],
+  "split 15, knobs that jump": [
+   "f79a2ef0b4369e54",
+   "a1f5366895dfc49a",
+   "181d69ab234e23b3",
+   "3b4ab2c2abf8a72c"
+  ],
+  "ramps": [
+   "e9961d796534580f",
+   "61a7e0e0462c322d"
+  ],
+  "silence": [
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3"
+  ],
+  "full-scale square": [
+   "a838ec2bb3554c65",
+   "bdc6000017573f56",
+   "a526e03995e38f01",
+   "ba26ce74d9619747"
+  ],
+  "clicks": [
+   "0e2596951eabc5b5",
+   "5c15ed438e60f370",
+   "2e4fc7dffb50afad",
+   "05f160aa2182f0a2"
+  ],
+  "a burst, then silence": [
+   "313f7279a882ff7a",
+   "8f6b71d2703c5e90",
+   "579aa80088b4a5a7",
+   "c067910cf3c216fe"
+  ],
+  "DC": [
+   "737dfb77730e0909",
+   "0953ca0c2cd7debc",
+   "47a8c365b1e50d5d",
+   "98abc0b2917ca1d0"
+  ],
+  "one side": [
+   "a87837e1eb05f029",
+   "49a6bfc01635b646",
+   "0c67fdd67a3dd79c",
+   "af2558530406ed58"
+  ],
+  "LFO dirt": [
+   "2bd915c84348bdde",
+   "6f3638028b9e9b37",
+   "eb784d63139350e5",
+   "7798896eec90efc3"
+  ],
+  "eight copies on core 0": [
+   "335503b3e194d8e9",
+   "a4e4eeb671218652",
+   "2d463fe3c263d67a",
+   "96384b563542fc61",
+   "da66a53f24c1e1c6",
+   "6c52cb882b805fc0",
+   "4c6033d8a6d2d822",
+   "9a390fbdc9d8c6a1"
+  ],
+  "eight copies on core 1": [
+   "b87ce66784eb4b9a",
+   "90ab91e22b9779f5",
+   "3183136b0f795c07",
+   "b6ca08e9f961bf05",
+   "6f86b780cb455497",
+   "86fc416399fe83eb",
+   "061ce75a17903941",
+   "7acac6fa3ca12628"
+  ]
+ }
+}

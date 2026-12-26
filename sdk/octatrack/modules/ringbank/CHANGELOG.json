@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "The same sound for less than half of the DSP time, so more effects fit beside it.",
+      "Saved projects keep their settings.",
+      "Not tested on a unit yet."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-28",
     "changes": [

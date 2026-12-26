@@ -4,9 +4,52 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 Source pin: `sambanks/octabam` `fb2e276616b2cebef5a38e9b0281566166b82b2c` (`modules/resonator`). Modwerk id `ringbank`, panel **RINGBANK**, FX2 preference id **0x20**.
 
-**Shipped package:** `public/octatrack-modules/ringbank/0.1.0-experimental.mwrm`, SHA-256 `8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68` (571 DSP program words with `peak_limiter` substitution, 132-word r7 state, 400 modeled cycles in the USB loader).
+**0.1.0 package:** `public/octatrack-modules/ringbank/0.1.0-experimental.mwrm`, SHA-256 `8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68` (571 DSP program words with `peak_limiter` substitution, 132-word r7 state, 400 modeled cycles in the USB loader).
 
-**UI screens** (`media/*.png`): hardware LCD over USB on dev twin `46a4d71d…`, Part 1 T2 FX2 (29 Nov 2026; provenance in `media/capture.json`). Panels match the shipped `8ee6b57e…` build (FX2 preference id **0x20**). Not emulator frames.
+**UI screens** (`media/*.png`): hardware LCD over USB on dev twin `46a4d71d…`, Part 1 T2 FX2 (29 Nov 2026; provenance in `media/capture.json`). Panels match the 0.1.0 `8ee6b57e…` build (FX2 preference id **0x20**). Not emulator frames.
+
+## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
+
+**Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
+
+What changed: one loop body serves left and right, the four band-passes run in a loop inside it instead of eight subroutine calls, constants stay in registers, one table lookup serves DECY, SCAL and the four PITs, and the sample loop finds LIM's peak itself. LIM's gain pass is one loop instead of two. r1 to r5 are set to step linearly at the start of every call. Knobs, tables, defaults and latency are unchanged. State is 58 words ($00 to $39) in a new order.
+
+| | 0.1.0 | 0.1.1 |
+|---|---|---|
+| Program words a core | 571 (472 code, 99 table) | 321 (222 code, 99 table) |
+| State words | up to $5a | 58 |
+| Chip model, whole block, cycles a sample | 639.1 | 254.1 |
+| Chip model, a trig inside the block | 678.1 | 282.2 |
+| Executed instructions a sample, a trig inside the block | 411.6 | 213.6 |
+
+Dearest setting in all rows: SCAL, LIM and all GN at 127 over loud noise. Silence, MIX 64, moving knobs and LIM letting go cost no more. The package should declare **214 executed instructions**, which the base books at 7/4: 375 cycles, so eight copies take 2,996 of the 3,120 it has on T5 to T8.
+
+| Check, all in `dsp_host` | Result |
+|---|---|
+| `identity.py` (part of `verify.py`): 39 cases, 420 renders against pins taken from 0.1.0. Every knob at both ends, knobs that jump and ramp, LFO dirt, a trig split after 1 to 15 frames, address registers left wrapping, both cores, eight copies on one core, silence, full scale, -1.0, clicks, DC, the state filled from two seeds | every sample equal |
+| 40 one-line faults planted in the new source, `identity.py` on each | 38 caught at once; one more (r3 left to wrap) since every call enters with r1 to r5 set to wrap; the last starts the block's peak at 1 instead of 0 and cannot be heard |
+| `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.0 | 27 of 27 renders equal; it still ends with DIFFERS because the state words moved |
+| 120 more random stereo renders, output and the filter and limiter state after every block (mapped to the new cells) | equal |
+| `verify.py` | all pass. MIX, the excitation and PIT are no longer kept as raw words: MIX and the excitation are now checked by what they do to the sound, PIT by the filter coefficient it gives |
+| `perf.py bench` | worst 209.44 instructions a sample above NONE, 0.67 of SPRING REV's 314.19 (CHORUS 293.06, DJ EQ 330.94) |
+| `perf.py stress`, now eight copies per core (FX1 and FX2 of all tracks), 2 s | no stray write, no clobber, no hang; peak 1,681 executed instructions a sample per core |
+
+### Instruction forms the chip has not run in RINGBANK
+
+Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, by operation, registers and parallel move.
+
+- Known operation, other registers: `cmpm x0,a` and `cmpm x1,a` (stock has `cmpm x0,b` and `cmpm y0,b`).
+- Known operation and known parallel move, not seen together: `add a,b x:(r3)+,y0`, `asl a (r3)-n3`, `cmp y0,b n1,b`, `mac y0,x0,a #N,b`, `mac y0,x0,a x1,b`, `maxm a,b a,x:(r0)+`, `mpy x1,y0,b r5,a`, `mpy y0,x0,a n2,y0`, `mpy y0,x0,a n4,y1`, `sub x0,b n0,y0`, `sub y1,a r1,r5`, `sub y1,b x0,a`, `sub y1,b x1,a`, `tfr y1,b x0,a`.
+- Three nested `do` loops. Stock nests three as well.
+
+### On a unit
+
+| Row | Result |
+|---|---|
+| Sound against 0.1.0, by recording and by ear | not tested |
+| DSP load and CPU price (`npm run device:price`) | not tested |
+| Eight on a core, trig splits, Part changes, Part reload | not tested |
+| Saved projects from 0.1.0, power cycle with it installed | not tested |
 
 ## Before the unit (host)
 
@@ -31,9 +74,11 @@ Not tested on this revision. `npm run fx:audit` (aliasing, DC, clipping, idle) h
 
 ## Emulator cost (static)
 
-`tools/build/cycle_count.py` on substituted `ringbank.asm`: **431** cycles/sample in the main loop with LIM armed (`evidence/performance.json`). USB loader budgets **400 modeled** cycles (under the static figure). Four instances per core: 4 × 431 = 1724 of 3120 usable static cycles.
+0.1.1: by the same rule (a cycle a word), counted from the listing because the tool refuses a nested loop, the sample loop is **182** cycles a sample.
 
-`perf.py stress` eight-instance soak is **not run** in this revision; the record states the target.
+0.1.0: `tools/build/cycle_count.py` on substituted `ringbank.asm`: **431** cycles/sample in the main loop with LIM armed (`evidence/performance.json`). USB loader budgets **400 modeled** cycles (under the static figure). Four instances per core: 4 × 431 = 1724 of 3120 usable static cycles.
+
+`perf.py stress` was not run for 0.1.0; for 0.1.1 see the top of this file.
 
 ## On the unit (MKII, dev twin)
 
