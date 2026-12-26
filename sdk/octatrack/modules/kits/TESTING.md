@@ -24,11 +24,22 @@ the battery-RAM copy (kept); the newest log damaged or cut short (the older one 
 
 **Test procedure**, `npm run test:procedure -- kits --no-unit`, 24 December 2026, on merged main: steps 1 to 4 passed. Step 5 was not
 run: its scripted pass switches stock Parts, which a timed trial leaves off (see below). Steps 6 to 10 wait for a unit.
-Cost was not measured again: the readings below are of `8fef8e47`.
+The emulator's cost was not measured again: its readings below are of `8fef8e47`.
 
 25 December 2026, the same package beside the same nine modules on a private build of base 0.8.11 (`cf0e6ea6`), silent emulator:
 the install, the shared Kit's edits, the undone paste, the damaged kits.strd, and power off after a written move and
 between the file and the battery-RAM copy passed again. The base's memory reservation at power-up was not tested here with a full sample pool.
+
+**CPU on the developer's MKII**, 26 December 2026: package `5e7e0b17` beside nine other modules, a private development build of base
+0.8.11 (`8d7eda73`) in RAM, one eight-track pattern playing at 70 BPM, three readings of 8 s each. Without Kits means a timed removal.
+
+| | ColdFire mean | Longest frame |
+| --- | --- | --- |
+| With Kits | 61.6, 62.4, 62.8 % | 91.2, 85.6, 85.3 % |
+| Without Kits | 62.8, 61.7, 61.7 % | 85.7, 87.1, 87.4 % |
+
+No measurable cost while playing, and no skipped track. The 91.2 % was the first play of the run and did not come back. Loading and moving
+Kits and the card writes were not measured. The Kits, their patterns and the edits in memory were the same before and after.
 
 By code only: KITS FILE ERROR when the card fails between the check of kits.strd and its second reading.
 
