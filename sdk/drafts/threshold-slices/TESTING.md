@@ -120,7 +120,7 @@ Not tested. The menu row is added in the creation group under DELETE ALL SLICES 
 
 ## Performance
 
-CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:price` within the test procedure, 3 readings of 8 s, package `78d89ec0`): +0 points of the frame interrupt and +0 of the CPU meter at rest, with the page closed. The cost while the page scans is in the 0.1.4 timing run above; worst-case cycles are not recorded. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
+CPU price, measured on the owner's MKII on 19 December 2026 (`npm run device:price` within the test procedure, 3 readings of 8 s, package `78d89ec0`): +0 points of the frame interrupt and +0 of the CPU meter at rest, with the page closed. The cost while the page scans is in the 0.1.4 timing run above; worst-case cycles are not recorded. During a scan the module asks the base for one block of up to 32 peaks of 1 ms windows every three UI ticks; the base reads them on the engine task. Closed, the module does not read.
 
 ## Resources
 

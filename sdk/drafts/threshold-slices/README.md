@@ -54,4 +54,16 @@ Original module by @jonathanwardle1992-beep, MIT ([LICENSE](LICENSE)). The popup
 
 ## Screens and audio
 
-Every screen was checked against this README on a MKII on 20 December 2026, and the + and % added in 0.1.3 on 25 December ([TESTING.md](TESTING.md)). No captures are in the repository.
+Every screen was checked against this README on a MKII on 20 December 2026, and the + and % added in 0.1.3 on 25 December ([TESTING.md](TESTING.md)). The captures below are the unit's own LCD, read over USB on 25 and 26 December 2026 ([capture.json](media/capture.json)). The module makes no sound of its own.
+
+![The SLICE menu with CREATE THRESHOLD SLICES under the cursor, between DELETE ALL SLICES and CREATE SLICE GRID.](media/ot-threshold-slices-menu.png)
+
+Open the sample in AED, press AMP for SLICE and YES, then choose CREATE THRESHOLD SLICES.
+
+![The THRESHOLD SLICES popup with THR 100, GAP 400, CH L+R and 1% on the right.](media/ot-threshold-slices-scan.png)
+
+Turn encoder A for THR and B for GAP; the percent on the right shows how far the scan is.
+
+![The THRESHOLD SLICES popup with THR 90, GAP 400, CH L+R, CREATE and 37 SLICE.](media/ot-threshold-slices-result.png)
+
+When CREATE and a slice count show, press YES; try a lower THR for more slices.

@@ -12,5 +12,5 @@ MODULE = Module(
     category=Category.FIXES, author="jonathanwardle1992-beep",
     author_url="https://github.com/jonathanwardle1992-beep",
     proof=Proof.UNTESTED,
-    proof_note="Host scan test in sdk/tests/test_threshold_slices.py. No hardware run yet.",
+    proof_note="Host scan test in sdk/tests/test_threshold_slices.py. Timed trials on a MKII are in TESTING.md.",
 )
