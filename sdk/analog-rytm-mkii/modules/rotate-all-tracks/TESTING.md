@@ -5,7 +5,7 @@
 | Version | Build | Result (bgeorge77, Analog Rytm MKII, OS 1.74) |
 | --- | --- | --- |
 | 0.1.0 as Shift All Tracks | a combined build of 25 December 2026, not named | "Shift all tracks works well"; on 26 December "it works perfect on my mega-build" |
-| **0.1.0** | RAT01 | **Not reported yet** |
+| **0.1.0** | RAT01, 26 December 2026 | "Works fine". Holding UP or DOWN for about a second made the loading icon show beside the kit name; no effect on the CPU load noticed. Length of the run not stated |
 
 The module was called Shift All Tracks until 26 December 2026. Since the combined build its name, its id and the text of the message have changed, and comments and symbol names with them. The code that moves the trigs is the same. The combined build was compiled with m68k-linux-gnu-gcc 13.3.0, this package with m68k-elf-gcc 16.2.0.
 
@@ -29,7 +29,9 @@ node scripts/link-image.mjs --stock Analog-Rytm_MKII_OS1.74.syx --version RAT1 -
 | FUNC + UP and DOWN with recording off, playing, in LIVE RECORDING and in STEP RECORDING | Nothing changes |
 | A TRIG held, CHROMATIC mode, and the ACCENT, SWING, SCALE, KIT, SOUND, machine list, SOUND SETTINGS and TRIG SETUP windows | Same bytes as the base without the module |
 | MUTE, SCENE and PERFORMANCE mode, FX, CHAIN, and the TRIG MUTE and SLIDE windows, in GRID RECORDING | Rotates |
-| UP kept down for 1.2 s | One step |
+| UP kept down | Repeats as stock's FUNC + RIGHT does: 1 step at 150 ms, 2 at 200 ms, 3 at 300 ms, 8 at 600 ms, 13 at 940 ms, 17 at 1.2 s. An earlier version of this table said one step for 1.2 s: 17 steps look like one on a 16-step track |
+| The loading icon during a hold | Each repeat has stock save the pattern in the background (`Pattern::updateMirror`), and stock shows the icon at the kit name while its background worker is behind. During a hold in rytm-emu the worker fell behind with FUNC + UP and not with FUNC + RIGHT; it caught up within 0.1 s of the release. The icon itself was seen on the unit only |
+| UP held 1 s and 1.3 s, DOWN 1.3 s, power off 0.2 s after the release | Reads back the same, byte for byte |
 | While playing, two phases each way | All tracks move together; later repeats a step, earlier skips one |
 | Power off and on | Reads back the same, also in the base without the module |
 | Random keys with RECORD and these keys, 8 runs of 12 s | No crash, all play afterwards |

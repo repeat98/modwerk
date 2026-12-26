@@ -55,6 +55,7 @@ OS 1.74 only. No other library module changes `0x401cc934` or takes these keys o
 
 - A track at another speed moves by one of its own steps, so its place in time changes by more or less than the others'.
 - While the pattern plays, rotating later repeats one step once and rotating earlier skips one.
+- A key kept down repeats, about 13 steps a second, as stock's FUNC + LEFT and RIGHT do. During a long hold the loading icon can show beside the kit name while the unit saves the pattern in the background.
 - There is no separate undo: the opposite key takes it back.
 - Not tested: SONG mode, external clock, and rotating while a pad is held in recording.
 
