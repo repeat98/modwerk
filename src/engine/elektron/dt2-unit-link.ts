@@ -18,6 +18,38 @@ const IDENT = 0x01, LOAD = 0x23, BAD_REQUEST = 2, HISTORY = 150
 /** The first base with `set` (link.c CMD_SET): the site can tell what is kept, so it can sync. */
 const FIRST_SYNCING = [0, 2, 0]
 const POLL_MS = 2000, TIMEOUT_MS = 2000
+// Paired reads during USB audio have coincided with a lost MIDI link.
+// Use the spacing tried with one read at a time, including inventory pages.
+const STATUS_GAP_MS = 530
+class StatusTimeout extends Error {
+  constructor() { super('Your Digitakt II stopped answering. Automatic readings paused. Check USB and try again.') }
+}
+
+function spacedStatus(request: McCall, signal: AbortSignal): McCall {
+  let first = true
+  return async (command, body) => {
+    signal.throwIfAborted()
+    if (!first) {
+      await new Promise<void>(resolve => {
+        const finish = () => {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', finish)
+          resolve()
+        }
+        const timer = setTimeout(finish, STATUS_GAP_MS)
+        signal.addEventListener('abort', finish, { once: true })
+      })
+      signal.throwIfAborted()
+    }
+    first = false
+    const reply = await request(command, body)
+    // An unsupported command has a refusal code. Silence is different:
+    // even after a lost connection both MIDI ports can still look live.
+    if (!reply) throw new StatusTimeout()
+    return reply
+  }
+}
+
 /** The set and the live modules are read again at least this often; between, only when the identity says they changed. */
 const SET_MS = 30000
 class OtherTab extends Error {
@@ -198,6 +230,7 @@ export class Dt2Link {
   private releaseSync?: () => void
   private releaseInstall?: () => void
   private timer?: ReturnType<typeof setTimeout>
+  private pollAbort?: AbortController
   private candidate?: UploadStatus
   /** Requests go out one at a time: the base answers one line. */
   private queue: Promise<unknown> = Promise.resolve()
@@ -266,8 +299,7 @@ export class Dt2Link {
   // A second tab can otherwise poll the same MIDI port during a transfer. Pause only
   // background reads. Sync and explicit checks have their own lifetimes.
   private readonly visibilityChanged = () => {
-    clearTimeout(this.timer)
-    if (hidden() || !this.users) return
+    if (hidden() || !this.users) { this.stopPoll(); return }
     this.setRead = undefined
     if (this.access) void this.read()
     else this.autoConnect()
@@ -289,7 +321,6 @@ export class Dt2Link {
       this.portVersion++
       this.setRead = undefined
       if (this.users && !this.held && !hidden()) {
-        clearTimeout(this.timer)
         void this.read()
       }
     }
@@ -308,7 +339,7 @@ export class Dt2Link {
     return () => {
       if (--this.users) return
       this.unwatch?.()
-      clearTimeout(this.timer)
+      this.stopPoll()
       if (this.state.status === 'sending') this.cancel()
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityChanged)
     }
@@ -325,7 +356,6 @@ export class Dt2Link {
     this.access = access
     this.portVersion++
     this.watchPorts()
-    clearTimeout(this.timer)
     this.setRead = undefined
     await this.read()
   }
@@ -401,6 +431,7 @@ export class Dt2Link {
   /** Leaves the MIDI line to an OS update (Dt2BaseDialog): no reads until the returned release, once the one under way ends. */
   async hold() {
     this.held++
+    this.stopPoll()
     this.setRead = undefined
     await this.queue
     let released = false
@@ -411,6 +442,7 @@ export class Dt2Link {
       if (--this.held) return
       this.releaseInstall?.()
       this.releaseInstall = undefined
+      if (this.users && this.access) this.poll()
       this.autoConnect()
     }
   }
@@ -425,14 +457,26 @@ export class Dt2Link {
   /** The Octatrack's no-WebUSB report; MIDI has nothing to report. */
   noWebUsb() {}
 
-  private poll() {
+  private stopPoll() {
     clearTimeout(this.timer)
-    if (!hidden()) this.timer = setTimeout(() => { if (!hidden()) void this.read() }, POLL_MS)
+    this.pollAbort?.abort()
+    this.pollAbort = undefined
+  }
+  private poll(replaced = false) {
+    this.stopPoll()
+    if (hidden() || this.held || !this.users) return
+    const signal = (this.pollAbort = new AbortController()).signal
+    // Keep the usual two-second chart cadence. Only scheduled reads wait
+    // between commands. An explicit check or transfer can take over the line.
+    this.timer = setTimeout(() => {
+      if (!hidden() && !signal.aborted) void this.read(undefined, signal)
+    }, replaced ? 0 : this.last ? POLL_MS - STATUS_GAP_MS : POLL_MS)
   }
   /** Identity and load every poll, between syncs only.
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
-  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; recovery?: Dt2Change }) {
+  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; recovery?: Dt2Change }, poll?: AbortSignal) {
+    if (!poll) this.stopPoll()
     // A missed reply can leave both MIDI ports connected. Verify even the first read.
     if (result?.recovery) this.interrupted = result.recovery
     // Only the sync itself may refresh the inventory before returning to ready.
@@ -462,8 +506,9 @@ export class Dt2Link {
         return
       }
       const previous = this.last?.identity.set
-      const read = await this.call(async call => {
+      const read = await this.call(async request => {
         if (version !== this.portVersion) return null
+        const call = poll && this.last ? spacedStatus(request, poll) : request
         const payload = await call(IDENT)
         if (!payload) return null
         const identity = parseDt2Ident(payload)
@@ -497,9 +542,10 @@ export class Dt2Link {
             await dt2SyncDisplay(call, 0, saved ? this.state.syncItem.total : 0)
           } catch { /* the display expires */ }
         }
-        if (version === this.portVersion) this.setRead = unconfirmed(identity, set) ? undefined : { at: now, key }
+        if (!poll?.aborted && version === this.portVersion) this.setRead = unconfirmed(identity, set) ? undefined : { at: now, key }
         return { identity, set, modules, load, notice }
       })
+      if (poll?.aborted) return
       if (!result && (syncing() || version !== this.portVersion || (recovery && recovery !== this.interrupted))) return
       if (version !== this.portVersion) throw new Error('The Digitakt II connection changed. Check the installed modules.')
       // A missed reply after a known Modwerk connection is not proof of stock OS.
@@ -568,6 +614,8 @@ export class Dt2Link {
       const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice, dt2Recovery }
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
+      if (poll?.aborted) return
+      if (error instanceof StatusTimeout) this.stopPoll()
       if (!result && (version !== this.portVersion || (recovery && recovery !== this.interrupted))) return
       if (!result && !syncing() && !(error instanceof OtherTab) && !hidden() && !this.held) this.observe('missing')
       this.setRead = undefined
@@ -576,7 +624,9 @@ export class Dt2Link {
           : { status: 'busy', notice: { tone: 'error', text: explain(error) } })
     } finally {
       if (result) this.endSync()
-      if (this.users > 0) this.poll()
+      // If a different unit appeared during a sync, the sync's own read
+      // correctly refused it. Start its independent, read-only check now.
+      if (!poll?.aborted && this.users > 0) this.poll(!!result && this.reviewed?.version !== this.portVersion)
     }
   }
   /** What runs and is kept, as one key: a module switched on or off on the unit, installed or removed, changes it. */
@@ -602,6 +652,7 @@ export class Dt2Link {
     }
     const identity = this.state.identity
     let expected = this.last?.set
+    this.stopPoll()
     const abort = this.abort = new AbortController()
     this.setRead = undefined
     const total = changes.length
@@ -687,6 +738,7 @@ export class Dt2Link {
     if (error instanceof OtherTab) {
       this.setRead = undefined
       this.set({ status: 'busy', notice: { tone: 'error', text: error.message } })
+      this.poll()
       return
     }
     const cancelled = (this.abort?.signal.aborted && error === this.abort.signal.reason) || (error instanceof DOMException && error.name === 'AbortError')
