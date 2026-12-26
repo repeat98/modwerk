@@ -84,7 +84,7 @@
     },
     {
       "id": "fuzzbox",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "addedAt": "2026-12-01T01:27:19Z"
     },
     {
@@ -114,7 +114,7 @@
     },
     {
       "id": "cassettebox",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-06T18:24:36Z"
     },
     {

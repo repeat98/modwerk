@@ -1,5 +1,48 @@
 # Cassettebox testing
 
+## 0.1.1: the same tape for fewer DSP cycles (26 December 2026)
+
+Everything in this section ran on a Mac, in the DSP emulator and the chip's cycle model. **0.1.1 is not tested on a unit.** The sections after it are the record of 0.1.0.
+
+| One copy, the dearest setting | 0.1.0 | 0.1.1 |
+|---|---:|---:|
+| Executed instructions a sample, a trig split in the block (`perf.py`, 4,096 blocks) | 264.1 | 212.2 |
+| The same over 60,000 blocks with GAPS, DUST and GLCH up, so that more events meet in one call | not run | 214.2 |
+| The dearest block the event generator can reach: every state of its cycle counted, then that block run | not run | 214.9 |
+| The same if every branch took its longer side in both calls (counted from the source), which no state of the generator does | 277.1 | 220.6 |
+| No split | 220.2 | 171.4 |
+| Cycles a sample in the chip model, a trig split in the block, the dearest of random blocks | 469.3 | 306.1 |
+| Cycles a sample in the chip model, the generator's dearest block | not run | 313.2 |
+| No split | 380.2 | 224.1 |
+| Program words on each core | 1,235 | 1,116 |
+
+The model is `sdk/cycle-scan/interlock_scan.py`. The state is 120 words an instance (112 before), and the tape uses words 1,024 to 2,047 of the slot's buffer (0 to 1,023 before).
+
+For the package: `npm run module:dev -- cassettebox --build-only --cycles 215 --cycles-kind executed --state 120 --slots both --buffer 2048`. Booked at 7/4 that is 377 cycles, and eight copies on a core 3,010 of the 3,120 T5-T8 have for effects. The longest path would book 387.
+
+What changed in `engine.asm`:
+
+- A call runs left's frames, then right's, through one loop. Loads, stores and copies ride on the arithmetic, and most waits between a write and its use are gone. A channel still makes four accesses to the buffer a sample.
+- The constants of the loop sit in the state block, and the head's place carries its own offset, so the read needs no extra address step.
+- The per-call work has fewer moves: a phase's step and its sum are one product, the deck's table needs no pointer step, and the triangle is in line where it was called.
+- The tape moved 1,024 words up: the stock OS keeps words of its own at the start of one FX2 buffer. Nothing below the tape is written or read.
+
+Two differences from 0.1.0, both in `reference.py`:
+
+- The first hiss word of the left channel is halved against the generator's word before it instead of against 0. Only the first moments after the effect loads differ. The most found in 768 loads (every DECK on every slot of both cores): -32.3 dBFS, inside the hiss of HISS 127 on POCKT, and 782 samples (18 ms) until every sample is the same again.
+- The head's limit is 495 samples behind the writer, not 509. The head never gets there: over every state of the generator the wander stays within 0.13 of its range, so with drift, flutter, the pinch roller, WIDE, a crease and a full hiccup all at their worst at once the head is at most 466 samples behind (`test_ring_and_delays` leaves the roller and the crease out).
+
+What ran on this engine:
+
+- `python3 -B verify.py`: every gate passes, bit for bit the model. New gates: a trig split at each position 1-15 at each DECK with every knob moving; eight instances on core 0, then on core 1, each on a buffer of its own, under the write guard; words +$400 to +$7ff of the buffer written and nothing around them written or read; address registers, offsets and modifiers left odd by another effect before `init` and before `proc`. The seventh of eight on one core is left out of the comparison: dsp_host writes a word of its own into it, and 0.1.0's engine differs from its model there too. The product gate now takes every operand order the assembler encodes signed, not `x0,y1` alone; it still compares each product with the disassembly.
+- Against 0.1.0's own `engine.asm`: 1,000 random runs (one to eight instances on both cores, knobs moving every 1 to 40 blocks or at 0, 64 and 127, splits 0-15, silence to full scale, several kinds of junk in the state), 2,935 instances. In 161 of them the left channel starts apart, there by at most -59.9 dBFS and up to frame 605 (the most found since is above); the right channel and every later sample are the same. Four renders of 12 s, one a DECK, with the tape wearing from clean: every sample the same. A second comparison, written apart from the first, gave 0.1.0 the new first hiss word and ran 2,677 instances on the stock FX1 and FX2 bases of both cores: one to five splits a block, the effect started again while playing, another effect run in its block, odd registers before every call, worn tapes and random generator states. Every sample was the same, and only words 1,024 to 2,047 of a buffer changed.
+- `python3 -B test_reference.py`: 33 of 33.
+- `python3 -B perf.py`: the figures above; stress with eight instances on one core, then on the other: exit 0, no stray write, no clobber, peak 1,613.4 instructions a sample on either core.
+
+Instruction forms: every instruction, with its parallel move and registers, is in the OS's own DSP code or in a released package's. None is new. Four are only in Resonator 0.1.3 or Johnson Johnson 0.1.2: `mpy x0,y1,a` and `mac x0,y1,a` with `x:(r3)+,y1`, `mac y1,x1,a b,x:(r1)`, `tfr y0,b b,x:(r1)+n1`.
+
+Open: 0.1.0 read above this model on a unit, for a reason nobody has shown. A unit reading of 0.1.1 is worth having before eight copies a core are promised. Not done: anything on a unit, listening, the CPU price and frame cost of this version.
+
 ## 0.1.0-experimental
 
 The current package is ab55aa03 (the 6 December 2026 hiss and synthwave rework: 1235 words, worst 264.1 executed instructions a sample): test:procedure steps 1-10 passed on the author's MKII (7 December), step 11 by hand (the hiss check, then the review's checks: HISS 127 on core 0 and an FX1 slot, DECK switched while playing), and the author's stage: kept, played, Part saved and power-cycled ("Sounds great, everything survived"). The cost pass's package 716461fc and the earlier 534be9f6 each passed steps 1-11 and the author's stage (below).
