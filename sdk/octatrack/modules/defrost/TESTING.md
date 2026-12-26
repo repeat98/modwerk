@@ -5,12 +5,21 @@ Run over USB on the author's own units, OS 1.40C: an earlier build of 0.2.0 on a
 
 ## 0.2.0-experimental: current code, 24 December 2026 (emulator only)
 
-Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit: one trial by ear, the stress run and the procedure passed (below). A Part chosen by hand, a note on the last step before the change and a track muted in OTFX were not run there with this build.
+Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit: one trial by ear, the stress run, the procedure and a Part chosen by hand passed (below). A note on the last step before the change and a track muted in OTFX were not run there with this build.
 
 **Heard on the MKII, 25 December 2026** (trial of up to 900 s, base `80cbb6d4` booted to RAM, nothing kept), T1 with FX2 DELAY at FB 127. The developer answered yes to both:
 
 - STOP: the echo dies away over a few repeats without a click; PLAY: it holds again.
 - A second STOP during the fade: nothing of the echo is left hanging.
+
+**A Part chosen by hand on the MKII, 26 December 2026** (development base `cf0e6ea6` in RAM, `ccc7ce15` in a trial, one take each, MAIN recorded): 60 BPM, only T4 sounding, DELAY at FB 127, LOCK off, TIME 15 in both Parts; Part 1 chosen from Part 4 while playing, about a second before T4's next trig.
+
+| | Level after the change |
+| --- | --- |
+| Without Defrost | -5 to -8 dB up to the trig: the echo goes on |
+| With Defrost | -5 to -23 dB in about 1.1 s; the trig then brings FB 127 back |
+
+The fade was cut short by that trig, so its end was not recorded here. Bank B was the same as its snapshot afterwards, no new crash record.
 
 **Stress run on the MKII, 26 December 2026** (development base `cf0e6ea6` in RAM, `ccc7ce15` in a trial): 24 Part changes by program change while playing, B02 (Part 1) and B15 (Part 4), T4 frozen in both. All 12 changes into a Part without a trig on T4 took FB to 60 and brought 127 back; all 12 into one with a trig left FB at 127. 0 renders skipped, no new crash record (evidence/performance.json). Read, not judged by ear: seven other tracks played over the echo.
 
