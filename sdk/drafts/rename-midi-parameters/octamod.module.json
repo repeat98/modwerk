@@ -79,7 +79,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The host test (verify.py) passes. Not run on a unit or in the emulator.",
+    "summary": "The host test (verify.py) passes. Tried by its author on one Octatrack MKI beside 25 other modules (TESTING.md); not qualified.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
