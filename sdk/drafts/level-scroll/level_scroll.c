@@ -16,12 +16,13 @@
  *
  * Stock draws the menu at once, but an AED page only every fourth UI tick,
  * about 15 times a second, which looks coarse under a knob. So a turn on FILE
- * draws the page itself, at most once in 16 ms; a turn sooner than that asks
- * for stock's timed draw instead. Stock's draw runs on this task too.
+ * draws the page itself, once in a UI tick at most: later turns in the same
+ * tick are drawn together on the next. Stock's draw runs on this task too.
  *
  * Addresses are OS 1.40C. LS_HOST builds the file for test_level_scroll.py.
  */
 #include <stdint.h>
+#include "modwerk_module.h"
 
 #ifdef LS_HOST
 uint32_t ls_read(uint32_t address);
@@ -54,18 +55,26 @@ void ls_draw(uint32_t routine);
 #define FILE_LIST   0x460e7086u
 #define FILE_DRAW   0x4006df20u     /* draw the open AED page now */
 #define FILE_ASK    0x4006dbdcu     /* have stock draw it on its next turn */
-#define CLOCK       0xfc07c00cu     /* DMA timer 3: 132 counts a microsecond */
-#define DRAW_EVERY  (16u * 132000u)
 
-static uint32_t drawn_at;
+static uint8_t drew, waiting;       /* FILE: drawn since the last tick; a row not drawn yet */
+
+static int on_file(void) { return M32(UP_HANDLER) == FILE_UP && M32(LEVEL_HANDLER) == FILE_LEVEL; }
+
+void module_tick(struct modwerk_runtime_api *api)
+{
+    (void)api;
+    drew = waiting;
+    if (!waiting) return;
+    waiting = 0;
+    DRAW(on_file() ? FILE_DRAW : FILE_ASK);     /* something opened over it: leave the draw to stock */
+}
 
 int module_enc(int encoder, int delta)
 {
     uint32_t list, draw;
     if (encoder != LEVEL || !delta) return 0;
-    uint32_t up = M32(UP_HANDLER), level = M32(LEVEL_HANDLER);
-    if (up == MENU_UP && !level && M32(MENU_WINDOW)) { list = MENU_LIST; draw = MENU_DRAW; }
-    else if (up == FILE_UP && level == FILE_LEVEL) { list = FILE_LIST; draw = FILE_ASK; }
+    if (on_file()) { list = FILE_LIST; draw = FILE_DRAW; }
+    else if (M32(UP_HANDLER) == MENU_UP && !M32(LEVEL_HANDLER) && M32(MENU_WINDOW)) { list = MENU_LIST; draw = MENU_DRAW; }
     else return 0;
     uint32_t rows = M32(list + ROWS), row = M32(list + ROW);
     if (!rows || rows > MOST_ROWS || row >= rows) return 0;
@@ -77,9 +86,9 @@ int module_enc(int encoder, int delta)
     if (to > last) to = last;
     if (to == (int32_t)row) return 1;
     SELECT(list, to);
-    if (draw == FILE_ASK) {
-        uint32_t now = M32(CLOCK);
-        if (now - drawn_at >= DRAW_EVERY) { drawn_at = now; draw = FILE_DRAW; }
+    if (draw == FILE_DRAW) {
+        if (drew) { waiting = 1; return 1; }
+        drew = 1;
     }
     DRAW(draw);
     return 1;

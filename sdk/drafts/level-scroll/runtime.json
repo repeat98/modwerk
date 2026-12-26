@@ -1,4 +1,4 @@
 {
   "schema": 1,
-  "subscribe": [{"event": "module_enc", "fn": "module_enc"}]
+  "subscribe": [{"event": "module_tick", "fn": "module_tick"}, {"event": "module_enc", "fn": "module_enc"}]
 }

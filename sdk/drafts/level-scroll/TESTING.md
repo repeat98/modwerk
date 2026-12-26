@@ -1,13 +1,13 @@
 # Level Scroll testing
 
-## Host test: 0.1.2-experimental, 26 December 2026
+## Host test: 0.1.3-experimental, 26 December 2026
 
-`python3 -B sdk/drafts/level-scroll/verify.py` compiles `level_scroll.c` against a model of the memory it reads: 11 tests pass.
+`python3 -B sdk/drafts/level-scroll/verify.py` compiles `level_scroll.c` against a model of the memory it reads: 13 tests pass.
 
 - For the menu and for FILE: every start row and turns of -14 to 14, plus the largest possible turns, in lists of 1 to 12 rows. The cursor lands where it should and stops at both ends. The right list is drawn once a turn, and not at all at an end.
 - The turn goes on to stock, with nothing touched, when the menu is closed, another encoder turns, UP belongs to something else (a window on top, FUNC held, another page), LEVEL has a use (ATTR), or the list's numbers make no sense.
-- FILE is drawn at once, but not twice within 16 ms: a turn sooner than that asks for stock's timed draw. The menu is drawn every turn.
-- Sixteen faults put into the code one at a time each failed the test.
+- FILE is drawn at once, and once in a UI tick at most: later turns in the same tick are drawn together on the next. If something opens over the page first, the draw is left to stock. An idle tick reads and draws nothing. The menu is drawn every turn.
+- Nineteen faults put into the code one at a time each failed the test.
 
 The model cannot show that the addresses are right or how it feels. They were read from OS 1.40C.
 
@@ -39,10 +39,11 @@ Package sha256 `f735a2252b30c0d6cdd198a89a382d8c5fcf97d008262b90f7254b505bfdcbcd
 
 - The author's report: FILE is "still not as smooth as the other menus but much better". They did not report on ATTR, the ends, listening while playing, or the pop-up menu on this version.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
+- A likely cause of what is left: 0.1.2 drew at most every 16 ms and gave any sooner turn to stock's timed draw, up to about 66 ms later, the last click of a spin included. 0.1.3 draws such a turn on the next UI tick, about 16 ms at most. Not confirmed on the unit.
 
 ## On the unit
 
-Only the smoothness of FILE is reported for 0.1.2. The full list for a release run:
+0.1.3 has not run. The full list for a release run:
 
 | Case | What should happen |
 | --- | --- |
@@ -67,4 +68,4 @@ Not compared on a unit yet. The table above names them.
 
 ## Performance
 
-Not measured. The module runs only when an encoder turns: a few reads, and with the menu open one list update and one draw of the menu. The USB package is 240 bytes of code and 4 of memory.
+Not measured. On a UI tick the module checks one flag, and draws FILE if a turn is waiting. When an encoder turns: a few reads, and with the menu open one list update and one draw of the menu. The USB package is 300 bytes of code and 4 of memory.

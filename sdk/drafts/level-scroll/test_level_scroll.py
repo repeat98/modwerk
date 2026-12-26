@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
+LOADER = HERE.parents[1] / 'runtime/loader'
 CC = next((c for c in ('gcc', 'cc', 'clang') if shutil.which(c)), None)
 UP, LEVEL = 0x46c7d8de + 24 * 0x33, 0x46c7dede + 20 * 6
 WINDOW, MENU_LIST, FILE_LIST = 0x460e5e30, 0x460e5e38, 0x460e7086
@@ -18,7 +19,7 @@ MENU_UP, MENU_PAGE_UP, FILE_UP, FILE_PAGE_UP = 0x4006d938, 0x4006d8e0, 0x40076f5
 FILE_LEVEL, ATTR_UP, ATTR_LEVEL, SLICE_LEVEL = 0x40076900, 0x4006f088, 0x4006ecf8, 0x40072a68
 # name: list, draw routine, UP's live handler, LEVEL's live handler
 PLACES = {'menu': (MENU_LIST, 0x4006d784, MENU_UP, 0), 'file': (FILE_LIST, 0x4006df20, FILE_UP, FILE_LEVEL)}
-FILE_ASK, CLOCK, MS = 0x4006dbdc, 0xfc07c00c, 132000
+FILE_DRAW, FILE_ASK = 0x4006df20, 0x4006dbdc
 
 MODEL = r'''
 #include <stdint.h>
@@ -50,7 +51,7 @@ class LevelScroll(unittest.TestCase):
         out = pathlib.Path(cls.tmp.name)
         (out / 'model.c').write_text(MODEL)
         lib = out / 'level_scroll.so'
-        subprocess.run([CC, '-std=c99', '-Wall', '-Wextra', '-Werror', '-shared', '-fPIC', '-DLS_HOST',
+        subprocess.run([CC, '-std=c99', '-Wall', '-Wextra', '-Werror', '-shared', '-fPIC', '-DLS_HOST', '-I', str(LOADER),
                         '-o', str(lib), str(HERE / 'level_scroll.c'), str(out / 'model.c')], check=True)
         cls.m = ctypes.CDLL(str(lib))
         cls.m.h_set.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
@@ -61,17 +62,22 @@ class LevelScroll(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    now = 0
-
-    def open(self, place='menu', rows=6, row=0, up=None, level=None, window=0x1234, after=1000):
-        """`after`: milliseconds since the turn before."""
-        type(self).now = (self.now + after * MS) & 0xffffffff
+    def open(self, place='menu', rows=6, row=0, up=None, level=None, window=0x1234):
         at, _, its_up, its_level = PLACES[place]
         self.at = at
         self.m.h_reset()
+        self.tick()
+        self.tick()
+        self.m.h_reset()
         for cell, value in ((UP, its_up if up is None else up), (LEVEL, its_level if level is None else level),
-                            (WINDOW, window), (at + 8, row), (at + 16, rows), (CLOCK, self.now)):
+                            (WINDOW, window), (at + 8, row), (at + 16, rows)):
             self.m.h_set(cell, value)
+
+    def tick(self):
+        self.m.module_tick(None)
+
+    def draws(self):
+        return self.count('draws'), self.count('drawn')
 
     def turn(self, delta, encoder=6):
         return self.m.module_enc(encoder, delta)
@@ -106,20 +112,46 @@ class LevelScroll(unittest.TestCase):
         self.open('file', window=0)
         self.assertEqual(self.turn(1), 1)
 
-    def test_file_draws_at_once_but_not_more_than_every_16_ms(self):
-        self.open('file')
+    def test_file_draws_at_once_then_once_a_tick(self):
+        self.open('file', rows=12)
         self.turn(1)
-        self.assertEqual(self.count('drawn'), 0x4006df20)
-        for after, want in ((0, FILE_ASK), (8, FILE_ASK), (7, FILE_ASK), (1, 0x4006df20), (15, FILE_ASK), (1, 0x4006df20), (16, 0x4006df20)):
-            self.open('file', after=after)
+        self.assertEqual(self.draws(), (1, FILE_DRAW))
+        for n in range(2, 6):           # three more turns, then the tick that draws them together
+            for _ in range(3):
+                self.turn(1 if n % 2 else -1)
+                self.assertEqual(self.count('draws'), n - 1)
+            self.tick()
+            self.assertEqual(self.draws(), (n, FILE_DRAW))
+        self.tick()                     # nothing new: no draw, and the next turn draws at once
+        self.assertEqual(self.count('draws'), 5)
+        self.turn(1)
+        self.assertEqual(self.draws(), (6, FILE_DRAW))
+
+    def test_a_row_waiting_when_something_opens_is_left_to_stock(self):
+        for up, level in ((MENU_UP, 0), (ATTR_UP, ATTR_LEVEL), (FILE_UP, 0), (0, FILE_LEVEL)):
+            self.open('file')
             self.turn(1)
-            self.assertEqual((self.count('draws'), self.count('drawn')), (1, want), after)
+            self.turn(1)
+            self.m.h_set(UP, up)
+            self.m.h_set(LEVEL, level)
+            self.tick()
+            self.assertEqual(self.draws(), (2, FILE_ASK))
+            self.tick()
+            self.assertEqual(self.count('draws'), 2)
+
+    def test_an_idle_tick_reads_and_draws_nothing(self):
+        self.open()
+        self.m.h_reset()
+        for _ in range(3):
+            self.tick()
+        self.assertEqual((self.count('draws'), self.count('unknown')), (0, 0))
 
     def test_menu_draws_every_turn(self):
         for _ in range(3):
-            self.open('menu', after=0)
-            self.turn(1)
-            self.assertEqual((self.count('draws'), self.count('drawn')), (1, 0x4006d784))
+            self.open('menu')
+            for n in range(1, 4):
+                self.turn(1)
+                self.assertEqual(self.draws(), (n, 0x4006d784))
 
     def test_other_encoders_and_no_turn(self):
         for place in PLACES:
