@@ -1,6 +1,6 @@
 # FM Synth — 0.1.8 experimental
 
-FM Synth 0.1.8 fixes five reports. It needs base 0.8.6 or later and plays the same on base 0.8.11, and nothing about its pages or saved data changes.
+FM Synth 0.1.8 fixes five reports. It needs base 0.8.6 or later and plays the same on bases 0.8.11 and 0.8.12, and nothing about its pages or saved data changes.
 
 - **The first chord plays the right notes ([#590](https://github.com/repeat98/modwerk/issues/590)).** With a scale on, the first chord of a track could start on other notes than every later one.
 - **The first note after PLAY follows HOLD and REL ([#710](https://github.com/repeat98/modwerk/issues/710)).** It rang on until the next trig. Keys played after STOP could end early for the same reason. Both take the length of a step from the project's tempo and the pattern's scale, so they also follow a tempo, a scale or a pattern you changed while stopped.

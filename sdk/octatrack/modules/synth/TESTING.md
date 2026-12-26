@@ -1,10 +1,10 @@
 # FM Synth 0.1.8 experimental
 
-## Five fixes, and base 0.8.11, 24 and 25 December 2026
+## Five fixes, and bases 0.8.11 and 0.8.12, 24 to 26 December 2026
 
 **Not run on a unit.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
-computer. Package `2c3c51bf3642195d001f37c9b73f6f450760f34661ea521c804b60ffe2b711b9` (32,664 bytes), OS 1.40C, MKII panel, on two Modwerk bases built from this repository:
-0.8.11 (identity `6c6d1700`, the published one) and 0.8.10 (`0541c8f4`). The package was installed over the
+computer. Package `2c3c51bf3642195d001f37c9b73f6f450760f34661ea521c804b60ffe2b711b9` (32,664 bytes), OS 1.40C, MKII panel, on three Modwerk bases built from this repository:
+0.8.12 (identity `369c74e1`, the published one), 0.8.11 (`6c6d1700`, published before it) and 0.8.10 (`0541c8f4`). The package was installed over the
 emulated USB link, the machine picked on the panel, and the eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
 
 The readings below "On base 0.8.11" were first taken on base 0.8.10, on two builds of the same days: `f7d26dce` with the first four fixes,
@@ -15,6 +15,32 @@ clock and masks run, and what a START does that comes late. On base 0.8.10 it wa
 - In a third random project they are the same in three takes and within 1 LSB in the fourth. In the fifth, where the crossfader moves, the stems of two FM tracks, main and cue differ from 0.8 s on, by up to 180 of 32,768. `8fc84028` with an idle loop as
   long as this package's extra code gives this package's output in all five, so what differs there is where in the frame the emulator moves the fader.
 - In the sixteen metronome cases only the stems of T1 and T3 were kept. They are the same; in one case they start a sample apart.
+
+### On base 0.8.12
+
+26 December 2026, the same package. Base 0.8.12 opens the fourth FX2 delay block of a DSP core to module effects and starts one module effect a core in a frame. It changes nothing about notes, LFOs, scenes, voices or
+the shared hooks, so only the main cases were run again. T1 and T3 are FM SYNTH; T8 is a sample track with its LFOs at rest unless a row says otherwise.
+
+| Case | Result |
+| --- | --- |
+| Trigs, CHROMATIC keys and MIDI notes; with DEP 1 on T8's LFO 3, and with T8 as a third FM SYNTH | all sound. The clock counts 1,379 or 1,380 of 1,378 frames in half a second, and the masks and every note are those of 0.8.11 |
+| SCALE C LYDIAN, VOIC 4, CHRD MI72 on C: the first chord after the pick, after PROJECT > RELOAD and after a restart | C D E G for 240 ms, as on every later pass |
+| The first note after PLAY after a change of tempo, pattern scale or pattern, and after a power-on at 90 BPM | the lengths of 0.8.11, within 5 ms |
+| The sixteen metronome and STOP cases, metronome on and off | the stems of T1 and T3 are the same samples with the metronome on and off, and every note ends |
+| Keys and MIDI notes on a muted track in DT-T and OTFX-T, then the unmute: 45 cases | silent while muted; the first trig after the unmute plays its own pitch in all |
+| A START the CPU guard holds back, then STOP, a pause, the key or the MIDI note let go; LEG POLY keys let go before the next trig | silent, or the note that is still held; the next trig lasts 145 to 150 ms |
+| Pattern A02 with Part 2 and back, while playing; LFO AUTO CHANGE off and on | the stems of 0.8.11, to 1 LSB |
+| Three FM tracks with locks, a scale and GLIDE beside a FLEX track, four takes, against the same package on 0.8.11 | the same notes at the same places. Two FM tracks and the FLEX track are within 1 LSB, the FM track with FDBK 30 and an LFO on INDX within 5 |
+| 0.1.7 updated with the machine in use, SAVE PROJECT, a restart, 0.1.7 back | accepted; notes and chords as they should be after each step |
+
+**Module effects that arrive while FM Synth plays.** T1 plays a trig on every beat and T3 holds a chord (HOLD INF) for 18 s. Pattern A02 brings a Part with a module effect on FX2 of T1 to T4, twice there and back.
+
+| Effects | Result |
+| --- | --- |
+| Four Mini Verbs 0.3.1, MIX 0 | They start one a frame, in four frames in a row. T1 plays all 39 trigs, T3's chord sounds through and ends with STOP. The stems of T1, T3 and T8 and the main output are, sample for sample, those of the run without effects |
+| The same on 0.8.11, where the fourth is refused | the stems of T1, T3 and T8 and the main output are those of 0.8.12, to 1 LSB |
+| Four ECHO HALLs 0.1.0, REV 60, on 0.8.12 | They start one a frame. T1 plays all 39 trigs with the hall behind them, and the largest step from one sample to the next stays the one of the dry chord's own attack |
+| PROJECT > RELOAD of a project with four Mini Verbs while the pattern plays | Stock stops the sequencer for a load, on 0.8.11 too. The chord ends with it and nothing hangs. All four effects run after the load, and PLAY sounds right the first time |
 
 ### On base 0.8.11
 
@@ -275,7 +301,7 @@ of which is in this release: it stops without them, and both are still to come. 
 - Anything on a unit: the sound, the CPU meter, an MKI, a restart with the module kept, a real keyboard, a real MIDI clock on DIN or USB.
 - A MIDI START whose sender changed the tempo while it sent no clock: the first step then takes the tempo the Octatrack still shows.
 - Pattern Mute, the other module that answers `ev_trig_muted`.
-- LFOs on RATO, FINE, FDBK and DEC. PROJECT > RELOAD and a Part reload on this version.
+- LFOs on RATO, FINE, FDBK and DEC. A Part reload on this version.
 
 # FM Synth 0.1.7 experimental
 
