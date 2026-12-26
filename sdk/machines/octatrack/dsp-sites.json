@@ -9,10 +9,11 @@
      "executed": 25, "hardware": 43, "evidence": "evidence/keybus-tap-timing-20261123.json", "cost": "its tap, per core while the base holds it. executed: instructions a sample for a core's four tracks, seeded, counted statically from its source (resident_dsp.keybus_executed; 25 since Sidechain Compressor 0.2.0's one-pass tap, 41 before). hardware: chip cycles a sample on core 0 of an MKII (load meter, the evidence file): 42.2 for the one-pass tap on 23 November 2026, charged rounded up; 51 on the 41-instruction tap (23 October 2026)"}
   ],
   "sites": [
-    {"index": 0, "name": "dsp_fx1_dispatch", "feature": 8, "module": "sidechain-compressor", "label": "sctap",
+    {"index": 0, "name": "dsp_fx1_dispatch", "features": [8], "module": "sidechain-compressor", "label": "sctap",
      "A": "0x004a7", "B": "0x0029c", "words": 2, "guardSha256": "92441a8fc9f1dd20359d87c8342e3d5653d8c853a274358df0cfc0451c57115b",
      "when": "the dispatcher, for every track on every block, before FX1; X:$420 holds the track",
-     "clobbers": ["a", "b", "r0", "r1", "n1", "x0"], "kind": "exclusive"},
+     "clobbers": ["a", "b", "r0", "r1", "n1", "x0"], "kind": "chain",
+     "contract": "a chain without an exit, the pre-FX1 insert (#2644): the base's stub calls each enabled member in `features` order (bsr), then replays the displaced instruction (move x:>$208,r6) and returns to the dispatcher, which runs FX1. The key bus tap, a base feature, is always first, so the bus and Sidechain's key hear the track as its source left it. A packaged member that follows is entered at its first word with a return on the stack, works on the track's block in place for its own tracks only, may change only the registers listed in clobbers (and r6, which the replay reloads), and always returns (rts)"},
     {"index": 1, "name": "dsp_compressor_proc", "feature": 1, "module": "sidechain-compressor", "label": "scdet",
      "A": "0x01ab1", "B": "0x01871", "words": 2, "guardSha256": "114aacb95ee45437fff14f2dcd91b67e26d8bc42ef3ba2e9f6ae0cb8be1574fa",
      "when": "stock COMPRESSOR's proc, at its first instruction", "clobbers": [], "kind": "exclusive"},
