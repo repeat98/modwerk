@@ -611,13 +611,10 @@ unchanged. A PROJECT menu stayed intact through an install and a removal. Flashe
 `6650236a` (same MKII, 20 October 2026): an install, the first boot's restore and a
 power cycle with six modules kept each left MNL with a solid bar, no key pressed.
 
-**A RAM boot can come back without USB.** On 19 October 2026 one RAM boot of a
-dev twin (`82b9bef4`) ran for over 15 minutes (its log has loads) but never
-enumerated on the Mac: no Elektron device at all, not a dead bridge handle.
-Only a power cycle brought USB back. The same image had RAM-booted cleanly
-before and did again after.
-On 26 December 2026 the MKII went the same way on a RAM boot of the flashed 0.8.11
-image, started from the 0.8.12 release image: no device for over 15 minutes, cause open.
+**A RAM boot can come back without USB** (dev twin `82b9bef4`, 19 October 2026;
+the flashed 0.8.11's own image, 26 December). The log shows it running on for 15
+and 25 minutes, but the Mac sees no Elektron device, not a dead bridge handle.
+Only a power cycle brings USB back.
 
 **An unused setup slot is not free storage.** MIDI NOTE SETUP shows four values, but its window binds all six
 encoders: D and F edit the two `----` slots (setup record +0x03 and +0x05) unseen, and YES commits all six staged

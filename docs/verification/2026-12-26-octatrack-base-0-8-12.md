@@ -1,6 +1,6 @@
 # Octatrack base 0.8.12, 25 and 26 December 2026
 
-Module effects may use all four FX2 delay blocks of a DSP core, and those that a Part change brings in together start one a frame. The code ran on one MKII from RAM as a development build. The release image has started there from RAM, but no pattern was played on it. Nothing was flashed.
+Module effects may use all four FX2 delay blocks of a DSP core, and those that a Part change brings in together start one a frame. The code ran on one MKII from RAM as a development build. The release image ran there from RAM too, and the owner played on it. Nothing was flashed.
 
 ## Comparison with 0.8.11
 
@@ -56,14 +56,16 @@ The click itself cannot be recorded over USB: stock adds it after the point USB 
 
 The release image `369c74e1…` (`.bin` SHA-256 `ea5809f4…`) started from RAM on the MKII. The owner's project loaded, the UI ticks ran on and 26 of 27 saved modules came back. Sidechain Compressor stayed out with refusal 0x102: its package is bound to the exact base and needs the next sync. A release image takes no key presses over USB, so no pattern was played. A `PLAY` step sent to it ended in an error.
 
-**After that the unit left USB.** The next step was a RAM boot of the flashed 0.8.11 image. The unit has not come back on USB since, 08:41. The cause is not known; the screen was not seen.
+**After that the unit left USB.** The next step was a RAM boot of the flashed 0.8.11 image, at 08:41. The unit's log shows that start running for at least 25 minutes with no crash or stall, only without USB. A power cycle brought it back with all 27 modules. The cause is not known; [the traps](../OCTATRACK_HARDWARE_TRAPS.md) have an earlier case.
+
+**The owner's hands-on test, 09:07 to 09:13.** The release image from RAM, Johnson Johnson 0.1.2 and Resonator 0.1.3 as a trial beside 24 saved modules. The owner's words: "ok, works well". Which effects and settings were played was not noted. In the first five minutes the unit's log counts 214 seconds of playing, no skipped render, no late frame, no new crash or stall record, and DSP peaks of 59.4 % on T1–T4 and 42.9 % on T5–T8.
 
 A Part saved with the old versions, in the emulator: Johnson Johnson 0.1.1 and Resonator 0.1.2 on FX1 and FX2 of T1–T3 with changed knobs, taken out, then 0.1.2 and 0.1.3 loaded and played. Each kept its effect id and slots, and no byte of the Part changed.
 
 ## Not tested on a unit
 
-- A pattern playing on the release image, the image from flash, and a power cycle on it.
-- The metronome's click heard or recorded at the outputs while all four FX2 slots of a core hold delays or reverbs.
-- Listening by ear. A project saved with the old module versions and opened with the new ones.
+- The release image from flash, and a power cycle on it.
+- The metronome's click at the outputs while all four FX2 slots of a core hold delays or reverbs: the owner was asked to try it, but no result was noted.
+- A project saved with the old module versions and opened with the new ones.
 - Midiverb, E-Verb and Air Chorus with an empty FX1, Tuned Comb, Cassettebox, and each effect's dearest settings on full slots.
 - A long soak, an external MIDI clock, and an MKI.
