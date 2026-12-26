@@ -124,6 +124,19 @@ int main(void)
     CHECK(modwerk_fxpage_build(26, image, bytes, 2) && TABLE(3)[26] == 4 &&
           TABLE(1)[26] == ADDR(pages[26]) && be32(pages[26] + 0x106) == 0x40047254u);
     modwerk_fxpage_drop(26);
+    /* Stock's other OS 1.40C widgets are listed too (0.8.7-0.8.10 refused them: Bus Comp, Push Pull), and a slot
+     * may name stock widgets twice, the last one staying; an address beside them is still refused. */
+    static const uint32_t stock_widgets[] = {0x40046ab4u, 0x40046c28u, 0x40046f10u, 0x40047084u};
+    for (unsigned i = 0; i < 4u; ++i) {
+        bytes = recipe(); image[52] = 1, image[53] = 6, image[54] = 4;
+        put32(image + 56, 0x40047254u); put32(image + 64, stock_widgets[i]);
+        CHECK(modwerk_fxpage_validate(26, image, bytes, 2));
+        CHECK(modwerk_fxpage_build(26, image, bytes, 2) && TABLE(1)[26] == ADDR(pages[26]) &&
+              be32(pages[26] + 0x106) == stock_widgets[i]);
+        modwerk_fxpage_drop(26);
+    }
+    bytes = recipe(); put32(image + 64, 0x40047086u); CHECK(!modwerk_fxpage_validate(26, image, bytes, 2));
+    bytes = recipe(); put32(image + 64, 0x40057084u); CHECK(!modwerk_fxpage_validate(26, image, bytes, 2));
     /* Refused before any write, page and image alike: formatter code over a record or the head, a repeated or
      * overlapping fixup, a second formatter's code inside the first's. A fixup there would move what is read next. */
     uint8_t page_before[PAGE], image_before[256];

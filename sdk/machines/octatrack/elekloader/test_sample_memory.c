@@ -3,7 +3,9 @@
  * a record gets the top run of the free list, both rows lose it and total drops; a cold init keeps the run out of the
  * fresh list and clears around it, so its contents stay; removal clears the pages and pushes them back on top; a
  * replacement asking for as many pages keeps the run; a run below page 171, a fragmented top, too few free pages and a
- * record of another ABI are refused and change nothing. No stock byte is used. */
+ * record of another ABI are refused and change nothing. The battery word keeps the borrowed count, so a power-up's
+ * first cold init takes the run before the project's samples fill the pool; the restored borrower adopts it, and with
+ * none it goes back. No stock byte is used. */
 #define SM_HOST
 #include <stdint.h>
 #include <stdio.h>
@@ -27,6 +29,8 @@ static void clear(void *at, uint32_t bytes)
 #define TOTAL total_
 #define CLEAR(at, bytes) clear((void *)(at), (bytes))
 #define BASE arena
+static uint32_t kept_[2];                                       /* the battery word, kept through a power cycle */
+#define KEPT kept_
 #include "modwerk_events.h"
 static volatile struct modwerk_sample_memory *row;
 #define ROW row
@@ -41,6 +45,10 @@ static void cold_init(void)
     used_ = 0, total_ = COUNT, clears = 0;
     mw_arena_clear(arena, (COUNT + 1u) * 6144u);
 }
+/* A power cycle: the base's .bss starts at zero, the battery word stays, and stock's boot runs a cold init. */
+static void power_up(void) { first = pages = 0, holder = 0, booted = 0; cold_init(); }
+/* The project's samples, loaded after the cold init: n pages from the bottom. */
+static void samples(uint32_t n) { used_ += n; }
 /* A recorder's reserve: it pops the top entry and zeroes it in both rows (0x400948cc). */
 static void recorder_pop(uint32_t n) { while (n--) { --total_; list[total_] = 0, shadow[total_] = 0; } }
 static int in_list(uint32_t page) { for (uint32_t i = 0; i < total_; ++i) if (list[i] == page) return 1; return 0; }
@@ -99,7 +107,46 @@ int main(void)
     row = &other; modwerk_sample_memory_service(); CHECK(!other.at && total_ == COUNT);
     CHECK(masked == 0 && masks > 0);
 
+    /* The word follows the set: a refused record still names its pages, no record none. */
+    CHECK(kept_[0] == 0 && kept_[1] == 0);                      /* another ABI's record: none */
+    used_ = COUNT - 50u; row = &kits; kits.at = 0; modwerk_sample_memory_service(); used_ = 0;
+    CHECK(!kits.at && kept_[1] == 100u && (kept_[0] ^ kept_[1]) == 0x4d57534du);
+    row = 0; modwerk_sample_memory_service(); CHECK(kept_[0] == 0 && kept_[1] == 0);
+
+    /* Before: a power-up whose project fills the pool before the restore leaves the borrower without pages. */
+    power_up(); samples(COUNT - 60u); recorder_pop(10);
+    row = &kits; kits.at = 0; modwerk_sample_memory_service();
+    CHECK(!kits.at && total_ == COUNT - 10u && kept_[1] == 100u);
+
+    /* Now the next power-up takes the top run first: the project's samples load below it, and the restore adopts it. */
+    memset(arena + 501u * 6144u, 0x77, 100u * 6144u);           /* what DRAM holds at power-on */
+    power_up();
+    CHECK(total_ == 500u && !in_list(501) && !in_list(600) && in_list(500) && pages == 100u && first == 501u);
+    CHECK(clears == 1 && cleared_from[0] == 0 && cleared_bytes[0] == (COUNT + 1u) * 6144u && arena[501u * 6144u] == 0);
+    samples(450u); recorder_pop(10);                              /* stock gets what is left */
+    CHECK(total_ == 490u && used_ == 450u);
+    kits.at = 0; row = &kits; modwerk_sample_memory_service();
+    CHECK(kits.at == arena + 501u * 6144u && total_ == 490u && kept_[1] == 100u);
+    cold_init(); CHECK(total_ == 500u && !in_list(501) && kits.at == arena + 501u * 6144u); /* LOAD PROJECT keeps it */
+
+    /* A restore that brings no borrower (FUNC held, the set changed elsewhere): the run goes back on top. */
+    power_up(); CHECK(pages == 100u && total_ == 500u);
+    row = 0; modwerk_sample_memory_service();
+    CHECK(!pages && total_ == COUNT && list[COUNT - 1u] == COUNT && kept_[1] == 0);
+    power_up(); CHECK(!pages && total_ == COUNT);                 /* nothing kept: stock's power-up */
+
+    /* A borrower asking for another count: the power-up's run goes back, then a fresh take. */
+    keep(80u); power_up(); CHECK(pages == 80u && total_ == 520u);
+    row = &kits; kits.at = 0; modwerk_sample_memory_service();
+    CHECK(kits.at == arena + 501u * 6144u && total_ == 500u && kept_[1] == 100u);
+
+    /* A damaged word or a count past the limit reserves nothing. */
+    row = 0; modwerk_sample_memory_service();
+    kept_[1] = 100u, kept_[0] = 0x12345678u; power_up(); CHECK(!pages && total_ == COUNT);
+    kept_[1] = 500u, kept_[0] = 0x4d57534du ^ 500u; power_up(); CHECK(!pages && total_ == COUNT);
+    CHECK(masked == 0);
+
     if (failures) { fprintf(stderr, "%u sample memory checks failed\n", failures); return 1; }
-    puts("Sample memory: take, cold init around the run, replacement, return, refusals passed.");
+    puts("Sample memory: take, cold init around the run, replacement, return, refusals, power-up reservation passed.");
     return 0;
 }

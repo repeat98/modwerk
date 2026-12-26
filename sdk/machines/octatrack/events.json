@@ -2994,7 +2994,7 @@
    "room": 8,
    "when": "the frame-builder copy of the LFO depth read",
    "context": "a task (UI, MIDI, sequencer or project file): short, no firmware call that can block",
-   "contract": "The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes.",
+   "contract": "The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. A resting LFO is not delivered: depth 0, a destination below 30, a TRIG mode other than HOLD and one of the waves 0-5, 8, 9 or 11-18. Track 1's LFO 3 is delivered in every frame at any depth, so a per-frame clock may run there.",
    "order": "10-29: a machine claiming its own tracks (claims set); 30-49: a machine's bundled feature; 50-69: a standalone feature module. The first record that claims the call takes it.",
    "subscribers": [
     {

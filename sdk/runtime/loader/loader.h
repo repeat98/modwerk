@@ -193,9 +193,12 @@ uint32_t modwerk_runtime_broken(void);               /* the first live module wh
 uint32_t modwerk_runtime_free(uint32_t *largest);    /* pool bytes free, and the largest free run */
 unsigned modwerk_runtime_list(uint8_t *out, unsigned first, unsigned most); /* INVENTORY: 4 + 24 x entries bytes */
 enum runtime_refusal modwerk_runtime_refusal(void);
-void modwerk_runtime_refused(enum runtime_refusal why); /* a machine check that refuses before the loader (Octatrack modset.c) */
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place); /* a machine check that refuses before the loader (Octatrack modset.c) */
+/* The package of a set the refusal is about, counted from 1 in the order the host sent them; 0 none, or a package on
+ * its own. It stays until the next package or set is prepared, or the set's next row goes through. */
+unsigned modwerk_runtime_refused_place(void);
 unsigned modwerk_runtime_refused_event(void);         /* after RUNTIME_EVENT: that event's hook index */
-/* Which admission check refused the last prepare, so one refusal code from several checks can be told apart
+/* Which admission check refused the last prepare, or a set's row at its switch, so one refusal code from several checks can be told apart
  * (RUNTIME_MEMORY: the pool, a claim meeting the machine's buffers, or the DSP's limits). None for every other refusal. */
 enum runtime_check { RUNTIME_CHECK_NONE, RUNTIME_CHECK_POOL, RUNTIME_CHECK_CLAIMS, RUNTIME_CHECK_METADATA, RUNTIME_CHECK_DSP };
 enum runtime_check modwerk_runtime_refused_check(void);
@@ -257,6 +260,10 @@ void modwerk_machine_unlock(uint32_t);
 unsigned modwerk_machine_paused(struct runtime_span *, unsigned max, const struct runtime_context *);
 /* Canonical value for reachability comparisons across mapped RAM aliases. */
 uint32_t modwerk_machine_reference(uint32_t);
+/* With the machine locked: is `value` surely a return address into stock or base code (inside it, right after a call
+ * instruction)? Never for an address in the module pool. A scan of a paused stack uses it to tell two neighbouring
+ * words from a reference. Weak: 0, not known, which only makes the loader refuse more. */
+int modwerk_machine_return_address(uint32_t value);
 /* DSP effects: may `to` take `from`'s place (either may be absent: count 0)?
  * A runtime_refusal; checked at admission and again, masked, at the switch,
  * which then calls dsp_switch. A machine without a DSP loader refuses any. */
@@ -276,6 +283,8 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
 /* 1 while a restore switches (an Undo, or the rollback after a failed self-test): it puts a position back as it was
  * before its change, so a machine may make a track that runs the outgoing module dry first (Octatrack, dsp.c). */
 int modwerk_runtime_restoring(void);
+/* 1 in the admission a switch repeats, 0 in a prepare's: only a switch may touch what a track runs. */
+int modwerk_runtime_switching(void);
 /* ABI 9: the base feature bits this base provides to packages (`requires`); weak, 0 by default (the Octatrack's
  * on-demand base: sdk/machines/octatrack/dsp-sites.json's features). */
 unsigned modwerk_machine_dsp_features(void);

@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 3,
+  "id": "turing",
+  "name": "Turing",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "paulsso",
+    "credits": [
+      "paulsso"
+    ]
+  },
+  "maintainers": [
+    "paulsso"
+  ],
+  "presentation": {
+    "label": "TURING",
+    "family": "Modulation",
+    "summary": "A looping random sequence for one sound parameter per track: let it change, lock the line you like, flip cells by hand and write it into the pattern as p-locks.",
+    "overview": "Each voice track gets a 16-cell loop that moves on one cell every step and turns what it holds into a value around the knob: a tune, a filter, a decay. LCK decides how it changes: left of 64 cells are drawn again, at 64 it repeats, right of 64 cells are inverted. On TUN the notes keep to the pattern's PAD SCALE. YES writes the loop into the pattern as ordinary p-locks on every step, and NO right after puts everything back. This version doesn't move the sound while the pattern plays yet: you hear the loop once it's written. Moving it live waits for a change to the Modwerk base.",
+    "highlights": [
+      "A loop per voice track, 2 to 16 steps, on one parameter.",
+      "LCK: let it change, lock it at 64, or invert it for a loop twice as long.",
+      "FUNC + trig keys flip cells; the trig LEDs show the loop.",
+      "TUN keeps to the pattern's PAD SCALE.",
+      "YES writes plain p-locks; NO right after undoes it."
+    ],
+    "usage": [
+      "Pick a voice track with a few trigs, press LFO and then LFO again: the TURING page opens.",
+      "Press knob A, choose TUN with UP and DOWN, and press YES. Turn knob B to DEP +12 and knob D to LEN 8.",
+      "Press PLAY and turn knob C left of 64: the loop's cells keep changing. Hold FUNC and turn knob C to lock the loop at 64, and hold FUNC and press trig keys to flip cells.",
+      "Press STOP, then YES: BAKED. Press PLAY and hear the melody, in the pattern's PAD SCALE, written as p-locks on every step.",
+      "Press NO right after YES to undo it, or set DST to OFF to stop using TURING on that track."
+    ]
+  },
+  "access": {
+    "location": "The TURING page, behind LFO on a voice track: press LFO, then LFO again.",
+    "steps": [
+      "Select a voice track and press LFO twice: the TURING page opens.",
+      "Press knob A to choose the parameter (DST), then set DEP, LCK and LEN with knobs B, C and D.",
+      "Hold FUNC and press trig keys to flip cells of the loop.",
+      "Press YES to write the loop into the pattern; press NO right after to undo."
+    ],
+    "screenshots": [
+      "media/turing-page.png",
+      "media/turing-list.png",
+      "media/turing-baked.png",
+      "media/turing-undone.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "DST (knob A, or press A)",
+      "default": null,
+      "doc": "The parameter the loop moves: the machine's SRC parameters, then some from SMPL, FLTR and AMP. UP and DOWN move in the list, YES or A takes it, NO closes. OFF turns TURING off for the track.",
+      "labels": null
+    },
+    {
+      "name": "DEP (knob B)",
+      "default": 32,
+      "doc": "How far the loop swings around the knob, -64 to +63; negative turns the line upside down. On TUN full depth is two octaves each way.",
+      "labels": null
+    },
+    {
+      "name": "LCK (knob C)",
+      "default": 64,
+      "doc": "0 to 63: cells are drawn again as they come round, more often further left. 64: the loop repeats exactly. 65 to 127: cells are inverted, more often further right; 127 gives a loop twice as long.",
+      "labels": null
+    },
+    {
+      "name": "FUNC + knob C",
+      "default": null,
+      "doc": "Sets LCK to 64, so the loop stays as it is.",
+      "labels": null
+    },
+    {
+      "name": "LEN (knob D)",
+      "default": 16,
+      "doc": "The loop's length, 2 to 16 steps.",
+      "labels": null
+    },
+    {
+      "name": "FUNC + trig keys",
+      "default": null,
+      "doc": "Flip a cell of the loop. While FUNC is held the trig LEDs show the loop. Without FUNC the trig keys place trigs as on any page.",
+      "labels": null
+    },
+    {
+      "name": "YES",
+      "default": null,
+      "doc": "Writes the loop into the pattern as p-locks on every step of the track, adds lock trigs on empty steps, and sets DST to OFF.",
+      "labels": null
+    },
+    {
+      "name": "NO right after YES",
+      "default": null,
+      "doc": "Puts the locks, lock trigs and DST back as they were. Any other key, knob, page, track or pattern first keeps the write.",
+      "labels": null
+    },
+    {
+      "name": "PAD SCALE (TRACK menu)",
+      "default": null,
+      "doc": "On TUN every value keeps to the pattern's scale and key. CHROMATIC uses every semitone.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "It doesn't move the sound while the pattern plays yet: you hear the loop once YES has written it. The live part waits for a Modwerk base hook.",
+      "If the pattern has no lock memory left for the parameter, YES says LOCK MEM FULL! and writes nothing.",
+      "Undo works only right after YES.",
+      "If DICE LOCK follows the same parameter on the same track, its next knob turn rewrites the locks TURING wrote.",
+      "On TUN a trig with a note of its own can land outside the scale.",
+      "The destination list follows the machine's parameter order, not always the knob order on SRC.",
+      "Tried on one MKII with 16- and 64-step patterns, through a power cycle, and beside Euclidean Accents; other track speeds and other Rytm modules beside it not tried."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_render_in",
+      "ev_project",
+      "ev_draw",
+      "ev_tick",
+      "ev_enc",
+      "ev_key"
+    ],
+    "claims": [
+      "ui:LFO page key, a later press (TURING page, core_view_pages)",
+      "ui:knobs A-D, A press, arrows, YES, NO on the TURING page",
+      "ui:trig keys 1-16 and their LEDs on the TURING page",
+      "page:19"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 9448,
+    "fastBytes": 0,
+    "load": {
+      "display": "About 0.6 % of the audio block while a pattern plays",
+      "method": "hardware",
+      "conditions": "The base's audio load reading over the link (window average, eight readings 2.5 s apart) on the author's MKII, OS 1.74, pattern A01 playing with BD's DST on TUN: TU09 (development base + TURING) 52.05 % and 52.08 % in two runs, DV01 (the same base alone, same project) 51.48 % (23 December 2026). Window peaks 63.2 % to 64.8 % on both. UI tick and drawing time not measured."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "3ca7bda1a732f1fcd8d9becf937da167ab18edc99c7a3eaa43e94dce8b21ca4c",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-23",
+      "tester": "paulsso",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on paulsso's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the development base (TU04 to TU09; TU09's image 2a29bb27… is what this source links). The page, DST list, DEP, LCK, FUNC + LCK and LEN; YES writing TUN, SWD and LEV locks that match the loop step for step (CH LEV read back and fitted exactly); NO right after YES putting all 16 steps back byte for byte and removing the lock trigs it made; plain trig keys placing trigs, FUNC + trig flipping cells, the trig LEDs showing the loop. Then on the package's image: a melody baked on TUN in a pad scale judged by ear, a 64-step bake, a power cycle with loops, settings and locks kept, LOCK MEM FULL! writing nothing on a full pattern, and TURING beside Euclidean Accents 1.2.0 (image TE01). Audio load about 0.6 % of a block above the base alone; 9,448 bytes of the shared mod area.",
+      "limitations": [
+        "Ran from RAM on a development base with a USB test link, not the published base.",
+        "Not run: track speeds other than 1X, Rytm modules other than Euclidean Accents beside it, UI tick and drawing time."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Unit (author's MKII, RAM boot over the development link on the development base): TU04 to TU09. YES writes TUN, SWD and LEV locks matching the loop step for step; NO puts all 16 steps and the lock trigs back exactly (TU09); FUNC + trig flips cells, the trig LEDs show the loop. rytm-emu: explore, bake, values, FUNC + LCK and undo cases pass. Host tests pass. Audio load about 0.6 % of a block above the base alone.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Pick a voice track with a few trigs, press LFO and then LFO again: the TURING page opens.",
+          "Press knob A, choose TUN with UP and DOWN, and press YES. Turn knob B to DEP +12 and knob D to LEN 8.",
+          "Press PLAY and turn knob C left of 64: the loop's cells keep changing. Hold FUNC and turn knob C to lock the loop at 64, and hold FUNC and press trig keys to flip cells.",
+          "Press STOP, then YES: BAKED. Press PLAY and hear the melody, in the pattern's PAD SCALE, written as p-locks on every step.",
+          "Press NO right after YES to undo it, or set DST to OFF to stop using TURING on that track."
+        ]
+      },
+      "screenshots": [
+        "media/turing-page.png",
+        "media/turing-list.png",
+        "media/turing-baked.png",
+        "media/turing-undone.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by paulsso: no code, samples or tables from any instrument. The idea follows Tom Whitwell's Turing Machine (Music Thing Modular); no code from it is used. The scale intervals are music theory, written out in the source."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "TURING",
+      "alt": "Eight register cells with an arrow from the last back to the first, above a stepped line of values.",
+      "credit": "paulsso",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    },
+    {
+      "path": "media/turing-page.png",
+      "kind": "screenshot",
+      "caption": "Press LFO twice on a voice track: the TURING page shows the parameter, DEP, LCK, LEN and the loop moving with the pattern.",
+      "alt": "The TURING page: TUN, DEP +12, LCK 47, LEN 8, a row of filled and empty cells and a depth bar below.",
+      "credit": "paulsso documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "2a29bb27ca4bec82350b797d6cfbe17ca6e4dd08a57df565f5333b4ee9852970",
+        "setup": "The author's Analog Rytm MKII running TU09 from RAM: the Modwerk development base (plain variant) and this folder's TURING 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/turing-list.png",
+      "kind": "screenshot",
+      "caption": "Press knob A to choose what the loop moves; UP and DOWN pick, YES takes it.",
+      "alt": "A list over the TURING page with LEV, TUN highlighted, DEC, HLD, SWT and SWD.",
+      "credit": "paulsso documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "2a29bb27ca4bec82350b797d6cfbe17ca6e4dd08a57df565f5333b4ee9852970",
+        "setup": "The author's Analog Rytm MKII running TU09 from RAM: the Modwerk development base (plain variant) and this folder's TURING 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/turing-baked.png",
+      "kind": "screenshot",
+      "caption": "Press STOP, then YES: the loop is written into the pattern as p-locks and DST goes back to OFF.",
+      "alt": "The TURING page with OFF, DEP +12, LCK 47, LEN 8 and a box reading BAKED.",
+      "credit": "paulsso documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "2a29bb27ca4bec82350b797d6cfbe17ca6e4dd08a57df565f5333b4ee9852970",
+        "setup": "The author's Analog Rytm MKII running TU09 from RAM: the Modwerk development base (plain variant) and this folder's TURING 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/turing-undone.png",
+      "kind": "screenshot",
+      "caption": "Changed your mind? NO right after YES puts the pattern back as it was.",
+      "alt": "The TURING page with TUN back and a box reading UNDONE.",
+      "credit": "paulsso documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "2a29bb27ca4bec82350b797d6cfbe17ca6e4dd08a57df565f5333b4ee9852970",
+        "setup": "The author's Analog Rytm MKII running TU09 from RAM: the Modwerk development base (plain variant) and this folder's TURING 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    }
+  ]
+}

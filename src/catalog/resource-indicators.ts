@@ -60,11 +60,12 @@ export function moduleResourceIndicators(document: ModuleDocument) {
   const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
   return (['cpu', 'dsp', 'memory'] as const).map(id => {
     if (id === 'cpu' && booked) {
-      const value = booked.first + '%'
+      const first = Math.round((booked.first + booked.rest) * 10) / 10, value = first + '%' // its first track wakes the module: both, as module-cautions.ts
       return {
-        id, label: 'CPU', ariaLabel: 'CPU cost', value, score: booked.first, maximum: 100, fill: booked.first,
+        id, label: 'CPU', ariaLabel: 'CPU cost', value, score: first, maximum: 100, fill: first,
         status: 'Measured · first track',
-        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
+        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it'
+          + (booked.rest > 0 ? '. As long as any Part of the project uses it, ' + booked.rest + '% of that runs on all its other Parts too' : ''),
         description: 'The longest audio frame\'s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.measured,
         source: booked.source,
         sourceInModwerk: true,
