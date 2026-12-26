@@ -1,12 +1,69 @@
 # Shatter testing
 
+## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
+
+**Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/`.
+
+What changed: one loop body serves left and right, the knob values stay in registers and one six-word table, CRSH's rate is one shift instead of seven steps, and the sample loop finds LIM's peak itself. r1, r3 and r4 are set to step linearly at the start of every call, so an effect before SHATTER cannot leave them wrapping. Knobs, the FOLD table, defaults and latency are unchanged. The DSP source is `shatter.asm`; `upstream/` is the unchanged import.
+
+| | 0.1.0 | 0.1.1 |
+|---|---|---|
+| Program words a core | 624 (496 code, 128 table) | 485 (357 code, 128 table) |
+| State words | 32 | 38 ($00 to $25) |
+| Chip model, whole block, cycles a sample | 410.6 | 275.3 |
+| Chip model, a trig inside the block | 434.9 | 300.6 |
+| Chip model at the default knobs, whole block | 207.2 | 136.8 |
+| Executed instructions a sample, whole block | 233.4 | 187.4 |
+| Executed instructions a sample, a trig inside the block | 246.4 | 200.9 |
+
+Dearest setting: MODE SOFT with CLIP, CRSH, DRV and FOLD on and low enough that LIM at 127 still works. The package should declare **201 executed instructions**, which the base books at 7/4: 352 cycles, so eight copies take 2,816 of the 3,120 it has on T5 to T8.
+
+| Check, all in `dsp_host` | Result |
+|---|---|
+| `identity.py` (part of `verify.py`): 38 cases, 388 renders against pins taken from 0.1.0. Every knob at both ends, every MODE, knobs that jump and ramp, LFO dirt, a trig split after 1 to 15 frames, address registers left wrapping, both cores, eight copies on one core, silence, full scale, -1.0, clicks, DC, the state filled from two seeds | every sample equal |
+| The same with the lines that set m1, m3 or m4 taken out | fails for each of the three |
+| 60 one-line faults planted in the new source, `identity.py` on each | 54 caught. Of the six others, five change nothing: two clears in init of cells every call writes, a `tst` and a move that repeat what is already there, and the depth of the bit reduction (next section). The sixth takes out init's `clr a`, which the emulator cannot show because it enters init with a at 0 |
+| `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.0 | 49 of 49 renders equal; it still ends with DIFFERS because the state words moved |
+| 240 more random stereo renders, output and the kept state after every block (mapped to the new cells) | equal |
+| `verify.py` | all pass. The comparison of the source text with `upstream/shatter.asm` is now the comparison of the sound with 0.1.0 |
+| `perf.py`: eight copies on one core with trig splits, every knob new every 17 blocks, 2 s | no stray write, no clobber, no hang; peak 1,557.3 instructions a sample |
+
+### CRSH does not reduce bits, in 0.1.0 or 0.1.1
+
+Found while comparing, and left as it is because this version keeps the sound. CRSH shifts the sample right by 1 to 12 bits and left again to drop its low bits, but the accumulator is 56 bits wide and keeps them, so nothing is dropped. Taking the two shifts out changes no sample in any of the 388 renders. What CRSH does today is the sample-rate reduction alone. Making the bit reduction work would change the sound of saved projects; that is the author's decision.
+
+### The old unit readings of 0.1.0
+
+- **618 to 639 cycles** (`evidence/cpu-price.json`, 6 December: +14.1 points on T1) is not one SHATTER. The core's load rose by 14.5 points when the package was installed and used nowhere, and picking SHATTER on T1 then changed it by -0.4. On 16 December, on another base, installing it changed nothing (`docs/verification/2026-12-16-octatrack-module-load.csv`: 40.42 % against 40.3 % for its neighbours in the list). The likely reason is that the Part under test still named SHATTER on three of T1 to T4, which play dry until the package is installed: 3 x 206.2 = 619. The record does not hold the Part, so this stays an inference.
+- **466 cycles** (a sweep on 22 December, core 0, all knobs at maximum) is above the peak of 395.3 read for the same setting on the same core. Core 0 read 388 and 363 at that setting in the two other sweeps of that day, and core 1 read 399.3 in the same sweep. One bad reading.
+- What is left agrees with the model: 206.2 at the defaults on both cores (model 207.2), and 386 at maximum after the 3.4 % by which core 1 always reads higher (model 381).
+
+0.1.1 still needs its own reading.
+
+### Instruction forms the chip has not run in SHATTER
+
+Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, by operation, registers and parallel move. Every operation and every move below runs somewhere already; these pairs are new.
+
+- `add b,a #N,b`, `cmp x0,a n6,y1`, `mac x0,y1,b x:(r)+,y1`, `mpy y0,x0,a x:(r),y1`, `mpy y1,y0,a x:(r),x0`, `mpy y1,y0,a y0,b`, `sub b,a x:(r)+,y1`, `sub b,a x:(r)-n,x0`, `tfr y0,a x0,b`, `tst b a,y0`, `tst b y0,a`.
+- The move `b,x:(r)+ b,y0` alone; stock runs it beside a `mac` and a `tfr`.
+- A `do` inside the sample loop that ends one instruction before it. Stock has the same.
+
+### On a unit
+
+| Row | Result |
+|---|---|
+| Sound against 0.1.0, by recording and by ear | not tested |
+| DSP load and CPU price (`npm run device:price`), in a Part that names SHATTER nowhere else | not tested |
+| Eight on a core, trig splits, Part changes, Part reload | not tested |
+| Saved projects from 0.1.0, power cycle with it installed | not tested |
+
 ## Version 0.1.0-experimental
 
 Native source: sambanks/octabam `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. `import-record.json` lists each copied file with its source Git blob and SHA-256. The full MIT licence and copyright notice remain in `LICENSE` and `upstream/LICENSE`.
 
-The shipped Modwerk package is `public/octatrack-modules/shatter/0.1.0-experimental.mwrm`, SHA-256 `7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837`.
+The 0.1.0 package is `public/octatrack-modules/shatter/0.1.0-experimental.mwrm`, SHA-256 `7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837`.
 
-## Native and host checks
+## Native and host checks of 0.1.0
 
 The pinned Octabam source's `make check REMIX=shatter` passed its runnable checks and restored the shipping image. Its USB runtime check did not run. `tools/verify/verify_shatter.py` passed its control, feedback, limiter, two-instance and runaway checks. The pinned DSP56300 toolchain was `8b731966f9792789adc39fe180a8cf68508f816a`. `make cycles REMIX=shatter` counted 238 DSP cycles/sample per instance. The native build used 494 DSP program words per core, a shared 128-word FOLD table per core, 32 X-state words per instance and 1,644 bytes of native ColdFire code/data with no BSS. Four FX2 instances account for 952 counted cycles/sample before stock work. These are native build estimates, not chip measurements.
 

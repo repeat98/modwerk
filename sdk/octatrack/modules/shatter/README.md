@@ -1,6 +1,8 @@
 # Shatter
 
-Version 0.1.0-experimental · by @ilia-murzinov
+Version 0.1.1-experimental · by @ilia-murzinov
+
+0.1.1 is the sound of 0.1.0 for less DSP time. It has not run on a unit yet; the unit results in [TESTING.md](TESTING.md) are of 0.1.0.
 
 ## Overview
 
@@ -39,7 +41,11 @@ SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2 and appears be
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and scripted MKII unit tests passed on the current catalog package. The submitter reports that listening, the requested manual checks, Keep, Part reload and a power cycle passed. No post-cycle USB read was available.
+See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. 0.1.1 needs 301 instead of 435 cycles a sample in our chip model (worst case, a trig inside the block) and 485 instead of 624 program words. In the DSP emulator it is 0.1.0 sample for sample (`identity.py`, part of `verify.py`). Not tested on a unit.
+
+Try it on your unit: `npm run module:dev -- shatter --cycles 201 --cycles-kind executed --state 38`.
+
+For 0.1.0, host DSP tests, performance analysis and scripted MKII unit tests passed on its catalog package. The submitter reports that listening, the requested manual checks, Keep, Part reload and a power cycle passed. No post-cycle USB read was available.
 
 ## Authorship and licences
 
