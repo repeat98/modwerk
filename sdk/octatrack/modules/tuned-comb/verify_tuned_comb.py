@@ -333,8 +333,10 @@ def loop_impulse(n, a=1 << 22):
     """an impulse AT THE LOOP: a, then a >> DCB_SHIFT held. The input's DC
     blocker passes it as exactly an impulse (the first sample sets its dc to
     a/1024, and every one after gives hp = 0), so the gates below measure the
-    loop as before the blocker; its own gate is the DC one (7)"""
-    return [a] + [a >> REF.DCB_SHIFT] * (n - 1)
+    loop as before the blocker; its own gate is the DC one (7). It comes once
+    the start is over (REF.START blocks, the loop silent in them)"""
+    lead = REF.START * FRAMES
+    return [0] * lead + [a] + [a >> REF.DCB_SHIFT] * (n - lead - 1)
 
 
 N5 = 20000
