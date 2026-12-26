@@ -153,6 +153,14 @@ def main():
         same("2 SPUT 127 with slot 9's byte and the low byte set (OCTV)", G.Instance(nl, nr, knobs=with_mode(R.DEFAULTS, 3)),
              pwords=[(0, 0xd, sword)], raw={0xd: sword})
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
+        # what another effect may leave behind: odd modifiers, offsets and addresses before init and before proc
+        # (init must keep r1, n1 and m1; the dispatcher sets r0, r6, r7 and n7 and needs m0, m6 and m7 linear)
+        stale = "".join(f"        move    #>$000003,m{k}\n        move    #>$001235,n{k}\n        move    #>$004321,r{k}\n" for k in range(2, 6))
+        after = G.assemble(f"stale_i:\n{stale}        bra     init\nstale_p:\n        move    #>$000003,m1\n{stale}        bra     proc\n"
+                           + SOURCE.read_text(), work, name="stale")
+        after.syms.update(init=after.syms["stale_i"], proc=after.syms["stale_p"])
+        gate.same("2 registers left odd by another effect before init and proc",
+                  G.run(after, [G.Instance(nl, nr, rows=rows)], split=5).outputs[0], R.render(nl, nr, rows, split=5)[:2])
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows_mode_changes()),
                              G.Instance(t, nl, knobs=with_mode(R.DEAREST, 3))])
