@@ -415,7 +415,7 @@
       "key": "BBD",
       "author": "JamCones",
       "source": "modules/bbd/manifest.py",
-      "sourceSha256": "141d6adda2393ed00db02c1b768dc0625e2ae7635405d5ab7053a31f6caef40e",
+      "sourceSha256": "14d39a8af0c46d292c4b87e3f5962cb40b7af913c709a85d2ce11ff4b641a4ef",
       "detours": [
         {
           "address": 1073761548,

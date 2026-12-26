@@ -222,6 +222,12 @@
    "identities": [
     "369c74e1b37b6c3e2cf63a4496a55d609aa82d7ed0843d55e26947785a9368f8"
    ]
+  },
+  {
+   "version": "0.8.13",
+   "identities": [
+    "ae0c77e1c05370ef745aa0b3b9add60cbc52d5ad091355e8eec38723da2912d0"
+   ]
   }
  ]
 }
