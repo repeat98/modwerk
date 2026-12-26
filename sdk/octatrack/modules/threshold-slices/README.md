@@ -1,0 +1,72 @@
+# Threshold Slices
+
+Version: `0.1.5-experimental` · author: @jonathanwardle1992-beep.
+
+## Overview
+
+CREATE THRESHOLD SLICES chops the current trim where the level rises. It is on the audio editor SLICE menu, under DELETE ALL SLICES and above CREATE SLICE GRID. With Beat Slicer installed, this row sits under CREATE BEAT GRID.
+
+A slice starts about 2 ms before a hit and ends at the next start. A hit is a rise after the level has fallen to half of the last hit, and it counts when it peaks above the threshold. Turning the threshold down never finds fewer slices. A held note stays one slice. The last slice ends at the trim. The first start stays at the trim, so the audio before the first hit is still a slice.
+
+## Controls
+
+Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.
+
+| Control | Behavior |
+| --- | --- |
+| Encoder A | THR: threshold, 10 to 100 in steps of 10, as a percent of the loudest point in the trim. Higher keeps fewer hits. |
+| Encoder B | GAP: minimum gap, 10, 20, 50, 100, 200 or 400 ms. |
+| Encoder C | CH: L+R uses the louder side. L and R use that side only. |
+| YES | When the scan has finished, opens the stock CREATE SLICES? or REPLACE SLICES? question. Markers change only after that second YES. |
+| NO | Close the popup. Nothing is written. |
+
+The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold, or the trim is empty. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The slice count shows once a scan finishes with CREATE, REPLACE or EMPTY, and also beside WAIT or REFUSED when the scan itself finished; while scanning, and after OVER64, SHORT or CHECK, it is left blank. NO READ means this base cannot hand the module the waveform yet.
+
+## Usage
+
+1. Stop recording into the buffer you are editing. Press STOP before you open the popup: starting or stopping the pattern closes it.
+2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes minutes: about five and a half for a 16.5 MB one. Turning THR or GAP during a scan does not start it again, and after it the answer usually changes at once. Turning CH starts the scan again, and a low THR on a long, busy sample reads it a second time.
+3. Press YES, then YES at the stock question. Play the slices with slice mode on. DELETE SLICE and DELETE ALL SLICES clear them the usual way.
+
+### Quick tutorial: chop a loop on its hits
+
+1. Press STOP. Pick a Flex or Static sample, or a finished recorder buffer that is not recording.
+2. Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES. The scan starts and shows its progress.
+3. Turn A for THR, B for GAP and C for CH. For example, raise GAP to 200 for fewer, longer slices.
+4. When the popup shows CREATE or REPLACE and a count, press YES, then YES at the stock question. The markers appear on the waveform.
+5. Press NO to leave without writing. DELETE ALL SLICES in the same menu clears them.
+
+## Compatibility and limitations
+
+- OS 1.40C and a Modwerk base whose sample editor can copy peaks. The module installs beside Beat Slicer. Card firmware cannot include it.
+- At most 64 slices. A result past that is refused.
+- Replacing slices can change the slice numbers parameter locks point at, on every track that uses the sample.
+- Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
+- PLAY and STOP close the popup and drop a running scan, and so does NO at the stock question. Press STOP before you open it.
+- A start on a rise can still click. Nothing is saved on its own.
+- A scan adds a few points to the CPU meter (about 1 quiet and 3 to 4 under heavy MIDI on a MKII). The editor page itself already reads about 77 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
+- Tried by hand on a MKII only, never kept, and not on the MKI. Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
+
+## Tests and measurements
+
+Host scan of synthetic peaks: `python -m unittest sdk.tests.test_threshold_slices`. The base host fixtures cover the peak read. Hand trials on a MKII are in [TESTING.md](TESTING.md). They include timing runs of the scan, its dearest single tick and `npm run test:procedure` on this version.
+
+## Authorship and licences
+
+Original module by @jonathanwardle1992-beep, MIT ([LICENSE](LICENSE)). The popup lettering is adapted from Beat Slicer's device font by @twwwy, MIT. No Elektron firmware, extracted routines or tables, factory samples, memory dumps or built firmware images are included.
+
+## Screens and audio
+
+Every screen was checked against this README on a MKII on 20 December 2026, and the + and % added in 0.1.3 on 25 December ([TESTING.md](TESTING.md)). The captures below are the unit's own LCD, read over USB on 25 and 26 December 2026 ([capture.json](media/capture.json)). The module makes no sound of its own.
+
+![The SLICE menu with CREATE THRESHOLD SLICES under the cursor, between DELETE ALL SLICES and CREATE SLICE GRID.](media/ot-threshold-slices-menu.png)
+
+Open the sample in AED, press AMP for SLICE and YES, then choose CREATE THRESHOLD SLICES.
+
+![The THRESHOLD SLICES popup with THR 100, GAP 400, CH L+R and 1% on the right.](media/ot-threshold-slices-scan.png)
+
+Turn encoder A for THR and B for GAP; the percent on the right shows how far the scan is.
+
+![The THRESHOLD SLICES popup with THR 90, GAP 400, CH L+R, CREATE and 37 SLICE.](media/ot-threshold-slices-result.png)
+
+When CREATE and a slice count show, press YES; try a lower THR for more slices.

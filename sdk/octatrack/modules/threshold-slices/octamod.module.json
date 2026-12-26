@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 2,
+  "id": "threshold-slices",
+  "key": "THRESHOLD",
+  "name": "Threshold Slices",
+  "version": "0.1.5-experimental",
+  "category": "system",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "Original threshold detector and AED SLICE action.",
+      "Popup lettering adapted from Beat Slicer's device font by twwwy, MIT."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "THRESHOLD",
+    "family": "Sample workflow",
+    "summary": "Slice a sample where the level rises through a threshold you set.",
+    "overview": "CREATE THRESHOLD SLICES sits on the audio editor SLICE menu, under DELETE ALL SLICES and above CREATE SLICE GRID. With Beat Slicer installed it sits under CREATE BEAT GRID. It finds rises in the trim and writes slice starts through the stock create or replace question.",
+    "highlights": [
+      "Threshold sets how strong a rise must be, relative to the loudest point in the trim.",
+      "Gap is the shortest time between two slice starts.",
+      "Each slice runs to the next start. The last slice ends at the trim.",
+      "Left, right, or whichever is louder."
+    ],
+    "usage": [
+      "Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.",
+      "Turn encoder A for the threshold and encoder B for the minimum gap. Encoder C picks the channel.",
+      "Wait until the popup shows CREATE or REPLACE, press YES, then YES at the stock question."
+    ]
+  },
+  "controls": [
+    {
+      "name": "THRESHOLD",
+      "default": 3,
+      "count": 10,
+      "doc": "Percent of the trim's own peak. A higher value keeps only the stronger hits.",
+      "labels": [
+        "10",
+        "20",
+        "30",
+        "40",
+        "50",
+        "60",
+        "70",
+        "80",
+        "90",
+        "100"
+      ]
+    },
+    {
+      "name": "GAP",
+      "default": 2,
+      "count": 6,
+      "doc": "Minimum time between slice starts.",
+      "labels": [
+        "10 MS",
+        "20 MS",
+        "50 MS",
+        "100 MS",
+        "200 MS",
+        "400 MS"
+      ]
+    },
+    {
+      "name": "CHANNEL",
+      "default": 0,
+      "count": 3,
+      "doc": "Which side of a stereo sample the rises are taken from.",
+      "labels": [
+        "L+R",
+        "LEFT",
+        "RIGHT"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Flex / Static",
+    "conflicts": [],
+    "uiClaims": [
+      "screen:CREATE THRESHOLD SLICES"
+    ],
+    "limitations": [
+      "Needs a Modwerk base whose sample editor provides the peak read and tempo-free actions. An older base doesn't list the row.",
+      "At most 64 slices. A finer result is refused and the old slices stay.",
+      "Each slice ends at the next start. The last ends at the trim. The start sits about 2 ms before the rise.",
+      "Recording into the buffer being edited must be stopped. Other playback may continue.",
+      "Replacing slices can change the slice numbers that parameter locks use.",
+      "Tried on a MKII only. A long sample takes minutes to scan (about five and a half for 16.5 MB), and a scan adds a few points of CPU."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "11308 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package cb319537: 6628 bytes of ColdFire code and data and 4680 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire worst event",
+      "display": "8.6 ms, dearest UI tick",
+      "value": null,
+      "unit": "see display",
+      "method": "hardware",
+      "conditions": "The owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, pattern playing. The dearest of 9,566 UI ticks timed one by one took 8.6 ms of 16.5 ms, wall-clock, so other tasks that ran meanwhile are in it. During a scan the mean was 0.59 to 0.75 ms, and 0.01 ms once it had finished. The CPU meter rose by about 1 point, and by 3.5 under 1,000 MIDI messages a second. Nothing runs with the popup closed.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-26",
+      "conditions": "A01, Part 1, scratch project, its pattern playing during each reading; base development twin e9794944 of base 0.8.11, the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26 % before, 26 % installed and used nowhere; CPU meter 43.1 % before, 43 % at rest.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "The CREATE THRESHOLD SLICES popup open and scanning a 16.5 MB Flex sample while a pattern played, no other module installed (the owner's MKII, 26 December 2026). With the popup closed nothing runs.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "Only while its popup scans: 0.69 to 0.75 ms of each 16.5 ms UI tick on average (about 4.5 %), dearer than Beat Slicer's popup (0.2 ms). The CPU meter rose by about 1 point, and by 3.5 under heavy MIDI; the longest frame interrupt did not grow. A finished scan costs 0.01 ms a tick. The dearest single tick took 8.6 ms, other tasks included.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code and no change to the DSP programs.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "11,308 bytes of ColdFire RAM from the package header: 6,628 of code and data and 4,680 of bss, of which 2,048 remember the hits and 1,024 hold the copied popup. The slice table it fills is the sample's own.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "access": {
+    "location": "AED → AMP (SLICE) → YES → CREATE THRESHOLD SLICES",
+    "steps": [
+      "Select a Flex or Static sample, or a finished recorder buffer. Stop recording into that buffer.",
+      "Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.",
+      "Set the threshold, the gap and the channel. When the popup shows CREATE or REPLACE, press YES, then YES at the stock question."
+    ],
+    "screenshots": [
+      "media/ot-threshold-slices-menu.png",
+      "media/ot-threshold-slices-scan.png",
+      "media/ot-threshold-slices-result.png"
+    ]
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the owner's MKII, 25 and 26 December 2026, RAM-booted development twin e9794944 of base 0.8.11, package cb319537 (0.1.5): npm run test:procedure's unit steps passed, with four timed tests by hand. A scan ran to the end stopped and wrote 37 slices; the popup opened and closed 20 times while playing; a scan ran on under notes, CCs and clock. No crash, stall or skipped render. Then a 900 s hand trial of the same package on the flashed released base 0.8.10 beside 31 modules: worked as expected, no fault logged. Not kept over a power cycle on 0.1.5, not run on an MKI.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.5-experimental",
+      "sourceSha256": "1b5ae19cb7a91dddfa7ee13e1241a4eff791e03bea4b03cc573b3ea736e73353",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 2263589,
+          "maxConfiguration": 2263589,
+          "maxInstances": 1,
+          "budget": 4356000,
+          "unit": "cycles/event",
+          "method": "hardware",
+          "conditions": {
+            "parameterExtremes": "THR 40, 50 and 90 and GAP 50, 200 and 400 ms were timed, L+R only. The block read in a tick does not depend on them; they decide which hits are kept, at most 64. Both ends of each knob, and CH on L or R, were not timed one by one.",
+            "parameterModulation": "Nothing can modulate it: no LFO, p-lock, scene or MIDI CC reaches the popup's three values. The equivalent path, the knobs, was turned during a scan and on a finished result, which starts a second read; those ticks are in the maximum.",
+            "modeSwitching": "The popup was opened and closed 20 times while playing, with STOP and a Part change between. PLAY and STOP close it and drop the scan. Those presses were checked for hangs, not timed tick by tick.",
+            "maxLoad": "One popup at a time, so one instance. Timed while pattern A01 played, no other module installed. The figure is wall-clock on the unit, so it includes the frame interrupt and other tasks. The notes, CC and clock stream ran in a separate test that was not timed tick by tick.",
+            "inputConditions": "One 16.5 MB Flex sample, start to end, with loud and quiet passages. Cost depends on the sound: the envelope follower divides twice on a frame where the level falls, and not on a rise. Silence, a steady full-scale tone, long decays and 24-bit samples were not timed on their own."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 6628,
+            "wordBits": 8,
+            "bytes": 6628,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 4680,
+            "wordBits": 8,
+            "bytes": 4680,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 11308,
+        "maxInstances": 1,
+        "totalBytes": 11308,
+        "conditions": "From the header of USB package cb319537 (ABI 8): code, data and bss, all shared, since only one popup exists. The bss holds the hits (2,048 bytes) and the copied popup (1,024). It allocates nothing at run time and uses no DSP memory. The slices are written to the sample's own stock table. Its use of the stock UI task's stack was not measured.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-26",
+        "tester": "jonathanwardle1992-beep",
+        "sourceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
+        "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+        "summary": "On the owner's MKII, OS 1.40C, 26 December 2026: npm run test:procedure passed its unit steps on package cb319537 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). By hand: every tick of a scan timed; the popup opened and closed 20 times while playing; notes, CCs and 250 BPM clock during a scan; NO and YES at CREATE SLICES?, 37 slices written and cleared. Nothing crashed, stalled or skipped. Then the same package ran 900 s by hand on the flashed released base 0.8.10 (0541c8f4) beside 31 installed modules; the developer reports it works as expected.",
+        "limitations": [
+          "Every run on 0.1.5 was a timed test that rolls back, on a development twin of 0.8.11 and on the released 0.8.10. It was not installed, kept or restored after a power cycle.",
+          "Slices were judged by ear in one hand trial, reported only as working as expected. No audio was recorded.",
+          "PLAY or STOP while the popup is open closes it and loses a running scan.",
+          "Notes were sent during a scan, but a note left sounding was not ruled out.",
+          "The measurements were taken with no other module installed. The hand trial ran beside 31 modules.",
+          "Written slices were not saved and reloaded with the project on 0.1.5. They were cleared after the test.",
+          "Not run on an MKI, and not rehearsed in the emulator."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial: chop a loop on its hits",
+          "steps": [
+            "Press STOP. Pick a Flex or Static sample, or a finished recorder buffer that is not recording.",
+            "Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES. The scan starts and shows its progress.",
+            "Turn A for THR, B for GAP and C for CH. For example, raise GAP to 200 for fewer, longer slices.",
+            "When the popup shows CREATE or REPLACE and a count, press YES, then YES at the stock question. The markers appear on the waveform.",
+            "Press NO to leave without writing. DELETE ALL SLICES in the same menu clears them."
+          ]
+        },
+        "screenshots": [
+          "media/ot-threshold-slices-menu.png",
+          "media/ot-threshold-slices-scan.png",
+          "media/ot-threshold-slices-result.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original threshold detector. Popup lettering adapted from Beat Slicer's MIT device font. No Elektron firmware, extracted routines, tables, samples or dumps."
+  },
+  "media": [
+    {
+      "path": "media/ot-threshold-slices-menu.png",
+      "captureType": "hardware",
+      "caption": "Open the sample in AED, press AMP for SLICE and YES, then choose CREATE THRESHOLD SLICES.",
+      "alt": "The SLICE menu with CREATE THRESHOLD SLICES under the cursor, between DELETE ALL SLICES and CREATE SLICE GRID.",
+      "credit": "Modwerk documentation capture (jonathanwardle1992-beep's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "AED SLICE menu",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.5-experimental",
+        "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
+      }
+    },
+    {
+      "path": "media/ot-threshold-slices-scan.png",
+      "captureType": "hardware",
+      "caption": "Turn encoder A for THR and B for GAP; the percent on the right shows how far the scan is.",
+      "alt": "The THRESHOLD SLICES popup with THR 100, GAP 400, CH L+R and 1% on the right.",
+      "credit": "Modwerk documentation capture (jonathanwardle1992-beep's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "CREATE THRESHOLD SLICES, scanning",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.5-experimental",
+        "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
+      }
+    },
+    {
+      "path": "media/ot-threshold-slices-result.png",
+      "captureType": "hardware",
+      "caption": "When CREATE and a slice count show, press YES; try a lower THR for more slices.",
+      "alt": "The THRESHOLD SLICES popup with THR 90, GAP 400, CH L+R, CREATE and 37 SLICE.",
+      "credit": "Modwerk documentation capture (jonathanwardle1992-beep's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "CREATE THRESHOLD SLICES, finished",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.5-experimental",
+        "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
+      }
+    }
+  ]
+}

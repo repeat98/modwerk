@@ -1582,6 +1582,28 @@
       "module": "7d0c43be",
       "bytes": 14424,
       "sha256": "f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427"
+    },
+    {
+      "id": "threshold-slices",
+      "sources": [
+        "sdk/octabam/modules/threshold-slices/device_module.c",
+        "sdk/octabam/modules/threshold-slices/threshold.c",
+        "sdk/octabam/modules/threshold-slices/device_font.c"
+      ],
+      "subscribe": [
+        "ot_sample_editor_actions:ts_sample_action:60"
+      ],
+      "version": "0.1.5-experimental",
+      "path": "octatrack-modules/threshold-slices/0.1.5-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "threshold-slice",
+      "module": "768a69b3",
+      "bytes": 7628,
+      "sha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d"
     }
   ],
   "usbAudio": {
