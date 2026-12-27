@@ -41,14 +41,16 @@
  * 0x80001832 + t those track t has loaded (255: none, set at STOP and at a Part
  * change), and 0x8000181c the tempo as BPM x 24. What tells a trig, 8 bytes
  * a track: 0x8000485b, its place in the 16-sample frame, written only by a trig (one
- * in sixteen has the place of the last), and the long 0x8000485c, the time since it,
+ * in sixteen has the place of the last, and a track with one trig a bar always, as
+ * at each PLAY), and the long 0x8000485c, the time since it,
  * for AMP HOLD: it starts again at each trig and is 0 once the hold is over. A Part
  * loaded without a trig leaves both alone (stock's code and the emulator,
- * 23 December 2026). 0x8000000a and b: the muted and the soloed tracks. A Part
+ * 23 December 2026). So each audio frame also keeps bit 4 of 0x46104d0c + t, set in the
+ * one frame a voice starts in, for the next tick. 0x8000000a and b: the muted and the soloed tracks. A Part
  * chosen by hand moves 0x80001828/9 first and the eight tracks one by one after it.
  *
  * Each tick reads the transport, the Part and the eight FX2 ids; it writes
- * only when a hold starts or ends.
+ * only when a hold starts or ends. A frame reads two longs and writes only when a voice starts.
  *
  * generate.py compiles this into defrost_core.s, the unit manifest.py links;
  * verify.py runs it on the host against a fake RAM. */
@@ -84,10 +86,14 @@
 #define MUTED 0x8000000au        /* a bit a track; the byte after it: soloed, heard even if muted */
 #define MACHINE 0x80000eb4u      /* a byte a track: the running machine */
 #define NEIGHBOR 3u
+#define EVENTS 0x46104d0cu       /* a byte a track, written every frame */
+#define VOICE_STARTS 0x10101010u /* its bit 4, four tracks at once */
 
 #ifdef DEFROST_HOST
 extern uint8_t defrost_ram[];    /* the host test's fake 0x80000000 page */
 #define RAM(a) (defrost_ram + ((a) - 0x80000000u))
+extern uint32_t defrost_events[];
+#define STARTING defrost_events
 #define HIDDEN                   /* the test garbages the state */
 #define PAIR(p) ((uint16_t)((p)[0] << 8 | (p)[1]))
 extern void defrost_irq(void);   /* the test's frame interrupt, where the unit could take one */
@@ -95,6 +101,7 @@ static unsigned mask(void) { defrost_irq(); return 0; }
 static void unmask(unsigned sr) { (void)sr; }
 #else
 #define RAM(a) ((volatile uint8_t *)(a))
+#define STARTING ((volatile uint32_t *)EVENTS)
 #define HIDDEN static
 #define PAIR(p) (*(volatile uint16_t *)(p))      /* one read */
 /* The frame interrupt loads a Part into a track: keep it out while a decision and its write belong together. */
@@ -129,7 +136,7 @@ struct defrost_track {
 /* What stock's interrupt moves together, read together. */
 struct defrost_look {
     uint16_t where, has[TRACKS];
-    uint8_t place[TRACKS], silent;
+    uint8_t place[TRACKS], silent, started;
     uint32_t age[TRACKS];
 };
 
@@ -141,6 +148,15 @@ struct defrost_state {
 };
 HIDDEN struct defrost_state df;
 static struct defrost_state *volatile df_at = &df;
+HIDDEN volatile uint32_t df_started[2];     /* the voices started since the last tick: bit 4 of a byte a track */
+
+/* ev_audio_frame_prepare: the frame interrupt, every 16 samples. */
+void defrost_frame(void)
+{
+    uint32_t a = STARTING[0] & VOICE_STARTS, b = STARTING[1] & VOICE_STARTS;
+    if (a) df_started[0] |= a;
+    if (b) df_started[1] |= b;
+}
 
 static volatile uint8_t *record(unsigned copy, unsigned t)
 {
@@ -174,6 +190,9 @@ static void look(struct defrost_look *l)
 {
     unsigned sr = mask();
     l->where = PAIR(RAM(NOW_BANK));
+    l->started = 0;
+    for (unsigned t = 0; t < TRACKS; ++t) l->started |= (uint8_t)((((volatile uint8_t *)df_started)[t] >> 4 & 1u) << t);
+    df_started[0] = df_started[1] = 0;
     uint8_t solo = RAM(MUTED)[1], muted = RAM(MUTED)[0];
     l->silent = solo ? (uint8_t)~solo : muted;
     /* A track into a NEIGHBOR is heard through that one, whatever its own mute says. */
@@ -266,9 +285,8 @@ void defrost_tick(struct defrost_api *api)
     s->where = where;
 
     /* A Part loaded by hand leaves no track without one, and most of the tracks it loads have no trig just then. For the
-     * sequencer they have none until their trigs, and a trig leaves its PLACE and AGE, but one in sixteen with next to
-     * no AMP HOLD: one track that loads alone has had a trig. */
-    unsigned starts = 0, trigs = 0, quiet = 0, moved = 0, all = 1;
+     * sequencer they have none until their trigs: one track that loads alone has had a trig. */
+    unsigned starts = l.started, trigs = 0, quiet = 0, moved = 0, all = 1;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
         if (l.place[t] != d->place || (l.age[t] && (!d->age || l.age[t] < d->age))) starts |= 1u << t;

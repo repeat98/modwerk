@@ -1,6 +1,6 @@
 # Defrost
 
-Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the fades of 0.2.0 recorded on one MKII at 65, 120 and 180 BPM with an earlier build. The current build passed the emulator, the test procedure on the MKII and a short listening trial of STOP and PLAY there (TESTING.md).
+Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the fades of 0.2.0 recorded on one MKII at 65, 120 and 180 BPM with an earlier build. The current build ran in the emulator only; the one before it passed the test procedure on the MKII and a short listening trial of STOP and PLAY there (TESTING.md).
 
 ## Overview
 
@@ -49,7 +49,6 @@ Nothing is saved: Defrost changes only the live values stock plays with, never t
 - **On base 0.8.2** stock ended the echo about two repeats after any Part change, so there was nothing left to fade (heard on an MKI). Under the emulator with base 0.8.6 it rings on, and fades with Defrost. On an MKII with base 0.8.10 plus its display fix it rings on without Defrost too, and fades with it (recorded, 22 December 2026).
 - **Effects on the master track.** If T8's effects differ between the two Parts, the level can jump at the change, with a click, and the fade cannot smooth that: keep T8 the same in both.
 - **Removing Defrost while it holds a low FB** (20 s after STOP, 4 to 60 s after a Part change) leaves FB 60 on that track until you turn FB or a locked trig sets it; a Part change does not always reset it. Defrost cannot tell when the base removes it, so it holds as briefly as it can.
-- **AMP HOLD near 0:** very rarely a note right after a Part change is missed, and its echo fades like the old one. The next trig is normal again.
 - **A lock or a knob turn** on FB while Defrost holds it wins: Defrost leaves that track's FB as you set it.
 - No stock code is patched and no key or screen is taken (`uiClaims` is empty), so it installs beside every other module.
 

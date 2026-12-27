@@ -14,7 +14,7 @@
   it; a Part change with another effect already running writes nothing
 - a Part loaded without a trig (chosen by hand, or with a pattern while stopped) fades with its own FB kept for later
 - a trig that comes in the middle of a tick is never overwritten, and never missed
-- a trig on the same place in the frame as the last one is one too; on a muted or soloed-out track it does not end the fade
+- a trig on the same place in the frame as the last one is one too, with no AMP HOLD either (the frame's voice starts); on a muted or soloed-out track it does not end the fade
 - a tick in the middle of a Part chosen by hand sees no trig in it
 - a lock or knob that takes FB ends the hold on that track and keeps its value
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one, and takes no action on its first tick
@@ -51,13 +51,14 @@ class Api(ctypes.Structure):
 with tempfile.TemporaryDirectory() as tmp:
     so = pathlib.Path(tmp) / 'df.so'
     stub = pathlib.Path(tmp) / 'ram.c'
-    stub.write_text('#include <stdint.h>\nuint8_t defrost_ram[0x10000];\nvoid (*irq)(void);\nvoid defrost_irq(void) { if (irq) irq(); }\n')
+    stub.write_text('#include <stdint.h>\nuint8_t defrost_ram[0x10000];\nuint32_t defrost_events[2];\nvoid (*irq)(void);\nvoid defrost_irq(void) { if (irq) irq(); }\n')
     subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-DDEFROST_HOST', '-o', str(so), str(HERE / 'defrost.c'), str(stub)],
                    check=True)
     lib = ctypes.CDLL(str(so))
     ram = (ctypes.c_uint8 * 0x10000).in_dll(lib, 'defrost_ram')
     state = (ctypes.c_uint8 * STATE).in_dll(lib, 'df')
     api = Api()
+    events = (ctypes.c_uint8 * 8).in_dll(lib, 'defrost_events')
 
     def age(t, v=None):
         """The time since the track's trig, in the host's own order; it runs while AMP HOLD does."""
@@ -131,11 +132,15 @@ with tempfile.TemporaryDirectory() as tmp:
         if vals:
             setvals(0, vals)
 
-    def load(t, vals=None, same=False):
+    def load(t, vals=None, same=False, held=True):
         """A trig: stock starts the voice, stamps the track and, the first time, writes the Part's values."""
         if not same:
             ram[PLACE + 8 * t] = (ram[PLACE + 8 * t] + 2) & 15
-        age(t, 16)
+        age(t, 16 if held else 0)
+        events[t] |= 16                             # for the one frame the voice starts in
+        lib.defrost_frame()
+        events[t] = 0
+        lib.defrost_frame()
         ram[T_BANK + t], ram[T_PART + t] = ram[BANK], ram[PART]
         if vals:
             setvals(t, vals)
@@ -421,6 +426,30 @@ with tempfile.TemporaryDirectory() as tmp:
     load(0)
     tick()
     check('a trig in the tick of PLAY: the new Part\'s FB at once', vals(0) == {NEW127}, str(vals(0)))
+    # The first note after each PLAY has the place of the last one, and next to no AMP HOLD leaves no AGE: heard on an
+    # MKII, 27 December 2026 (stop in one Part, choose another, PLAY: the notes' echo died).
+    for late in (0, 1, 60):
+        fresh()
+        load(0, held=False)
+        tick(60)
+        stop()
+        tick(60)
+        by_hand(2, NEW127)
+        tick(60)
+        play(True)
+        tick(late)
+        load(0, same=True, held=False)
+        tick()
+        check(f'PLAY, a note {late} ticks later at the place of the last, no AMP HOLD: it keeps its frozen echo', vals(0) == {NEW127}, str(vals(0)))
+    fresh()
+    stop()
+    tick(60)
+    load(0, same=True, held=False)
+    by_hand(2, NEW127)
+    tick(60)
+    play(True)
+    tick(60)
+    check('a voice started by hand while stopped is not the note after PLAY', vals(0) == {(24, 60, 90, 10, 50, 20)}, str(vals(0)))
     fresh()
     stop()
     tick(1300)

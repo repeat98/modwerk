@@ -8,7 +8,7 @@ same way until the track's first trig loads the new Part, or for 4 to 60 s, by T
 there is left alone. SEND and LOCK are left alone; STOP, STOP, STOP stays stock's.
 
 No stock code is patched: the module reads the base's UI tick (runtime.json:
-module_tick), the transport and tempo words and the bank and Part playing and loaded on each track, and writes
+module_tick) and audio frame (which tracks start a voice), the transport and tempo words and the bank and Part playing and loaded on each track, and writes
 only FB of a fading track: in its live lane, the scene
 output and both copies of its DSP frame record. No DSP code, no project
 bytes, no setting.

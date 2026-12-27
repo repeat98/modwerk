@@ -43,11 +43,11 @@
     "recorded": "2026-12-25",
     "storage": {
       "label": "ColdFire code",
-      "display": "2624 bytes",
+      "display": "2728 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "npm run module:dev -- defrost --build-only: 2,484 bytes of code and data, 140 bytes of state, one runtime hook, no stock-code sites, no DSP code.",
+      "conditions": "npm run module:dev -- defrost --build-only: 2,580 bytes of code and data, 148 bytes of state, two runtime hooks, no stock-code sites, no DSP code.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -56,7 +56,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "A few reads per track each 60 Hz UI tick; writes only while a hold ramps or ends. Nothing per sample or frame.",
+      "conditions": "A few reads per track each 60 Hz UI tick; writes only while a hold ramps or ends. Each audio frame reads two longs, to see which tracks start a voice.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -69,7 +69,7 @@
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "UI task: the 60 Hz module_tick.",
+      "conditions": "UI task: the 60 Hz module_tick; frame interrupt: about ten instructions.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",

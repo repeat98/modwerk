@@ -3,7 +3,24 @@
 Run over USB on the author's own units, OS 1.40C: an earlier build of 0.2.0 on an MKII, 0.1.0 on an MKI, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Packages ran as trials in RAM; only `4228d174` was kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
 
 
-## 0.2.0-experimental: current code, 24 December 2026 (emulator only)
+## 0.2.0-experimental: current code, 27 December 2026 (emulator only)
+
+Package `94de7581`. Not run on a unit yet: the unit results below are for `ccc7ce15`, the build before it.
+
+**Found on the MKII, 27 December 2026**, with `ccc7ce15` on a development build of base 0.8.12 in RAM: play in one Part, STOP, choose another Part, PLAY. The track's FB stayed 60 and the echo of its first notes died away; without modules it rang on. Two takes, MAIN recorded, FB read in the live lane.
+
+The cause, read in the module's own state in `ot_emu` (base 0.8.12): the first note after PLAY had the same place in the audio frame as the last one before STOP, and with AMP HOLD at 0 stock starts no hold time, so nothing Defrost looked at had changed. Now it also reads, every audio frame, which tracks start a voice.
+
+| Take, `ot_emu` with its DSP, base 0.8.12 | `ccc7ce15` | `94de7581` |
+| --- | --- | --- |
+| Play Part 1, STOP, Part 2, PLAY; one trig on step 1, AMP HOLD 0 | **FB stays 60** | FB 127 at the first note |
+| The same, AMP HOLD 127 | not run cleanly | FB 127 at the first note |
+| The ten takes below | as listed below, on base 0.8.10; five of them again on 0.8.12 | all ten: the same fades and returns of FB |
+
+Also on the MKII that day, `ccc7ce15`: a note on the last step before the change (T4, B15 Part 4 to B16 Part 1, LOCK off) passed: with Defrost its echo is gone in about 0.5 s, without it rings on at -11 to -17 dB. A track muted in OTFX showed nothing: its echo drops by 24 to 33 dB at the Part change with and without Defrost.
+
+## The build before, `ccc7ce15`, 24 December 2026
+
 
 Three code inspections after 22 December found cases that `4228d174` handled wrongly; its records below stay as they are, for that build. The fixes are in package `ccc7ce15` (commit `b9a44300d`). On a unit: one trial by ear, the stress run, the procedure and a Part chosen by hand passed (below). A note on the last step before the change and a track muted in OTFX were not run there with this build.
 
