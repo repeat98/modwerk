@@ -1,0 +1,3 @@
+- Octatrack base: LEVEL now moves the cursor in the pop-up menus (AED > SLICE > YES opens one) and on AED > FILE, one row a click, and stops at both ends. UP and DOWN work as before.
+- Nothing else changes on LEVEL: AED > ATTR and every other page keep their own use of it, and an installed module that uses LEVEL gets the turn first.
+- Checked with host tests, not yet on an Octatrack. Ships with the next base.
