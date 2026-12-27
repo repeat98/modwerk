@@ -8,7 +8,7 @@ branch lands inside any of the first six sites (only on their first byte, where 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
            'cap.s', 'publish.s', 'timer.s', 'clock.s', 'lforeload.s', 'browser.s', 'frame_loops.s',
            'advance.s', 'slide.s',
-           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s')
+           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s', 'dir_edge.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -69,6 +69,10 @@ STABILITY = (
     (0x40031972, 'e629125e0c97c43ce8b4a6dfc79ccf7e904ba9a278c58b630723db7e985187ef', 'jmp', 'tf_tick'),
     (0x400568be, '0e1e20bbcfdb1e2145fb022224a64acd403c8bdb603e4f3c5f74156afc7940b4', 'jsr', 'tf_tap'),
     (0x40056cb6, '45dc07a8cef6bcd2d75027253eff6bd2f7ab4a770f1570dc358df8ddd3e63bca', 'jsr', 'clk_tick'),  # ed57b9c5
+    # A new file's name across two directory clusters (Modwerk): the free-row search of the create function.
+    (0x4001a4d2, 'fd74a2990a4e377718d29af38c9be4420bb153deadd4a04acb5ff982c801d101', 'jmp', 'mw_dir_unused'),
+    (0x4001a4ee, 'da4eb8107b239867005806f9f3ba79fd3e79ea9bdc189a0b08b2fda654cb8b93', 'jmp', 'mw_dir_free'),
+    (0x4001a4fc, '32d553326c5dc5cd9a37c05848f9ba810ddc6692760f62da7c94b471e3b3c6d4', 'jmp', 'mw_dir_found'),
     (0x40009ec8, '56691818b30a945a361437a71310f1dda107df14d64c9a9bc4aaf3fac3980d9c', 'jmp', 'lr_reload'),
     (0x400a45aa, 'dc56c58d698ad01016b68028572560c25928891d354bd366a5c764881e8fbe98', 'bytes', '22444e714e71'),
     (0x400a45ba, '11268479b38427a941a9ff3ddc1804facff89e5ca78705dfcc1d049ab2752514', 'bytes', '20094e714e71'),
