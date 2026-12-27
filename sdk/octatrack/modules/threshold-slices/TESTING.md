@@ -1,12 +1,53 @@
 # Threshold Slices testing
 
-Waveform popup, not released (still numbered 0.1.5 in the manifest), the owner's MKII, 27 December 2026: released base 0.8.10 (`0541c8f4`), 33 modules installed, two 900 s `device test` runs, both rolled back with no crash, stall, freeze or skipped track logged, and all 33 modules live afterwards. The screen was read over USB on change; the captures are not committed.
+0.2.0-experimental: the waveform popup, and a scan that asks for a block on every tick. Package sha256 `b6e297c6…`, 7804 bytes of code and data and 4664 of bss.
+
+### Test procedure and timings: 0.2.0-experimental, 27 December 2026
+
+Build: revision `ed4da0834f46`, that package. `npm run test:procedure -- threshold-slices --share 47813 --no-emulator --package <that package>`, 315 s, on the owner's MKII, OS 1.40C, on RAM-booted development twin `618011e0` of base 0.8.12.
+
+| # | Step | Result |
+|---|---|---|
+| 1-4 | Software checks, beside every other module, build, DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (`--no-emulator`) |
+| 6 | Read the unit | passed: Part 1 on A01 of a scratch project, working copy equal to its saved one |
+| 7 | Scripted unit pass | passed: 12 of 12 Part switches, longest frame 390 us |
+| 8 | Soak | passed: 2,400 MIDI operations in 122 s, 0 pattern changes |
+| 9 | Cost on the unit | passed: +0 frame, +0 CPU at rest |
+| 10 | Put back | passed: nothing to put back |
+| 11 | Agent by hand | the menu, a scan, the result and the stock question matched the README |
+| 12 | Developer's own stage | the hand trial on the released base below |
+
+A first run stopped at step 9 because the price tool did not know the package under its Windows short name (`.MWR`); it was run again whole.
+
+Same twin, no other module, a 16.5 MB Flex sample on the AED SLICE page, pattern playing, 185 s a state, the scan started again every 85 s. The stream is 900 messages a second (crossfader and unmapped CCs, active sensing) with 250 BPM clock.
+
+| State | CPU meter, mean | Longest frame | Skipped |
+|---|---|---|---|
+| Module absent | 74.1 % | 57.5 % | 0 |
+| Module absent, stream | 86.1 % | 57.1 % | 0 |
+| Scanning | 89.7 % | 57.3 % | 0 |
+| Scanning, stream | 95.9 % | 55.6 % | 0 |
+
+- Dearest of 10,230 UI ticks timed one by one over a whole scan, THR and GAP turned: 10.2 ms of 16.5 ms, wall-clock; the next 9.1 ms. Mean 2.0 ms in the scan's first minute.
+- The popup opened and closed 20 times while playing, with STOP and PLAY between: no hang, stall or error, longest frame 55.3 %.
+- THR 90 GAP 200: 45 slices written through CREATE SLICES?, markers drawn, then cleared with DELETE ALL SLICES.
+- Crash and stall records unchanged.
+
+| Edge case | Result |
+|---|---|
+| A scan under heavy MIDI | above |
+| Beside a large set | 33 modules, the hand trial below |
+| PLAY or STOP with the page open; page open when the test ends; Part or bank change with the page open; module pool nearly full; project save and reload; keeping and removing this version | not run on this version |
+
+### Before the release
+
+The owner's MKII, 27 December 2026: released base 0.8.10 (`0541c8f4`), 33 modules installed, two 900 s `device test` runs, both rolled back with no crash, stall, freeze or skipped track logged, and all 33 modules live afterwards. The screen was read over USB on change; the captures are not committed.
 
 - First run, package `f96d1e1d…` (waveform and slice lines): Amen loop, 9 slices at THR 40 GAP 50, 23 at THR 10, 31 at THR 10 GAP 10, the same counts as 0.1.5; CH turned mid-scan started a new waveform; 31 slices written. Then "Beat warp" (16.5 MB, Flex): its own waveform replaced the Amen's; THR 50 GAP 50 read the sample again from 0 and answered OVER64 at 14 %.
 - Second run, package `530bbfa0…` (threshold line, more waveform between close slices, OVER64 from the remembered hits): Beat warp at THR 50 GAP 50 went from 99 % to OVER64 with no second read; THR 90 answered CREATE 47 SLICE. Amen, GAP 10: THR 10 to 100 gave 31, 27, 17, 12, 9, 8, 6, 4 (THR 80), 0 (THR 100); slices replaced from the popup. The owner used the popup with a pattern playing and heard no dropouts.
-- `evidence/performance.json` is 0.1.5's and does not cover this code.
 - Asking on every tick, package `b6e297c6…` (before: every third tick, `530bbfa0…`), 27 December 2026, RAM-booted development twins of the base with Level Scroll, timed tests ended early and restored, driven over USB. Beat warp (Flex, 4,337,152 frames, 98 s) stopped: 102 s on twin `e563d23e`, where `530bbfa0…` took 285 s. With the pattern playing, 60 s of scanning ran at 34 frames a millisecond, no frame skipped, longest frame 56.5 % (55.6 % without the popup); three minutes each, the CPU meter averaged 74.3 % with the popup closed and 88.7 % scanning (restarted every 90 s), longest frame 56.7 and 57.7 %, none skipped. Dearest of 2,661 UI ticks timed one by one, THR and GAP turned, 9.1 ms of 16.5 ms, mean 2.3 ms. Opened and closed 20 times while playing, with a STOP and PLAY between: no hang, stall or error.
-- The same package `b6e297c6…` by hand on the released base 0.8.10 (`0541c8f4`), 27 December 2026, beside 33 installed modules, a timed test ended after 8 minutes and rolled back, the same 33 modules live afterwards. The owner scanned Beat warp with a pattern playing: 0 % to OVER64 in 181 s; turning THR and GAP afterwards gave 47 (THR 90 GAP 50), 45 (GAP 200) and 37 (GAP 400) with no second read. The Amen followed, up to the REPLACE SLICES? question. Their report: no dropouts. No crash or stall was logged. Not done: heavy MIDI during a scan.
+- The same package `b6e297c6…` by hand on the released base 0.8.10 (`0541c8f4`), 27 December 2026, beside 33 installed modules, a timed test ended after 8 minutes and rolled back, the same 33 modules live afterwards. The owner scanned Beat warp with a pattern playing: 0 % to OVER64 in 181 s; turning THR and GAP afterwards gave 47 (THR 90 GAP 50), 45 (GAP 200) and 37 (GAP 400) with no second read. The Amen followed, up to the REPLACE SLICES? question. Their report: no dropouts. No crash or stall was logged.
 - The same day with `530bbfa0…` on twin `6f41cccb`, pattern playing, three minutes each: CPU meter 74.9 % with the popup closed, 77.9 % scanning; longest frame 55.4 and 56.6 %; none skipped. Dearest of 2,681 UI ticks timed one by one 8.2 ms of 16.5 ms, mean 0.7 ms. Opened and closed 20 times while playing, with a STOP and PLAY between: no hang, stall or error.
 
 0.1.5-experimental: a cheaper scan. Package sha256 `cb319537…`, 6628 bytes of code and data and 4680 of bss.
