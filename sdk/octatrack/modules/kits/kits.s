@@ -43,8 +43,10 @@
 |   when the module is installed (ev_modules_ready). No kits.work: Em's
 |   kits3a/b.work are imported when present, else the stock Parts migrate
 |   (kit = bank*4 + part).
+| * Between those, a changed Kit goes to a small log (kitslog1/2.work) by a
+|   card job of Kits' own: no SYNC TO CARD, no project file or bank written.
 | * CS1 keeps RESID and ASSIGN over a power-off (KCS1A, KCS1B), with the
-|   project's id in its sum.
+|   project's id and the card's Kit order in its sum.
 | * Until the base lends the pages (KBASE 0) Kits is inactive: READY stays 0,
 |   no hook reads or writes a file. PART waits for the base's decision.
 |
@@ -74,10 +76,10 @@
         .set    TRK_BANK,   0x8000182a
         .set    TRK_PART,   0x80001832
         .set    SCHED,      0x800065b8      | long: 1 while the sequencer queues
-        .set    POST_WRITE, 0x40022cd4      | (0): SYNC TO CARD's job posted; < 0 refused (-7 no project)
-        .set    MESSAGE_UP, 0x460d1e70      | long: stock's message box, 0 while none is open
-        .set    MESSAGE_CLOSE, 0x40056bec   | (): closes it
-        .set    SYNC_QUIET, 300             | UI ticks (5 s) without a key or a turn before Kits writes them
+        .set    PE_OPEN,    0x4002dc74      | (): the Part Edit opener stock's MKI FUNC+BANK jumps to from its Part window
+        .set    KCUE,       0x2a            | module_key codes (as Arr Rows)
+        .set    KLEFT,      0x34
+        .set    KRIGHT,     0x21
         .set    Q_BANK,     0x800065bf
         .set    Q_PTN,      0x800065c0
         .set    P_BANK,     0x800065bd      | the playing pattern
@@ -106,6 +108,11 @@
         .set    T_DONE,     0x460e761a      | long: the open editor's done callback
         .set    T_CANCEL,   0x4007d950      | closes the editor, done(0)
         .set    SPRINTF,    0x40013a08
+        .set    ERR_TEXT,   0x4001fcb8      | (code) -> stock's words for a card error
+        .set    DIALOG,     0x4006d57c      | (title, count, lines, 0, 0): stock's message window, YES or NO closes it
+        .set    DIALOG_W,   0x460e5cd0      | long: it is open
+        .set    DIALOG_N,   0x460e5d24      | long: its lines
+        .set    DIALOG_L3,  0x460e5d66      | its third line's text
         .set    F_OPEN,     0x40016864      | (fo, path, mode, buffer, size)
         .set    F_READ,     0x40016564      | (fo, dst, n) -> 1
         .set    F_WRITE,    0x400166b8      | (fo, src, n) -> 1
@@ -130,7 +137,36 @@
         .set    EVERSION,   1
         .set    EHDR_LEN,   16              | EMAGIC, EVERSION, CRC of EDK, CRC of the records
         .set    MAGIC,      0x4b495453      | 'KITS'
-        .set    LROWS,      NUSE+1         | LOAD KIT: UNDO KIT, the Kits
+| kits.work's header words past the CRC (zero or anything before 0.1.3):
+        .set    H_GEN,      20              | the write's number (SEQ), so a log names the kits.work it adds to
+        .set    H_ORDER,    24              | the Kit order's number: changes with every move and duplicate
+        .set    H_MARK,     28              | HMARK when the two words above are meant
+        .set    HMARK,      0x4b474e31      | 'KGN1'
+| kitslog1.work / kitslog2.work: what changed since kits.work was written
+| whole (the changes log section): JHDR, JTAB, the changed records.
+        .set    JMAGIC,     0x4b4c4f47      | 'KLOG'
+        .set    JH_SEQ,     8               | long offsets in JHDR: magic, version, then
+        .set    JH_GEN,     12              | kits.work's H_GEN and CRC
+        .set    JH_BASE,    16
+        .set    JH_ORDER,   20
+        .set    JH_TCRC,    24              | CRC-32 of JTAB
+        .set    JH_RCRC,    28              | CRC-32 of the records
+        .set    JH_HCRC,    32              | CRC-32 of the header up to here
+        .set    JHDR_LEN,   36
+        .set    JT_EDK,     352             | JTAB: ASSIGN, VALID, RESID, then EDK,
+        .set    JT_BITS,    JT_EDK+NEDIT    | then a bit per Kit and per pool entry in the file
+        .set    JTAB_LEN,   JT_BITS+40
+        .set    NLOG,       NKITS+NEDIT
+        .set    LOG_QUIET,  300             | UI ticks (5 s) stopped with no key or knob before a write
+        .set    BAD_QUIET, LOG_QUIET/5   | UI ticks, 1 s: KITS FILE ERROR after a reload
+        .set    MESSAGE_UP, 0x460d1e70      | long: a message box is open
+        .set    UI_LAYERS,  0x460d165c      | long: the first open screen layer; each starts with the next one's address
+        .set    JOB_RUNNING, 0x80000088     | long: 1 while a project job runs
+        .set    SAVE_PENDING, 0x100f847c    | long: a save is pending
+        .set    PROJ_OPEN,  0x400255ec      | () -> nonzero with a project on the card
+        .set    CARD_QUEUE, 0x460d17ce      | the card task's job queue
+        .set    QUEUE_POST, 0x40000c3c      | (queue, record)
+        .set    LROWS,      NUSE           | the Kit list: the 255 Kits
         .set    CLIPBUF,    0x460c8122      | stock's clipboard
         .set    UNDOBUF,    0x460bf218      | stock's undo buffer
         .set    M_ROW,      0x460e5e40      | long: the open list's cursor
@@ -159,7 +195,7 @@
         .globl  kits_ev_banks_load, kits_ev_banks_loaded, kits_ev_bank_load, kits_ev_bank_loaded
         .globl  kits_ev_project_new, kits_ev_bank_written, kits_ev_project_store, kits_ev_project_stored
         .globl  kits_ev_project_reloaded, kits_ev_part_saved, kits_ev_part_clear, kits_ev_modules_ready
-        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level, kits_tick, kits_key
+        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level, kits_key, kits_tick, kits_cardjob
         .globl  kits_lcopy, kits_lpaste, kits_lclear, kits_pcopy, kits_psnap, kits_pstore_ptn
         .globl  kits_fright, kits_ptrig, kits_status, kits_freload
         .globl  kits_pages, kits_part_menu, KSTATE
@@ -277,6 +313,10 @@ kits_st_loadmask_post:
 kits_st_newproj:
         bsr.w   kinit
         bsr.w   lib_empty
+        bsr.w   log_clear
+        bsr.w   undo_none
+        bsr.w   card_same
+        clrl    WPROJ                   | no kits.work holds it yet
         moveq   #1,%d0
         movel   %d0,READY
         movel   %d0,KDIRTY
@@ -330,7 +370,11 @@ kits_st_pstore_post:
 | then the pool from kitsedit.strd (none saved: an empty pool, written).
 kits_st_preload_post:
         tstl    READY
-        beq.s   1f
+        beq.w   1f
+        bsr.w   strd_look               | before it goes over kits.work and the library
+        subql   #1,%d0
+        beq.w   1f                      | none saved: the Kits stay as they are
+        bpl.w   5f                      | damaged: they stay too, and the player is told
         lea     FMT_WORK,%a0
         lea     PSRC,%a1
         bsr.w   path
@@ -343,23 +387,41 @@ kits_st_preload_post:
         jsr     F_COPY
         lea     %sp@(12),%sp
         tstl    %d0
-        bmi.s   1f
+        bmi.s   4f
         bsr.w   read_kits
         tstl    %d0
-        bne.s   1f
+        bne.s   6f
         clrl    KDIRTY
+        bsr.w   log_clear
+        bsr.w   card_same
         lea     FMT_EWORK,%a0
         lea     FMT_ESTRD,%a1
         bsr.w   edits_copy
         tstl    %d0
         bmi.s   2f
         bsr.w   read_edits
-        bra.w   cs1_save
+        bra.s   3f
 2:      bsr.w   ed_clear
         moveq   #1,%d0
         movel   %d0,EDIRTY
         bsr.w   write_if_dirty
+3:      bsr.w   log_write               | an empty log: the one on the card adds to this same kits.work
         bra.w   cs1_save
+4:      clrl    WPROJ                   | the copy broke off: kits.work may be cut short,
+        moveq   #1,%d0                  | the library is whole and is written again
+        movel   %d0,KDIRTY
+        movel   %d0,LDIRTY
+        rts
+5:      addql   #1,CNT_BADFILE
+        moveq   #1,%d0
+        movel   %d0,SHOWBAD
+        rts
+6:      clrl    READY                   | the card failed after the look: the library is
+        bsr.w   lib_empty               | not known, so it is never written, and the
+        bsr.w   log_clear               | project plays its Parts (KITS FILE ERROR)
+        moveq   #1,%d0
+        movel   %d0,NOWRITE
+        movel   %d0,SHOWBAD
 1:      rts
 
 | partsaved (d0 = the part, the current bank): the stock Part Save's tail.
@@ -472,27 +534,100 @@ kits_notice:
 
 | ot_part_menu's ask (abi 2) includes KITS in place of PART only once
 | the project is ready.
+| UNDO KIT, the last row, is left out while the pattern has none.
 kits_pm_ask:
+        moveq   #5,%d0
+        movel   %d0,kits_part_menu+8
         moveq   #2,%d0                  | MODWERK_PART_MENU_LEAVE_ROW
         tstl    READY
         beq.s   1f
-        moveq   #1,%d0                  | MODWERK_PART_MENU_LEAVE_PART
+        bsr.w   undo_kit
+        tstl    %d0
+        bmi.s   2f
+        moveq   #6,%d0
+        movel   %d0,kits_part_menu+8
+2:      moveq   #1,%d0                  | MODWERK_PART_MENU_LEAVE_PART
 1:      rts
 
-| ot_part_menu's choose (action): SAVE KIT, RELOAD KIT, RENAME KIT, after
-| the base has closed stock's popup. C convention: what it calls keeps
-| d2-d7/a2-a6.
+| ot_part_menu's choose (action): SAVE KIT, SAVE AS NEW, DUPLICATE KIT,
+| RELOAD KIT, RENAME KIT, UNDO KIT, after the base has closed stock's popup. C
+| convention: what it calls keeps d2-d7/a2-a6.
 kits_pm_choose:
         tstl    READY
         bne.s   1f
         bra.w   kits_notice
 1:      movel   %sp@(4),%d0
-        beq.w   save_menu
+        beq.w   pm_save
         subql   #1,%d0
-        beq.s   pm_reload
+        beq.w   pm_savenew
         subql   #1,%d0
-        beq.s   pm_rename
+        beq.w   pm_dup
+        subql   #1,%d0
+        beq.w   pm_reload
+        subql   #1,%d0
+        beq.w   pm_rename
+        subql   #1,%d0
+        beq.s   pm_undo
         rts
+
+| UNDO KIT: the pattern plays the Kit it had before its last load; again,
+| the one it undid.
+pm_undo:
+        bsr.s   undo_kit
+        tstl    %d0
+        bmi.s   1f
+        bsr.w   kits_load_current
+        lea     T_LOADED,%a0
+        bra.w   toast
+1:      lea     T_NOUNDO,%a0
+        bra.w   toast
+
+| undo_kit -> d0 = the Kit the current pattern had before its last load,
+| -1 for none or a cleared one. Clobbers d1/a0/a1.
+undo_kit:
+        moveq   #0,%d0
+        moveb   CUR_BANK,%d0
+        lsll    #4,%d0
+        moveq   #0,%d1
+        moveb   CUR_PTN,%d1
+        andil   #15,%d1
+        addl    %d1,%d0
+        lea     UNDOK,%a0
+        moveq   #0,%d1
+        moveb   %a0@(0,%d0:l),%d1
+        cmpil   #NUSE,%d1
+        bcc.s   1f
+        movel   %d1,%sp@-
+        movel   %d1,%d0
+        bsr.w   is_valid
+        movel   %sp@+,%d1
+        tstl    %d0
+        beq.s   1f
+        movel   %d1,%d0
+        rts
+1:      moveq   #-1,%d0
+        rts
+
+| undo_none: no pattern has a Kit to go back to. Clobbers d0/d1/a0.
+undo_none:
+        lea     UNDOK,%a0
+        moveq   #-1,%d1
+        moveq   #64,%d0
+1:      movel   %d1,%a0@+
+        subql   #1,%d0
+        bne.s   1b
+        rts
+
+| SAVE KIT: the current Part into the Kit its slot holds, at once, as stock's
+| Part SAVE. A slot with no Kit: SAVE AS NEW.
+pm_save:
+        bsr.w   cur_kit
+        cmpil   #NUSE,%d0
+        bcc.w   pm_savenew
+        suba.l  %a0,%a0                 | the Kit keeps its name
+        bsr.w   kits_save_current
+        lea     T_SAVED,%a0
+        bra.w   toast
 
 | ptn_kit -> d0 = the Kit the current pattern plays (its own, else the
 | current Part slot's), -1 for none.
@@ -588,19 +723,360 @@ rename_named:
         moveal  %d0,%a0
         lea     NAMEBUF,%a1
         bsr.w   name6
-2:      moveq   #1,%d0
+2:      movel   SAVEK,%d0
+        bsr.w   mark_kit
+        moveq   #1,%d0
         movel   %d0,KDIRTY
         lea     T_RENAMED,%a0
         bra.w   toast
 9:      rts
 
-| 0x40058a64: the MKI FUNC+BANK dispatch. With the LOAD KIT list open:
-| SAVE KIT in its place (Octakit's FUNC+MIDI, then FUNC+BANK); with the
-| SAVE KIT list open: closed; with the Kit name editor open: cancelled.
-| Anywhere else the stock dispatch (PATTERN SETTINGS on the main screen).
-| The open list is KITS' when the callbacks M_OPEN stored are CBTAB; MOWN
-| is the one opened last, so that one. The editor is KITS' when its done
-| callback is save_named.
+| SAVE AS NEW: the name editor, on the current Kit's name (NEW KIT without
+| one), as stock's SAVE AS NEW on a project; confirmed, the current Part
+| goes into the first empty Kit and the pattern plays it (save_named).
+pm_savenew:
+        moveq   #-1,%d0
+        bsr.w   next_free               | the first empty Kit
+        tstl    %d0
+        bmi.w   pm_nofree
+        movel   %d0,SAVEK
+        bsr.w   cur_kit
+        cmpil   #NUSE,%d0
+        bcc.s   3f
+        movel   %d0,%sp@-
+        bsr.w   is_valid
+        movel   %d0,%d1
+        movel   %sp@+,%d0
+        tstl    %d1
+        beq.s   3f
+        bsr.w   kit_at
+        tstb    %a0@
+        bne.s   4f
+3:      lea     DEFNAME,%a0
+4:      lea     NAMEBUF,%a1
+        moveq   #7,%d1
+5:      moveb   %a0@+,%a1@+
+        subql   #1,%d1
+        bpl.s   5b
+        clrb    NAMEBUF+7
+        pea     save_named
+        pea     1
+        pea     NAMEBUF
+        pea     T_KITNAME
+        pea     7
+        jsr     T_OPEN
+        lea     %sp@(20),%sp
+        rts
+pm_nofree:
+        lea     T_NOFREE,%a0
+        bra.w   toast
+
+| DUPLICATE KIT: the current Part, unsaved edits and all (as a stock Part
+| copy), into a new Kit right after the Kit its slot holds, under that
+| Kit's name. The Kits after it, up to the first empty one, move one row
+| down, and everything that names them follows (kit_shift). The pattern
+| keeps its Kit, its edits stay unsaved. No empty Kit after it: NO EMPTY
+| KIT; no Kit in the slot, or a cleared one: NO KIT ON PATTERN. Nothing
+| changes then.
+pm_dup:
+        lea     %sp@(-16),%sp
+        movem.l %d2-%d3/%a2-%a3,%sp@
+        bsr.w   cur_kit
+        movel   %d0,%d2                 | d2 = k
+        bsr.w   is_valid                | none, or a cleared one
+        tstl    %d0
+        bne.s   1f
+        lea     T_NOKIT,%a0
+        bra.w   8f
+1:      movel   %d2,%d3                 | d3 = the first empty Kit after k
+2:      addql   #1,%d3
+        cmpil   #NUSE,%d3
+        bcs.s   3f
+        lea     T_NOFREE,%a0
+        bra.w   8f
+3:      movel   %d3,%d0
+        bsr.w   is_valid
+        tstl    %d0
+        bne.s   2b
+        movel   %d2,%d0                 | k+1 .. e-1 -> k+2 .. e
+        movel   %d3,%d1
+        bsr.w   kit_shift
+        movel   %d2,%d0                 | the new record: k's name and flags,
+        bsr.w   kit_at                  | the working Part
+        moveal  %a0,%a2
+        movel   %d2,%d0
+        addql   #1,%d0
+        bsr.w   kit_at
+        moveal  %a0,%a3
+        moveal  %a2,%a0
+        moveal  %a3,%a1
+        moveq   #R_PAY,%d0
+        bsr.w   bytecopy
+        moveq   #0,%d0
+        moveb   CUR_BANK,%d0
+        bsr.w   bank_at
+        addal   #WORKOFF,%a0
+        moveq   #0,%d1
+        moveb   CUR_PART,%d1
+        andil   #3,%d1
+        movel   #PARTSZ,%d0
+        mulu.l  %d1,%d0
+        addal   %d0,%a0
+        pea     PARTSZ
+        movel   %a0,%sp@-
+        pea     %a3@(R_PAY)
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %d2,%d0
+        addql   #1,%d0
+        bsr.w   vbit_set
+        moveq   #1,%d0
+        movel   %d0,KDIRTY
+        bsr.w   cs1_save
+        lea     T_DUPED,%a0
+8:      bsr.w   toast
+        movem.l %sp@,%d2-%d3/%a2-%a3
+        lea     %sp@(16),%sp
+        rts
+
+| ---- moving Kits: every name of a Kit follows its record ----------------
+| kit_shift: d0 = k, d1 = e (empty, k < e): the records k+1 .. e-1 move one
+| down to k+2 .. e, and every reference follows; k+1 is left as it was
+| (the caller fills it). A pattern or slot still naming the empty Kit e
+| (ASSIGN survives a clear) names no Kit after it. Keeps d2-d7/a2-a6.
+kit_shift:
+        lea     %sp@(-12),%sp
+        movem.l %d2-%d4,%sp@
+        movel   %d0,%d2
+        movel   %d1,%d3
+        moveq   #1,%d0
+        movel   %d0,MOVING
+        bsr.w   map_ident
+        lea     KMAP,%a0                | map: k < r < e -> r + 1
+        movel   %d2,%d0
+1:      addql   #1,%d0
+        cmpl    %d3,%d0
+        bcc.s   2f
+        movel   %d0,%d1
+        addql   #1,%d1
+        moveb   %d1,%a0@(0,%d0:l)
+        bra.s   1b
+2:      moveq   #-1,%d1                 | what named the empty Kit e names none
+        moveb   %d1,%a0@(0,%d3:l)       | (a pool entry for it is freed: 0xff+1)
+        movel   %d3,%d4                 | records, from the end: e-1 -> e, ...
+3:      movel   %d4,%d0
+        subql   #1,%d0
+        cmpl    %d2,%d0
+        beq.s   4f
+        movel   %d4,%d1
+        bsr.w   reccopy
+        subql   #1,%d4
+        bra.s   3b
+4:      movel   %d3,%d0                 | valid: k+1 .. e-1 held Parts, so e does now
+        bsr.w   vbit_set
+        bsr.w   map_apply
+        movem.l %sp@,%d2-%d4
+        lea     %sp@(12),%sp
+        rts
+
+| kit_swap: d0 = a, d1 = b: the two records, their valid bits and every
+| reference trade places. Keeps d2-d7/a2-a6.
+kit_swap:
+        lea     %sp@(-20),%sp
+        movem.l %d2-%d5/%a2,%sp@
+        movel   %d0,%d2
+        movel   %d1,%d3
+        moveq   #1,%d0
+        movel   %d0,MOVING
+        bsr.w   map_ident
+        lea     KMAP,%a0
+        moveb   %d3,%a0@(0,%d2:l)
+        moveb   %d2,%a0@(0,%d3:l)
+        movel   %d2,%d0                 | a -> scratch, b -> a, scratch -> b
+        bsr.w   kit_at
+        pea     REC
+        movel   %a0,%sp@-
+        pea     V3BUF                   | the v3 import's buffer: free outside a load
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %d3,%d0
+        movel   %d2,%d1
+        bsr.w   reccopy
+        movel   %d3,%d0
+        bsr.w   mark_kit
+        bsr.w   kit_at
+        pea     REC
+        pea     V3BUF
+        movel   %a0,%sp@-
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %d2,%d0
+        bsr.w   is_valid
+        movel   %d0,%d4
+        movel   %d3,%d0
+        bsr.w   is_valid
+        movel   %d0,%d5
+        movel   %d2,%d0
+        bsr.w   vbit_clr
+        movel   %d3,%d0
+        bsr.w   vbit_clr
+        tstl    %d5
+        beq.s   1f
+        movel   %d2,%d0
+        bsr.w   vbit_set
+1:      tstl    %d4
+        beq.s   2f
+        movel   %d3,%d0
+        bsr.w   vbit_set
+2:      bsr.w   map_apply
+        movem.l %sp@,%d2-%d5/%a2
+        lea     %sp@(20),%sp
+        rts
+
+| reccopy: d0 = from, d1 = to: the whole record, by stock's MEMCPY. The
+| valid bits are the caller's. Keeps d2-d7/a2-a6.
+reccopy:
+        movel   %a2,%sp@-
+        movel   %d1,%sp@-
+        bsr.w   kit_at
+        moveal  %a0,%a2
+        movel   %sp@+,%d0
+        bsr.w   mark_kit
+        bsr.w   kit_at
+        pea     REC
+        movel   %a2,%sp@-
+        movel   %a0,%sp@-
+        jsr     MEMCPY
+        lea     %sp@(12),%sp
+        movel   %sp@+,%a2
+        rts
+
+| vbit_set / vbit_clr: d0 = Kit: its valid bit alone (set_valid and
+| clr_valid also drop its pooled edits, which a move must keep).
+vbit_set:
+        bsr.w   mark_kit
+        movel   %d0,%d1
+        lsrl    #3,%d1
+        KLEA    O_VALID,%a0
+        andil   #7,%d0
+        bset    %d0,%a0@(0,%d1:l)
+        rts
+vbit_clr:
+        bsr.w   mark_kit
+        movel   %d0,%d1
+        lsrl    #3,%d1
+        KLEA    O_VALID,%a0
+        andil   #7,%d0
+        bclr    %d0,%a0@(0,%d1:l)
+        rts
+
+| map_ident: KMAP[i] = i for every Kit, 0xff (no Kit) included.
+map_ident:
+        lea     KMAP,%a0
+        moveq   #0,%d0
+1:      moveb   %d0,%a0@(0,%d0:l)
+        addql   #1,%d0
+        cmpil   #256,%d0
+        bne.s   1b
+        rts
+
+| map_apply: every name of a Kit through KMAP: the patterns' ASSIGN, the
+| slots' RESID, the edit pool's keys (Kit + 1, 0 free), UNDO KIT, the list
+| clipboard and its undo, the pattern clipboard and its undo; then the
+| files and the CS1 copy are behind. Keeps d2-d7/a2-a6.
+map_apply:
+        movel   %a2,%sp@-
+        lea     KMAP,%a2
+        KLEA    O_ASSIGN,%a0
+        movel   #256,%d0
+        bsr.s   map_bytes
+        KLEA    O_RESID,%a0
+        moveq   #64,%d0
+        bsr.s   map_bytes
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+1:      moveq   #0,%d1
+        moveb   %a0@,%d1
+        beq.s   2f
+        subql   #1,%d1
+        moveb   %a2@(0,%d1:l),%d1
+        addql   #1,%d1
+        moveb   %d1,%a0@
+2:      addql   #1,%a0
+        subql   #1,%d0
+        bne.s   1b
+        lea     UNDOK,%a0
+        movel   #256,%d0
+        bsr.s   map_bytes
+        lea     KCLIP,%a0
+        bsr.s   map_long
+        lea     KUNDO_K,%a0
+        bsr.s   map_long
+        lea     ACLIP,%a0
+        bsr.s   map_long
+        lea     AUNDO,%a0
+        bsr.s   map_long
+        bsr.w   order_moved
+        moveq   #1,%d0
+        movel   %d0,KDIRTY
+        bsr.w   ed_dirty
+        clrl    MOVING
+        bsr.w   cs1_save
+        movel   %sp@+,%a2
+        rts
+| map_bytes: a0 = bytes, d0 = count, a2 = KMAP.
+map_bytes:
+        moveq   #0,%d1
+        moveb   %a0@,%d1
+        moveb   %a2@(0,%d1:l),%a0@+
+        subql   #1,%d0
+        bne.s   map_bytes
+        rts
+| map_long: a0 = a long naming a Kit (0-254; else left as it is).
+map_long:
+        movel   %a0@,%d0
+        cmpil   #NUSE,%d0
+        bcc.s   1f
+        moveb   %a2@(0,%d0:l),%d0
+        andil   #0xff,%d0
+        movel   %d0,%a0@
+1:      rts
+
+| CUE+LEFT / CUE+RIGHT in the Kit list: the Kit under the cursor one row up
+| or down, swapped with its neighbour (empty or not), and the cursor with
+| it. d0 = -1 up, 1 down.
+list_move:
+        lea     %sp@(-8),%sp
+        movem.l %d2-%d3,%sp@
+        movel   %d0,%d3
+        bsr.w   list_kit
+        movel   %d0,%d2
+        bmi.s   9f                      | no list
+        movel   %d2,%d1
+        addl    %d3,%d1
+        bmi.s   9f                      | Kit 001 up: nothing
+        cmpil   #NUSE,%d1
+        bcc.s   9f                      | Kit 255 down: nothing
+        movel   %d1,%d3
+        movel   %d2,%d0
+        bsr.w   kit_swap
+        movel   %d3,%d0                 | the cursor on the Kit it moved
+        movel   %d0,MSEL
+        movel   %d0,%sp@-
+        pea     M_STATE
+        jsr     M_SETSEL
+        addql   #8,%sp
+        bsr.w   relist
+9:      movem.l %sp@,%d2-%d3
+        lea     %sp@(8),%sp
+        rts
+
+| 0x40058a64: the MKI FUNC+BANK dispatch. With the Kit list open: the list
+| closes and the Part Edit window opens (KITS' actions), as stock's
+| FUNC+BANK opens it from its Part window (0x40058a86 -> PE_OPEN); with
+| the Kit name editor open (SAVE AS NEW, RENAME KIT): cancelled. Anywhere
+| else the stock dispatch (PATTERN SETTINGS on the main screen). The open
+| list is KITS' when the callbacks M_OPEN stored are CBTAB.
 kits_mkisave:
         tstl    READY
         beq.s   9f
@@ -608,87 +1084,158 @@ kits_mkisave:
         beq.s   2f
         movel   T_DONE,%d0
         cmpil   #save_named,%d0
+        beq.s   1f
+        cmpil   #rename_named,%d0
         bne.s   9f
-        jmp     T_CANCEL                | done(0): nothing saved
+1:      jmp     T_CANCEL                | done(0): nothing saved
 2:      tstl    M_OBJ
         beq.s   9f
         movel   M_CBS,%d0
         cmpil   #CBTAB,%d0
         bne.s   9f
-        movel   MOWN,%d0
-        subql   #1,%d0
-        bne.s   1f
-        jsr     M_CLOSE                 | LOAD KIT: M_OBJ is clear after it
-1:      bra.w   save_menu
+        jsr     M_CLOSE                 | M_OBJ is clear after it
+        jmp     PE_OPEN                 | its popup call is the base's window
 9:      movel   %d3,%sp@-               | displaced
         movel   %d2,%sp@-
         movel   %sp@(12),%d3
         jmp     0x40058a6c
 
-| module_tick (api): every UI tick. kits.work and kitsedit.work are written
-| only when stock's bank writer runs (kits_st_bankw_post), and stock runs
-| it only for a project job: a SAVE KIT, a rename or a pool change would
-| otherwise wait for the next one and be lost at a power-off. So once the
-| files are behind and SYNC_QUIET ticks have passed with the transport
-| stopped, no message or list open and no key pressed or knob turned, Kits posts stock's SYNC TO CARD job (as Songbook does);
-| its bank writer then writes them, and the job's NOW SAFE TO EJECT! is
-| closed as it opens. A deferred PART notice takes one tick while inactive.
+| module_tick (api): every UI tick. After PART was refused while Kits was
+| not ready (kits_refused), its reason shows on the next tick, as opening
+| the stock window clears a toast. With a changed Kit not on the card yet
+| (LDIRTY), and LOG_QUIET ticks gone with the transport stopped, no message,
+| list or name editor open and no key or knob touched, Kits posts its card
+| job (kits_cardjob). Otherwise two flags are read.
 kits_tick:
         tstl    SHOW_REASON
         beq.s   1f
         clrl    SHOW_REASON
         tstl    READY                   | a new grant or project may have intervened
         beq.w   kits_notice
-1:      tstl    SYNC_HUSH
-        bne.w   5f
-        tstl    KDIRTY
-        bne.s   1f
-        tstl    EDIRTY
-        bne.s   1f
-        clrl    SYNC_WAIT
-        rts
-1:      tstl    READY
-        beq.w   8f
+1:      tstl    SHOWBAD
+        beq.s   3f
+        moveq   #1,%d0                  | after the reload and the load that follows it,
+        cmpl    JOB_RUNNING,%d0         | BAD_QUIET ticks with nothing on the screen:
+        beq.s   4f                      | earlier the progress window hides it
+        tstl    MESSAGE_UP
+        bne.s   4f
+        moveal  UI_LAYERS,%a0           | only the home screen: no LOADING PROJECT window
+        tstl    %a0@
+        bne.s   4f
+        addql   #1,SHOWBAD
+        movel   SHOWBAD,%d0
+        cmpil   #BAD_QUIET,%d0
+        bcs.s   3f
+        clrl    SHOWBAD
+        lea     T_KBAD,%a0
+        bra.w   toast
+4:      moveq   #1,%d0
+        movel   %d0,SHOWBAD
+3:      tstl    SHOWERR
+        beq.s   2f
+        bsr.w   io_notice
+2:      tstl    LDIRTY
+        beq.w   9f
+        tstl    READY
+        beq.s   8f
         tstl    NOWRITE
-        bne.w   8f
+        bne.s   8f
+        tstl    LPOSTED
+        bne.s   8f
         tstl    SCHED                   | playing: after the stop
-        bne.w   8f
-        tstl    MESSAGE_UP              | a message (KIT SAVED, a prompt) first
-        bne.w   8f
-        tstl    M_OBJ                   | a list (LOAD KIT, SAVE KIT) closed first
-        bne.w   8f
-        addql   #1,SYNC_WAIT
-        movel   SYNC_WAIT,%d0
-        cmpil   #SYNC_QUIET,%d0
-        bcs.w   9f
-        clrl    SYNC_WAIT
-        clrl    %sp@-
-        jsr     POST_WRITE
-        addql   #4,%sp
+        bne.s   8f
+        tstl    MESSAGE_UP
+        bne.s   8f
+        tstl    M_OBJ
+        bne.s   8f
+        tstl    T_OBJ
+        bne.s   8f
+        addql   #1,LWAIT
+        movel   LWAIT,%d0
+        cmpil   #LOG_QUIET,%d0
+        bcs.s   9f
+        moveq   #1,%d0                  | as stock's SYNC TO CARD refuses (0x40022cd4)
+        cmpl    JOB_RUNNING,%d0
+        beq.s   8f
+        tstl    SAVE_PENDING
+        bne.s   8f
+        jsr     PROJ_OPEN
         tstl    %d0
-        bmi.w   9f                      | refused (busy, or no project): tried again later
+        beq.s   8f
         moveq   #1,%d0
-        movel   %d0,SYNC_HUSH
-        rts
-5:      tstl    MESSAGE_UP              | the job's NOW SAFE TO EJECT!
-        beq.s   6f
-        jsr     MESSAGE_CLOSE
-        clrl    SYNC_HUSH
-        rts
-6:      addql   #1,SYNC_HUSH            | stock's part of the job can take seconds
-        movel   SYNC_HUSH,%d0
-        cmpil   #600,%d0
-        bcs.w   9f
-        clrl    SYNC_HUSH
-        rts
-8:      clrl    SYNC_WAIT
+        movel   %d0,LPOSTED
+        pea     kits_job
+        pea     CARD_QUEUE
+        jsr     QUEUE_POST
+        addql   #8,%sp
+8:      clrl    LWAIT
 9:      rts
 
-| module_key (code, pressed) -> 0: every key passes on. A key restarts the
-| quiet count, so Kits' write never lands under a musician's hands.
+| 0x40085a18, the card task's job 15 (stock: write the arrangements a mask
+| names), a2 = the job's record: Kits' own record writes the changes log and
+| nothing else, any other goes on to stock's job. Then the task's next job.
+kits_cardjob:
+        cmpal   #kits_job,%a2
+        beq.s   1f
+        tstl    SAVE_PENDING            | displaced
+        jmp     0x40085a1e
+1:      lea     %sp@(-60),%sp
+        movem.l %d0-%d7/%a0-%a6,%sp@
+        clrl    LPOSTED
+        tstl    LDIRTY                  | a stock write came first
+        beq.s   2f
+        tstl    SAVE_PENDING
+        bne.s   2f
+        bsr.w   log_write
+2:      movem.l %sp@,%d0-%d7/%a0-%a6
+        lea     %sp@(60),%sp
+        jmp     0x4008484e
+
+| module_key (code, pressed) -> nonzero takes the key. Kits follows CUE
+| itself, and with CUE held in the Kit list LEFT and RIGHT move the Kit
+| under the cursor up and down (list_move), as Arr Rows moves its rows;
+| the release of a key whose press it took is taken too. Every other key,
+| and LEFT/RIGHT anywhere else, passes on.
 kits_key:
-        clrl    SYNC_WAIT
-        moveq   #0,%d0
+        clrl    LWAIT                   | no card write under a musician's hands
+        movel   %sp@(4),%d0
+        movel   %sp@(8),%d1
+        cmpil   #KCUE,%d0
+        bne.s   1f
+        movel   %d1,CUEDOWN
+        bra.s   8f
+1:      moveq   #1,%d1                  | the key's bit in KTAKEN
+        cmpil   #KLEFT,%d0
+        beq.s   2f
+        moveq   #2,%d1
+        cmpil   #KRIGHT,%d0
+        bne.s   8f
+2:      tstl    %sp@(8)
+        bne.s   3f
+        movel   KTAKEN,%d0              | a release: ours when its press was
+        andl    %d1,%d0
+        beq.s   8f
+        eorl    %d0,KTAKEN
+        moveq   #1,%d0
+        rts
+3:      tstl    CUEDOWN
+        beq.s   8f
+        tstl    READY
+        beq.s   8f
+        tstl    M_OBJ
+        beq.s   8f
+        movel   M_CBS,%d0
+        cmpil   #CBTAB,%d0
+        bne.s   8f
+        orl     %d1,KTAKEN
+        moveq   #-1,%d0                 | LEFT: up
+        subql   #1,%d1
+        beq.s   4f
+        moveq   #1,%d0                  | RIGHT: down
+4:      bsr.w   list_move
+        moveq   #1,%d0
+        rts
+8:      moveq   #0,%d0
         rts
 
 | module_enc (encoder, delta) -> d0 nonzero takes the turn: the core's
@@ -697,7 +1244,7 @@ kits_key:
 | moves its cursor a row per detent (Octakit's LEVEL scroll); else 0, and
 | the turn goes on to the next module and stock's dispatch.
 kits_level:
-        clrl    SYNC_WAIT               | a turn restarts the quiet count
+        clrl    LWAIT
         moveq   #6,%d0
         cmpl    %sp@(4),%d0
         bne.s   9f
@@ -747,22 +1294,14 @@ list_kit:
         movel   MOWN,%d1
         beq.s   9f
         movel   M_ROW,%d0
-        subql   #1,%d1
-        bne.s   1f
-        subql   #1,%d0                  | LOAD KIT: row 0 is UNDO KIT
-1:      cmpil   #NUSE,%d0
+        cmpil   #NUSE,%d0
         bcs.s   9f
         moveq   #-2,%d0
 9:      rts
 
 | relist: the open list's rows again, drawn.
 relist:
-        moveq   #0,%d0
-        movel   MOWN,%d1
-        subql   #1,%d1
-        bne.s   1f
-        moveq   #1,%d0
-1:      bsr.w   labels
+        bsr.w   labels
         jsr     M_REDRAW
         moveq   #1,%d0
         movel   %d0,0x46c7c72c
@@ -974,8 +1513,8 @@ redraw:
         rts
 
 | menu_follow: d0 = bank, d1 = the pattern just requested. With a KITS list
-| open, its cursor goes to that pattern's Kit (LOAD KIT: one row down for
-| UNDO KIT; SAVE KIT with no Kit: the first empty one). Keeps d2-d7/a2-a6.
+| open, its cursor goes to that pattern's Kit (none: the first row). Keeps
+| d2-d7/a2-a6.
 menu_follow:
         tstl    READY
         beq.w   9f
@@ -995,26 +1534,9 @@ menu_follow:
         KLEA    O_ASSIGN,%a0
         moveq   #0,%d2
         moveb   %a0@(0,%d0:l),%d2       | d2 = the requested pattern's Kit
-        movel   MOWN,%d3
         cmpil   #NUSE,%d2
-        bcs.s   1f
-        cmpil   #2,%d3                  | none: SAVE -> the first empty Kit, LOAD -> 0
-        bne.s   4f
+        bcs.s   5f
         moveq   #0,%d2
-2:      movel   %d2,%d0
-        bsr.w   is_valid
-        tstl    %d0
-        beq.s   5f
-        addql   #1,%d2
-        cmpil   #NUSE,%d2
-        bne.s   2b
-        moveq   #0,%d2
-        bra.s   5f
-4:      moveq   #0,%d2
-        bra.s   5f
-1:      cmpil   #1,%d3                  | LOAD KIT: row 0 is UNDO KIT
-        bne.s   5f
-        addql   #1,%d2
 5:      movel   %d2,MSEL
         movel   %d2,%sp@-
         pea     M_STATE
@@ -1118,8 +1640,13 @@ kit_undo:
         movem.l %d2-%d3/%a2,%sp@
         movel   KUNDO_K,%d2
         movel   %d2,%d0
-        moveq   #64,%d1
+        tstl    KUNDO_VALID
+        bne.s   3f
+        bsr.w   forget_kit              | back to an empty Kit: as a clear, its slots keep
+        bra.s   4f                      | what they play (no empty record goes into one)
+3:      moveq   #64,%d1
         bsr.w   others_mark
+4:
         movel   %d2,%d0
         bsr.w   kit_at
         moveal  %a0,%a2
@@ -1265,7 +1792,7 @@ kits_pstore_ptn:
         lea     %sp@(-16),%sp
         movem.l %d0-%d2/%a0,%sp@
         tstl    READY
-        beq.s   9f
+        beq.w   9f
         movel   %sp@(16+8),%d1
         andil   #15,%d1
         movel   %sp@(16+4),%d2
@@ -1295,7 +1822,13 @@ kits_pstore_ptn:
         bsr.w   assign_at
         movel   AUNDO,%d0
         moveb   %d0,%a0@
-8:      moveq   #1,%d0
+8:      movel   %a0,%d0                 | another pattern now: no undo of its loads
+        KLEA    O_ASSIGN,%a0
+        subl    %a0,%d0
+        lea     UNDOK,%a0
+        moveq   #-1,%d1
+        moveb   %d1,%a0@(0,%d0:l)
+        moveq   #1,%d0
         movel   %d0,KDIRTY
         bsr.w   cs1_save
 9:      movem.l %sp@,%d0-%d2/%a0
@@ -1744,6 +2277,21 @@ kits_stage:
         moveb   %a3@(0,%d7:l),%d0
         cmpl    %d6,%d0
         beq.w   st_touch                | resident
+| another slot of the bank already holds the Kit, with any unsaved edits:
+| the pattern shares it, playing or not, as two patterns share a Part (no
+| Kit is copied). Before the pattern's own slot: the Kit as saved there would
+| leave this pattern without the edits.
+        moveq   #0,%d2
+3:      moveq   #0,%d0
+        moveb   %a3@(0,%d2:l),%d0
+        cmpl    %d6,%d0
+        bne.s   4f
+        movel   %d2,%d3
+        bra.w   st_point
+4:      addql   #1,%d2
+        moveq   #4,%d0
+        cmpl    %d2,%d0
+        bne.s   3b
         movel   %d7,%d1
         bsr.w   slot_ok
         tstl    %d0
@@ -1756,26 +2304,8 @@ st_own: movel   %d6,%d0                 | the pattern's own slot
         movel   %d7,%d1
         bsr.w   ed_restore
         bra.w   st_touch
-| another slot: one already holding the Kit (its unsaved bit is that
-| Kit's own edits), else the free one used longest ago
-2:      moveq   #0,%d2
-3:      cmpl    %d7,%d2
-        beq.s   4f
-        moveq   #0,%d0
-        moveb   %a3@(0,%d2:l),%d0
-        cmpl    %d6,%d0
-        bne.s   4f
-        movel   %d2,%d1
-        bsr.w   slot_ok_named
-        tstl    %d0
-        beq.s   4f
-        movel   %d2,%d3
-        bra.s   st_point
-4:      addql   #1,%d2
-        moveq   #4,%d0
-        cmpl    %d2,%d0
-        bne.s   3b
-        moveq   #-1,%d3                 | d3 = the choice
+| another slot: the free one used longest ago
+2:      moveq   #-1,%d3                 | d3 = the choice
         moveal  %d3,%a4                 | a4 = its stamp
         moveq   #0,%d2
 5:      cmpl    %d7,%d2
@@ -2291,6 +2821,8 @@ ed_clear:
 1:      clrb    %a0@+
         subql   #1,%d0
         bne.s   1b
+        clrl    LBITS+32
+        clrl    LBITS+36
         rts
 
 | ed_find: d0 = Kit -> d0 = its entry or -1, a0 = the entry's record.
@@ -2334,6 +2866,8 @@ ed_dirty:
         movel   %d0,%sp@-
         moveq   #1,%d0
         movel   %d0,EDIRTY
+        movel   %d0,LDIRTY
+        addql   #1,KMOD
         movel   %sp@+,%d0
         rts
 
@@ -2350,7 +2884,7 @@ ed_spill:
         moveq   #0,%d2
         moveb   %a0@(0,%d0:l),%d2       | d2 = the slot's Kit
         movel   %d2,%d0
-        bsr.s   ed_find
+        bsr.w   ed_find
         tstl    %d0
         bpl.s   3f                      | its entry, overwritten
         lea     EDK,%a0
@@ -2371,6 +2905,8 @@ ed_spill:
         moveal  EDBASE,%a0
         addal   %d1,%a0
 3:      moveal  %a0,%a3                 | a3 = the entry's record
+        addil   #NKITS,%d0              | its bit after the Kits'
+        bsr.w   mark_kit
         movel   %d4,%d0
         bsr.w   bank_at
         addal   #WORKOFF,%a0
@@ -2516,8 +3052,13 @@ kits_load_current:
         addl    %d7,%d1
         KLEA    O_RESID,%a1
         moveb   %a1@(0,%d1:l),%d1
-1:      moveb   %d1,UNDOKIT
-        moveb   %d5,%a0@(0,%d0:l)       | ASSIGN
+1:      moveb   %d5,%a0@(0,%d0:l)       | ASSIGN
+        andil   #0xff,%d1
+        cmpl    %d5,%d1                 | the same Kit again (RELOAD KIT): the undo stays
+        beq.s   2f
+        lea     UNDOK,%a0
+        moveb   %d1,%a0@(0,%d0:l)
+2:
         moveq   #1,%d0                  | the Kit as the slot's saved Part; the
         movel   %d0,LI_SAVEDONLY        | stock reload makes it the working one
         movel   %d5,%d0                 | (machine transitions from the Part
@@ -2621,7 +3162,7 @@ kits_save_current:
 
 | ============================================================ the menus ====
 
-| load_menu: UNDO KIT, then the 255 Kits; the cursor on the current Part's.
+| load_menu: the 255 Kits; the cursor on the current Part's.
 load_menu:
         tstl    T_OBJ
         bne.w   m_out
@@ -2630,13 +3171,11 @@ load_menu:
         jmp     M_CLOSE                 | PART again closes it
 1:      lea     %sp@(-44),%sp
         movem.l %d2-%d7/%a2-%a6,%sp@
-        moveq   #1,%d0
-        bsr.w   labels                  | the rows, row 0 UNDO KIT
+        bsr.w   labels
         lea     load_yes,%a0
         bsr.w   callbacks
         bsr.w   cur_kit
-        addql   #1,%d0
-        cmpil   #NUSE+1,%d0
+        cmpil   #NUSE,%d0
         bcs.s   2f
         moveq   #0,%d0
 2:      movel   %d0,MSEL
@@ -2649,54 +3188,9 @@ load_menu:
         lea     %sp@(20),%sp
         moveq   #1,%d0
         movel   %d0,MOWN
-        lea     T_LOADKIT,%a0           | the lists look alike: say which
-        bsr.w   toast
         movem.l %sp@,%d2-%d7/%a2-%a6
         lea     %sp@(44),%sp
 m_out:  rts
-
-| save_menu: the 255 Kits; the cursor on the current Part's Kit, else the
-| first empty one.
-save_menu:
-        tstl    T_OBJ
-        bne.s   m_out
-        tstl    M_OBJ
-        beq.s   1f
-        jmp     M_CLOSE
-1:      lea     %sp@(-44),%sp
-        movem.l %d2-%d7/%a2-%a6,%sp@
-        moveq   #0,%d0
-        bsr.w   labels
-        lea     save_yes,%a0
-        bsr.w   callbacks
-        bsr.w   cur_kit
-        cmpil   #NUSE,%d0
-        bcs.s   3f
-        moveq   #0,%d2                  | the first empty Kit
-2:      movel   %d2,%d0
-        bsr.w   is_valid
-        tstl    %d0
-        beq.s   4f
-        addql   #1,%d2
-        cmpil   #NUSE,%d2
-        bne.s   2b
-        moveq   #0,%d2
-4:      movel   %d2,%d0
-3:      movel   %d0,MSEL
-        pea     CBTAB
-        pea     LBTAB
-        pea     MSEL
-        movel   %d0,%sp@-
-        pea     NUSE
-        jsr     M_OPEN
-        lea     %sp@(20),%sp
-        moveq   #2,%d0
-        movel   %d0,MOWN
-        lea     T_SAVEKIT,%a0
-        bsr.w   toast
-        movem.l %sp@,%d2-%d7/%a2-%a6
-        lea     %sp@(44),%sp
-        rts
 
 | cur_kit -> d0 = the Kit in the current Part's slot (0xff none).
 cur_kit:
@@ -2713,22 +3207,10 @@ cur_kit:
         movel   %d1,%d0
         rts
 
-| the LOAD KIT row's YES: row 0 = UNDO KIT, then the Kits
+| a Kit row's YES
 load_yes:
         movel   MSEL,%d0
-        tstl    %d0
-        bne.s   1f
-        moveq   #0,%d0
-        moveb   UNDOKIT,%d0
-        cmpil   #0xff,%d0
-        bne.s   2f
-        pea     0x30
-        pea     T_NOUNDO
-        jsr     NOTIFY
-        addql   #8,%sp
-        rts
-1:      subql   #1,%d0
-2:      movel   %d0,%sp@-
+        movel   %d0,%sp@-
         bsr.w   is_valid
         tstl    %d0
         bne.s   3f
@@ -2746,55 +3228,6 @@ load_yes:
         addql   #8,%sp
         rts
 
-| the SAVE KIT row's YES: FUNC held saves now under the Kit's name (quick
-| save), else the name editor first.
-save_yes:
-        movel   MSEL,%d0
-        cmpil   #NUSE,%d0
-        bcc.s   9f
-        movel   %d0,SAVEK
-        pea     KFUNC
-        jsr     PUSHED
-        addql   #4,%sp
-        tstl    %d0
-        beq.s   1f
-        movel   SAVEK,%d0
-        suba.l  %a0,%a0
-        bsr.w   kits_save_current
-        pea     0x30
-        pea     T_SAVED
-        jsr     NOTIFY
-        addql   #8,%sp
-9:      rts
-1:      movel   SAVEK,%d0               | the name to edit: the Kit's, or NEW KIT
-        bsr.w   kit_at
-        lea     NAMEBUF,%a1
-        moveq   #7,%d1
-2:      moveb   %a0@+,%a1@+
-        subql   #1,%d1
-        bpl.s   2b
-        clrb    NAMEBUF+7
-        movel   SAVEK,%d0
-        bsr.w   is_valid
-        tstl    %d0
-        beq.s   3f
-        tstb    NAMEBUF
-        bne.s   4f
-3:      lea     DEFNAME,%a0
-        lea     NAMEBUF,%a1
-        moveq   #7,%d1
-5:      moveb   %a0@+,%a1@+
-        subql   #1,%d1
-        bpl.s   5b
-4:      pea     save_named
-        pea     1
-        pea     NAMEBUF
-        pea     T_KITNAME
-        pea     7
-        jsr     T_OPEN
-        lea     %sp@(20),%sp
-        rts
-
 | the name editor's done (confirmed)
 save_named:
         tstl    %sp@(4)
@@ -2808,12 +3241,11 @@ save_named:
         addql   #8,%sp
 1:      rts
 
-| labels: d0 = 1 for the LOAD list (row 0 UNDO KIT). Rows "NNN name",
+| labels: the list's rows "NNN name",
 | "*" after a Kit no pattern plays, "NNN ---" for an empty Kit.
 labels:
         lea     %sp@(-28),%sp
         movem.l %d2-%d5/%a2-%a4,%sp@
-        movel   %d0,%d5
         lea     REFD,%a0                | which Kits an assignment names
         moveq   #7,%d1
 1:      clrl    %a0@+
@@ -2834,11 +3266,7 @@ labels:
         bpl.s   2b
         lea     LBTAB,%a3
         lea     LBUF,%a4
-        tstl    %d5
-        beq.s   4f
-        lea     T_UNDO,%a0
-        movel   %a0,%a3@+
-4:      moveq   #0,%d2
+        moveq   #0,%d2
 5:      movel   %a4,%a3@+
         movel   %d2,%d0
         bsr.w   is_valid
@@ -2918,26 +3346,94 @@ fopen:  pea     IOB_LEN
         pea     FOBJ
         jsr     F_OPEN
         lea     %sp@(20),%sp
-        rts
+        bra.s   io_note
 | fio: a0 = buffer, d0 = length, a1 = F_READ or F_WRITE -> d0 (1 = done)
 fio:    movel   %d0,%sp@-
         movel   %a0,%sp@-
         pea     FOBJ
         jsr     %a1@
         lea     %sp@(12),%sp
-        rts
+        bra.s   io_note
 fclose: pea     FOBJ
         jsr     F_CLOSE
         addql   #4,%sp
+| io_note: d0 = stock's result: the first error (< 0) since IOERR was cleared
+| stays in IOERR. Keeps d0, its flags set.
+io_note:
+        tstl    %d0
+        bge.s   1f
+        tstl    IOERR
+        bne.s   1f
+        movel   %d0,IOERR
+1:      tstl    %d0
         rts
+
+| io_fail: a write that failed: counted, and its reason shown by the next
+| quiet tick (io_notice). Clobbers d0.
+io_fail:
+        addql   #1,CNT_IOERR
+        movel   IOERR,%d0
+        beq.s   1f
+        movel   %d0,SHOWERR
+1:      rts
+
+| io_notice: SHOWERR in stock's message window (KITS NOT SAVED, stock's own
+| reason), once the transport is stopped, no save runs and no other window is
+| open. A save that fails for two files shows it once.
+io_notice:
+        tstl    SCHED
+        bne.w   1f
+        tstl    DIALOG_W
+        beq.s   2f
+        moveq   #3,%d0                  | its own window still up: the same message
+        cmpl    DIALOG_N,%d0
+        bne.w   1f
+        movel   DIALOG_L3,%d0
+        cmpl    T_KEPT,%d0
+        bne.w   1f
+        clrl    SHOWERR
+        rts
+2:
+        tstl    MESSAGE_UP
+        bne.s   1f
+        tstl    M_OBJ
+        bne.s   1f
+        tstl    T_OBJ
+        bne.s   1f
+        moveq   #1,%d0                  | a save still running: once, after its last file
+        cmpl    JOB_RUNNING,%d0
+        beq.s   1f
+        tstl    SAVE_PENDING
+        bne.s   1f
+        movel   SHOWERR,%sp@-
+        clrl    SHOWERR
+        jsr     ERR_TEXT
+        movel   %d0,ERRLINES
+        clrl    %sp@
+        clrl    %sp@-
+        pea     ERRLINES
+        pea     3
+        pea     T_NOTSAVED
+        jsr     DIALOG
+        lea     %sp@(20),%sp
+1:      rts
 
 | write_if_dirty: when READY and the files may be written, kits.work when
 | KDIRTY and kitsedit.work when EDIRTY.
 write_if_dirty:
         tstl    READY
-        beq.s   9f
+        beq.w   9f
         tstl    NOWRITE
-        bne.s   9f
+        bne.w   9f
+        movel   %d3,%sp@-
+        bsr.w   proj_id
+        movel   KPROJ,%d0               | a directory with no kits.work of this library
+        cmpl    WPROJ,%d0               | (SAVE TO NEW): both files, changed or not
+        beq.s   0f
+        moveq   #1,%d0
+        movel   %d0,KDIRTY
+        movel   %d0,EDIRTY
+0:      movel   KMOD,%d3
         tstl    KDIRTY
         beq.s   1f
         bsr.w   write_kits
@@ -2945,17 +3441,29 @@ write_if_dirty:
         bne.s   1f
         clrl    KDIRTY
 1:      tstl    EDIRTY
-        beq.s   9f
+        beq.s   2f
         bsr.w   write_edits
         tstl    %d0
-        bne.s   9f
+        bne.s   2f
+        cmpl    KMOD,%d3                | the pool may have changed since: again next time
+        bne.s   2f
         clrl    EDIRTY
+2:      movel   KDIRTY,%d0              | both files whole and nothing changed since:
+        orl     EDIRTY,%d0              | nothing for the log
+        bne.s   3f
+        cmpl    KMOD,%d3
+        bne.s   3f
+        clrl    LDIRTY
+        clrl    LBITS+32
+        clrl    LBITS+36
+3:      movel   %sp@+,%d3
 9:      rts
 
 | write_edits -> d0 = 0 when kitsedit.work holds the pool: the header, EDK
 | and every record (ED_LEN). Keeps d2-d7/a2-a6.
 write_edits:
         movel   %d2,%sp@-
+        clrl    IOERR
         lea     EDHDR,%a1
         movel   #EMAGIC,%d0
         movel   %d0,%a1@
@@ -3000,9 +3508,11 @@ write_edits:
 7:      bsr.w   fclose
         tstl    %d2
         bne.s   8f
+        tstl    IOERR                   | the last sector or the size, at the close
+        bne.s   8f
         moveq   #0,%d0
         bra.s   9f
-8:      addql   #1,CNT_IOERR
+8:      bsr.w   io_fail
         moveq   #-1,%d0
 9:      movel   %sp@+,%d2
         rts
@@ -3076,10 +3586,22 @@ edits_copy:
         lea     %sp@(12),%sp
         rts
 
-| write_kits -> d0 = 0 when kits.work holds the image. Keeps d2-d7/a2-a6.
+| write_kits -> d0 = 0 when kits.work holds the image. A Kit changed while
+| it was being written (KMOD) would fail its CRC: written again, three
+| times at most. The logs on the card add to an older kits.work after it.
+| Keeps d2-d7/a2-a6.
 write_kits:
         movel   %d2,%sp@-
+        movel   %d3,%sp@-
+        movel   %d4,%sp@-
+        bsr.w   proj_id
+        clrl    IOERR
+        moveq   #3,%d4
+0:      movel   KMOD,%d3
+        addql   #1,SEQ
         moveal  KBASE,%a0
+        movel   SEQ,%d0
+        movel   %d0,%a0@(H_GEN)
         movel   #MAGIC,%d0
         movel   %d0,%a0@
         moveq   #VERSION,%d0
@@ -3107,11 +3629,28 @@ write_kits:
         bsr.w   fclose
         subql   #1,%d2
         bne.s   8f
+        tstl    IOERR                   | the last sector or the size, at the close
+        bne.s   8f
+        cmpl    KMOD,%d3
+        beq.s   1f
+        subql   #1,%d4
+        bne.w   0b
+        moveq   #1,%d0                  | the quiet write tries again
+        movel   %d0,LDIRTY
+        bra.s   8f
+1:      clrl    SHOWERR
+        movel   KPROJ,%d0
+        movel   %d0,WPROJ
+        bsr.w   log_kitbits             | every Kit is in kits.work
+        bsr.w   card_same
         moveq   #0,%d0
         bra.s   9f
-8:      addql   #1,CNT_IOERR
+8:      clrl    WPROJ                   | no whole kits.work: the next write is one
+        bsr.w   io_fail
         moveq   #-1,%d0
-9:      movel   %sp@+,%d2
+9:      movel   %sp@+,%d4
+        movel   %sp@+,%d3
+        movel   %sp@+,%d2
         rts
 
 | read_kits -> d0 = 0 read and checked, 1 missing, 2 present but refused.
@@ -3123,6 +3662,7 @@ read_kits:
         bsr.w   path
         lea     PATH,%a0
         lea     MODE_R,%a1
+        clrl    WPROJ
         bsr.w   fopen
         tstl    %d0
         bpl.s   1f
@@ -3133,14 +3673,14 @@ read_kits:
         lea     F_READ,%a1
         bsr.w   fio
         subql   #1,%d0
-        bne.s   7f
+        bne.w   7f
         moveal  KBASE,%a0
         movel   %a0@,%d0
         cmpil   #MAGIC,%d0
-        bne.s   7f
+        bne.w   7f
         moveq   #VERSION,%d0
         cmpl    %a0@(4),%d0
-        bne.s   7f
+        bne.w   7f
         movel   %a0@(8),%d0
         cmpil   #IMG_LEN,%d0
         bne.s   7f
@@ -3157,6 +3697,16 @@ read_kits:
         moveal  KBASE,%a0
         cmpl    %a0@(12),%d0
         bne.s   6f
+        movel   %a0@(H_MARK),%d0        | written before 0.1.3: no numbers
+        cmpil   #HMARK,%d0
+        beq.s   2f
+        bsr.w   hdr_new
+2:      moveal  KBASE,%a0
+        movel   %a0@(H_GEN),%d0
+        bsr.w   seq_seen
+        bsr.w   proj_id
+        movel   KPROJ,%d0
+        movel   %d0,WPROJ
         moveq   #0,%d0
         bra.s   9f
 7:      bsr.w   fclose
@@ -3166,6 +3716,65 @@ read_kits:
         rts
 
 
+| strd_look -> d0 = 0 when kits.strd is whole, 1 missing, 2 damaged. Read
+| in pieces beside the library, which it leaves alone. Keeps d2-d7/a2-a6.
+strd_look:
+        lea     %sp@(-16),%sp
+        movem.l %d2-%d5,%sp@
+        lea     FMT_STRD,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        lea     MODE_R,%a1
+        bsr.w   fopen
+        moveq   #1,%d5
+        tstl    %d0
+        bmi.w   9f
+        moveq   #2,%d5
+        lea     V3BUF,%a0
+        moveq   #HDR_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   8f
+        movel   V3BUF,%d0
+        cmpil   #MAGIC,%d0
+        bne.s   8f
+        moveq   #VERSION,%d0
+        cmpl    V3BUF+4,%d0
+        bne.s   8f
+        movel   V3BUF+8,%d0
+        cmpil   #IMG_LEN,%d0
+        bne.s   8f
+        movel   V3BUF+12,%d4            | d4 = its CRC
+        clrl    LCRC
+        movel   #IMG_LEN-HDR_LEN,%d3    | d3 = what is left
+1:      movel   #V3_REC,%d2             | d2 = this piece
+        cmpl    %d2,%d3
+        bcc.s   2f
+        movel   %d3,%d2
+2:      lea     V3BUF,%a0
+        movel   %d2,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.s   8f
+        lea     V3BUF,%a0
+        movel   %d2,%d0
+        movel   LCRC,%d1
+        bsr.w   crc_more
+        movel   %d0,LCRC
+        subl    %d2,%d3
+        bne.s   1b
+        cmpl    %d4,%d0
+        bne.s   8f
+        moveq   #0,%d5
+8:      bsr.w   fclose
+9:      movel   %d5,%d0
+        movem.l %sp@,%d2-%d5
+        lea     %sp@(16),%sp
+        rts
+
 | read_project: kits.work, else Em's v3 files (IMPORT), else the stock
 | Parts (MIGRATE) after the banks are in. A kits.work that is refused is
 | never overwritten (NOWRITE) and the project plays its Parts as stock.
@@ -3173,10 +3782,15 @@ read_project:
         clrl    PENDING
         clrl    NOWRITE
         clrl    KDIRTY
+        bsr.w   log_clear
+        bsr.w   undo_none
         bsr.w   read_kits
         tstl    %d0
-        beq.w   read_edits              | the pool belongs to this kits.work
-        subql   #1,%d0
+        bne.s   2f
+        bsr.w   read_edits              | the pool belongs to this kits.work
+        bsr.w   log_read                | and so may a log of later changes
+        bra.w   card_same
+2:      subql   #1,%d0
         beq.s   1f
         bsr.w   lib_empty
         moveq   #1,%d0                  | no prompt here (octabam's STORE had one):
@@ -3196,6 +3810,10 @@ read_project:
 | power-up). Publish READY only after staging the current pattern's Kit.
 post_load:
         movel   %d0,%d7
+        tstl    PENDING                 | an empty library: no order on the card
+        beq.s   0f
+        bsr.w   card_same
+0:
         bsr.w   proj_id                 | the CS1 copy is this project's
         movel   PENDING,%d0
         cmpil   #2,%d0
@@ -3251,6 +3869,454 @@ post_load:
         movel   %d0,READY
 6:      rts
 
+| ==================================================== the changes log ======
+| kits.work is 1.6 MB, so it is written only when stock writes the project.
+| Between those, a Kit that is saved, renamed, moved, pasted or cleared, and
+| a pool entry, go to a log: the tables and only the records changed since
+| kits.work was written (LBITS). The two log files are written in turn, so a
+| power-off during a write leaves the one before it. A log counts only with
+| the kits.work it adds to (its H_GEN and CRC) and with its CRCs right; the
+| newest such log is laid over kits.work when that is read (log_read).
+
+| mark_kit: d0 = a Kit (or NKITS + a pool entry): its record is not on the
+| card. Keeps every register.
+mark_kit:
+        lea     %sp@(-12),%sp
+        movem.l %d0-%d1/%a0,%sp@
+        movel   %d0,%d1
+        lsrl    #3,%d1
+        lea     LBITS,%a0
+        andil   #7,%d0
+        bset    %d0,%a0@(0,%d1:l)
+        moveq   #1,%d0
+        movel   %d0,LDIRTY
+        addql   #1,KMOD
+        movem.l %sp@,%d0-%d1/%a0
+        lea     %sp@(12),%sp
+        rts
+
+| log_clear: nothing for the log. log_kitbits: no Kit. Clobber d0/a0.
+log_clear:
+        clrl    LBITS+32
+        clrl    LBITS+36
+        clrl    LDIRTY
+        clrl    LWAIT
+log_kitbits:
+        lea     LBITS,%a0
+        moveq   #8,%d0
+1:      clrl    %a0@+
+        subql   #1,%d0
+        bne.s   1b
+        rts
+
+| hdr_new: the header's numbers for a library no 0.1.3 wrote. Clobbers d0/a0.
+hdr_new:
+        moveal  KBASE,%a0
+        clrl    %a0@(H_GEN)
+        clrl    %a0@(H_ORDER)
+        movel   #HMARK,%d0
+        movel   %d0,%a0@(H_MARK)
+        rts
+
+| seq_seen: d0 = a number on the card: SEQ is never below it.
+seq_seen:
+        cmpl    SEQ,%d0
+        bls.s   1f
+        movel   %d0,SEQ
+1:      rts
+
+| card_same: the card's files number the Kits as the image does. Clobbers
+| d0/a0.
+card_same:
+        moveal  KBASE,%a0
+        movel   %a0@(H_ORDER),%d0
+        movel   %d0,CORDER
+        clrl    MOVED
+        rts
+
+| order_moved: KMAP was applied: a new order number, and CARD (a Kit now ->
+| its number on the card, 0xff for one the card has not) follows. Clobbers
+| d0/d1/a0/a1.
+order_moved:
+        movel   %d2,%sp@-
+        tstl    MOVED
+        bne.s   2f
+        lea     CARD,%a0
+        moveq   #0,%d0
+1:      moveb   %d0,%a0@+
+        addql   #1,%d0
+        cmpil   #256,%d0
+        bne.s   1b
+2:      lea     CARD2,%a1
+        moveq   #-1,%d1
+        moveq   #64,%d0
+3:      movel   %d1,%a1@+
+        subql   #1,%d0
+        bne.s   3b
+        lea     KMAP,%a0
+        lea     CARD,%a1
+        movel   %a2,%sp@-
+        lea     CARD2,%a2
+        moveq   #0,%d0
+4:      moveq   #0,%d1
+        moveb   %a0@+,%d1
+        moveb   %a1@+,%d2
+        cmpil   #0xff,%d1
+        beq.s   5f
+        moveb   %d2,%a2@(0,%d1:l)
+5:      addql   #1,%d0
+        cmpil   #256,%d0
+        bne.s   4b
+        movel   %sp@+,%a2
+        lea     CARD2,%a0
+        lea     CARD,%a1
+        moveq   #64,%d0
+6:      movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   6b
+        moveq   #1,%d0
+        movel   %d0,MOVED
+        addql   #1,SEQ
+        moveal  KBASE,%a0
+        movel   SEQ,%d0
+        movel   %d0,%a0@(H_ORDER)
+        movel   %sp@+,%d2
+        rts
+
+| log_next: d2 = the last record looked at (-1 first) -> d2 = the next one
+| in JTAB's bits and a0 = its place, or d2 = NLOG. Clobbers d0/d1.
+log_next:
+        lea     JTAB+JT_BITS,%a0
+1:      addql   #1,%d2
+        cmpil   #NLOG,%d2
+        beq.s   9f
+        movel   %d2,%d0
+        movel   %d0,%d1
+        lsrl    #3,%d1
+        moveb   %a0@(0,%d1:l),%d1
+        andil   #7,%d0
+        btst    %d0,%d1
+        beq.s   1b
+        movel   %d2,%d0
+        cmpil   #NKITS,%d0
+        bcs.w   kit_at
+        subil   #NKITS,%d0
+        movel   #REC,%d1
+        mulu.l  %d1,%d0
+        addl    EDBASE,%d0
+        moveal  %d0,%a0
+9:      rts
+
+| log_open: d0 = 0 or 1, the file, a1 = the mode -> d0 (< 0: failed)
+log_open:
+        movel   %a1,%sp@-
+        lea     FMT_LOG1,%a0
+        tstl    %d0
+        beq.s   1f
+        lea     FMT_LOG2,%a0
+1:      lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        moveal  %sp@+,%a1
+        bra.w   fopen
+
+| log_write: the card task. The log, or both files whole when this project's
+| directory has no kits.work of this library. A Kit changed meanwhile leaves
+| LDIRTY set for the next write. An I/O error waits for the next change (or
+| stock's own write: KDIRTY stays set), and the player is told (io_notice). -> d0 = 0 written. Keeps d2-d7/a2-a6.
+log_write:
+        lea     %sp@(-16),%sp
+        movem.l %d2-%d5,%sp@
+        moveq   #-1,%d5
+        tstl    READY
+        beq.w   9f
+        tstl    NOWRITE
+        bne.w   9f
+        moveq   #1,%d0
+        movel   %d0,LDIRTY
+        tstl    MOVING                  | a move is half done: the next time
+        bne.w   9f
+        clrl    LDIRTY
+        movel   KMOD,%d3
+        bsr.w   proj_id
+        movel   KPROJ,%d0
+        cmpl    WPROJ,%d0
+        beq.s   1f
+        bsr.w   write_if_dirty
+        moveq   #0,%d5
+        bra.w   9f
+1:      KLEA    O_ASSIGN,%a0            | the tables
+        lea     JTAB,%a1
+        movel   #JT_EDK/4,%d0
+2:      movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   2b
+        lea     EDK,%a0
+        moveq   #NEDIT/4,%d0
+3:      movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   3b
+        lea     LBITS,%a0
+        moveq   #10,%d0
+4:      movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   4b
+        moveq   #0,%d4                  | the records' CRC
+        moveq   #-1,%d2
+5:      bsr.w   log_next
+        cmpil   #NLOG,%d2
+        beq.s   6f
+        movel   #REC,%d0
+        movel   %d4,%d1
+        bsr.w   crc_more
+        movel   %d0,%d4
+        bra.s   5b
+6:      addql   #1,SEQ
+        lea     JHDR,%a1
+        moveal  KBASE,%a0
+        movel   #JMAGIC,%d0
+        movel   %d0,%a1@
+        moveq   #1,%d0
+        movel   %d0,%a1@(4)
+        movel   SEQ,%d0
+        movel   %d0,%a1@(JH_SEQ)
+        movel   %a0@(H_GEN),%d0
+        movel   %d0,%a1@(JH_GEN)
+        movel   %a0@(12),%d0
+        movel   %d0,%a1@(JH_BASE)
+        movel   %a0@(H_ORDER),%d0
+        movel   %d0,%a1@(JH_ORDER)
+        movel   %d4,%a1@(JH_RCRC)
+        lea     JTAB,%a0
+        movel   #JTAB_LEN,%d0
+        bsr.w   crc32
+        movel   %d0,JHDR+JH_TCRC
+        lea     JHDR,%a0
+        moveq   #JH_HCRC,%d0
+        bsr.w   crc32
+        movel   %d0,JHDR+JH_HCRC
+        cmpl    KMOD,%d3                | changed since the look: not this one
+        beq.s   60f
+        moveq   #1,%d0
+        movel   %d0,LDIRTY
+        bra.w   9f
+60:     clrl    IOERR
+        movel   LOGSLOT,%d0             | the other file than the last
+        eoril   #1,%d0
+        movel   %d0,LOGSLOT
+        lea     MODE_W,%a1
+        bsr.w   log_open
+        tstl    %d0
+        bmi.w   8f
+        lea     JHDR,%a0
+        moveq   #JHDR_LEN,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        lea     JTAB,%a0
+        movel   #JTAB_LEN,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.s   7f
+        moveq   #-1,%d2
+61:     bsr.w   log_next
+        cmpil   #NLOG,%d2
+        beq.s   62f
+        movel   #REC,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        beq.s   61b
+        bra.s   7f
+62:     bsr.w   fclose
+        tstl    %d0
+        bmi.s   8f
+        moveq   #0,%d5
+        clrl    SHOWERR
+        moveq   #1,%d0                  | kits.work is behind the log
+        movel   %d0,KDIRTY
+        addql   #1,CNT_LOG
+        movew   %sr,%d2                 | no key between the look and the marks
+        movew   #0x2700,%sr
+        cmpl    KMOD,%d3
+        bne.s   63f
+        bsr.w   card_same
+        movew   %d2,%sr
+        bsr.w   cs1_save
+        bra.s   9f
+63:     movew   %d2,%sr
+        moveq   #1,%d0
+        movel   %d0,LDIRTY
+        bra.s   81f
+7:      bsr.w   fclose
+8:      bsr.w   io_fail
+81:     movel   LOGSLOT,%d0             | not whole: the next write goes over this one
+        eoril   #1,%d0
+        movel   %d0,LOGSLOT
+9:      movel   %d5,%d0
+        movem.l %sp@,%d2-%d5
+        lea     %sp@(16),%sp
+        rts
+
+| log_head: d0 = the file -> d0 = 1: open, its header and tables read and
+| right, and it adds to this kits.work; 0 otherwise, closed.
+log_head:
+        lea     MODE_R,%a1
+        bsr.w   log_open
+        tstl    %d0
+        bmi.w   9f
+        lea     JHDR,%a0
+        moveq   #JHDR_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   8f
+        movel   JHDR,%d0
+        cmpil   #JMAGIC,%d0
+        bne.s   8f
+        moveq   #1,%d0
+        cmpl    JHDR+4,%d0
+        bne.s   8f
+        lea     JHDR,%a0
+        moveq   #JH_HCRC,%d0
+        bsr.w   crc32
+        cmpl    JHDR+JH_HCRC,%d0
+        bne.s   8f
+        movel   JHDR+JH_SEQ,%d0
+        bsr.w   seq_seen
+        moveal  KBASE,%a0
+        movel   %a0@(H_GEN),%d0
+        cmpl    JHDR+JH_GEN,%d0
+        bne.s   8f
+        movel   %a0@(12),%d0
+        cmpl    JHDR+JH_BASE,%d0
+        bne.s   8f
+        lea     JTAB,%a0
+        movel   #JTAB_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.s   8f
+        lea     JTAB,%a0
+        movel   #JTAB_LEN,%d0
+        bsr.w   crc32
+        cmpl    JHDR+JH_TCRC,%d0
+        bne.s   8f
+        moveq   #1,%d0
+        rts
+8:      bsr.w   fclose
+9:      moveq   #0,%d0
+        rts
+
+| log_read: after kits.work and the pool are read: the newest right log over
+| them. Its records are read twice, first only to check them. Keeps
+| d2-d7/a2-a6.
+log_read:
+        lea     %sp@(-16),%sp
+        movem.l %d2-%d5,%sp@
+        moveq   #0,%d0
+        bsr.w   log_seq
+        movel   %d0,%d4                 | d4, d5: the files' numbers, 0 for none
+        moveq   #1,%d0
+        bsr.w   log_seq
+        movel   %d0,%d5
+1:      moveq   #0,%d3                  | d3 = the newer one's file
+        cmpl    %d4,%d5
+        bls.s   2f
+        moveq   #1,%d3
+2:      movel   %d4,%d0
+        orl     %d5,%d0
+        beq.w   9f
+        movel   %d3,LOGSLOT             | the next write goes to the other
+        movel   %d3,%d0
+        bsr.w   log_head
+        tstl    %d0
+        beq.s   6f
+        moveq   #-1,%d2
+        clrl    LCRC
+3:      bsr.w   log_next
+        cmpil   #NLOG,%d2
+        beq.s   4f
+        lea     V3BUF,%a0
+        movel   #REC,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.s   5f
+        lea     V3BUF,%a0
+        movel   #REC,%d0
+        movel   LCRC,%d1
+        bsr.w   crc_more
+        movel   %d0,LCRC
+        bra.s   3b
+4:      bsr.w   fclose
+        movel   LCRC,%d0
+        cmpl    JHDR+JH_RCRC,%d0
+        beq.s   7f
+        bra.s   6f
+5:      bsr.w   fclose
+6:      addql   #1,CNT_BADFILE          | not whole: the older one
+        tstl    %d3
+        beq.s   61f
+        moveq   #0,%d5
+        bra.w   1b
+61:     moveq   #0,%d4
+        bra.w   1b
+7:      movel   %d3,%d0                 | right: into place
+        bsr.w   log_head
+        tstl    %d0
+        beq.s   6b
+        moveq   #-1,%d2
+71:     bsr.w   log_next
+        cmpil   #NLOG,%d2
+        beq.s   72f
+        movel   #REC,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        beq.s   71b
+        bsr.w   fclose                  | the card failed between the two reads:
+        addql   #1,CNT_IOERR            | kits.work alone again
+        bsr.w   read_kits
+        bsr.w   read_edits
+        bra.s   9f
+72:     bsr.w   fclose
+        lea     JTAB,%a0
+        KLEA    O_ASSIGN,%a1
+        movel   #JT_EDK/4,%d0
+73:     movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   73b
+        lea     EDK,%a1
+        moveq   #NEDIT/4,%d0
+74:     movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   74b
+        lea     LBITS,%a1
+        moveq   #10,%d0
+75:     movel   %a0@+,%a1@+
+        subql   #1,%d0
+        bne.s   75b
+        moveal  KBASE,%a0
+        movel   JHDR+JH_ORDER,%d0
+        movel   %d0,%a0@(H_ORDER)
+        moveq   #1,%d0                  | stock's next write folds it in
+        movel   %d0,KDIRTY
+        movel   %d0,EDIRTY
+9:      movem.l %sp@,%d2-%d5
+        lea     %sp@(16),%sp
+        rts
+| log_seq: d0 = the file -> d0 = its number, 0 when it does not count.
+log_seq:
+        bsr.w   log_head
+        tstl    %d0
+        beq.s   1f
+        bsr.w   fclose
+        movel   JHDR+JH_SEQ,%d0
+1:      rts
+
 | forget_bank: d0 = bank: its slots' Kits unknown.
 forget_bank:
         lsll    #2,%d0
@@ -3266,6 +4332,7 @@ forget_bank:
 lib_empty:
         moveal  KBASE,%a0                | the header word at 16: unused, zero in a new library
         clrl    %a0@(16)
+        bsr.w   hdr_new
         KLEA    O_ASSIGN,%a0
         moveq   #-1,%d0
         moveq   #63,%d1
@@ -3657,10 +4724,18 @@ infer_resid:
 | cs1_save: RESID and ASSIGN into CS1, the magic written last. The sum
 | starts from the project's id (proj_id), so a copy another project left in
 | CS1 (Kits removed, another project loaded, Kits installed again) fails it.
+| CS1 always names Kits as the card's files number them: after a move or a
+| duplicate that is not on the card yet (MOVED), through CARD, so a power-off
+| before the write leaves every pattern on its Kit. The sum holds that
+| order's number (CORDER) too: a power-off between the file and this copy
+| fails it, and the file's own tables are used.
 cs1_save:
         lea     %sp@(-12),%sp
         movem.l %d0-%d1/%a0,%sp@
+        addql   #1,KMOD                 | the tables changed: a file being written is behind
         clrl    KCS1A
+        tstl    MOVED
+        bne.s   3f
         KLEA    O_RESID,%a0
         lea     KCS1A+4,%a1
         moveq   #15,%d1
@@ -3673,15 +4748,36 @@ cs1_save:
 2:      movel   %a0@+,%a1@+
         subql   #1,%d1
         bpl.s   2b
-        bsr.s   cs1_sum
+        bra.s   4f
+3:      movel   %a2,%sp@-
+        lea     CARD,%a2
+        KLEA    O_RESID,%a0
+        lea     KCS1A+4,%a1
+        moveq   #64,%d1
+        bsr.s   cs1_card
+        KLEA    O_ASSIGN,%a0
+        lea     KCS1B,%a1
+        movel   #256,%d1
+        bsr.s   cs1_card
+        movel   %sp@+,%a2
+4:      bsr.s   cs1_sum
         movel   %d0,KCS1A+68
         movel   #CS1MAGIC,%d0
         movel   %d0,KCS1A
         movem.l %sp@,%d0-%d1/%a0
         lea     %sp@(12),%sp
         rts
+| cs1_card: a0 -> a1, d1 bytes through CARD (a2). Clobbers d0.
+cs1_card:
+        moveq   #0,%d0
+        moveb   %a0@+,%d0
+        moveb   %a2@(0,%d0:l),%a1@+
+        subql   #1,%d1
+        bne.s   cs1_card
+        rts
 cs1_sum:
         movel   KPROJ,%d0
+        addl    CORDER,%d0
         lea     KCS1A+4,%a0
         moveq   #15,%d1
 1:      addl    %a0@+,%d0
@@ -3762,7 +4858,15 @@ crc32:  movel   %d2,%sp@-
         movel   %a2,%sp@-
         movel   %d0,%d2
         moveq   #-1,%d0
-        lea     CRCTAB,%a2
+        bra.s   0f
+| crc_more: as crc32, going on from the CRC in d1 (0 for the first piece).
+crc_more:
+        movel   %d2,%sp@-
+        movel   %a2,%sp@-
+        movel   %d0,%d2
+        movel   %d1,%d0
+        notl    %d0
+0:      lea     CRCTAB,%a2
         tstl    %d2
         beq.s   2f
 1:      moveq   #0,%d1
@@ -3882,6 +4986,7 @@ is_valid:
 1:      moveq   #0,%d0
         rts
 set_valid:
+        bsr.w   mark_kit
         movel   %d0,%sp@-               | a written Kit: its pooled edits are stale
         bsr.w   ed_drop
         movel   %sp@+,%d0
@@ -3892,6 +4997,7 @@ set_valid:
         bset    %d0,%a0@(0,%d1:l)
         rts
 clr_valid:
+        bsr.w   mark_kit
         movel   %d0,%sp@-
         bsr.w   ed_drop
         movel   %sp@+,%d0
@@ -4019,6 +5125,8 @@ FMT_WORK:  .asciz  "%s/kits.work"
 FMT_STRD:  .asciz  "%s/kits.strd"
 FMT_EWORK: .asciz  "%s/kitsedit.work"
 FMT_ESTRD: .asciz  "%s/kitsedit.strd"
+FMT_LOG1:  .asciz  "%s/kitslog1.work"
+FMT_LOG2:  .asciz  "%s/kitslog2.work"
 FMT_V3A:   .asciz  "%s/kits3a.work"
 FMT_V3B:   .asciz  "%s/kits3b.work"
 MODE_R:    .asciz  "r"
@@ -4032,7 +5140,6 @@ T_UNDO:    .asciz  "UNDO KIT"
 T_LOADED:  .asciz  "KIT LOADED"
 T_KRELOAD: .asciz  "KIT RELOADED"
 T_SAVED:   .asciz  "KIT SAVED"
-T_LOADKIT: .asciz  "LOAD KIT"
 T_SAVEKIT: .asciz  "SAVE KIT"
 T_EMPTY:   .asciz  "EMPTY KIT"
 T_NOUNDO:  .asciz  "NO UNDO KIT"
@@ -4055,11 +5162,17 @@ T_KWAIT:   .asciz  "KITS WAITING"
 T_KLOAD:   .asciz  "KITS LOADING"
 T_KMEM:    .asciz  "KITS NO RAM"
 T_KBAD:    .asciz  "KITS FILE ERROR"
+T_NOTSAVED: .asciz "KITS NOT SAVED"
+        .balign 2
+T_KEPT:    .asciz  "KEPT UNTIL POWER OFF"
 T_KITS:    .asciz  "KITS"
 T_RELKIT:  .asciz  "RELOAD KIT"
 T_RENKIT:  .asciz  "RENAME KIT"
 T_RENAMED: .asciz  "KIT RENAMED"
 T_NOKIT:   .asciz  "NO KIT ON PATTERN"
+T_SAVENEW: .asciz  "SAVE AS NEW"
+T_DUPKIT:  .asciz  "DUPLICATE KIT"
+T_DUPED:   .asciz  "KIT DUPLICATED"
 
 | State: .data, as the package loads it at every install.
         .section .data
@@ -4067,11 +5180,11 @@ T_NOKIT:   .asciz  "NO KIT ON PATTERN"
 | ot_sample_memory (hook 52, include/modwerk_events.h): abi 1, the pages,
 | at (the base writes the pages' address here), two reserved longs.
 | ot_part_menu (hook 53, include/modwerk_events.h): abi 2, the parent row,
-| three actions, their rows, choose, the icon, ask.
+| five or six actions (kits_pm_ask), their rows, choose, the icon, ask.
 kits_part_menu:
-        .long   2, T_KITS, 3, kits_pm_rows, kits_pm_choose, kits_pm_icon, kits_pm_ask
+        .long   2, T_KITS, 5, kits_pm_rows, kits_pm_choose, kits_pm_icon, kits_pm_ask
 kits_pm_rows:
-        .long   T_SAVEKIT, T_RELKIT, T_RENKIT
+        .long   T_SAVEKIT, T_SAVENEW, T_DUPKIT, T_RELKIT, T_RENKIT, T_UNDO
 | A chest of drawers, drawn for Kits: 9 rows, bit 18 the leftmost of 19.
 kits_pm_icon:
         .long   0x00000, 0x07ff0, 0x04010, 0x04710, 0x07ff0, 0x04010, 0x04710, 0x07ff0, 0x00000
@@ -4102,7 +5215,7 @@ LM_MODE:   .long   0
 JUSTLOADED: .long  0               | a LOAD PROJECT's banks are what RESID says
 LI_SAVEDONLY: .long 0
 MSEL:      .long   0
-MOWN:      .long   0               | 1 LOAD KIT, 2 SAVE KIT list opened last
+MOWN:      .long   0               | 1: a Kit list was opened
 KCLIP:     .long   -1              | the Kit FUNC+REC copied in a list (its index)
 KCLIP_SET: .long   0               | 1: KCLIPREC holds a snapshot
 KUNDO_OP:  .long   0               | 1 paste, 2 clear: what KUNDOREC undoes
@@ -4122,13 +5235,30 @@ PUNDO_T:   .long   -1              | bank * 16 + pattern
 PUNDO_SUM: .long   0               | CRC-32 of stock's undo buffer after the snapshot
 SAVEK:     .long   0
 EDIRTY:    .long   0               | kitsedit.work behind the pool
-SYNC_WAIT: .long   0               | ticks the files have been behind, stopped, no message
-SYNC_HUSH: .long   0               | a SYNC job of Kits' own is running: its message is closed
+CUEDOWN:   .long   0               | CUE held, as module_key saw it
+KTAKEN:    .long   0               | bit 0 LEFT, 1 RIGHT: presses taken, so their releases are too
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
 NO_PAGES:  .long   0               | ev_modules_ready ran without a loan
+IOERR:     .long   0               | the first card error of this write, 0 none
+SHOWERR:   .long   0               | a failed write's error, not shown yet
+ERRLINES:  .long   0, T_SPACE, T_KEPT
+SHOWBAD:   .long   0               | kits.strd refused by RELOAD PROJECT, 0 none, else quiet ticks since
 SHOW_REASON: .long 0               | PART opened stock after a refusal
-UNDOKIT:   .byte   0xff
+LDIRTY:    .long   0               | a changed record or pool entry is not on the card
+LPOSTED:   .long   0               | Kits' card job is in the queue
+LWAIT:     .long   0               | quiet UI ticks since
+KMOD:      .long   0               | counts every change to a record, the order or the pool
+MOVING:    .long   0               | kit_shift or kit_swap is at work
+SEQ:       .long   0               | the last number given to a kits.work, a log or an order
+LOGSLOT:   .long   1               | the log file written or read last
+WPROJ:     .long   0               | the project whose kits.work is this library's base; 0 none
+CORDER:    .long   0               | H_ORDER as the card has it
+MOVED:     .long   0               | the order differs from the card's: CARD is meant
+CNT_LOG:   .long   0               | logs written
+LCRC:      .long   0
+kits_job:  .byte   15, 0, 0, 0     | stock's job 15 with no arrangement and no callback
+        .space  28
 NAMEBUF:   .space  9
         .align  4
 
@@ -4148,10 +5278,17 @@ EDK:    .space  NEDIT                   | the edit pool: Kit + 1 per entry, 0 fr
         .align  4
 LBUF:   .space  NKITS*16
 REFD:   .space  32
+KMAP:   .space  256                     | a move's Kit map: old -> new (map_apply)
 REFRESH: .space 64
 V3GEN:  .space  NKITS*4
 V3HAVE: .space  32
 V3K256: .space  32                      | patterns her manifest gives Kit 256
+CARD:   .space  256                     | a Kit -> its number on the card
+CARD2:  .space  256
+UNDOK:  .space  256                     | per pattern: the Kit before its last load, 0xff none (undo_none)
+LBITS:  .space  40                      | records changed since kits.work: 256 Kits, 64 pool entries
+JHDR:   .space  JHDR_LEN
+JTAB:   .space  JTAB_LEN
 FOBJ:   .space  24
 EDHDR:  .space  EHDR_LEN                | kitsedit.work's header
 PATH:   .space  260
