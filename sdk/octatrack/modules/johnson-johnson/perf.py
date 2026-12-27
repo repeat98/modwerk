@@ -25,13 +25,12 @@ def main():
     with G.workdir('jj-perf-') as tmp:
         asm = assemble(Path(tmp))
         ins = G.listing(asm)
-        start = max(a for a,l in ins.items() if l.mnemonic.lower()=='do' and a<asm.syms['jjlp'])+2
-        # Count every path in the alternate loop, including mutually
-        # exclusive arms, one dry mix and two sine interpolations.
-        mixer = asm.syms['jjsn']-asm.syms['jjdy']
-        sine = max(ins)+1-asm.syms['jjsn']
-        alt = max(a for a,l in ins.items() if l.mnemonic.lower()=='do' and a<asm.syms['jjfl'])+2
-        words = max(asm.syms['jjlp']-start,asm.syms['jjfl']-alt+2*sine)+mixer
+        # Every word of the sample loop, mutually exclusive arms included, its inner loops
+        # taken their full count, and the sine that SHFT and FM call.
+        loops = [(a,l.operands.split(',')) for a,l in ins.items() if l.mnemonic.lower()=='do' and a>=asm.syms['jjfx']]
+        start = next(a for a,(n,_) in loops if n=='n7')+2
+        words = asm.syms['jjfl']-start+max(ins)+1-asm.syms['jjsc']
+        words += sum((int(n[1:])-1)*(int(end.lstrip('>$'),16)-a-2) for a,(n,end) in loops if n!='n7')
         print('Loop words',words,flush=True)
         s = G.noise(16384,.7,19)
         cases = {'defaults':dict(knobs=v.DEFAULTS),'moving':dict(rows=moving(1024,11))}

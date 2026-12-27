@@ -2,6 +2,58 @@
 
 Software results below ran in the DSP emulator (dsp_host, from the octabam checkout `npm run upstream:tools` keeps) on the source of this commit. Unit results are labelled with their build.
 
+## 0.1.3 against 0.1.2, 25 December 2026: the same sound from 973 words instead of 1,480
+
+Everything down to "On a unit" ran in the DSP emulator on a Mac. The unit runs of this version follow it. Unit results under the older headings are of 0.1.2 or older.
+
+What changed: modes 1 to 6 share one copy of the loop body (a `do` inside the sample loop) instead of one copy each, small table entries are packed several to a word, and the per-block code shares its interpolation and note routines. Knobs, tuning, the state block (91 words) and `init`'s contents are unchanged; scratch words inside the block hold other values between calls.
+
+| Check | Result |
+|---|---|
+| Source compared | the swarm prototype's base is the released 0.1.2 source (`resonator.asm`, `tables.py`, `manifest.py` by SHA-256) |
+| Program words a core | 1,480 (813 code, 667 table) to 973 (501 code, 472 table) |
+| The released 0.1.2 package's code against this version's: 6,400 instances (3,024 on core 0, 3,376 on core 1) from arbitrary state, raw knob words, random and full-scale input, random trig splits, moving knobs | output, kept state and the rest of X memory bit-identical in all |
+| The same from `init` over a dirty state block: 1,280 instances (536 and 744) with knobs moving | bit-identical in all |
+| The same two checks with 18 planted faults, one at a time | every fault seen |
+| `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.2 and checked on 0.1.3 | 40 of 40 renders identical; without `--scratch` it reports the changed scratch words between $42 and $5a |
+| `verify.py` on both versions | all 47 gates of 0.1.2 pass on both; every figure is the same but the size and the meter, read at the pitch gate's last setting (191.4 to 189.8 instructions a sample). 0.1.3 adds two gates: the dearest block, and no label defined twice |
+| Dearest block, executed instructions a sample with a trig split | 195.44 (3,127 a block; 193.69 unsplit); 0.1.2: 198.94 (3,183) |
+| Cycle model, a sample, unsplit (`node scripts/cycle-scan.mjs record resonator`) | defaults 226.06 to 220.69, dearest 239.38 to 227.00 |
+| The same model over 62 settings by 8 retune blocks, with a trig split | dearest 244.7 to 230.5 |
+
+`verify.py` now finds the sample loop as the outer one of the two last `do`s and requires exactly two: its old rule took the last `do`, which would now be the inner loop and miss code around it.
+
+The package: `public/octatrack-modules/resonator/0.1.3-experimental.mwrm`, SHA-256 `508b4a9abad3f70e94643e15a86ec7d225f51e6cb6454b97c0b388a3b2fe6ac9` (6,196 bytes; 0.1.2: 8,220). `npm run octatrack:module-packages -- --check` rebuilds it byte for byte. It has six relocated words (four in 0.1.2) and the same 91 state words. Its DSP code played 1,920 more instances bit-identical to the 0.1.2 package.
+
+The package declares 196 executed instructions a sample: the dearest block with a trig split, 195.44, rounded up. The base books 7/4 of that, 343 cycles. 0.1.2 declared 197 (345 cycles) from the cycle record's dearest setting, which has no split, so its own dearest block, 198.94, was above it.
+
+### Instruction forms the chip has not run in Resonator
+
+30 of 219 instruction forms (opcode, operand registers, addressing mode) are in neither 0.1.2 nor stock's DSP code. The emulator cannot prove them. The unit run below used the published package that holds them all; its recordings match 0.1.2's in the four settings listed there.
+
+- New in shape: `lsl y0,a` (a shift by a register's count, four times, in no released package), `move p:(r5+n5),a` / `x0` / `x1` / `y0` (in no released package), `macr x1,x0,b` (in no released package), `move x0,m1` to `m5` (Mini Verb and Phaser have it).
+- Known operations with other registers, in no released package: `and y1,a`, `clr b #>N,y0`, `tlt x1,b`, `lua (r5)+n5,r2`, `move p:(r2)+n2,b`, `move p:(r4)-,x1`, and `move` of `a`, `a1`, `b1`, `x0`, `x1`, `y1` to `x:(r1+d)`.
+- Known operations with other registers that another module's released package has: `tfr y0,a`, `tfr x1,a`, `tfr b,a`, `teq x0,b`, `tlt b,a`, `move b,x:(r1+d)`, `move a,x:(r3+d)`.
+- Not a form, but new here: a `do` inside the sample loop. The system stack goes four entries deep instead of three.
+
+### On a unit
+
+25 and 26 December 2026, on the owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `09e5b12b` of base 0.8.12. The release package (`508b4a9abad3`) ran in unsaved trials on an empty bank with every track muted, samples on all eight tracks. No run left a crash or stall record or skipped a frame.
+
+| Row | Result |
+|---|---|
+| Self-test | passed, four times |
+| Defaults, a chord in a key with four voices, COLUN, BELL, and TONE 110 with MIX 127, each on T1 and T5 FX2, two knobs turned while it plays | all ran on both cores, longest frame 78.5 % |
+| 16 copies, one on every FX slot of T1–T8, CHRD 6, DCAY and MIX 127, four voices, a key on | all admitted, eight a core. DSP peak 53.2 % on T1–T4 and 62.4 % on T5–T8, longest frame 79.7 % |
+| 150 Part changes while playing, between the 16 copies and an empty Part | no stop, longest frame 84.0 % |
+| DSP load of one copy | +4.9 points on its core at the defaults; 0.1.2 read 5.0 the day before ([record](evidence/cpu-price.json)) |
+| CPU price | 0 % of a frame, at rest and in use. The longest frame with one to four copies did not grow ([record](evidence/frame-cost.json)) |
+| Sound against 0.1.2, recorded over USB, two takes of each | the closest bars differ by −120 dB (chord in a key), −104 dB (defaults), −50 dB (COLUN) and −103 dB (BELL) from the signal. Two takes of 0.1.2 differ by −116, −106, −50 and −101 dB |
+| Pictures | taken again with this version |
+| Listening by ear | not tested |
+| Saved projects from 0.1.2, power cycle with it installed, MKI | not tested |
+| Test procedure steps 5 to 12 | not run as a procedure; what ran is above |
+
 ## 0.1.2 against 0.1.1, 24 and 25 December 2026: the same sound
 
 ### On a unit, 25 December 2026
@@ -19,7 +71,7 @@ Not done: listening by ear, a saved Part or project with it, a power cycle with 
 
 Build: revision `de24494ae`, package SHA-256 `327926b4d03186b47462a69470732e831c0adf5d97e2fb6b3288707628f074d0`. `npm run test:procedure -- resonator --package public/octatrack-modules/resonator/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
 
-Every unit result further down is of 0.1.1 or 0.1.0, whose sample loop is another one.
+Every unit result below this section is of 0.1.1 or 0.1.0, whose sample loop is another one.
 
 ### In the DSP emulator, 24 December 2026
 
@@ -291,6 +343,8 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 
 ## Performance
 
+0.1.3: `verify.py`'s dsp_host meter reads 195.4 executed instructions/sample at the dearest block, a note in a key with a trig split (25 December 2026). 0.1.2's 191.4 below is from the pitch gate's last setting, not its dearest block; 0.1.3 reads 189.8 there. The module is 501 words of code and a 472-word P table (973 DSP words), 91 state words.
+
 0.1.2: `verify.py`'s dsp_host meter reads 191.4 executed instructions/sample at the worst block (24 December 2026). The sample loop is rewritten: 166 words instead of 232, and most of its waits are gone. The module is 813 words of code and the 667-word P table (1,480 DSP words), 91 state words.
 
 0.1.1: `verify.py`'s dsp_host meter reads 251.9 executed instructions/sample at the worst block (27 November 2026). The ring's mix gain now glides 1/64 a sample toward MIX's, six instructions in the sample loop, and snaps onto it within 64 LSB once per call; the record's matched bench below adds 6.94 a sample to 0.1.0's. The module was 873 words of code and the 667-word P table (1,540 DSP words), 91 state words.
@@ -299,13 +353,14 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 
 ### Worst case against stock (evidence/performance.json)
 
-`npm run perf:audit -- check sdk/octatrack/modules/resonator/evidence/performance.json` passes; the record is stamped on the source it was measured on, 0.1.2-experimental, measured again on 24 December 2026 (not on a unit).
+`npm run perf:audit -- check sdk/octatrack/modules/resonator/evidence/performance.json` passes; the record is stamped on the source it was measured on, 0.1.3-experimental, measured again on 25 December 2026 (not on a unit).
 
-- **Static bound:** `tools/build/cycle_count.py` counts the per-sample loop `rzframe` at 166 cycles a sample (232 in 0.1.1, 225 in 0.1.0), straight-line, no branch or nested loop. Per block: 16 x 166 for the loop, plus every code word outside it charged once per call, the subroutines a main call enters twice (`rzsin`, `rzsnap`, `rzlerp`) charged twice, the seven-step Colundi search charged seven times and 4 cycles for each of its 51 branches, calls, returns and `do`s: 984 per call (981 in 0.1.1, 959 in 0.1.0; the loop's setup is three words longer). Two calls per block cover a trig split: 16 x 166 + 2 x 984 = 4,624 cycles a block, 18,496 for four instances on a core (0.1.1: 22,696), against a budget of 49,920. Every knob end and branch is inside the bound: COLUN, VOIC 1-4, every TYPE and SCALE are branches of the same per-call path.
-- **Measured, matched against stock:** `benchmark_reverbs.run` as `benchmark_stock_dsp.py` runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's peak subtracted), on a private native image built from this source by `build_bus` (Resonator's 1,480 words in the space of SPRING REV and PLATE REV), through the stock benchmark's cases: fixed knobs, its moving-knob pattern and a trig split at every position 1-15, plus the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH (0, 118, 127), with and without a split: 249 cases (0.1.1 and 0.1.0: 106 of these). On the 0.1.1 source the same run gives 0.1.1's figures below again. Executed instructions in dsp_host, not chip cycles; no stalls modelled.
+- **Static bound:** by the rule of `tools/build/cycle_count.py` (a cycle a word), counted by hand from the assembler listing because the tool refuses a nested loop, the per-sample loop `rzframe` is 84 words plus 6 x 14 for modes 1 to 6: 168 cycles a sample (166 in 0.1.2, 232 in 0.1.1, 225 in 0.1.0), no branch. Per block: 16 x 172 for the loop (4 more for the inner `do`), plus every code word outside it charged as often as a call can enter it, the seven-step Colundi search and the five-step kernel loop charged seven and five times, and 4 cycles for each branch, call, return and `do`: 773 per call (984 in 0.1.2, 981 in 0.1.1, 959 in 0.1.0). Two calls per block cover a trig split: 16 x 172 + 2 x 773 = 4,298 cycles a block, 17,192 for four instances on a core (0.1.2: 18,496, 0.1.1: 22,696), against a budget of 49,920. Every knob end and branch is inside the bound: COLUN, VOIC 1-4, every TYPE and SCALE are branches of the same per-call path.
+- **Measured, matched against stock:** `benchmark_reverbs.run` as `benchmark_stock_dsp.py` runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's peak subtracted), on a private native image built from this source by `build_bus` (Resonator's 973 words in the space of SPRING REV and PLATE REV), through the stock benchmark's cases: fixed knobs, its moving-knob pattern and a trig split at every position 1-15, plus the dearest settings and the corners of COLUN, VOIC, TYPE, SCALE and PTCH (0, 118, 127), with and without a split: 249 cases (0.1.1 and 0.1.0: 106 of these). On the 0.1.2 source the same run gives 0.1.2's figures below again. Executed instructions in dsp_host, not chip cycles; no stalls modelled.
 
 | Effect | Worst, with trig splits | Worst, unsplit |
 |---|---|---|
+| Resonator 0.1.3 | 191.25 (moving knobs, split at 1) | 189.50 |
 | Resonator 0.1.2 | 194.75 (moving knobs, split at 1) | 193.06 |
 | Resonator 0.1.1 | 254.75 (moving knobs, split at 1) | 253.56 |
 | Resonator 0.1.0 | 247.81 (moving knobs, split at 1) | 246.62 |
@@ -313,22 +368,22 @@ The same with DCAY 0, so only the soft clip is left (plan `--tail 12`), GAIN rea
 | DARK REV | 242.38 | 193.25 |
 | DJ EQ (the dearest stock effect) | 330.94 | 293.38 |
 
-The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exactly (unsplit). Resonator 0.1.2 is 0.62 of SPRING REV's worst (0.1.1: 0.81, 0.1.0: 0.79), and its worst stays under the 197 executed instructions a sample its package declares (`--cycles 197 --cycles-kind executed`), by 2.25. Its own gate (`verify.py`'s synthetic image, nine settings, no null subtraction) reads 191.4 at worst (0.1.1: 251.9, 0.1.0: 250.8).
-- **Stress:** four Resonators per core behind DJ EQ, 2 s in dsp_host: no hang, no clobber, no write outside its own block (0.1.2: peak 2,095.8 instructions a sample per core for the whole chain; 0.1.1: 2,336.3; 0.1.0: 2,308.6).
+The stock figures reproduce `benchmark_stock_dsp.py` on the owner's OS 1.40C exactly (unsplit). Resonator 0.1.3 is 0.61 of SPRING REV's worst (0.1.2: 0.62, 0.1.1: 0.81, 0.1.0: 0.79). The table counts what an effect runs above the empty effect NONE, which itself runs 67 instructions a block. With them Resonator's worst block executes 3,127, 195.44 a sample, within the 196 its package declares (`--cycles 196 --cycles-kind executed`). That is the most any setting runs: 98,784 note settings and 100,352 Colundi settings that reach every branch, each on all eight partials, with a split at 1 and without, peak at the same 3,127 (Colundi: 3,092). Unsplit it is 3,099, the cycle record's 193.63. `verify.py` fails above 196; it reads 195.4 there, without null subtraction, and 189.8 at the pitch gate's last setting, the older versions' figure (0.1.2: 191.4, 0.1.1: 251.9, 0.1.0: 250.8).
+- **Stress:** four Resonators per core behind DJ EQ, 2 s in dsp_host: no hang, no clobber, no write outside its own block (0.1.3: peak 2,082.6 instructions a sample per core for the whole chain; 0.1.2: 2,095.8 instructions a sample per core for the whole chain; 0.1.1: 2,336.3; 0.1.0: 2,308.6).
 
 ## Memory
 
-0.1.2, from the native card build (`build_bus` on OS 1.40C, Resonator in the space of SPRING REV and PLATE REV: 1,480 of 1,657 words on each payload, 177 free; 0.1.1: 1,540, 117 free; 0.1.0: 1,511, 146 free), reconciled with the build map. `tests.qualification.memory` lists the USB package's regions instead (after the table).
+0.1.3, from the native card build (`build_bus` on OS 1.40C, Resonator in the space of SPRING REV and PLATE REV: 973 of 1,657 words on each payload, 684 free; 0.1.2: 1,480, 177 free; 0.1.1: 1,540, 117 free; 0.1.0: 1,511, 146 free), reconciled with the build map. `tests.qualification.memory` lists the USB package's regions instead (after the table).
 
 | Region | Space | Size | Scope |
 |---|---|---|---|
-| Program payload A: 667-word table and 813-word code | DSP P | 1,480 words (4,440 bytes) | once per core |
-| Program payload B: the same | DSP P | 1,480 words (4,440 bytes) | once per core |
+| Program payload A: 472-word table and 501-word code | DSP P | 973 words (2,919 bytes) | once per core |
+| Program payload B: the same | DSP P | 973 words (2,919 bytes) | once per core |
 | Used and initialized X state, r7 + 0..0x5a | DSP X | 91 words (273 bytes) | per instance |
 | The rest of the 256-word X block an FX instance gets | DSP X | 165 words (495 bytes) | per instance, unused |
-| System stack: three entries of two words on each core (a `bsr` into the Colundi search and its `do`) | DSP X | 12 words (36 bytes) | shared |
+| System stack: four entries of two words on each core (the sample loop's `do` and the one inside it) | DSP X | 16 words (48 bytes) | shared |
 | Cloned FX descriptor (416 bytes), five label formatters for CHRD, COLUN, TYPE, VOIC and SCALE (1,372 bytes) and the wide-dial helper (116 bytes) | ColdFire flash | 1,904 bytes | shared |
 
-768 bytes per instance, 10,820 shared, 16,964 for the eight instances claimed (0.1.1: 11,180 and 17,324; 0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. DSP sizes are logical 24-bit words.
+768 bytes per instance, 7,790 shared, 13,934 for the eight instances claimed (0.1.2: 10,820 and 16,964; 0.1.1: 11,180 and 17,324; 0.1.0: 11,006 and 17,150). No allocator buffer, no Y memory, no scratch outside r7, no ColdFire code per frame. DSP sizes are logical 24-bit words.
 
-The USB package's header gives 1,480 program words a core, 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss: 273 bytes per instance, 6,644 shared, 8,828 for eight instances. `tests.qualification.memory` still records 0.1.1's, from package `e2ff22f7`: 1,540 words, 6,824 shared, 9,008 for eight. The package replaces the card build's ColdFire share and is not counted on top of the table; the X block's unused rest and the stack are as in the table.
+The USB package's header gives 973 program words a core, 91 state words an instance and 2,204 bytes of ColdFire code and data, no bss: 273 bytes per instance, 5,123 shared, 7,307 for eight instances (0.1.2: 1,480 words, 6,644 and 8,828). `tests.qualification.memory` still records 0.1.1's, from package `e2ff22f7`: 1,540 words, 6,824 shared, 9,008 for eight. The package replaces the card build's ColdFire share and is not counted on top of the table; the X block's unused rest and the stack are as in the table.

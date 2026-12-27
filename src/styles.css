@@ -2679,6 +2679,7 @@ h1 { font-size: var(--text-xl); }
 @keyframes category-ink-by { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
 .category-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
 .category-card-body strong { display: flex; align-items: center; font-size: 1rem; }
+.category-card-body .module-stage-badge { margin: 0 10px; }
 .category-card-body strong small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8125rem; }
 .category-card-body > span { color: var(--muted); font-size: .875rem; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) { .category-sleeve img { transition: none; } }

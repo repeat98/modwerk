@@ -1,5 +1,6 @@
 """Default-empty mandatory board policy; no controller admission or MMIO."""
 import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -11,6 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / 'sdk/machines/octatrack/module-adapters/controller-policy'
 RESIDENT = ROOT / 'sdk/machines/octatrack/module-adapters/resident-runtime'
 RUNTIME = ROOT / 'sdk/machines/octatrack/module-adapters/resident-runtime'
+
+
+def reviewed_rows():
+    """The reviewed table: package hash to words."""
+    return {bytes(int(x, 16) for x in row.split(',')): int(words) for row, words in
+            re.findall(r'\{\{(0x[0-9a-f]{2}(?:,0x[0-9a-f]{2}){31})\}, (\d+)u\}', (POLICY / 'controller_policy.c').read_text())}
 
 
 class ControllerPolicy(unittest.TestCase):
@@ -39,13 +46,23 @@ class ControllerPolicy(unittest.TestCase):
 
     def test_a_reviewed_row_has_the_words_its_released_package_declares(self):
         """With any other number the row never applies. Rows of superseded versions have no package here."""
-        rows = {bytes(int(x, 16) for x in row.split(',')): int(words) for row, words in
-                re.findall(r'\{\{(0x[0-9a-f]{2}(?:,0x[0-9a-f]{2}){31})\}, (\d+)u\}', (POLICY / 'controller_policy.c').read_text())}
+        rows = reviewed_rows()
         released = {hashlib.sha256(data).digest(): int.from_bytes(data[48:50], 'big') for data in
                     (path.read_bytes() for path in (ROOT / 'public/octatrack-modules').glob('*/*.mwrm'))}
         both = rows.keys() & released.keys()
         self.assertTrue(both)
         self.assertEqual({row: rows[row] for row in both}, {row: released[row] for row in both})
+
+    def test_every_shipped_buffered_package_has_its_row_and_every_row_a_package(self):
+        """A new release or a mistyped hash leaves an effect its whole block, so beside a key-bus reader a core runs two."""
+        rows = {row.hex() for row in reviewed_rows()}
+        shipped = json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages']
+        buffered = [p for p in shipped if any((ROOT / 'public' / p['path']).read_bytes()[48:50])]
+        self.assertEqual({p['id'] for p in buffered if p['sha256'] not in rows}, {'airwindows-chorus'},  # it reaches the bus
+                         'review the buffer extent of these packages and add their rows to controller_policy.c')
+        records = ''.join(path.read_text() for path in (ROOT / 'docs/verification').iterdir() if path.suffix in ('.csv', '.json', '.md'))
+        released = {p['sha256'] for p in shipped} | set(re.findall(r'\b[0-9a-f]{64}\b', records))
+        self.assertEqual(rows - released, set(), 'these rows match no package shipped now or recorded in docs/verification')
 
     @unittest.skipUnless(shutil.which('m68k-elf-gcc') and shutil.which('m68k-elf-nm'),
                          'ColdFire compiler/binutils unavailable')

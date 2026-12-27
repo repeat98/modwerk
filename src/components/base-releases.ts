@@ -35,6 +35,14 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
   octatrack: [
     {
+      version: '0.8.12', title: 'Room for four delays and reverbs on FX2 of T1 to T4, and of T5 to T8', note: '2026-12-25-octatrack-fx2-delay-memory',
+      changes: [
+        { area: 'Effects', detail: 'Module delays and reverbs find delay memory on all four FX2 slots of T1 to T4, and of T5 to T8. Until now it stopped at three. A dear one can still run out of DSP time first.' },
+        { area: 'Effects', detail: 'With Sidechain Compressor installed, that holds for every delay and reverb module but Air Chorus. Several fell to two there.' },
+        { area: 'Effects', detail: 'Module effects that a Part change, pattern change or project load brings in together start one after the other within 3 ms, no longer all in the same instant.', note: '2026-12-25-octatrack-effect-starts' },
+      ],
+    },
+    {
       version: '0.8.11', title: 'Part changes no longer stop the sound, and heavy sets lose fewer notes', note: '2026-12-24-octatrack-effect-start-check',
       changes: [
         { area: 'Sound', detail: 'Changing the Part, bank or pattern while playing could start a delay or reverb in memory that was still in use, and the sound stopped for good. That no longer happens.' },
