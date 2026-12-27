@@ -27,7 +27,7 @@ The lower box shows the trim's waveform on the chosen channel, scaled to its lou
 ## Usage
 
 1. Stop recording into the buffer you are editing. Press STOP before you open the popup: starting or stopping the pattern closes it.
-2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes minutes: about five and a half for a 16.5 MB one. Turning THR or GAP during a scan does not start it again, and after it the answer usually changes at once. Turning CH starts the scan again, and a low THR on a long, busy sample reads it a second time.
+2. Open the popup and set the threshold and the gap. A drum loop often starts well at 40 and 50 ms. Then wait for the result: a loop of a few seconds scans in a few seconds, but a long sample takes longer: about two minutes for a 16.5 MB one, or three while a pattern plays beside many modules. Turning THR or GAP during a scan does not start it again, and after it the answer usually changes at once. Turning CH starts the scan again, and a low THR on a long, busy sample reads it a second time.
 3. Press YES, then YES at the stock question. Play the slices with slice mode on. DELETE SLICE and DELETE ALL SLICES clear them the usual way.
 
 ### Quick tutorial: chop a loop on its hits
@@ -46,7 +46,7 @@ The lower box shows the trim's waveform on the chosen channel, scaled to its lou
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - PLAY and STOP close the popup and drop a running scan, and so does NO at the stock question. Press STOP before you open it.
 - A start on a rise can still click. Nothing is saved on its own.
-- A scan adds a few points to the CPU meter (about 1 quiet and 3 to 4 under heavy MIDI on a MKII). The editor page itself already reads about 77 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
+- A scan adds about 14 points to the CPU meter while a pattern plays (on a MKII); no audio was skipped. The editor page itself already reads about 77 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
 - Tried by hand on a MKII only, not on the MKI. Installed to keep, it came back after a power cycle (27 December 2026). Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements

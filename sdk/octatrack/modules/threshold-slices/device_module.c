@@ -13,8 +13,7 @@
 #define DOWN 0x20
 /* The base reads a block on its engine task, and every call to read() checks
  * the whole source again. So ask for one block, leave it alone while the
- * engine works, and collect it READ_EVERY ticks later. */
-#define READ_EVERY 3u
+ * engine works, and collect it on the next tick. */
 static const uint32_t levels[10]={10,20,30,40,50,60,70,80,90,100};
 static const uint32_t gaps[6]={10,20,50,100,200,400};
 static const struct modwerk_sample_editor_api *editor;
@@ -146,9 +145,9 @@ static void pull(void)
         if(ask>MODWERK_SAMPLE_READ_FRAMES)ask=MODWERK_SAMPLE_READ_FRAMES;
         why=reader->read(token,scan.cursor,ask,span,channel,block,MODWERK_SAMPLE_READ_FRAMES,&got_frames);
         if(why==MODWERK_SAMPLE_BUSY) {
-            /* A late block is asked for again every second tick: that call
-             * also restarts engine work the base had to put off. */
-            rest=asked==scan.cursor?1u:READ_EVERY-1u;asked=scan.cursor;
+            /* A block that is late is asked for again every second tick: that
+             * call also restarts engine work the base had to put off. */
+            rest=asked==scan.cursor;asked=scan.cursor;
             reply=MODWERK_SAMPLE_BUSY;return;
         }
         reply=MODWERK_SAMPLE_OK;

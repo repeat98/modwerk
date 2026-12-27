@@ -65,10 +65,10 @@ int main(void)
         calls=blocks=armed=left=0;level=1;gap=2;channel=0;
         ts_device_open(1,&api.options.base);ticks=run(100000);
         CHECK(active && scan.status==TS_OK && scan.count==20u && blocks==need);
-        /* At most two calls a block while the engine keeps up, and no more
-         * than one extra for every second tick it is late. */
-        CHECK(calls<=blocks*(2u+(engine_ticks>3u?(engine_ticks-2u)/2u:0u))+1u);
-        CHECK(ticks<=need*(engine_ticks>3u?engine_ticks+1u:3u)+2u);
+        /* Two calls and one tick a block while the engine keeps up, then one
+         * more call for every second tick it is late. */
+        CHECK(calls<=blocks*(2u+engine_ticks/2u)+1u);
+        CHECK(ticks<=need*(engine_ticks|1u)+2u);
         if(engine_ticks==3u)printf("%u blocks, %u ticks, %u calls\n",(unsigned)blocks,(unsigned)ticks,(unsigned)calls);
     }
     CHECK(wave_right(0,N));
