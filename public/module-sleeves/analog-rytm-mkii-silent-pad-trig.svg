@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#dc5a8a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-89" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-89" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="89"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-89" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="99" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-89)">
+    <rect class="s" x="80" y="46" width="80" height="80" rx="10"/>
+    <circle class="k" cx="120" cy="86" r="15"/>
+    <path fill="none" stroke="url(#sleeve-ht-89)" stroke-width="10" stroke-linecap="round" d="M174.1,48.1A66,66 0 0 1 174.1,123.9"/>
+    <path fill="none" stroke="url(#sleeve-ht-89)" stroke-width="10" stroke-linecap="round" d="M193.7,34.4A90,90 0 0 1 193.7,137.6"/>
+    <path fill="none" stroke="url(#sleeve-ht-89)" stroke-width="10" stroke-linecap="round" d="M213.4,20.6A114,114 0 0 1 213.4,151.4"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-89)"/>
+</svg>

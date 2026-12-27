@@ -2,31 +2,40 @@
 # Copyright (c) 2026 Jannik Aßfalg (repeat98)
 name: Flag PRs
 # A fork cannot label its own PR, so the title carries the flag: "Fix: …", "Improvement: …", "Docs: …" or "Workflow: …".
-# The flag job reads only the title (passed as data, never as script) and adds the matching existing label.
+# The read-only description workflow already runs on edits, including for forks. Never check out a PR here.
 on:
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft]
-    branches: [main]
+  workflow_run:
+    workflows: [PR description]
+    types: [completed]
 permissions:
   pull-requests: write
 jobs:
   flag:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/pr-description.yml' && github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Label the PR from its title prefix
+      - name: Label the PR from its current title even if its description needs work
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          case "$TITLE" in
-            Fix:*) label=bug ;;
-            Improvement:*) label=enhancement ;;
-            Docs:*) label=documentation ;;
-            Workflow:*) label=workflow ;;
-            *) echo "No flag in the title."; exit 0 ;;
-          esac
-          gh api -X POST "repos/$REPOSITORY/issues/$NUMBER/labels" -f "labels[]=$label" > /dev/null
-          echo "Labelled #$NUMBER $label."
+          # workflow_run.pull_requests may be empty. Match the live source repo, branch and commit together.
+          gh api --paginate "repos/$REPOSITORY/pulls?state=open&base=main&per_page=100" |
+            jq -r --arg repo "$HEAD_REPO" --arg branch "$HEAD_BRANCH" --arg sha "$HEAD_SHA" '
+              .[] | select(.state == "open" and .base.ref == "main" and (.head.repo.id | tostring) == $repo
+                and .head.ref == $branch and .head.sha == $sha) | [.number, .title] | @tsv' |
+          while IFS=$'\t' read -r number title; do
+            case "$title" in
+              Fix:*) label=bug ;;
+              Improvement:*) label=enhancement ;;
+              Docs:*) label=documentation ;;
+              Workflow:*) label=workflow ;;
+              *) continue ;;
+            esac
+            gh api -X POST "repos/$REPOSITORY/issues/$number/labels" -f "labels[]=$label" > /dev/null
+            echo "Labelled #$number $label."
+          done

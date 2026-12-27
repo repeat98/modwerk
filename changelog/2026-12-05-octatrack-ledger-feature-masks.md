@@ -1,0 +1,1 @@
+- Octatrack base: the board, the transport and the reset upload take each core's DSP features from the ledger (`dsp-sites.json`) instead of fixed masks for the first four, so a fifth packaged feature on site 5 can bind, place and enable. Today's features build exactly the masks they had.

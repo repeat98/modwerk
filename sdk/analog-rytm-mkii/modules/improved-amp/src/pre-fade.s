@@ -15,7 +15,7 @@
         | state 0 instead, which took the level to -128 at once and clicked on a
         | sounding voice, most with the oscillator's phase reset on the same trig.
         | 1.1 (Nathaniel Pavel) ramps the voice to silence, at a fixed rate from its
-        | current level (under 1 ms to ~3 ms on the unit), up to ~7 ms before a trig the
+        | current level (about 2 ms from the top on the unit), up to ~7 ms before a trig the
         | Rytm schedules itself - a sequencer trig or a retrig - so stock's own
         | attack, which ramps from the current level, starts from silence on
         | time. A pad or MIDI hit is not known in advance and plays as stock.
@@ -26,8 +26,12 @@
 
         .equ    VOICE_TRACK,    0x40291138        | voice -> track, bytes
         .equ    TRIG,           0x8000e508        | per track, long: 1 on a trig
-        .equ    FADE_START,     0xb006a7ec        | linear ramp from the current level
-        .equ    FADE_GO_ON,     0x3006a7ec        | the same ramp, continued
+        | The ramp's rate: exponent 5, mantissa 0xa7ec, twice exponent 6's (0.1.2).
+        | The level model gives about 2 ms from the top (exponent 6: about 4 ms); on
+        | the unit a voice at the top of its hold reached silence about 2 ms after the
+        | fade started, where 0.1.2's was still 7 to 17 dB up when the hit sounded.
+        .equ    FADE_START,     0xb005a7ec        | linear ramp from the current level
+        .equ    FADE_GO_ON,     0x3005a7ec        | the same ramp, continued
         .equ    FADE_LEVEL,     0x00000080        | to -128
         .equ    ENV_RESET,      0x8000ea30        | per track, byte: bit 0 AMP (12 tracks)
         .equ    HOT_MASK,       0                 | hot.h: amp_prefade_mask

@@ -23,10 +23,11 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { crc32 } from 'node:zlib'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { materializeElemodRecipe } from '../src/catalog/elemod-recipe.ts'
-import { linkDt2Image } from '../src/engine/elekloader/dt2-link.ts'
+import { dt2ControllerBlock, linkDt2Image } from '../src/engine/elekloader/dt2-link.ts'
 import { ELE3_DEVICES, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx } from '../src/engine/elektron/ele3.ts'
 import { linkMods, parseElemod } from '../src/engine/elektron/elemod.ts'
 import { sendFxRoom } from '../src/engine/elekloader/rytm-fx-room.ts'
@@ -72,8 +73,10 @@ if (machine === 'digitakt-ii') {
   const result = await linkDt2Image(stockBytes, files, version, lockIn ? await json(lockIn) : null)
   if (lockOut && !result.store) throw new Error('--lock-out: this set has no mod storage, so there is no lockfile to write')
   if (lockOut) await writeFile(resolve(lockOut), JSON.stringify(result.store, null, 1) + '\n')
+  const block = result.layout && dt2ControllerBlock(mainImage(readEle3Syx(result.syx), device), result.layout)
+  const run = block && { crc32: crc32(block).toString(16).padStart(8, '0'), bytes: block.length }
   await writeFile(resolve(out), result.syx)
-  console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'), files: files.map(file => file.name), soundChip: result.composed ? 'composed' : 'stock' }, null, 1))
+  console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'), files: files.map(file => file.name), run, soundChip: result.composed ? 'composed' : 'stock' }, null, 1))
   process.exit(0)
 }
 
@@ -90,4 +93,8 @@ if (lockOut) await writeFile(resolve(lockOut), JSON.stringify(linked.store, null
 const built = writeEle3Syx(stock, packMain(linked.image), device, version)
 const facts = verifyEle3Build(built, stock, linked.image, device, version)
 await writeFile(resolve(out), built)
-console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(built).digest('hex'), order: linked.order, flashHeadroom: facts.flashHeadroom, ramSpare: linked.layout.ddrSpare, fastSpare: linked.layout.fastSpare, ...(fx && { fxWork: fx }) }, null, 1))
+// The set identity a Rytm base's link reports (ident's set CRC and bytes): the .run block as the linker placed it, which
+// the core copies unchanged to DDR at boot.
+const [runStart, runEnd] = linked.layout.ddr, runAt = linked.layout.runLoad - device.mainLoad
+const run = { crc32: (crc32(linked.image.subarray(runAt, runAt + runEnd - runStart)) >>> 0).toString(16).padStart(8, '0'), bytes: runEnd - runStart }
+console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(built).digest('hex'), order: linked.order, flashHeadroom: facts.flashHeadroom, ramSpare: linked.layout.ddrSpare, fastSpare: linked.layout.fastSpare, run, ...(fx && { fxWork: fx }) }, null, 1))

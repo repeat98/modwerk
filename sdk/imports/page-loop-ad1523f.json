@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/page-loop",
+  "modules": [
+    "page-loop"
+  ],
+  "author": {
+    "github": "Hteah",
+    "repository": "https://github.com/Hteah/ot-mods",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth",
+        "role": "octabam pull request preparation and the emulator gate verify_page_loop.py"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "pageloop.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/pageloop.s",
+      "sourceBytes": 11446,
+      "sourceGitBlob": "d85ca94e8b160f7bf55fcc54af815e0ed72f136d",
+      "sourceSha256": "9994bf9f58574ef9ea467df1e649afae5ff1a28e55d21869de07de1492d6649a",
+      "vendoredSha256": "7ef7aa894fa0fdbff5f77b4e805972385c1028e1816d7dede69e647e8ab87e9a",
+      "transforms": [
+        "The PAGE held layer's key-row table PL_KEYS (octabam's SymbolRef repoint of 0x400beef4, a copy of stock's rows at 0x400bee88 plus trig 1..4) is removed.",
+        "pl_key is now the base's module_key handler (C convention, returns nonzero to take the key): it takes trig 1..4 (codes 0..3) only in GRID RECORDING with PAGE down and the PAGE held layer on top (the key cache's REC entry is stock's PAGE + REC handler 0x4005e94c), takes the release of a press it took, and calls upstream's toggle, renamed pl_toggle and unchanged.",
+        "Header comments say what Modwerk changed; pl_inc_a, pl_wrap_a, pl_inc_m, pl_wrap_m, pl_start_a, pl_start_m, the shadow, pl_length, the strings and the data are unchanged (one data word, pl_ate, added)."
+      ]
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/manifest.py",
+      "sourceBytes": 3077,
+      "sourceGitBlob": "c0646bcc05963bbfa6efa405c19e571f5675b03b",
+      "sourceSha256": "002ac628de7e659ea03c4c0675798f809924a2f22654422316eb9dcbf56e8c2c",
+      "vendoredSha256": "86fcfb2c799856646e871cfdc0fb03f179d242f1b957e52b1a97a98d38cb5af3",
+      "transforms": [
+        "Rewritten in this SDK's schema: each Detour keeps upstream's site, length, symbol and pad, with the stock bytes replaced by stock_guard(address, length, SHA-256) of those bytes (verify.py checks they agree).",
+        "The SymbolRef to PL_KEYS is dropped (the key comes through runtime.json's module_key); proof PORT -> UNTESTED with upstream's run named as reported; the gate is modules/page-loop/verify.py.",
+        "The docstring says where the module comes from, what changed, and the conflict with PLAY MODES."
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/LICENSE",
+      "sourceBytes": 1324,
+      "sourceGitBlob": "052b36840417e6c734a5c466a994a230a5e4ee8f",
+      "sourceSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "vendoredSha256": "5e0e4fbf624e8b54b8c9e067b0999d02529af626e2b55af183ec24466dbe0c8f",
+      "transforms": [
+        "Hteah's MIT text and copyright line unchanged; the paragraph about ot-mods' overlay/ files (not in this module) is dropped and the Elektron trademark note of Modwerk's modules is appended. The verbatim file is upstream/modules/page-loop/LICENSE."
+      ]
+    },
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/page-loop/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/LICENSE",
+      "sourceBytes": 1324,
+      "sourceGitBlob": "052b36840417e6c734a5c466a994a230a5e4ee8f",
+      "sourceSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "vendoredSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/page-loop/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/README.md",
+      "sourceBytes": 2756,
+      "sourceGitBlob": "3a0a9f3f3512441bf2ef7d12938614e7a38dc4b9",
+      "sourceSha256": "05e26153b0573241d68e0a5d924feb99e0c20871bd3706e608760debedfb2585",
+      "vendoredSha256": "05e26153b0573241d68e0a5d924feb99e0c20871bd3706e608760debedfb2585",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/page-loop/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/manifest.py",
+      "sourceBytes": 3077,
+      "sourceGitBlob": "c0646bcc05963bbfa6efa405c19e571f5675b03b",
+      "sourceSha256": "002ac628de7e659ea03c4c0675798f809924a2f22654422316eb9dcbf56e8c2c",
+      "vendoredSha256": "002ac628de7e659ea03c4c0675798f809924a2f22654422316eb9dcbf56e8c2c",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/page-loop/pageloop.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/page-loop/pageloop.s",
+      "sourceBytes": 11446,
+      "sourceGitBlob": "d85ca94e8b160f7bf55fcc54af815e0ed72f136d",
+      "sourceSha256": "9994bf9f58574ef9ea467df1e649afae5ff1a28e55d21869de07de1492d6649a",
+      "vendoredSha256": "9994bf9f58574ef9ea467df1e649afae5ff1a28e55d21869de07de1492d6649a",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/tools/verify/verify_page_loop.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_page_loop.py",
+      "sourceBytes": 9847,
+      "sourceGitBlob": "9394a405596ea99eadf561a0869248cfab04b9b9",
+      "sourceSha256": "6d4086097c92cb1e5812a6a767c6dbfda346c183d530fdad518219d85207ebc9",
+      "vendoredSha256": "6d4086097c92cb1e5812a6a767c6dbfda346c183d530fdad518219d85207ebc9",
+      "note": "Imported unchanged: 8thmyth's octabam emulator gate, kept for reference (needs octabam's image builder, not run here)"
+    }
+  ]
+}

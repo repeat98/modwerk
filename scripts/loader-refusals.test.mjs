@@ -29,6 +29,7 @@ describe('the loader refusal registry', () => {
   it('names a code for the developer tools', () => {
     expect(describeRefusal(7)).toMatch(/^7 RUNTIME_IN_USE: A track runs the effect/)
     expect(describeRefusal(8)).toMatch(/^8 RUNTIME_STOCK: /)
+    expect(describeRefusal(10)).toMatch(/--sample-editor/)
     expect(describeRefusal(99)).toMatch(/^99: not a refusal this checkout knows/)
   })
 })

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.3-experimental",
+    "date": "2026-12-04",
+    "changes": [
+      "Every hit now plays exactly like the first hit after you choose the machine, for the 808 and the 909, also a hit on a voice that still sounds.",
+      "The last hit's tone filter, thump, click and noise no longer carry into the next one."
+    ]
+  },
+  {
     "version": "0.2.2-experimental",
     "date": "2026-11-21",
     "changes": [

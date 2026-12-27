@@ -53,9 +53,9 @@ int main(void) {
     buffers.live[14]=2;allocator.active[14]=40;assert(!dl_hook_buffer_ranges_idle(1));
     assert(dl_hook_buffer_ranges_idle(2) && dl_hook_buffer_ranges_idle(4)); /* Matrix and Analog BD lie elsewhere */
     allocator.active[14]=13;assert(dl_hook_buffer_ranges_idle(1));
-    policy_id=40;allocator.active[14]=40;policy=(struct mw_hook_buffer_claim){0x3dfe,1,0};assert(dl_hook_buffer_ranges_idle(1));
+    policy_id=40;allocator.active[14]=40;policy=(struct mw_hook_buffer_claim){0x3dfe,1};assert(dl_hook_buffer_ranges_idle(1));
     policy.words=0x3dff;assert(!dl_hook_buffer_ranges_idle(1));  /* an exact entry reaching the window */
-    policy=(struct mw_hook_buffer_claim){0x100,0,0};assert(!dl_hook_buffer_ranges_idle(1)); /* incomplete: whole block */
+    policy=(struct mw_hook_buffer_claim){0x100,0};assert(!dl_hook_buffer_ranges_idle(1)); /* incomplete: whole block */
     policy_id=DL_NONE;
     buffers.live[14]=DL_BUF_NONE;buffers.target[10]=2;allocator.active[10]=40;assert(!dl_hook_buffer_ranges_idle(1));
     allocator.active[10]=13;assert(dl_hook_buffer_ranges_idle(1));

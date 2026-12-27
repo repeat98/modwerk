@@ -1,10 +1,10 @@
 {
   "firmware": "1.40C",
-  "moduleVersion": "0.2.5-experimental",
+  "moduleVersion": "0.2.6-experimental",
   "imageSha256": "124548dc353b2f9cd41ba0a27113ae441e82b68a16d10a1b9509920c61839587",
-  "packageSha256": "5ac64b5ef96567b701a603197c737d5cccd6317da7242d15ca1855ab37da7c1c",
+  "packageSha256": "fe8758744e70e944c97beecf68c77796cc0bf5fc56caae39b7a79f505529b5a5",
   "emulatorSha256": "b087c97f3031f075551b3336afcd75a407ca4d3476e04a9d5cfaa059b1d40363",
-  "setup": "MKII ot_emu; base MAIN plus the exact Track Solo 0.2.5 package installed through the real runtime backend; panel_test.py --menu (the row opens at HOLD, YES chooses OFF); empty scratch card, no project loaded; stopped transport; 128x64 UART LCD at integer scale 4; monochrome. Emulator capture, not a hardware photo.",
+  "setup": "MKII ot_emu; base MAIN plus the exact Track Solo 0.2.6 package installed through the real runtime backend; panel_test.py --menu (the row opens at HOLD, YES chooses OFF); empty scratch card, no project loaded; stopped transport; 128x64 UART LCD at integer scale 4; monochrome. Emulator capture, not a hardware photo.",
   "palette": {
     "on": [
       24,

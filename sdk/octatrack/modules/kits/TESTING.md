@@ -1,5 +1,234 @@
 # Kits testing
 
+## Kits 0.1.2-experimental, PART at startup, 19 December 2026
+
+**Reproduction.** The base can announce MODULES LOADED before Kits has read the library.
+PART then opened the four stock Parts and left them open after the pattern's Kit was ready.
+This happened with both 0.1.1 `c1cb63e5` and the earlier 0.1.2 draft `206aea06`.
+
+**Build.** The private build and `npm run octatrack:module-packages` agreed byte for byte.
+SHA-256 `3e2613e23a183e597638000a5dc4accc90de4ecd49b288c722a07c4f5bad2ea6`.
+The package has 12,336 bytes of code and data with alignment, 38,984 bytes of bss,
+380 relocations, 17 hooks and the same 15 stock sites. The package rebuild check passed.
+`modules:compat` reported no problems across 85 modules. The DSP cycle scan passed.
+It gives no timing figure for this ColdFire code.
+
+**How to repeat.** Boot OS 1.40C, Modwerk base 0.8.8 (`577e1747`, MAIN `3980da50`) in
+ot_emu with a disposable project, retained battery RAM and a saved set on a writable
+copy of the card. Use a valid v1 kits.work. Restore the set at boot without an extra
+LOAD PROJECT. A USB trial alone misses this path. These runs restored 14 modules.
+Keep playback stopped. Check both the screen and the menu state, since a notice
+can cover an open window. Use frame interrupts for the timing check. For the separate
+screen checks, leave them off to avoid the emulator's repeated DSP warning.
+Live DSP and audio were off throughout.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Early PART | A stock selector can survive the read | MKII, press as MODULES LOADED appears, release, wait and press again without NO | Pass. KITS LOADING, neither selector opened, then LOAD KIT |
+| Early FUNC+PART | Part Edit could show the wrong actions | MKII, same sequence with FUNC held | Pass. KITS LOADING, then the Kit actions |
+| Early FUNC+MIDI | The MKI shares the PART handler | MKI panel in the emulator during the read, repeat after the read | Pass. KITS LOADING, then LOAD KIT |
+| First press after the read | An unnecessary delay could swallow a valid key | MKII, wait for READY before the first PART | Pass. LOAD KIT opened directly |
+| Sample memory refused | Waiting indefinitely would lock out stock Parts | Simulate 330 free pages at allocation, return them after the refusal, press PART | Pass. KITS NO RAM over the stock selector |
+| Library refused | A damaged library must stay intact | Change one payload byte on a copy, boot, press PART | Pass. KITS FILE ERROR over stock Parts, one bad file, NOWRITE set, file unchanged |
+| Before the base decides on a loan | A queued install must stay distinct from a refusal | MKII, Kits first in the set, PART before the 331 pages were granted | Pass. KITS WAITING with stock Parts closed, then LOAD KIT on the next press after startup |
+| Hardware restart and timing | The emulator cannot establish physical boot timing | MKII with this exact package in the saved set | Not run. The unit runs a release base and a rollback-only trial cannot test a retained install |
+
+On the MKII frame run, READY was clear at tick 510. At 517, stock's Part window
+at `0x460d1060` was open on the old draft and closed on this build. At 541 both
+were ready. The old selector was still open at 673. On the new build the next
+PART opened LOAD KIT by tick 627. The project name and the 16 Bank A patterns
+stayed the same. All 53 files in each test project matched the staged input,
+including the deliberately damaged file in the refusal case. These short checks
+do not establish persistence after idle sync. No project switch or pattern loss
+was reproduced.
+
+With Kits first in the set, the request for 331 pages was pending at tick 350.
+The loan arrived by tick 372, READY by 420 and the next press opened LOAD KIT
+by tick 833. Stock Parts stayed closed.
+
+**Second project path.** Start a disposable SECOND project with TEMPLATE's
+cached Kit state in battery RAM, then repeat on a fresh copy without that cache.
+Both runs loaded SECOND. After idle sync, bank01.work, project.work and kits.work
+differed from the staged files, but all 53 files matched between the two runs.
+The 256 assignments and all Kit records matched the staged library in both runs.
+Only the resident slot map and checksum changed in kits.work.
+
+**Shared edits, 20 December 2026.** On a disposable template without kits.work,
+load Kit 1 on A02, then on A01. Check both name the same working Part slot.
+Turn T1 SRC A three steps on A01. Switch to A02, check the working Part still
+has the edit, load Kit 2 with PART and YES, then return to A01. In the MKII
+emulator on 0.8.8, both 0.1.1 `c1cb63e5` and 0.1.2 `3e2613e2` still assigned
+Kit 1 to A01, but its 6,322 working Part bytes matched the unedited original.
+No restart was needed. Repeat on 0.1.2 using FUNC+PART and SAVE KIT on A01
+after the edit, confirming the same Kit and name. A01 then matched the edited
+Part byte for byte. This manual LOAD KIT issue remains open.
+
+**Idle sync and restart, 20 December.** Start on a copy of the card with
+A01 through A05 already assigned to Kits 1 through 5. Turn T1 SRC A by a
+different amount on each pattern and record each 6,322-byte working Part.
+Let idle sync finish and start a fresh emulator with the resulting card.
+All five working Parts matched on return. Repeat on A01 through A08, first
+with the 14-module set and then with Kits alone. All eight edits came back
+in both runs. Both checksums in `kitsedit.work` passed and its four pooled
+Parts, for Kits 1, 2, 4 and 6, matched their edited copies byte for byte.
+
+**Qualification, 20 December.** The owner approved this exact source
+(`e9c4fe7c47141ba44fde92d88645d5d2b9a343d9d17fefdad504d587ca9838a5`)
+with the SAVE KIT warning and waived `chip-worst-case-cycles` and
+`current-build-hardware`. There is no worst-case event timing, stock
+comparison, stress measurement or physical test for this package.
+The earlier hardware and gallery records below refer to older builds.
+
+**USB trial, 0.8.8 development twin `0710d272`.** The default cardless
+rehearsal passed steps 1–4 and failed step 5 on `part2 part1`. Its stock
+PART+RIGHT shortcut expects Part 2 to become active. Kits intercepts that
+key while it waits for sample memory. The stock RELOAD step backed out
+without selecting a row. The trial rolled back with no fault logged.
+
+The documented `--emulator-socket` form of `test:procedure -- kits --no-unit`
+passed steps 1–5 on the same package and twin, including a 20-second USB
+trial and rollback. In a separate emulator session, switching to stock
+Part 2 and back worked before the trial and after rollback. During the
+trial PART showed KITS WAITING and PART+RIGHT left Part 1 selected. The
+inventory and working and saved Part snapshots matched after rollback.
+The stock Part-switch sequence remains inapplicable during the trial.
+The saved-set checks above exercised Kits on the release base with a card.
+
+## Kits 0.1.2-experimental on 18 December 2026
+
+The original 0.1.1 failure and the earlier MKII checks are recorded below. This pass used no hardware.
+The step 9 measurement mentioned in evidence/performance.json remains planned. There is no timing result for 0.1.2.
+The package from `177a6db7816f` with `ff17d131c` merged locally matched the fresh build byte for byte.
+Both had SHA-256 `206aea063a0ac2228e9bc69b181fe8f98679409b700e9db36b76a13c585a557b`.
+
+We ran `npm run test:procedure -- kits --no-unit --emulator <ot_emu> --twin <build>`
+with `--package public/octatrack-modules/kits/0.1.2-experimental.mwrm` on the 0.8.6 twin
+`3478d4b5` (125 s) and a fresh build on the 0.8.7 twin `04ff9c35` (116 s).
+
+| Step | Result on both runs |
+| --- | --- |
+| 1. Software checks | Passed module:doctor under the existing version and source approval. |
+| 2. Compatibility | Passed modules:compat. |
+| 3. Package | Same hash above for the committed package and rebuild. |
+| 4. DSP cost model | Cycle scan passed. No chip timing measurement for Kits. |
+| 5. Emulator | Trial rolled back. Inventory unchanged. Part 1 on A01 matched its saved copy. |
+| 6–10. Hardware checks | Not run. No unit read, scripted unit pass, soak, device:price or restore. |
+| 11–12. Hands-on checks | Pending on a unit, including timing and playing beside other modules. |
+
+### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Five edited Kits in four Part slots, then project change | The fifth edit used to disappear | MKII, 0.8.5 twin, pool build `d8fae968` | pass |
+| SAVE PROJECT, change all five and RELOAD PROJECT | The stored pool must replace newer edits | Same MKII and pool build | pass |
+| Rename and five edits, stop for 5 s, then power cycle | Unwritten names and pooled edits could disappear | MKII, `206aea06`, 0.8.5 twin then flashed 0.8.4 on restart | pass |
+| Clear twice, then repeat with a stock copy and paste between clears | An immediate undo must work without restoring another pattern | Emulator with undo build `84f4c5c8`, A04 and A03 | pass |
+| Paste twice with a stock clear between pastes | Another pattern can replace the undo data | Same emulator, A03 and A06 | pass |
+| Trial, playback, Part change, reload and rollback | Automatic sync could interfere with playback or leave changes behind | Emulator, `206aea06` on 0.8.6 and 0.8.7 twins, inventory and A01 Part 1 checked | pass |
+| Project change and SAVE then RELOAD on the final package | The earlier pool build had no idle sync | MKII with `206aea06` | not run: no Octatrack connected for this pass |
+| Repeat across banks, after track edits or with a held trig | The undo target includes the bank and depends on key order | MKII with two banks | not run: needs a test project on a unit |
+| Old projects, SAVE TO NEW, several pooled entries, full card | Missing or refused pool files must leave other Kits intact | Disposable project and card | not run: no unit for this pass |
+| Armed recorder, other menus, busy module sets and MKI keys | Idle sync could interrupt other controls | Unit soak, gestures and cost measurement | not run: no Octatrack connected |
+
+## Kits 0.1.2-experimental: the edit pool kept with the project, and Kits' files written without a project job, owner's MKII, 7 December 2026
+
+**What was wrong (0.1.1 and octabam's module).** When all four Part slots of a bank hold unsaved edits and a fifth Kit
+plays, Kits moves one slot's edits into its edit pool and brings them back when that Kit plays again. The pool lived
+in RAM only and `kinit` emptied it at every project load, power-up, new project and install, so those edits were lost
+without a message (#2605, reported in #2439).
+
+**Fix.** The pool is written to `kitsedit.work` in the project folder (header with two CRC-32s, the 64 entry keys, the
+64 records: 405,712 bytes) by `write_if_dirty` when it changed, beside `kits.work`; `read_project` reads it back after
+a good `kits.work`. SAVE PROJECT writes it and copies it to `kitsedit.strd`; RELOAD PROJECT copies that back and reads
+it (no `kitsedit.strd`: an empty pool, written). A missing or refused file leaves the pool empty. `kits.work` is
+unchanged.
+
+**Second cause, found from a tester's report (Kit names gone after a power-off unless the project was saved).** Stock
+runs its bank writer (`0x400917c8`, after which Kits writes its files) only from project jobs: its five calls are in
+the project task (`0x40084dc2`, `0x4008505c`, `0x400851e0`, `0x40085534`, and `0x40091a9c` inside `0x400919e4`, called
+only from `0x40084xxx`). So a SAVE KIT, a rename, a LOAD KIT or a pool change stayed in RAM until the next CHANGE, SAVE
+or SYNC TO CARD, and a power-off lost it; the slots' sound came back from battery RAM, the library's names and saved
+Kits did not. Fix: `kits_tick` (module_tick) posts stock's SYNC TO CARD job (`0x40022cd4(0)`, as Songbook does) once
+the files are behind, the transport is stopped (`0x800065b8`), no message (`0x460d1e70`) or Kits list (`M_OBJ`) is open
+and 300 UI ticks (5 s) passed without a key (`kits_key`, module_key, passes every key) or a turn (`kits_level`); it
+closes the job's NOW SAFE TO EJECT! (`0x40056bec`) when it opens. A first build that waited 2 s from the change alone
+posted the job between two scripted pattern changes and the second PATTERN press was lost under SYNCING PROJECT: hence
+the key and turn count.
+
+**Build.** Base twin `17abd3e0…` (development twin of base 0.8.5, booted from RAM; the flashed base `34fe3dd9…`, 0.8.4,
+stays in flash) on the owner's MKII, OS 1.40C, project LIVE/Dev17, bank C, transport stopped unless named. Kits
+0.1.1 `c1cb63e5…` kept for the reproduction; `d8fae968…` (the pool file, no tick) for the project-load and
+SAVE/RELOAD runs; this release's build `206aea06…` (`npm run module:dev -- kits --build-only`, source as this commit)
+for the write and power-cycle runs. Agent's runs, read over USB (`mem`, `png`); the power cycle by the owner.
+
+Reproduction on 0.1.1, before the fix:
+
+| Step | Result |
+| --- | --- |
+| C04 (Kit 009) with new T5 trigs and a T1 pitch edit, PTN+FUNC+RIGHT | C05 is an exact copy of C04 but its Part byte; plays the new Kit 065 |
+| More trigs and a pitch edit on C05, then C04, C05, C04 | every trig and both unsaved edits unchanged |
+| The same from C05 to C06 while playing | the same |
+| Five Kits with unsaved edits in bank C (C04, C05, C06, C08, C09), the fifth played | one slot's edits went to the pool and came back byte for byte when its Kit played again |
+| PROJECT > CHANGE > Dev17 (the same project) with C05's edits in the pool | the four slots' edits, all trigs and Part bytes kept; **C05 came back as its saved Kit (T1 pitch 0x3d instead of 0x4f)** |
+
+With this build:
+
+| Step | Result |
+| --- | --- |
+| Unsaved T1 pitch edits on C09, C04, C05, C06, then C08 (C09's edits to the pool), PROJECT > CHANGE > Dev17 | all five Kits' working Parts equal the edited ones byte for byte, C09's from the pool included; trigs unchanged |
+| New edits (C09's in the pool), PROJECT > SAVE, new edits on all five (C09's in the pool), PROJECT > RELOAD | all five equal the state at SAVE, byte for byte, C09's pooled edit included; trigs unchanged |
+| `206aea06`: RENAME KIT on C04's Kit (ONE to ONE1), YES, hands off | KIT RENAMED, then SYNCING PROJECT for about a second about 5 s after the last key; NOW SAFE TO EJECT! never showed |
+| `206aea06`: new edits on five Kits, C09 played last (C06's edits to the pool), hands off | SYNCING PROJECT about 5 s after the last key, then the pattern screen |
+| Owner's power cycle; the flashed base 0.8.4 `34fe3dd9…` restored Kits; then the twin booted from RAM | C04's Kit reads `009 ONE1`; all five Kits' working Parts equal the edited ones byte for byte, C06's from the pool included; trigs unchanged |
+
+The emulator (`ot_emu`, a base 0.8 twin, card project MODWERK/DRUMS) showed the same PTN+FUNC+RIGHT result: the copy
+equals the source but its Part byte.
+
+Not tested: a project saved before 0.1.2 reloaded, SAVE TO NEW, a full card (write refused: the pool stays in RAM and
+`CNT_IOERR` counts it), the MKI, a pool with more than one entry across a load, the write while another module's
+window or a stock menu is open (only stock's message box and Kits' lists hold it back), the write right after STOP
+while a recorder is armed.
+
+## Kits 0.1.2-experimental: the stale PTN+FUNC+TRIG undo, emulator only, 30 November 2026
+
+**What was wrong (0.1.1 and octabam's module).** A PTN+FUNC+TRIG paste or clear repeated on the same pattern is an
+undo: Kits writes stock's undo buffer (`0x460bf218`) back into the pattern. Kits remembered only the op and the pattern
+of its last paste or clear, never that stock had refilled that buffer since. In OS 1.40C about two dozen routines
+between `0x40026768` and `0x4002c166` write stock's undo record (`0x460c80f0`, `0x460c80f4`, `0x460c80f8`) and fill
+the buffer: the pattern paste and clear through `0x40026ef0` (Kits' `kits_psnap` site), the others not through it.
+So a stock pattern paste or clear (or another edit with an undo) between two Kits
+ops made the "undo" write another pattern's bytes, its Part byte included, into the target. A bank change between
+the two ops would do the same (the target was the pattern number only); not reproduced, see below.
+
+**The fix.** After its snapshot Kits keeps the CRC-32 of the undo buffer (its own `crc32`) and the target as
+bank * 16 + pattern; a repeat undoes only when op, bank, pattern and CRC still match, else it pastes or clears again.
+The pattern copy (`kits_pcopy`, stock's and Kits' own) forgets the pending undo, as stock's copy clears its own undo
+record. A pattern trig pressed with PTN but without FUNC forgets PTN+FUNC+TRIG's target. Cost: two CRCs over 36,568
+bytes per paste or clear on the UI task (estimated 1 to 3 ms each, not measured).
+
+A first attempt that used stock's own undo check (`0x4002ba2c`, the repeat-is-undo of stock's FUNC+STOP and FUNC+PLAY)
+was discarded: Kits' clear (eight `0x40039df4` track clears) leaves stock's undo record zeroed, so the control below
+failed with it (run5 in the local log).
+
+**Build.** Source `fix/kits-stale-undo` on `main` `d5f759a98`. `npm run module:dev -- kits --build-only`: package
+`84f4c5c89a98dce4…`, 11,340 bytes of code and data, 38,968 of bss, 319 relocations, 15 hooks, 15 stock-code sites.
+Before: Kits 0.1.1 `c1cb63e5…`.
+
+**Emulator (`ot_emu --frame`, not hardware).** A development twin of base `724dba4cc` (`build_core.py` with the beta
+flags and `--dev`, MAIN `276500fc…`), the TEMPLATE project, Kits installed alone with `device try --accept`. Bank A's
+patterns 1-8 given trigs on tracks 1-4 (pattern n: steps 1-16 as `nnnn`), patterns 9-16 empty; each check read the
+bank's 16 patterns, their Part bytes and Kits' state over the emulator's `peek`. Transport stopped.
+
+| Case | Steps | 0.1.1 `c1cb63e5` (30 Nov, run3) | 0.1.2 `84f4c5c8` (30 Nov, run6) |
+| --- | --- | --- | --- |
+| Clear | Kits clear A03; stock copy A05, paste A12; Kits clear A03 again | the undo ran and wrote A12's pre-paste snapshot into A03 (empty, so A03 stayed empty) | no undo: A03 cleared again, A12 untouched; the copy forgot the pending undo |
+| Paste | copy A01, Kits paste onto A03; stock clear A06; Kits paste onto A03 again | A03 got A06's trigs and A06's Part byte (Part 3) | no undo (the buffer's CRC had changed): A03 got A01's trigs and Part 1 again |
+| Control | Kits clear A04 twice, nothing between | trigs back | trigs back (undo) |
+
+**Not tested:** anything on a unit (the owner tests this exact build before it leaves draft); the bank case (the
+TEMPLATE card has no bank B: `BANK`, `TRIG2` showed BANK UNAVAILABLE); a stock track or trig edit between two Kits ops
+(covered by the CRC by reading, not run); the PTGT reset; the CRC's time on the ColdFire; playing transport; the MKI.
+
 ## Kits 0.1.1-experimental on base 0.8: agent's run, 24 November 2026
 
 Build: this branch with `main` `29c22d7a5` merged (base 0.8, with the Part Edit popup fixes of #1947). A development

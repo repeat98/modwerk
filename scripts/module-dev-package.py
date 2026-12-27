@@ -14,7 +14,7 @@ No firmware, no Docker, no catalogue entry. It runs the same package builder the
 - ColdFire code (units, detours, pokes, runtime.json): build.py --octabam, the runtime package of a catalogue module.
 The DSP figures are what the base budgets the effect by. The defaults are generous (the most state words, a high cycle
 figure); give measured ones as soon as you have them. A development package is for your own unit: never publish it."""
-import argparse, importlib.util, json, os, shutil, subprocess, sys, tempfile
+import argparse, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -29,7 +29,7 @@ DEFAULT_UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
 # scripts/build-module-packages.py writes for stepped and bipolar knobs: addresses, never stock bytes.
 P_ID_BYTE, P_ABBR, P_FULLNAME, P_PARAM_NAMES, P_DEFAULTS = 0x03, 0x04, 0x09, 0x16, 0x5e
 P_PENABLE_LO, P_PENABLE_HI = 0x18e, 0x18a
-STEPPED_FORMATTER, STEPPED_WIDGET, BIPOLAR_FORMATTER, BIPOLAR_12A = 0x4003c718, 0x40047254, 0x4003c7a0, 0x400328e4
+STEPPED_FORMATTER, BIPOLAR_FORMATTER, BIPOLAR_12A = 0x4003c718, 0x4003c7a0, 0x400328e4  # a switch's widget: Param.switch_widget
 BUILD_TAG = b'79'  # build_bus.BUILD_TAG as the catalogue's source build sets it (BUILD=79)
 
 
@@ -90,15 +90,24 @@ def draft_formatters(m):
     return out
 
 
+def donor_hashes(recipes_text, build_text):
+    """Every verified donor descriptor hash by address: the committed recipes', then the guards added by hand to
+    scripts/build-module-packages.py (a new donor's, hashed on the developer's own OS 1.40C), as module-list.mjs reads them."""
+    known = {row['donorAddress']: row['donorSha256'] for row in json.loads(recipes_text)['recipes']}
+    for address, sha in re.findall(r"donorAddress=(0x[0-9a-fA-F]+),\s*donorSha256='([0-9a-f]{64})'", build_text):
+        known.setdefault(int(address, 16), sha)
+    return known
+
+
 def draft_page(m, Formatter):
     """The FX page recipe of a module the committed assets do not know yet, as scripts/build-module-packages.py derives a
     listed one's (integers and strings over its donor descriptor, and its label formatters). (page, notes)."""
     if m.menu.stock_dsp:
         raise ValueError(m.name + ' replaces a stock effect in place; its page needs the base, not a development package.')
     donor = m.menu.donor_desc + 0x38
-    known = json.loads((APP / 'src/engine/assets/descriptor-recipes.json').read_text())['recipes']
-    guard = next((row for row in known if row['donorAddress'] == donor), None)
-    if not guard:
+    donor_sha = donor_hashes((APP / 'src/engine/assets/descriptor-recipes.json').read_text(),
+                             (APP / 'scripts/build-module-packages.py').read_text()).get(donor)
+    if not donor_sha:
         raise ValueError('%s clones the stock descriptor at %#x, which no listed effect clones: its guard needs a local check '
                          'against your OS first (scripts/build-module-packages.py, descriptor_guards).' % (m.name, m.menu.donor_desc))
     integers, strings, notes = [], [], []
@@ -114,8 +123,7 @@ def draft_page(m, Formatter):
     for slot in (range(12) if m.stepped_slots else plain):
         integer(0xca + slot * 4, 4, 0); integer(0xfa + slot * 4, 4, 0)
     for slot in m.stepped_slots:
-        count = m.params[slot].count
-        integer(0xca + slot * 4, 4, STEPPED_FORMATTER); integer(0xfa + slot * 4, 4, STEPPED_WIDGET if count is not None and count <= 5 else 0)
+        integer(0xca + slot * 4, 4, STEPPED_FORMATTER); integer(0xfa + slot * 4, 4, m.params[slot].switch_widget)
         integer(0x12a + slot * 4, 4, 0)
     for slot in m.bipolar_slots:
         integer(0xca + slot * 4, 4, BIPOLAR_FORMATTER); integer(0xfa + slot * 4, 4, 0); integer(0x12a + slot * 4, 4, BIPOLAR_12A)
@@ -131,7 +139,7 @@ def draft_page(m, Formatter):
     unlabelled = sorted(set(m.stepped_slots) - {f['slot'] for f in formatters})
     if unlabelled:
         notes.append('stepped knobs %s have no labels, so they show numbers' % ', '.join(map(str, unlabelled)))
-    return dict(id=m.name, donor=donor, donorSha256=guard['donorSha256'], inheritedEnable=list(m.inherited_enable),
+    return dict(id=m.name, donor=donor, donorSha256=donor_sha, inheritedEnable=list(m.inherited_enable),
                 integers=integers, strings=strings, formatters=formatters), notes
 
 
@@ -154,9 +162,17 @@ def pack_page(build, page):
     """The bytes build.page_section makes of a page recipe (scripts/module-dev.test.mjs checks the two agree)."""
     import struct
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
+    integers = list(page['integers'])
+    widget_symbols = []
+    for widget in page.get('widgets', []):
+        offset = 0xfa + 4 * widget['slot']
+        if any(f['offset'] == offset for f in integers):
+            raise ValueError('FX widget duplicates an integer patch for slot %d.' % widget['slot'])
+        widget_symbols.append((52 + 8 * len(integers) + 4, widget['symbol']))
+        integers.append(dict(offset=offset, width=4, value=0))
     head = build.PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), 0, 0, 0)
-    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
+        '>HBBBBHI', inherited, len(integers), len(page['strings']), len(page['formatters']), 0, 0, 0)
+    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in integers)
     for f in page['strings']:
         text = f['value'].encode('latin-1')
         entry = struct.pack('>HBB', f['offset'], f['width'], len(text)) + text
@@ -173,7 +189,13 @@ def pack_page(build, page):
         relocations.append(entry_at + 4)
         relocations += [len(image) + r for r in f['relocations']]
         image += code + b'\0' * (-len(code) % 4)
-    return bytes(image), sorted(relocations)
+    return bytes(image), sorted(relocations), widget_symbols
+
+
+def unit_name(published, document, documented):
+    """The --name for build.py, or None where it takes the catalogue's name. A package row's "unitName" comes first, as in
+    scripts/octatrack-module-packages.py: the catalogue's name can be longer than the 15 characters the unit shows."""
+    return published.get('unitName') or (None if documented else document['name'][:15])
 
 
 def main():
@@ -226,7 +248,8 @@ def main():
     listed_page = any(row['id'] == a.id for row in json.loads((APP / 'src/engine/assets/descriptor-recipes.json').read_text())['recipes'])
     # build.py names a listed module from the catalogue's documents; a draft is not in them yet.
     documented = any(row.get('id') == a.id for row in json.loads((APP / 'src/catalog/module-documents.json').read_text()).get('modules', []))
-    args = [str(BUILD), '-o', str(a.output)] + ([] if documented else ['--name', document['name'][:15]])
+    name = unit_name(published, document, documented)
+    args = [str(BUILD), '-o', str(a.output)] + (['--name', name] if name else [])
     if coldfire:
         missing = [tool for tool in ('as', 'ld', 'readelf', 'objcopy', 'nm') if not shutil.which('m68k-elf-' + tool)]
         if missing:
@@ -238,6 +261,9 @@ def main():
             if not Path(os.environ['ELEKLOADER_DSP_ASM']).exists():
                 sys.exit('No DSP assembler at %s. Build it once in the octabam checkout `npm run upstream:tools` keeps '
                          '(make setup), or set ELEKLOADER_DSP_ASM.' % os.environ['ELEKLOADER_DSP_ASM'])
+            if os.name == 'nt' and Path(os.environ['ELEKLOADER_DSP_ASM']).read_bytes()[:4] == b'\x7fELF':
+                sys.exit('The DSP assembler at %s is a Linux build, which Windows cannot run. Build the DSP draft under WSL, '
+                         'or set ELEKLOADER_DSP_ASM to a Windows build.' % os.environ['ELEKLOADER_DSP_ASM'])
             package = dsp_packages.package(ob, a.id, document['version'], work)
             packages = Path(work) / 'dsp-packages.json'
             packages.write_text(json.dumps(dict(packages=[package])))

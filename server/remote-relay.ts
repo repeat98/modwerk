@@ -4,6 +4,7 @@
 // It forwards the administrator's USB requests to the member's browser and the replies back, refuses what the session's
 // scope does not allow (the browser checks again; it holds the device), and ends the session on time. It keeps request
 // counts for the member's record, never the bytes.
+import { activeRemoteSession } from './remote-sessions'
 import type { Database } from './platform'
 import { fromBase64, parseMemberMessage, parseOperatorMessage, remoteTransferRefusal, type RelayMessage, type RemoteScope } from '../src/community/remote-session-contract'
 
@@ -26,20 +27,48 @@ export class RemoteRelayCore {
   private readonly counts: Record<string, number> = {}
   private window = { second: 0, count: 0 }
   private ended = false
-  private readonly config: { scope: RemoteScope; endsAt: string }
+  private generation = 0
+  private dispatch = Promise.resolve()
+  private waiting = 0
+  private readonly config: { scope: RemoteScope; endsAt: string; authorize?: () => Promise<boolean> }
   private readonly finish: (reason: EndReason, summary: Record<string, number>) => unknown
   private readonly clock: () => number
-  constructor(config: { scope: RemoteScope; endsAt: string }, finish: (reason: EndReason, summary: Record<string, number>) => unknown, clock = Date.now) {
+  constructor(config: { scope: RemoteScope; endsAt: string; authorize?: () => Promise<boolean> }, finish: (reason: EndReason, summary: Record<string, number>) => unknown, clock = Date.now) {
     this.config = config; this.finish = finish; this.clock = clock
   }
   get done() { return this.ended }
+  private active() {
+    if (!this.ended && !(this.clock() < Date.parse(this.config.endsAt))) this.end('time')
+    return !this.ended
+  }
+  private receive(side: Side, socket: RelaySocket, raw: unknown) {
+    if (!this.active() || this.sockets[side] !== socket) return
+    // Stop immediately, even when a permission lookup or device read is outstanding.
+    const message = side === 'member' ? parseMemberMessage(raw) : parseOperatorMessage(raw)
+    if (!message) { this.count('invalid'); return }
+    if (message.type === 'end') return this.end(side)
+    if (message.type === 'device') return this.fromMember(raw)
+    if (this.waiting >= IN_FLIGHT * 2) return this.end('operator')
+    const generation = this.generation
+    const current = () => this.active() && this.generation === generation && this.sockets[side] === socket
+    this.waiting++
+    this.dispatch = this.dispatch.then(async () => {
+      if (!current()) return
+      if (this.config.authorize && !await this.config.authorize()) return this.end('operator')
+      if (!current()) return
+      if (side === 'member') this.fromMember(raw)
+      else this.fromOperator(raw)
+    }).catch(() => this.end('operator')).finally(() => { this.waiting-- })
+  }
   attach(side: Side, socket: RelaySocket) {
-    if (this.ended) { send(socket, { type: 'ended', reason: 'time' }); socket.close(1000, 'Session ended'); return }
+    if (side === 'operator' && this.sockets.operator && this.pending.size) this.end('operator')
+    if (!this.active()) { send(socket, { type: 'ended', reason: 'time' }); socket.close(1000, 'Session ended'); return }
     const previous = this.sockets[side]
+    if (previous) this.generation++
     this.sockets[side] = socket
     if (previous) { send(previous, { type: 'ended', reason: 'replaced' }); previous.close(1000, 'Replaced') }
     if (side === 'member') this.lose()
-    socket.addEventListener('message', event => side === 'member' ? this.fromMember(event.data) : this.fromOperator(event.data))
+    socket.addEventListener('message', event => this.receive(side, socket, event.data))
     const gone = () => this.detach(side, socket)
     socket.addEventListener('close', gone); socket.addEventListener('error', gone)
     this.presence()
@@ -62,7 +91,9 @@ export class RemoteRelayCore {
   }
   private detach(side: Side, socket: RelaySocket) {
     if (this.sockets[side] !== socket) return
+    this.generation++
     delete this.sockets[side]
+    if (side === 'operator' && this.pending.size) return this.end('operator')
     if (side === 'member') this.lose()
     if (!this.ended) this.presence()
   }
@@ -111,6 +142,7 @@ export class RemoteSessionRelay {
   private readonly state: RelayState
   private readonly env: { DB?: Database }
   private id = ''
+  private operator = ''
   constructor(state: RelayState, env: { DB?: Database }) { this.state = state; this.env = env }
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname
@@ -122,9 +154,14 @@ export class RemoteSessionRelay {
     if (path !== '/socket' || request.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 })
     const side = request.headers.get('X-Remote-Side'), endsAt = request.headers.get('X-Remote-Ends') ?? '', scope = request.headers.get('X-Remote-Scope')
     if ((side !== 'member' && side !== 'operator') || scope !== 'read' || !(Date.parse(endsAt) > Date.now())) return new Response('Invalid session', { status: 400 })
-    if (!this.core || this.core.done) {
-      this.id = request.headers.get('X-Remote-Session') ?? ''
-      this.core = new RemoteRelayCore({ scope, endsAt }, (reason, summary) => this.record(reason, summary))
+    const id = request.headers.get('X-Remote-Session'), operator = request.headers.get('X-Remote-Operator'), db = this.env.DB
+    if (!id || !operator || !db || this.core?.done || (this.core && (this.operator !== operator || this.id !== id)))
+      return new Response('Inactive session', { status: 410 })
+    if (!this.core) {
+      this.id = id
+      this.operator = operator
+      const authorize = async () => (await activeRemoteSession(db, id, operator, new Date().toISOString()))?.ends_at === endsAt
+      this.core = new RemoteRelayCore({ scope, endsAt, authorize }, (reason, summary) => this.record(reason, summary))
       await this.state.storage.setAlarm(Date.parse(endsAt))
     }
     const pair = new WebSocketPair(), [client, server] = [pair[0], pair[1]]

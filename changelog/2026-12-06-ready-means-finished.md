@@ -1,0 +1,1 @@
+Developer workflow: agents now tell developers that "ready for review" means finished and tested for musicians to install, and ask before marking a module or base pull request ready, because behaviour changed after a release confuses players and can break their saved projects.

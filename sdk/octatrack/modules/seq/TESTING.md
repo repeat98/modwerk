@@ -1,6 +1,149 @@
 # SEQ testing
 
-Version **0.1.0-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+Version **0.1.3-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+
+## Issue 1397: repeat fills (13 Dec 2026)
+
+SEQ records each audio or MIDI track's trig mask after a TRIG fill. Matching
+trigs skip ARE YOU SURE?; a manual trig edit restores it. PLCK does not claim
+trigs. Trial package SHA-256 `17ce1fa0bffc39e0f9db1d8ddf8d23b4226f26a9857a315703325eb6bd2ee3a6`.
+On MKII OS 1.40C, development twin `2b3834113bafed5a`, empty project A01:
+audio and MIDI repeat fills passed without a prompt, manual audio TRIG2
+restored the prompt, and CUE on SEQ-owned trigs skipped it. Timed trial ended
+with Undo and no Keep; no loader refusals. The developer MCP read unit status.
+The developer also reports passing manual MIDI trig and bank-switch checks;
+these are developer-reported results, separate from the agent's observations.
+`npm run test:procedure -- seq --no-emulator --out
+/private/tmp/seq013-procedure-2 --pick-pattern 2 --measure-pattern 3` ran on
+the same package and MKII. Steps 1-4 and 6-10 passed: `device:test` installed
+and undid the package with unchanged inventory; the 120-second soak completed
+2,400 operations; A03 Part 1 restored cleanly; device:price measured at-rest
+frame cost at 0 %. Step 5 was omitted (`--no-emulator`). Steps 11-12 remain
+separate: the agent's repeat-fill checks above passed; the developer reports
+manual MIDI trig and bank-switch checks passed. No Keep or power cycle ran.
+The test bank has four trigs on T1, T2, T3, T5, T6 and T7, confirmed by its
+audio masks (`1111,1111,1111,0000,1111,1111,1111,0000`). T2 and T5 use
+card samples; the stock peak frame read 86.1 % while playing.
+
+An earlier run at `/private/tmp/seq013-procedure` passed its soak but stopped
+when that soak left four tracks muted. The agent cleared them and verified the
+mute bits as `00000000`. On the second run, the agent cleared the soak mutes
+before the Part restore check, which passed. No test or gate code was changed. Rhythm and Harmony UI screenshots were recaptured directly on the same 0.1.3 trial package; the screens match their earlier appearance (`media/seq-rhythm-open.png`, `media/seq-harmony-ptch.png`).
+
+
+## Issue 2606: PTCH locks per machine (4 Dec 2026)
+
+Report (source reading, not heard on a unit): SEQ wrote PTCH locks in Flex
+units (5 raw a semitone, C at 64) on every track but FM/SY/CX, so UNGEMACH
+(2 raw a semitone, C2 at 34) and Analog BD came out off-key.
+
+Fix: `ef_pitch_kind` picks a record from `ef_pitch_kinds` by the Part
+signature: FM/SY/CX 1 step, C 64, radius 64; UNGEMACH 2 steps, C 34, radius
+60, range 4..124; unsigned tracks Flex units. Analog BD and THRU have no
+record, so Harmony stays closed and slot 0 takes the generic Part ± DEPTH lock.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `PitchLocks` (5 cases) | host `test_seq_port.py`, `ef_write_dest` run on a ColdFire core (Unicorn) | pass. On 0.1.1 source: Flex 69 and FM/SY/CX 65 pass unchanged; UNGEMACH 34 → 39 (want 36), Analog BD 69 (want 63..65) and the Harmony gate fail |
+| full `test_seq_port.py` | host | pass |
+| `npm run device:price -- --write` | unit, twin `43ac2465`, 4 Dec 2026 | pass: at-rest +0 frame on package `45a64db0` (`evidence/cpu-price.json`) |
+| timed `try` (120 s), no Keep | unit, twin `43ac2465` | pass twice: no crash/stall/freeze/skipped track; rolled back; inventory `[]` |
+| `device:test` scripted pass | unit, twin `43ac2465` | install trial clean then harness `chooser_names` MEM refusal at `0x40d43ea9` (#2519); not a SEQ fault |
+| STATIC T1: TRACK+PAGE, RIGHT | unit, LCD | pass: rhythm opens SRC/PTCH; Harmony opens (SCAL MAJ / ROOT C) |
+| THRU T2: DEST IN A B, RIGHT | unit, LCD | pass: Harmony stays closed (rhythm page unchanged) |
+| UNGEMACH / Flex / STATIC / FM / Analog BD PTCH | unit stage 2 | pass (author ear). No Keep / power cycle |
+
+Package `45a64db0…` (0.1.2-experimental, 38,432 bytes of code and data,
+static [YES] path 13,891 instructions). Stage 1 on twin `43ac24652a89f28b`
+(4 Dec 2026): price, open/Harmony/THRU gate, and UI captures. Stage 2 author
+pass on UNGEMACH, Flex, STATIC, FM Synth and Analog BD (no Keep / power cycle).
+
+### Unit — stage 1 (agent, 4 Dec 2026)
+
+Package `45a64db0…` (`0.1.2-experimental`). RAM twin of release base
+`eb667962`: **release twin** `43ac24652a89f28b`
+(`scope-dev-current-20261127-2`). Bank A pattern 2, Part 1, stopped. Rolled
+back; no Keep.
+
+| Case | How run | Result |
+| --- | --- | --- |
+| CPU price | `device:price -- --write --readings 3` | pass: frame 24.1 % before and at rest (+0); package `45a64db0` |
+| Install trial | `device try … --seconds 120` twice | pass: verdict clean; generation advanced; inventory empty after rollback |
+| `device:test` | `--testing-entry` on `45a64db0` | install trial clean; then `chooser_names` → MEM refuse `0x40d43ea9` (#2519) |
+| Open SEQ | `T1+PAGE` during trial; `png:` | pass: PULS 5, ROT 0, TRIG, SRC/PTCH (`media/seq-rhythm-open.png`) |
+| Harmony on STATIC/PTCH | RIGHT | pass: SCAL MAJ, ROOT C (`media/seq-harmony-ptch.png`) |
+| THRU slot 0 | FUNC+SRC → THRU; TRACK+PAGE; RIGHT | pass: DEST IN A B; RIGHT leaves rhythm page (`media/seq-thru-inab.png`, `media/seq-thru-harmony-closed.png`) |
+| UNGEMACH / Analog BD / FM | stage 2 | all three pass (author) |
+
+### Unit — stage 2 (author, 4 Dec 2026)
+
+Package `45a64db0…`. Author at the panel on RAM twins; rolled-back trials; no
+Keep; no power cycle (persistence unchanged by this pitch-law fix).
+
+| Case | Result |
+| --- | --- |
+| UNGEMACH PTCH + Harmony | pass (ear / panel) |
+| Flex PTCH + Harmony | pass |
+| STATIC PTCH + Harmony | pass |
+| FM Synth PTCH + Harmony | pass (hooks twin `0c8b6906` + hooks FM package; catalogue `synth` 0.1.5 refused RUNTIME_EVENT on that twin) |
+| THRU slot 0 Harmony closed | pass (stage 1 LCD; author OK) |
+| Analog BD | pass on twin of base `ddb56b72` (`seq-abd-20261204`); Harmony closed on SRC/PTCH |
+| Keep / power cycle | not run: author — nothing changed there |
+
+## Issue 2490: Modwerk FX destinations (1 Dec 2026)
+
+Report: with E-Verb or Resonator on FX2, SEQ knob D stopped at AMP BAL;
+stock Delay on FX2 listed every FX2 page-1 destination.
+
+Cause (source): `ef_fx_dest` indexed stock `FX*_IDS`. Free effect ids there
+point at NONE, while the base keeps module descriptors in `modwerk_fx*_ids`
+and patches the FX editor lea operands to those tables.
+
+Fix: read those lea operands (`0x4003ac28` / `0x4003aa20`) before indexing.
+
+### Automated so far
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `test_fx_dest_follows_base_lea_sites` | host `test_seq_port.py` | pass: `seq.s` uses `FX1_LEA`/`FX2_LEA`, no stock `FX*_IDS` absolutes |
+| `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | host `test_seq_port.py` | pass: dest order includes FX1/FX2 page-1; seek validity and labels use `ef_fx_dest` leas; `ef_yes`→`ef_fill`→`ef_plk_save`; `ed_store` writes `LOCK0+ef_dest` through `DEST_LAST` 29 |
+| full `test_seq_port.py` | host | pass |
+| `fx_plock_unit.py` dest sweep TRIG+PLCK | unit (share socket) | pass: E-Verb on T2 FX2; scroll D with PULS/ROT/DEPTH; YES; MEM peek LOCK0 — TRIG wrote flats incl. FX2 25/27/29; PLCK wrote 18–29 incl. all FX2 24–29 (`/tmp/fx-plock-sweep.log`) |
+| octabam `verify_seq_scenarios.py` | image gate | not ported to Modwerk |
+
+### Unit — stage 1 (agent, 1 Dec 2026)
+
+Package `ffb0ab4d…` (`0.1.1-experimental`). Two RAM twins of release base
+`eb667962`: **release twin** `43ac24652a89f28b`
+(`scope-dev-current-20261127-2`) for stock Delay, and **pr2352 twin**
+`0c8b6906b80812ae` (`pr2352-hooks-audio-exact-b-20261130`, moduleSets) for
+multi-module Modwerk FX trials. Rolled back; no Keep.
+
+| Case | How run | Result |
+| --- | --- | --- |
+| FX2 = E-Verb: knob D past AMP BAL | twin `0c8b6906`; LEVEL via `modwerk_fx2_id2pos` row 15; TRACK+PAGE; enc D; LCD | pass: DEST **EVRB / MIX** |
+| FX2 = stock Delay: page-1 dests + YES locks | twin `43ac2465`; SEQ-only trial; LIVE_FX FX2=8; LCD DEL TIME/VOL/SEND; PLCK YES wrote flats 18–25 incl. FX2 24–25 | pass |
+| FX1 = Resonator: page-1 dests + YES locks | twin `0c8b6906`; MCP SEQ+Resonator; FX1 `id2pos` `0x40AD7238` row 11; LCD RESO/PTCH + RESO/DCAY; PLCK YES wrote FX1 flats 22–23 | pass |
+| Dest sweep TRIG+PLCK, peek locks (E-Verb FX2) | `fx_plock_unit.py --track 2` on twin `0c8b6906` | pass: see Automated table |
+| PLCK/TRIG YES with FX dest (host path) | `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | pass (assembly) |
+
+`pick:T#:FX#:Name` fails on these twins (stock `effectTables` lea sites sit
+outside the development MEM windows). LEVEL via `modwerk_fx*_id2pos` works.
+E-Verb is FX2-only; Resonator covers FX1.
+
+### Unit — stage 2 (author, 1 Dec 2026)
+
+Author on the same package tip with SEQ + E-Verb + Resonator in a rolled-back
+trial: Modwerk FX destinations on knob D work. Pass.
+
+
+### Shipped package vs earlier record
+
+Package `ffb0ab4d…` (0.1.1-experimental) is the one that ships. The 1 Dec 2026
+unit pass above ran that package (EVRB/MIX, TRIG/PLCK dest sweep with lock peek).
+The functional hardware record now names `ffb0ab4d`. The older `5c88a76b` run
+still documents the 0.1.0 catalog procedure; it does not need a re-qualify for
+this lea-site fix beyond the 0.1.1 unit evidence above.
 
 ## CUE and trial rollback (fix36)
 

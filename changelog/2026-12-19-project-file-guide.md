@@ -1,0 +1,1 @@
+The module guide now tells Octatrack module authors how to keep a file in the project folder through SAVE TO NEW, a project LOAD and leaving USB DISK MODE. The edge cases list has two new cases to test for such a module.

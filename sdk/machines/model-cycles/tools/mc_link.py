@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Read a Model:Cycles that runs a Modwerk base with the link (elekloader/base/link.c), and load modules on it.
-Every base answers ident, load, log, mods, try, keep, undo and remove; mem, key, tap, enc, release, disarm and
+Every base answers ident, load, log, mods and test; mem, key, tap, enc, release, disarm and
 ramboot need a development base.
 
 Talks to the unit over its USB MIDI port (mido with python-rtmidi). The wire format is the Analog Rytm
@@ -20,20 +20,18 @@ MKII link's (../analog-rytm-mkii/LINK.md). Nothing here writes flash.
     mc_link.py runid IMAGE.syx    # the set identity ident reports for this image (needs IMAGE.syx.json); no unit
     mc_link.py rundiff IMAGE.syx  # read the running .run block and list each word that differs from the image
     mc_link.py mods               # the runtime loader: pool, last refusal, the live modules
-    mc_link.py try PKG.mwrm --seconds 20 [--keep]  # load a module to RAM on trial, then undo it (or keep it)
-    mc_link.py keep | undo        # within 10 s of a trial's end: keep the set on trial, or put the last one back
-    mc_link.py remove NAME --seconds 5 [--keep]  # the module built as NAME.mwrm out, on trial (an empty package)
+    mc_link.py test PACKAGE.mwrm [--seconds 20]  # hardware check in RAM, then restore the starting set
+    mc_link.py test-remove NAME [--seconds 5]   # check removal, then restore the starting set
 
 Loading (base/modules.c) runs the Octatrack's upload controller (sdk/runtime/upload, wire version 1) over the
-link: each wire frame goes in parts (UP_PART, under 128 bytes a message), then UP_RUN runs it. Kept modules stay
-until the next power cycle; nothing is written to the flash or the +Drive.
+link: each wire frame goes in parts (UP_PART, under 128 bytes a message), then UP_RUN runs it. Tests restore the starting set.
+Install a build containing the modules for use after a restart.
 
 Keys and turns need the link armed (at every boot) and stop for about 3 s after a person presses or turns
 something on the panel (status 'a person is at the unit').
 """
 import argparse
 import hashlib
-import os
 import struct
 import sys
 import time
@@ -101,16 +99,12 @@ def main():
     s.add_argument('image')
     s.add_argument('--at', type=lambda v: int(v, 0), help='read a copy of the block at this address instead')
     sub.add_parser('mods')
-    s = sub.add_parser('try')
+    s = sub.add_parser('test', help='check a package in RAM and restore the starting set')
     s.add_argument('package')
-    s.add_argument('--seconds', type=float, default=20, help='how long the trial runs before the undo (or the keep)')
-    s.add_argument('--keep', action='store_true', help='keep the set at the end instead of undoing it')
-    s = sub.add_parser('remove')
-    s.add_argument('name', help='the module\'s name: the stem its package was built with (hello for hello.mwrm)')
+    s.add_argument('--seconds', type=float, default=20)
+    s = sub.add_parser('test-remove', help='check removal in RAM and restore the starting set')
+    s.add_argument('name')
     s.add_argument('--seconds', type=float, default=5)
-    s.add_argument('--keep', action='store_true', help='keep the removal at the end instead of undoing it')
-    sub.add_parser('keep')
-    sub.add_parser('undo')
     a = ap.parse_args()
     if a.cmd == 'runid':
         crc, n = runid(open(a.image, 'rb').read(), json_load(a.image + '.json'))
@@ -130,7 +124,7 @@ def main():
         return rundiff(mido, ins[0], outs[0], a)
     if a.cmd == 'log':
         return log(mido, ins[0], outs[0], a)
-    if a.cmd in ('mods', 'try', 'remove', 'keep', 'undo'):
+    if a.cmd in MODULE_COMMANDS:
         with mido.open_input(ins[0]) as inp, mido.open_output(outs[0]) as out:
             return MODULE_COMMANDS[a.cmd](Link(mido, inp, out), a)
     if a.cmd == 'tap':
@@ -447,29 +441,18 @@ def hello(link):
     return link.frame('hello', 0, bytes(32))
 
 
-def finish(link, keep):
-    r = hello(link)
-    session, t = r['session'], r['current'] or r['last']
-    if PHASES[r['phase']] != 'trial':
-        sys.exit('nothing on trial (phase %s)' % PHASES[r['phase']])
-    link.must('enter', 0, session)
-    link.must('accept' if keep else 'rollback', t, session)
-    r = link.must('leave', t, session)
-    print('%s: phase %s, generation %d' % ('kept' if keep else 'undone', PHASES[r['phase']], r['generation']))
-
-
 def empty_package(name):
     """No image, hooks or sites under the module's id (build.py: the first four bytes of the SHA-256 of its name):
     the loader removes that module."""
     return b'MWRM' + struct.pack('>HH6I', 4, 0, 0, 0, 0, 0, 0, int.from_bytes(hashlib.sha256(name.encode()).digest()[:4], 'big'))
 
 
-def try_package(link, a):
-    pkg = empty_package(a.name) if a.cmd == 'remove' else open(a.package, 'rb').read()
+def check_package(link, a):
+    pkg = empty_package(a.name) if a.cmd == 'test-remove' else open(a.package, 'rb').read()
     r = hello(link)
     session = r['session']
     if PHASES[r['phase']] != 'normal':
-        sys.exit('the loader is busy (phase %s): wait 10 s, or mc_link.py undo' % PHASES[r['phase']])
+        sys.exit('the loader is busy (phase %s): wait 10 s without sending commands' % PHASES[r['phase']])
     status, p = link.call(CMD['ident'], [])
     crc = get32(p[5 * IDENT.index('set CRC'):][:5])
     if r['base'] != hashlib.sha256(crc.to_bytes(4, 'big')).digest():
@@ -483,21 +466,26 @@ def try_package(link, a):
     while link.must('commit', t, session)['result'] == 12:
         pass
     link.must('leave', t, session)
-    print('%s on trial for %g s (%d bytes)' % ('removing ' + a.name if a.cmd == 'remove' else os.path.basename(a.package),
-                                              a.seconds, len(pkg)))
-    end = time.time() + a.seconds
+    print('checking in RAM for %g s (%d bytes)' % (a.seconds, len(pkg)), flush=True)
+    end = time.monotonic() + a.seconds
     try:
-        while time.time() < end:
+        while time.monotonic() < end:
             time.sleep(1)
-            hello(link)                     # a request a second: ten quiet seconds would undo it
-    except KeyboardInterrupt:
-        sys.exit('\nstopped: the unit puts the previous set back within about 10 s')
-    finish(link, a.keep)
+            hello(link)
+    finally:
+        now = hello(link)
+        if (PHASES[now['phase']] != 'trial' or now['session'] != session or now['current'] != t
+                or now['active'] != hashlib.sha256(pkg).digest()):
+            sys.exit('transfer changed during the test, check the installed modules')
+        link.must('enter', 0, session)
+        link.must('rollback', t, session)
+        after = link.must('leave', t, session)
+        if PHASES[after['phase']] != 'normal' or after['active'] != r['active']:
+            sys.exit('could not confirm restoration of the starting set')
     mods(link, a)
 
 
-MODULE_COMMANDS = {'mods': mods, 'try': try_package, 'remove': try_package, 'keep': lambda link, a: finish(link, True),
-                   'undo': lambda link, a: finish(link, False)}
+MODULE_COMMANDS = {'mods': mods, 'test': check_package, 'test-remove': check_package}
 
 
 if __name__ == '__main__':

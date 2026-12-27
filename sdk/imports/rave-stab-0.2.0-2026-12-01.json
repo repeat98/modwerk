@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/rave-stab",
+  "version": "0.2.0-experimental",
+  "date": "2026-12-01",
+  "changes": [
+    "SY RAVE goes quiet once its track's AMP has closed (ev_amp_record), is offered on pads 1 to 8, rings on several tracks together and costs about 5 % of a block while one rings (six together about 15 %)."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/rave-stab/rave-stab-0.2.0-experimental-os1.74.elemod",
+      "sha256": "ac7cb38abfcef3f56cdf46876f7a13da32430d8642d6751530630854449566a8"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/rave-stab/TESTING.md",
+  "requires": []
+}

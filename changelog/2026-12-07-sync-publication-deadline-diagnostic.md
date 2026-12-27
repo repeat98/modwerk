@@ -1,0 +1,1 @@
+A USB sync that fails while the Octatrack is still loading a large set now says so in the shared diagnostics: the record marks a load that ran out of time, rather than an unexplained transfer error, and carries the base's last refusal. Nothing changes for players; it tells us why some syncs of 11 or more modules fail where smaller ones go through.

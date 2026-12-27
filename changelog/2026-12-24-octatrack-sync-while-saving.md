@@ -1,0 +1,2 @@
+- Ships with the next base: you can sync the Octatrack again while the last sync still waits to be saved to its card.
+- If the card does not take a large set, a smaller one can now replace it without a restart.

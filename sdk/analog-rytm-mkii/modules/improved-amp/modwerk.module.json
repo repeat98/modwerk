@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "improved-amp",
   "name": "Improved AMP",
-  "version": "0.1.2-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "machines",
   "exclusive": false,
@@ -22,20 +22,20 @@
   "presentation": {
     "label": "IMPROVED AMP",
     "family": "Sound",
-    "summary": "The AMP page reworked: HLD from no hold to AUTO, in steps that follow the tempo; ATK, DEC and REL in fine steps from 0.2 ms, shown as times; a finer OVR; and ENV RESET AMP without a click.",
-    "overview": "Improved AMP reworks the AMP page. HLD runs from 0 (no hold: the decay starts the moment the attack reaches the top) up to AUTO at the top of the knob (hold while the note lasts), never cuts the attack short, and is a length in steps of the track: it follows the tempo and the track's speed, and FUNC + turn stops on the step grid from 0.125 to 64 steps. AMP ATK and DEC and FILTER ATK, DEC and REL step 0.2 ms at a time up to 5 ms, stay finer than stock up to 300 ms and show times instead of 0..127. OVR keeps its range but spreads the overdrive evenly over the knob, so the low end is fine. SOUND SETTINGS > ENV RESET gains AMP and AMP+FILT: the amp envelope restarts from silence on every sequenced trig and retrig, without a click, so AMP ATK is heard on every hit. The module is always on.",
+    "summary": "The AMP page reworked: HLD from no hold to AUTO, in steps that follow the tempo; ATK, DEC and REL in round times, 0.1 ms steps up to 3 ms and 10 s at the top; a finer OVR; and ENV RESET AMP without a click.",
+    "overview": "Improved AMP reworks the AMP page. HLD runs from 0 (no hold: the decay starts the moment the attack reaches the top) up to AUTO at the top of the knob (hold while the note lasts), never cuts the attack short, and is a length in steps of the track: it follows the tempo and the track's speed, and FUNC + turn stops on the step grid from 0.125 to 64 steps. AMP ATK and DEC and FILTER ATK, DEC and REL share one curve of round times and show them instead of 0..127: 0.1 ms steps up to 3 ms, then wider ones, 10 s at the top. Each starts at the shortest time that plays as its own, measured on the unit. OVR keeps its range but spreads the overdrive evenly over the knob, so the low end is fine. SOUND SETTINGS > ENV RESET gains AMP and AMP+FILT: the amp envelope restarts from silence on every sequenced trig and retrig, without a click, so AMP ATK is heard on every hit. The module is always on.",
     "highlights": [
       "HLD: 0 = no hold, top = AUTO, in steps that follow the tempo; never cuts the attack.",
-      "ATK, DEC and REL: 0.2 ms steps at the low end, shown in ms and s.",
+      "ATK, DEC and REL: round times, 0.1 ms steps up to 3 ms, 10 s at the top.",
       "OVR: a fine low end, the same range.",
       "ENV RESET AMP and AMP+FILT: every sequenced trig starts from silence, without a click."
     ],
     "usage": [
-      "Press AMP. Turn DEC down: the knob shows its time to -60 dB, in 0.2 ms steps below 5 ms.",
+      "Press AMP. Turn DEC down: the knob shows its time to -60 dB, in 0.1 ms steps below 3 ms.",
       "Turn HLD to 0: the decay starts as soon as the attack peaks. Turn it up: the knob shows the hold in steps of the track (1 is one step), and the hold follows the tempo. At the top it reads AUTO (decay from note-off).",
       "Hold FUNC and turn HLD: it stops at 0, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32 and 64 steps, then AUTO.",
       "Turn OVR up from 0: the first values add drive gently.",
-      "On an analog BD sound set ATK to about 40 and DEC to 100 or more, and place trigs on every second step. Press PLAY: the attack is heard on the first trig only.",
+      "On an analog BD sound set ATK to about 12ms and DEC to 1000ms or more, and place trigs on every second step. Press PLAY: the attack is heard on the first trig only.",
       "Open the SOUND menu (FUNC + MUTE) > SOUND SETTINGS and set ENV RESET to AMP: every trig now fades in at the ATK rate, without a click."
     ]
   },
@@ -62,19 +62,19 @@
     {
       "name": "AMP > ATK",
       "default": null,
-      "doc": "0 instant, 0.2 ms steps to 5 ms, 0.5 ms steps to 15 ms, then about 10 % a step to 30 s.",
+      "doc": "0 as fast as the hardware goes, then from 0.5 ms: 0.1 ms steps to 3 ms, 0.2 to 5, 0.5 to 10, 1 to 20 and 2 to 30 ms, then equal steps of about 9 % to 10 s.",
       "labels": null
     },
     {
       "name": "FILTER > ATK",
       "default": null,
-      "doc": "The same curve as AMP ATK: 0 instant, 0.2 ms steps to 5 ms, 0.5 ms steps to 15 ms, then about 10 % a step to 30 s.",
+      "doc": "The same curve as AMP ATK, from 0.5 ms: 0.1 ms steps to 3 ms, 0.2 to 5, 0.5 to 10, 1 to 20 and 2 to 30 ms, then equal steps of about 9 % to 10 s.",
       "labels": null
     },
     {
       "name": "AMP > DEC, FILTER > DEC and REL",
       "default": null,
-      "doc": "0 instant, 0.2 ms steps to 5 ms, 0.5 ms to 15 ms, 1 ms to 25 ms, 2.5 ms to 50 ms, 5 ms to 100 ms, 10 ms to 200 ms, 25 ms to 300 ms, then about 14 % a step to 40-45 s. Times are to -60 dB. AMP DEC at the top stays INF.",
+      "doc": "The same curve, AMP DEC from 0.5 ms, FILTER DEC and REL from 1 ms: 0.1 ms steps to 3 ms, 0.2 to 5, 0.5 to 10, 1 to 20 and 2 to 30 ms, then equal steps of about 9 % to 10 s. Times are to -60 dB. AMP DEC at the top stays INF.",
       "labels": null
     },
     {
@@ -105,15 +105,16 @@
     ],
     "limitations": [
       "Built for OS 1.74 only, on Modwerk's Rytm base with the amp record hook (ev_amp_record).",
-      "Always on: saved HLD, ATK, DEC, REL and OVR values read differently from stock while it is installed. HLD 0 is no hold instead of AUTO, 127 is AUTO instead of 16 s, 1 to 126 are lengths in steps that follow the tempo, and the others follow the new curves. Removing the module plays every project as before.",
+      "Always on: saved HLD, ATK, DEC, REL and OVR values read differently from stock while it is installed (HLD 0 is no hold, 127 AUTO, 1 to 126 steps that follow the tempo). Removing the module plays projects made on stock as before.",
+      "Sounds saved with 0.1.3 or earlier keep their knob values, so their ATK, DEC and REL times change: the curve is new and ends at 10 s.",
       "Cannot be installed with Env Reset Amp: this module carries ENV RESET's AMP and AMP+FILT itself.",
       "ENV RESET AMP acts on trigs the Rytm schedules itself: pad hits, MIDI notes and the first trig after PLAY play as stock.",
       "With AMP set, a sounding voice is silent for up to about 7 ms before each sequenced trig; a retrig roll faster than twice that gets half its spacing to sound.",
       "A retrig hit that lands less than 7 ms before the track's next trig starts and is faded out again at once.",
       "On external MIDI clock a tick that arrives late shortens the next fade by as much; after a tick 6 ms or more late, the next trig plays as stock.",
       "HLD counts straight steps on the clock: swing does not move a hold's end. When an external clock's master stops, the hold runs on in time instead of waiting for the clock.",
-      "Times shown are calibrated to one Rytm MKII (AMP attack 0.957x, decay 0.918x; the filter envelope runs at the OS model's speed), and OVR's curve to that unit's overdrive; another unit may differ slightly.",
-      "On stock firmware a sound saved here plays the stock way, with ENV RESET's amp bit ignored."
+      "Times shown, and the shortest time of each envelope, are calibrated to one Rytm MKII, and OVR's curve to that unit's overdrive; another unit may differ slightly.",
+      "On stock firmware a sound saved here plays the stock way, with ENV RESET's amp bit ignored. HLD on AUTO, as every new sound starts, is a hold of about 16 s there: turn it to 0, stock's AUTO."
     ]
   },
   "platform": {
@@ -133,11 +134,13 @@
       "audio:amp hold compare",
       "audio:amp decay table",
       "audio:filter decay and release table",
-      "audio:amp overdrive CV"
+      "audio:amp overdrive CV",
+      "audio:sample preview AMP HLD and DEC",
+      "param:AMP HLD (id 57) default is 127, AUTO"
     ]
   },
   "resources": {
-    "memoryBytes": 8716,
+    "memoryBytes": 8636,
     "fastBytes": null,
     "load": {
       "display": "About 1.6 points of the audio block at idle on the author's unit, about 1.0 of them in the amp record entries",
@@ -147,39 +150,41 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.1.2-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-11-17",
+      "testedOn": "2026-12-22",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "0.1.2 (stock's hold compare kept from ending a hold by two byte sites instead of a 512-byte table) ran on npp1993's (the author's) Analog Rytm MKII, OS 1.74, from RAM (IA18, CRC 8acf944e: this version alone on a development base with a USB test link), run by the author's automated test rig with the author's go, 17 November 2026. With a looped sample on BD every hold measured as for 0.1.1 and 0.1.0: HLD 42 135.0 ms (8.5 at HLD 0), 57 308.0, 42 at 90 BPM 176.0, AUTO 108.5 and 509.5 for 100 and 500 ms notes, the track's faster speed 92.5; all sound checks of sound-hld and sound-hld-speed pass. env-reset, filter-times, hld, hld-func, ovr, save, times, prefade-swing and first-trig pass. The author played holds by ear and heard nothing wrong.",
+      "summary": "0.2.0 (one ATK, DEC and REL curve; sample previews and new sounds hold): on npp1993's (the author's) Analog Rytm MKII, OS 1.74, by the author's automated test rig, 22 December 2026, from RAM, alone (PU04): six values of each knob on BD and SD, each its own length; the envelope, HLD, OVR and ENV RESET screens; both sample previews held; a cleared AMP page; a kit saved and reloaded. In a private 45-module set: 23 values of each knob, times to 8.5 s. 0.1.3 (ENV RESET AMP's fade at twice the rate), 4 December 2026, from RAM, in a private 25-module set: nine sequenced BD trigs 250 ms apart on a voice at the top of its hold, on three BD machines, and retrigs at 120 and 200 BPM: the voice fell to silence in about 2 ms before every hit. IA24 (this release alone on the published plain base) replayed the three captures in rytm-emu.",
       "limitations": [
-        "Run by an automated rig; the author listened only informally.",
-        "The pre-fade cases and the other sound cases ran without a ringing sound (the rig's cases cleared or quietened the BD's sample part-way, not traced), so they did not measure the module; that code is byte-identical to 0.1.1's.",
-        "Screen compares of stock's SCALE page fail on its speed digit, as for 0.1.1.",
-        "The tested image held a development base with a USB test link, not the published base. Not run: the package flashed, a project save and load, a power cycle, the audio load."
+        "0.2.0 ran alone on a development base with a USB test link, from RAM: not on the published plain base, and not flashed.",
+        "0.2.0: run by an automated rig; no person listened. Not run: a project save and load, a power cycle, CREATE NEW on the unit, the audio load.",
+        "0.1.3's fade: no person listened to the gap before each hit.",
+        "0.1.3's fade ran inside a private 25-module set with a private speed-up of the trig scan's idle path that is not in this release, on a development base with a USB test link.",
+        "The rig's own dips measure fails on the retrig cases: it counts the audio interface's input settling as level. The peak level and the AC content show silence.",
+        "Not run for 0.1.3: the package flashed, a project save and load, a power cycle, the audio load, pads and MIDI notes (no pre-fade, as before)."
       ]
     },
     "verifiedBy": null,
-    "sourceSha256": "ff15f650635420c4152afbd3392de36c2f47164637c69d8fd5673da58112e13c"
+    "sourceSha256": "d4c1b29f820768484b6fa5d4ff19d4fa821b20233bdc9835804a52e626d46def"
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 (two byte sites in place of a 512-byte table for stock's hold compare): on the author's MKII from RAM (IA18), 17 Nov 2026, every hold measured as for 0.1.1 (sound-hld, sound-hld-speed), and 9 more rig cases pass; rytm-emu gives the same audio, voice states and screens as 0.1.1. 0.1.1: 18 of 25 rig cases (CA02). 0.1.0: 25 cases on IL05, the package flashed.",
+    "summary": "0.2.0 (one ATK, DEC and REL curve; previews and new sounds hold): on the author's MKII from RAM, 22 Dec 2026, alone: six values of each knob on BD and SD, the screens, both previews, a kit saved and reloaded; in a private set: 23 values of each knob, times to 8.5 s. 0.1.2: 11 rig cases on the MKII, 17 Nov 2026. 0.1.0: 25 cases, the package flashed.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
-          "Press AMP. Turn DEC down: the knob shows its time to -60 dB, in 0.2 ms steps below 5 ms.",
+          "Press AMP. Turn DEC down: the knob shows its time to -60 dB, in 0.1 ms steps below 3 ms.",
           "Turn HLD to 0: the decay starts as soon as the attack peaks. Turn it up: the knob shows the hold in steps of the track (1 is one step), and the hold follows the tempo. At the top it reads AUTO (decay from note-off).",
           "Hold FUNC and turn HLD: it stops at 0, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8, 16, 32 and 64 steps, then AUTO.",
           "Turn OVR up from 0: the first values add drive gently.",
-          "On an analog BD sound set ATK to about 40 and DEC to 100 or more, and place trigs on every second step. Press PLAY: the attack is heard on the first trig only.",
+          "On an analog BD sound set ATK to about 12ms and DEC to 1000ms or more, and place trigs on every second step. Press PLAY: the attack is heard on the first trig only.",
           "Open the SOUND menu (FUNC + MUTE) > SOUND SETTINGS and set ENV RESET to AMP: every trig now fades in at the ATK rate, without a click."
         ]
       },
@@ -209,23 +214,23 @@
     {
       "path": "media/decay-time.png",
       "kind": "screenshot",
-      "caption": "AMP page, DEC turned down: DECAY TIME, 2.2ms.",
-      "alt": "AMP page titled DECAY TIME with the DEC knob reading 2.2ms and a short decay drawn in the envelope picture.",
+      "caption": "Press AMP and turn DEC down: the knob shows the decay as a time, in 0.1 ms steps at the short end.",
+      "alt": "AMP page titled DECAY TIME with the DEC knob reading 1.5ms and a short decay drawn in the envelope picture.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "32787aac0f5c8518aa9293251c4a650c4760f3a3d62e5082e43e8a81636df6e0",
-        "setup": "Headless rytm-emu (dtboot) running IA17: the Modwerk base for core-ar2 0.7 (plain variant) and this folder's Improved AMP 0.1.2-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448",
+        "setup": "Headless rytm-emu (dtboot) running IA24: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
       "path": "media/hold-steps.png",
       "kind": "screenshot",
-      "caption": "AMP page, HLD at 42: HOLD TIME, one step.",
+      "caption": "Turn HLD to hold the note for a number of steps, here one, so it follows the tempo; 0 is no hold.",
       "alt": "AMP page titled HOLD TIME with the HLD knob reading 1, its length in steps.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -233,15 +238,15 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "32787aac0f5c8518aa9293251c4a650c4760f3a3d62e5082e43e8a81636df6e0",
-        "setup": "Headless rytm-emu (dtboot) running IA17: the Modwerk base for core-ar2 0.7 (plain variant) and this folder's Improved AMP 0.1.2-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448",
+        "setup": "Headless rytm-emu (dtboot) running IA24: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
       "path": "media/env-reset-amp.png",
       "kind": "screenshot",
-      "caption": "SOUND SETTINGS: ENV RESET set to AMP.",
+      "caption": "Press FUNC + MUTE, open SOUND SETTINGS and set ENV RESET to AMP: every trig now starts from silence, without a click.",
       "alt": "SOUND SETTINGS menu with the ENV RESET row reading AMP.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -249,9 +254,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "32787aac0f5c8518aa9293251c4a650c4760f3a3d62e5082e43e8a81636df6e0",
-        "setup": "Headless rytm-emu (dtboot) running IA17: the Modwerk base for core-ar2 0.7 (plain variant) and this folder's Improved AMP 0.1.2-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448",
+        "setup": "Headless rytm-emu (dtboot) running IA24: the Modwerk base's published plain variant (8c2aecf9) and this folder's Improved AMP 0.2.0-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     }
   ]

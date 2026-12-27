@@ -1,0 +1,1 @@
+- Octatrack base: rebuild after the FM-hooks host package limit and USB Audio recipe refresh so the committed base matches its sources.

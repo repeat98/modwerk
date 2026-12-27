@@ -1,5 +1,6 @@
 // Renders public/favicon.ico from public/modwerk-icon.svg (32 and 48 pixels) and
-// public/modwerk-icon-16.svg (16 pixels, drawn on the pixel grid). Run under Node 24:
+// public/modwerk-icon-16.svg (16 pixels, drawn on the pixel grid), and the home-screen and push icons
+// (apple-touch-icon.png, push-icon-192.png, push-icon-512.png) from modwerk-icon.svg. Run under Node 24:
 //   node scripts/render-favicon.mjs
 // Each ICO entry is a PNG, which every current browser and search crawler reads.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -42,3 +43,11 @@ const directory = entries.map(([size, png]) => {
 const target = path.join(root, 'public/favicon.ico')
 writeFileSync(target, Buffer.concat([header, ...directory, ...entries.map(([, png]) => png)]))
 console.log(`Wrote ${path.relative(root, target)} (${entries.map(([size]) => size).join(', ')} px)`)
+
+// Square and solid: the tile colour fills the rounded corners, so no white shows through where a site or launcher lays the icon on white.
+const tile = icon.toString().match(/<rect width="64" height="64" rx="14" fill="(#[0-9a-f]{6})"/)[1]
+for (const [name, size] of [['apple-touch-icon.png', 180], ['push-icon-192.png', 192], ['push-icon-512.png', 512]]) {
+  const png = await sharp(icon, { density: (72 * size * 4) / 64 }).resize(size, size).flatten({ background: tile }).png().toBuffer()
+  writeFileSync(path.join(root, 'public', name), png)
+  console.log(`Wrote public/${name} (${size} px)`)
+}

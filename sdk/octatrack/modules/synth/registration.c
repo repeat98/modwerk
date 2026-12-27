@@ -20,7 +20,34 @@ static unsigned signed_track(const volatile u8 *part,unsigned t) {
 }
 #define IMAGE __attribute__((section(".data"))) /* state in the image, not .bss: a machine group package has none */
 static volatile u8 fm_picked IMAGE; /* the base's pick of FM SYNTH asks this before it wakes a resting module */
-unsigned fm_admit_track(const volatile u8 *part,unsigned t) { (void)part;fm_picked=1;return t<8; }
+/* A pick from another machine gets a playable AMP envelope (ATK 4, HOLD 32, REL 64), as the base gives it the SRC
+ * defaults: an audio track has no note length, so stock's HOLD INF / REL INF would hold an FM note forever. The base
+ * may still refuse the pick after this hook, so the seed waits for the next UI tick and lands only if the track is
+ * FM/1 by then. Both Part copies and, for the live Part, the lane the engine and the AMP page read. */
+#define SRAM_PART 0x100a4eceu
+static volatile u32 fm_seed_part IMAGE;
+static volatile u8 fm_seed IMAGE;
+static const u8 fm_amp[3]={4,32,64};
+unsigned fm_admit_track(const volatile u8 *part,unsigned t) {
+ fm_picked=1;
+ if(t<8 && !signed_track(part,t)) { if(fm_seed_part!=(u32)part) fm_seed=0; fm_seed_part=(u32)part; fm_seed|=(u8)(1u<<t); }
+ return t<8;
+}
+__attribute__((noinline)) static void fm_seed_amp(void) { /* keeps fm_ui_tick one jsr and one store (fm_runtime.py rewrites them) */
+ u32 offset=fm_seed_part-U32(BANK)-PART_OFF; /* as mw_assign checks it: a bank change since the pick writes nothing */
+ if(offset%PART_STRIDE || offset/PART_STRIDE>=4) { fm_seed=0; return; }
+ volatile u8 *part=(volatile u8 *)fm_seed_part,*mirror=(volatile u8 *)(SRAM_PART+offset);
+ unsigned live=part==part_base();
+ for(unsigned t=0;t<8;++t) if(fm_seed&(1u<<t) && signed_track(part,t)) {
+  for(unsigned k=0;k<3;++k) part[0x120+24*t+k]=mirror[0x120+24*t+k]=fm_amp[k];
+  if(live) for(unsigned k=0;k<3;++k) {
+   U8(0x80000810u+72*t+12+k)=fm_amp[k];
+   *(volatile unsigned short *)(0x80000a50u+64*t+24+2*k)=(unsigned short)(fm_amp[k]<<8);
+  }
+  if(live) U32(0x80000db4u+32*t+12)=0; /* the lane's slew: take the value */
+ }
+ fm_seed=0;
+}
 /* ev_in_use (Modwerk 0.1.5), from the base's UI tick: nonzero while anything FM Synth plays may be in the project,
  * so the base rests its frame sites (runtime.json "rests") only while they could change nothing. In use: a pick of
  * FM SYNTH (fm_picked, so the base's wake lands before the commit), GLIDE on (sample tracks slide through sy_render),
@@ -64,7 +91,7 @@ unsigned fm_type(unsigned type,const volatile u8 *ptr) {
 }
 /* Fixed page entry calls the engine's runtime clone builder. */
 u32 fm_track_page(const volatile u8 *ptr) { (void)ptr;return ((u32(*)(void))0x400d24d0u)(); }
-void fm_ui_tick(void) { U32(0x400d5f38u+5*4)=fm_track_page((void*)0); }
+void fm_ui_tick(void) { U32(0x400d5f38u+5*4)=fm_track_page((void*)0); if(fm_seed) fm_seed_amp(); }
 extern int fm_stock_validate(void *part);
 int fm_validate_part(u8 *part) {
  u8 saved[8][12];unsigned mask=0;

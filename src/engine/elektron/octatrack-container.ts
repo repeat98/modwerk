@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/elek.ts). Modwerk browser version, 2026-11-27.
 // The Octatrack's OS files: the ELEK container, carried either by the legacy SysEx transport (.syx) or by the
 // ELUP card file (.bin). Read one, rebuild it with a new main OS, verify the result. The card file's checksum and
 // word cipher are as elektron-firmware-tool (MIT) documents them. Rebuilding the stock 1.40C files from their own

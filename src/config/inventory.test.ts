@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { changeCount, inventoryChanges, lastInventory, listboxMove, loadStep, missingFromProject, modulesToPutBack, rememberInventory, sameModules, SAVED_BY_ANOTHER_BASE, staysOff, unitState } from './inventory'
+import { availableToPutBack, changeCount, inventoryChanges, lastInventory, listboxMove, loadStep, missingFromProject, modulesToPutBack, rememberInventory, sameModules, SAVED_BY_ANOTHER_BASE, staysOff, unitState } from './inventory'
+import { isModuleAvailable } from '../catalog/availability'
+import { USB_AUDIO_MODULE, usbAudioPreset } from './usb-audio'
+import { newConfiguration } from './workspace'
 
 describe('making the unit match a module set', () => {
   it('adds and removes modules and switches stock effects both ways', () => {
@@ -26,6 +29,25 @@ describe('making the unit match a module set', () => {
   })
 })
 
+describe('what a base update left to put back', () => {
+  const seen = { base: 'old', at: '', removedStockFx: [], usbAudio: usbAudioPreset('computer'), usbAudioInstallPreset: 3 }
+  const without = (...paused: string[]) => (id: string) => isModuleAvailable(id) && !paused.includes(id)
+  it('leaves out a paused module and one the site does not list, also when they were switched off', () => {
+    const last = { ...seen, moduleIds: ['everb', 'poly8', '0000002a', 'tapeecho', USB_AUDIO_MODULE], offIds: ['poly8', 'tapeecho'] }
+    const left = availableToPutBack(last, without())!
+    expect(left).toEqual({ ...last, moduleIds: ['everb', 'tapeecho', USB_AUDIO_MODULE], offIds: ['tapeecho'], leftOut: ['poly8', '0000002a'] })
+    expect(newConfiguration('From my Octatrack', left.moduleIds, true, undefined, 'octatrack', left.usbAudio).moduleIds).toHaveLength(3)
+  })
+  it('drops the USB Audio setup with a paused USB Audio, which a set could not hold', () => {
+    const left = availableToPutBack({ ...seen, moduleIds: ['everb', USB_AUDIO_MODULE] }, without(USB_AUDIO_MODULE))!
+    expect(left).toMatchObject({ moduleIds: ['everb'], leftOut: [USB_AUDIO_MODULE], usbAudio: undefined, usbAudioInstallPreset: undefined })
+    expect(newConfiguration('From my Octatrack', left.moduleIds, true, undefined, 'octatrack', left.usbAudio).moduleIds).toEqual(['everb'])
+  })
+  it('has nothing to put back when nothing else ran', () => {
+    expect(availableToPutBack({ ...seen, moduleIds: ['poly8', '0000002a'] }, without())).toBeUndefined()
+  })
+})
+
 describe('what the unit’s project names that it lacks', () => {
   it('finds catalogue modules by their module id, and keeps the names it cannot place', () => {
     const missing = [{ module: '873d83cc', name: 'E-Verb' }, { module: 'deadbeef', name: 'Foo' }] // 873d83cc: SHA-256("everb")
@@ -48,6 +70,8 @@ describe('the Octatrack hub', () => {
     rememberInventory('aa', { moduleIds: ['everb'], removedStockFx: [] }, '2026-10-12T10:00:00.000Z')
     rememberInventory('bb', { moduleIds: ['poly8', 'tapeecho'], removedStockFx: [] }, '2026-10-12T11:00:00.000Z')
     expect(lastInventory()).toEqual({ base: 'bb', moduleIds: ['poly8', 'tapeecho'], removedStockFx: [], at: '2026-10-12T11:00:00.000Z' })
+    rememberInventory('cc', { moduleIds: ['synth'], removedStockFx: [], runtimeGroups: [{ id: 'octatrack-machines', layout: 14 }] }, '2026-10-12T12:00:00.000Z')
+    expect(lastInventory()?.runtimeGroups).toEqual([{ id: 'octatrack-machines', layout: 14 }])
     expect(lastInventory('aa')?.moduleIds).toEqual(['everb'])
     store.set('modwerk.octatrack.last-seen', '{"cc":{"moduleIds":"broken","at":"2027"}}')
     expect(lastInventory()).toBeUndefined() // a damaged record shows as never seen
@@ -76,13 +100,12 @@ describe('the Octatrack hub', () => {
     expect(() => rememberInventory('aa', { moduleIds: [], removedStockFx: [] })).not.toThrow()
     expect(lastInventory()).toBeUndefined()
   })
-  it('steps the guided load from review through the trial to its result', () => {
+  it('steps the guided load from review through saving to its result', () => {
     expect(loadStep('ready', false, false)).toBe('review')
     expect(loadStep('ready', true, true)).toBe('loading') // preparing the packages
     expect(loadStep('sending', true, false)).toBe('loading')
-    expect(loadStep('trial', true, false)).toBe('trial')
-    expect(loadStep('finishing', true, false)).toBe('trial')
-    expect(loadStep('ready', true, false)).toBe('done') // kept, undone or failed: the link's notice says which
+    expect(loadStep('finishing', true, false)).toBe('saving')
+    expect(loadStep('ready', true, false)).toBe('done') // saved or failed: the link's notice says which
     expect(loadStep('idle', true, false)).toBe('done') // unplugged part way
   })
 })

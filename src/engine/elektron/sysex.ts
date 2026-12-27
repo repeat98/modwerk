@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Format sources include Marcel Bierling’s elektron-firmware-tool, Em D’s Digikit and irpina’s Elekloader. See sdk/imports/DIGIKIT.md.
 // The SysEx transport of a Digitakt / Digitone mk1 OS file: reading its messages back. The encoders are Modwerk's own
 // codec (codec/transport.ts). No firmware content is embedded here.
 export { contentChecksum, encode8in7, encodeSyx, packetChecksum } from './codec/transport.ts'

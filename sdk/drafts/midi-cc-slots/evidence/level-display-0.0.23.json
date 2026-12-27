@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "version": "0.0.23-experimental",
+  "packageSha256": "38706fb127660fd5e293cd389847a843466045800f09b4093dca6e649212054f",
+  "packageBytes": 37556,
+  "imageBytes": 32528,
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "hardware": "not tested",
+  "nativeEmulator": {
+    "scope": "ColdFire/UI/UART; no DSP/frame interrupts",
+    "result": "passed",
+    "checks": [
+      "native audio LEVEL pixel comparison at 0, 64 and 127, including field borders",
+      "display persists after idle; OFF tracks preserve stock placeholder",
+      "selector confirm/cancel; exact channel-6 CC74 transmission",
+      "range clamps and independent tracks; all five MIDI pages and SETUP contexts",
+      "native audio and SAVE PROJECT confirmation bypass",
+      "fresh process restores CC74/value 5; next turn sends exact B5 4A 06"
+    ],
+    "method": "standard 0.8.3 base with normal MWST restoration from disposable TEST/TRIAL scratch card; panel inputs and framebuffer/UART reads only",
+    "verificationScriptSha256": "31632261b1736de1687c92079562b61f79d3049b3fc883de9b84f0e396ea5de0"
+  },
+  "host": {
+    "levelTests": 7,
+    "nameStorageRegressions": 3,
+    "bankLoadRegressions": 8,
+    "localSiteTests": 12,
+    "typecheck": "passed",
+    "focusedLint": "passed",
+    "loader": "prepare/publish/Undo/reinstall/removal/full reclamation passed",
+    "stockGuardsOwnershipAnd16ByteStockFreeScan": "passed"
+  },
+  "limitations": [
+    "Hardware trial/restart/physical timing and mixer feedback not tested. The display is the last controller value.",
+    "No new profile format or MIDI behavior; native INIT and Save to New not requalified for this display-only update."
+  ]
+}

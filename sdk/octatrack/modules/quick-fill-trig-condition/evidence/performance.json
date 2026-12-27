@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "quick-fill-trig-condition",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "bedbdff321e2309b8aea2478f74d056ccdbaa5bc2a83fb5f525d03b792333e88",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 36409,
+    "budget": 26600000,
+    "method": "Emulator, not hardware: ot_emu --mkii --dsp --dsp-rt --frame (the ColdFire port, built from the upstream:tools Octabam checkout f7d72906), 3 Dec 2026, running the development twin ad5835d6 of base d98e1b35 with this package (c44725aa) loaded as a trial over the emulated USB link, paced to the wall clock. Executed ColdFire instructions, not chip cycles, from entry to return of the base's key dispatch modwerk_runtime_key (0x40acfbe2), for every key event of each press, in GRID RECORDING with the sequencer playing. Dearest: TRIG 4 held + PAGE with MICRO TIMING closed, 36,409 (the write, the track rebuild and opening MICRO TIMING); MICRO TIMING already open (refresh) 19,178; three trigs held 36,239; the PAGE release the module takes 90. Every press of the stress run below cost 35,551 to 36,409. Budget: 100 ms at 266 MHz, a key-press responsiveness target, not a measured limit."
+  },
+  "stress": {
+    "events": 42,
+    "playing": true,
+    "hangs": 0,
+    "method": "Emulator, not hardware: the same ot_emu session as the measurement. 21 rounds, each: PLAY, then TRIG 4 + 8 + 12 held + PAGE twice (42 presses in all, every one with the sequencer playing, every one changing the three steps' trig condition as expected), then STOP and a Part change (PART + UP or DOWN, alternating Parts 1 and 3). No hang: the emulator's sample clock advanced through 2 s of play after the last round, and the trial's own report still read 'slot running' with 0 refusals at the end. Not repeated on the unit beyond the test procedure's soak and the QF01/QF02 runs (TESTING.md)."
+  }
+}

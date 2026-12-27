@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <filter id="sleeve-cut-3" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-3" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="13" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+    <radialGradient id="sleeve-field-3"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <filter id="sleeve-noise-3" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09 0.7" numOctaves="1" seed="4" result="t"/>
+      <feColorMatrix in="t" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="n"/>
+      <feComposite in="SourceAlpha" in2="n" operator="arithmetic" k1="0" k2="0.6" k3="1" k4="-0.85" result="sum"/>
+      <feComponentTransfer in="sum" result="dots"><feFuncA type="linear" slope="14" intercept="0"/></feComponentTransfer>
+      <feFlood flood-color="#1e1c1a"/>
+      <feComposite in2="dots" operator="in"/>
+    </filter>
+  </defs>
+  <g filter="url(#sleeve-cut-3)">
+    <path class="s" d="M-130,73.3L-110,74.2L-90,73.5L-70,71.8L-50,70.2L-30,69.9L-10,71.1L10,72.9L30,74.1L50,73.8L70,72.2L90,70.5L110,69.8L130,70.7L150,72.5L170,74L190,74L210,72.6L230,70.8L250,69.8L270,70.4L290,72.1L310,73.7L330,74.2L350,73L370,71.2L390,69.9L410,70.1L430,71.7L430,99.7L410,101.2L390,102.1L370,102L350,101.1L330,99.6L310,98.3L290,97.8L270,98.3L250,99.6L230,101L210,102L190,102.1L170,101.2L150,99.8L130,98.4L110,97.8L90,98.2L70,99.4L50,100.9L30,102L10,102.1L-10,101.3L-30,99.9L-50,98.5L-70,97.8L-90,98.1L-110,99.2L-130,100.7Z"/>
+    <ellipse cx="172" cy="86" rx="118" ry="60" fill="url(#sleeve-field-3)" filter="url(#sleeve-noise-3)"/>
+    <circle class="k" cx="140" cy="86" r="34"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-3)"/>
+</svg>

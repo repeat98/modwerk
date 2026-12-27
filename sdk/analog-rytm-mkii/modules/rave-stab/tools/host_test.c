@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "ra_dsp.h"
+#include "ra_gate.h"
+
+void ra_render_ref(struct ra_voice *s, const struct ra_knobs *k, int32_t *out);
 
 static int failed;
 #define CHECK(cond, ...) do { printf("%s  ", (cond) ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!(cond)) failed = 1; } while (0)
@@ -392,6 +395,85 @@ int main(void)
             ra_render(&v, &k, blk);
         CHECK((t1 - t0) < (want - t0) / 6 && abs(v.tune - want) < (1 << 16), "a TUN jump moves 1/8 of the way a block (%.3f) and settles",
               (t1 - t0) / (double)(want - t0));
+    }
+
+    {
+        /* 0.2.0's note-by-note render plays what 0.1.0's sample-by-sample one did */
+        static const uint8_t wavs[] = { 0, 1, 20, 32, 63, 64, 65, 100, 127 };
+        static const uint8_t strs[] = { 0, 40, 127 };
+        int32_t worst = 0;
+        for (unsigned w = 0; w < sizeof wavs; w++)
+            for (unsigned t = 0; t < sizeof strs; t++)
+                for (int chd = 0; chd < RA_CHORDS; chd += 4) {
+                    struct ra_knobs k = defaults();
+                    k.wav = wavs[w];
+                    k.str = strs[t];
+                    k.chd = (uint8_t)chd;
+                    k.det = (uint8_t)(chd * 9);
+                    k.pch = (uint8_t)(t * 60);
+                    k.velocity = 127;
+                    k.octave = (uint8_t)((chd + w) % RA_OCTAVES);    /* every register, up to +1 octave */
+                    struct ra_voice a, b;
+                    int32_t x[RA_FRAMES], y[RA_FRAMES];
+                    memset(&a, 0, sizeof a);
+                    memset(&b, 0, sizeof b);
+                    for (int hit = 0; hit < 3; hit++) {
+                        k.ratio = (1 << 28) + hit * (1 << 26);     /* each hit its own note */
+                        k.tun = 64;
+                        ra_hit(&a, &k);
+                        ra_hit(&b, &k);
+                        for (int n = 0; n < 600; n++) {
+                            if (n == 300)
+                                k.wav = (uint8_t)(127 - k.wav);   /* a WAV move while it rings */
+                            if (n == 150)
+                                k.tun = (uint8_t)(hit == 2 ? 127 : 90);   /* the top note near 4 kHz */                       /* TUN and DET moves: new steps */
+                            if (n == 450)
+                                k.det = (uint8_t)(127 - k.det);
+                            ra_render(&a, &k, x);
+                            ra_render_ref(&b, &k, y);
+                            for (int i = 0; i < RA_FRAMES; i++) {
+                                int32_t d = abs(x[i] - y[i]);
+                                if (d > worst)
+                                    worst = d;
+                            }
+                        }
+                    }
+                }
+        CHECK(worst < 4096, "the note-by-note render matches 0.1.0's within %d LSB (%.1f dB below full scale)",
+              (int)worst, db(worst / Q31));
+    }
+
+    {
+        /* the gate: quiet only once the AMP's fall to silence is surely over */
+        struct ra_gate g;
+        uint32_t lin = 0x00050000u, pole = 0x00150000u, sil = 0x80u, full = 0x7fu;
+        ra_gate_hit(&g);
+        int n = 0;
+        while (ra_gate_block(&g, 3, n < 6 ? lin : 0, n < 6 ? sil : 0) && n < 100000)
+            n++;
+        uint32_t want = ra_gate_blocks(lin) + 4;
+        CHECK(n >= (int)want - 1 && n <= (int)want + 1, "a linear fall closes after its estimate (%d blocks, %u)", n, want);
+        ra_gate_hit(&g);
+        int held = 1;
+        for (int i = 0; i < 20000; i++)
+            held &= ra_gate_block(&g, 2, i < 3 ? lin : 0, i < 3 ? full : 0);
+        CHECK(held, "a hold (AMP DEC at INF) never goes quiet");
+        ra_gate_hit(&g);
+        n = 0;
+        while (ra_gate_block(&g, 4, pole, sil) && n < 1000000)
+            n++;
+        CHECK(n > 16 && n < 1000000, "a one-pole release closes too (%d blocks)", n);
+        ra_gate_hit(&g);
+        CHECK(ra_gate_block(&g, 3, lin, sil), "a new hit opens the gate again");
+        /* RV09 on the unit: a kit whose AMP went from hold straight to idle (state -1, record
+         * 0/0) never sent a fall, and the voice rendered on for minutes */
+        ra_gate_hit(&g);
+        n = 0;
+        while (n < 1000 && ra_gate_block(&g, n < 40 ? 2 : -1, n < 3 ? lin : 0, n < 3 ? full : 0))
+            n++;
+        CHECK(n == 40, "an idle amp after a hold goes quiet at once (%d blocks)", n);
+        ra_gate_hit(&g);
+        CHECK(ra_gate_block(&g, -1, 0, 0), "the grace after a hit ignores an idle amp");
     }
 
     printf(failed ? "FAILED\n" : "all passed\n");

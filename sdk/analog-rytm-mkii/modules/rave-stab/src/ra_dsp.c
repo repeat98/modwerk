@@ -183,12 +183,140 @@ void ra_hit(struct ra_voice *s, const struct ra_knobs *k)
     s->amp = gain(k->velocity);
     s->pitch = ra_pch(k->pch);
     s->attack = 1;
+    s->steps = 0;
 }
 
 static inline int32_t blep(uint32_t t, uint32_t r)
 {
     int32_t u = (int32_t)(~(t * r) >> 1);
     return qmul(u, u) >> 1;
+}
+
+/* The steady notes' mix, a sample at a time only where it must be. Between its edges (the
+ * wrap and the pulse's rise) a note's saw is a straight line and its pulse a level, so each
+ * note adds a line (line0 + i line1) and a level, and only the two samples around an edge,
+ * where the BLEP acts, are worked out one by one (exact, as 0.1.0 did) as corrections. The
+ * corrections and the steps at the edges go into dsaw and dpls as differences, summed once
+ * in the mix loop: a note costs a few divides a block instead of 32 samples. An eighth of
+ * each note's saw and pulse (x >> 4, level >> 3), so six notes stay inside 32 bits.
+ * Static, zero between blocks (the mix loop clears what it reads): the base runs one voice
+ * at a time. */
+static int32_t dsaw[RA_FRAMES + 2], dpls[RA_FRAMES + 2];
+
+static inline int32_t level(uint32_t p, uint32_t pw)
+{
+    return (p < pw ? -HALF : HALF - 1) >> 3;
+}
+
+/* Sample i of a note whose block starts at p: 0.1.0's saw and pulse there, as differences
+ * from the line and the level. */
+static void exact(uint32_t p, uint32_t inc, uint32_t r, uint32_t pw, int pls, int i)
+{
+    int32_t b = 0;
+    uint32_t back = 0u - p;
+    if (p < inc)                                /* just after the wrap */
+        b = blep(p, r);
+    else if (back < inc)                        /* just before it */
+        b = -blep(back, r);
+    int32_t c = ((((int32_t)(p ^ 0x80000000u) >> 1) + b) >> 3) - ((int32_t)(p ^ 0x80000000u) >> 4);
+    dsaw[i] += c;
+    dsaw[i + 1] -= c;
+    if (pls) {
+        int32_t full = (p < pw ? -HALF : HALF - 1) + b;
+        uint32_t q = p - pw;                    /* the pulse's rise */
+        if (q < inc)
+            full -= blep(q, r);
+        else if ((0u - q) < inc)
+            full += blep(0u - q, r);
+        c = (full >> 3) - level(p, pw);
+        dpls[i] += c;
+        dpls[i + 1] -= c;
+    }
+}
+
+/* One steady note's block: its line and level, its edges' samples. Returns the phase. */
+static uint32_t edges(uint32_t p0, uint32_t inc, uint32_t r, uint32_t pw, int pls,
+                      int32_t *line0, int32_t *line1, int32_t *lvl)
+{
+    *line0 += (int32_t)(p0 ^ 0x80000000u) >> 4;   /* the line through sample 0 (the last block's end) */
+    *line1 += (int32_t)(inc >> 4);
+    if (pls)
+        *lvl += level(p0, pw);
+    uint32_t marks = 0;                         /* the samples an edge touches: bit i - 1 for sample i */
+    /* wraps: sample w is the first past it, w - 1 the last before */
+    uint32_t w = ~p0 / inc + 1;
+    while (w <= RA_FRAMES + 1) {
+        if (w <= RA_FRAMES)
+            marks |= 1u << (w - 1);
+        if (w >= 2)
+            marks |= 1u << (w - 2);
+        if (w <= RA_FRAMES)
+            dsaw[w] -= 0x10000000;              /* the saw falls a whole period, >> 4 */
+        w += ~(p0 + w * inc) / inc + 1;
+    }
+    if (pls) {
+        /* rises: the first sample at or past pw in each period, and the one before it */
+        uint32_t i = 0, p = p0;
+        while (1) {
+            uint32_t s;
+            if (p < pw)
+                s = i + (pw - p - 1) / inc + 1;
+            else {                              /* past pw: the next rise is after the wrap */
+                uint32_t n = ~p / inc + 1;      /* samples to the wrap */
+                uint32_t pn = p + n * inc;
+                s = pn >= pw ? i + n : i + n + (pw - pn - 1) / inc + 1;
+            }
+            if (s > RA_FRAMES + 1)
+                break;
+            if (s <= RA_FRAMES)
+                marks |= 1u << (s - 1);
+            if (s >= 2)
+                marks |= 1u << (s - 2);
+            i = s;
+            p = p0 + s * inc;
+        }
+    }
+    while (marks) {
+        int b = 31 - __builtin_clz(marks);      /* ff1 on the ColdFire */
+        marks &= ~(1u << b);
+        int i = b + 1;
+        uint32_t p = p0 + (uint32_t)i * inc;
+        exact(p, inc, r, pw, pls, i);
+        if (pls) {
+            int32_t now = level(p, pw);
+            dpls[i] += now - level(p - inc, pw);   /* the level's step, where it moves */
+        }
+    }
+    return p0 + (inc << 5);
+}
+
+/* A note fading in or out this block (a strum's turn): 0.1.0's way, a note at a time. */
+static uint32_t fading(uint32_t p, uint32_t inc, uint32_t r, uint32_t pw, int32_t ga, int32_t gb,
+                       int32_t dc, int32_t g0, int32_t dg, int32_t *mix)
+{
+    for (int i = 0; i < RA_FRAMES; i++) {
+        p += inc;
+        int32_t saw = (int32_t)(p ^ 0x80000000u) >> 1;
+        int32_t pls = p < pw ? -HALF : HALF - 1;
+        uint32_t back = 0u - p;
+        if (p < inc) {
+            int32_t b = blep(p, r);
+            saw += b;
+            pls += b;
+        } else if (back < inc) {
+            int32_t b = blep(back, r);
+            saw -= b;
+            pls -= b;
+        }
+        uint32_t q = p - pw;
+        if (q < inc)
+            pls -= blep(q, r);
+        else if ((0u - q) < inc)
+            pls += blep(0u - q, r);
+        int32_t v = qsum2(saw, ga, pls - dc, gb) >> 2;
+        mix[i] += qmul(v, g0 + dg * (i + 1));
+    }
+    return p;
 }
 
 void ra_render(struct ra_voice *s, const struct ra_knobs *k, int32_t *out)
@@ -198,21 +326,6 @@ void ra_render(struct ra_voice *s, const struct ra_knobs *k, int32_t *out)
     s->wav += ((k->wav << 16) - s->wav) >> SMOOTH;
 
     int det = (s->det + 0x8000) >> 16, wav = (s->wav + 0x8000) >> 16;
-    uint32_t inc[RA_NOTES], r[RA_NOTES], ph[RA_NOTES];
-    int32_t g0[RA_NOTES], dg[RA_NOTES];
-    uint8_t on[RA_NOTES];
-    for (int j = 0; j < RA_NOTES; j++) {
-        int32_t to = s->wait[j] ? 0 : MW_QMAX;     /* a waiting note fades out, then in at its turn */
-        if (s->wait[j])
-            s->wait[j]--;
-        g0[j] = s->gain[j];
-        dg[j] = (to >> 5) - (g0[j] >> 5);
-        on[j] = g0[j] || to;
-        s->gain[j] = to;
-        inc[j] = ra_inc(k->ratio, s->tune + s->pitch + s->note[j] + ra_detune(det, j));
-        r[j] = 0xffffffffu / inc[j];
-        ph[j] = s->ph[j];
-    }
 
     /* WAV: the saw's and the pulse's weights, the pulse's width and mean */
     int32_t ga, gb;
@@ -228,6 +341,50 @@ void ra_render(struct ra_voice *s, const struct ra_knobs *k, int32_t *out)
     }
     int32_t dc = HALF - (int32_t)(pw >> 1);         /* the pulse's mean, taken off */
 
+    int steadies = 0, fades = 0;
+    int32_t line0 = 0, line1 = 0, flat = 0;        /* the notes' saws, a line, and pulses, a level */
+    int32_t g0[RA_NOTES], dg[RA_NOTES];
+    int ratio_moved = k->ratio != s->ratio || !s->steps;
+    s->ratio = k->ratio;
+    for (int j = 0; j < RA_NOTES; j++) {
+        int32_t to = s->wait[j] ? 0 : MW_QMAX;     /* a waiting note fades out, then in at its turn */
+        if (s->wait[j])
+            s->wait[j]--;
+        g0[j] = s->gain[j];
+        dg[j] = (to >> 5) - (g0[j] >> 5);
+        s->gain[j] = to;
+        int32_t at = s->tune + s->pitch + s->note[j] + ra_detune(det, j);
+        if (ratio_moved || at != s->at[j]) {       /* the pitch moved: a new step (2^x and a divide) */
+            s->at[j] = at;
+            s->inc[j] = ra_inc(k->ratio, at);
+            s->r[j] = 0xffffffffu / s->inc[j];
+        }
+        if (!g0[j] && !to)
+            continue;                               /* silent all block: its phase stands */
+        if (dg[j]) {
+            fades = 1;
+            continue;
+        }
+        steadies++;
+        s->ph[j] = edges(s->ph[j], s->inc[j], s->r[j], pw, gb != 0, &line0, &line1, &flat);
+    }
+    s->steps = 1;
+
+    /* The steady notes' mix: (saws ga + (pulses - their mean) gb) / 4 */
+    int32_t mix[RA_FRAMES];
+    int32_t lvl = flat - (dc >> 3) * steadies;     /* the pulses' level, their mean taken off */
+    for (int i = 0; i < RA_FRAMES; i++) {
+        line0 += line1 + dsaw[i + 1];
+        lvl += dpls[i + 1];
+        dsaw[i + 1] = dpls[i + 1] = 0;
+        mix[i] = steadies ? qsum2(line0, ga, lvl, gb) * 2 : 0;
+    }
+    dsaw[RA_FRAMES + 1] = dpls[RA_FRAMES + 1] = 0;
+    if (fades)
+        for (int j = 0; j < RA_NOTES; j++)
+            if (dg[j])
+                s->ph[j] = fading(s->ph[j], s->inc[j], s->r[j], pw, ga, gb, dc, g0[j], dg[j], mix);
+
     int32_t e1 = MW_QMAX;
     int32_t a = qmul(s->env, s->amp), a1 = qmul(e1, s->amp);
     int32_t da = (a1 - a) / RA_FRAMES;
@@ -237,38 +394,8 @@ void ra_render(struct ra_voice *s, const struct ra_knobs *k, int32_t *out)
     s->pitch = qmul(s->pitch, PCH_FALL);
 
     for (int i = 0; i < RA_FRAMES; i++) {
-        int32_t sum = 0;
-        for (int j = 0; j < RA_NOTES; j++) {
-            if (!on[j])
-                continue;
-            uint32_t p = ph[j] + inc[j];
-            ph[j] = p;
-            int32_t saw = (int32_t)(p ^ 0x80000000u) >> 1;
-            int32_t pls = p < pw ? -HALF : HALF - 1;    /* falls at the wrap with the saw, rises at PW */
-            uint32_t back = 0u - p;
-            if (p < inc[j]) {                   /* just after the wrap */
-                int32_t b = blep(p, r[j]);
-                saw += b;
-                pls += b;
-            } else if (back < inc[j]) {         /* just before it */
-                int32_t b = blep(back, r[j]);
-                saw -= b;
-                pls -= b;
-            }
-            uint32_t q = p - pw;                /* the pulse's rise */
-            if (q < inc[j])
-                pls -= blep(q, r[j]);
-            else if ((0u - q) < inc[j])
-                pls += blep(0u - q, r[j]);
-            int32_t v = qsum2(saw, ga, pls - dc, gb) >> 2;
-            if (dg[j])
-                v = qmul(v, g0[j] + dg[j] * (i + 1));
-            sum += v;
-        }
         a += da;
-        int32_t y = qmul(sum, a);
+        int32_t y = qmul(mix[i], a);
         out[i] = sadd(y, y >> 1);
     }
-    for (int j = 0; j < RA_NOTES; j++)
-        s->ph[j] = ph[j];
 }

@@ -115,8 +115,11 @@ void dl_residency_nudge(void);
 uint8_t modwerk_test_live_fx[16], *modwerk_test_bank;
 #define LIVE_FX modwerk_test_live_fx
 #define BANK ((uintptr_t)modwerk_test_bank)
+static uint8_t modwerk_test_active_part;
+#define ACTIVE_PART modwerk_test_active_part
 #else
 #define LIVE_FX ((const volatile uint8_t *)0x80000ec4u) /* the FX ids each track runs: FX1 T1-T8, then FX2 */
+#define ACTIVE_PART (*(volatile uint8_t *)0x80000003u) /* manager.c's intended(), the playing Part */
 #define BANK (*(volatile uint32_t *)0x46c82456u)         /* the current bank (selection.c), 0 before a project */
 #endif
 #define PART(bank, i) ((const volatile uint8_t *)((bank) + ((i) < 4 ? 0x8ed80u : 0x9504au - 4u * 6322u) + (i) * 6322u))
@@ -153,7 +156,11 @@ uint32_t modwerk_fxmap_generation(void);
 void modwerk_fxmap_assign(unsigned id, uint32_t module, unsigned layout, const char *name);
 void modwerk_fxmap_name(unsigned id, char *out);
 uint32_t modwerk_fxmap_named(unsigned id);
+int modwerk_fxmap_guessed(unsigned id);               /* fxmap.c: the catalogue's module, not the project's */
+void modwerk_fxmap_unknown(unsigned id, char *out);   /* fxmap.c: "UNKNOWN FX 6" */
 int modwerk_fxmap_loading(void);
+int modwerk_fxmap_writing(void);
+uint32_t modwerk_fxmap_assign_at(uint32_t generation, unsigned id, uint32_t module, unsigned layout, const char *name);
 extern volatile uint32_t modwerk_fxmap_read, modwerk_fxmap_written;
 extern volatile uint32_t modwerk_modset_generation, modwerk_modset_count, modwerk_modset_result; /* modset.c */
 int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned slots); /* fxpage.c */
@@ -169,7 +176,7 @@ static uint8_t owner_pinned[MODWERK_FX_IDS]; /* its ColdFire code names this id:
 static uint32_t owner_cycles[MODWERK_FX_IDS]; /* an instance's chip cycles a sample, unfloored (status.c's MODULE COST) */
 /* Each slot's least charge: the dearest stock effect this bank's Parts name there, working or saved, the one it runs and
  * the one `ids` asks for. A module id counts nothing here: each module is admitted for itself, and a Part naming one
- * that does not fit is refused at the switch. */
+ * that does not fit goes on without it. */
 static void floors(const uint8_t ids[16], uint32_t least[16])
 {
     uintptr_t bank = BANK;
@@ -275,24 +282,63 @@ static int free_for(unsigned k, uint32_t module, fx_set used)
     uint32_t named = modwerk_fxmap_named(k); /* the map, else the catalogue, as MISSING names it: a lost line (#1720) */
     return named == module || !fx_in(used, k); /* a handle the project uses for an unknown module stays its own */
 }
+/* Ids a published pinned package names (build.py --pinned: its ColdFire code names its id, so it takes that one or none):
+ * BBD Delay 14, Tape Echo 15, Euclid 29. Any other effect takes one only when no other id is free: lowest-first gave them
+ * away, and those three were then refused NO ROOM at 29 modules (#3058). test_recipe.py keeps the list whole. */
+static const uint8_t pinned_ids[] = {14, 15, 29};
+static int pinned_id(unsigned k)
+{
+    for (unsigned i = 0; i < sizeof pinned_ids; ++i) if (pinned_ids[i] == k) return 1;
+    return 0;
+}
 static int choose(uint32_t module, unsigned preferred, int pinned)
 {
     fx_set used = modwerk_fxmap_used();
     int mapped = modwerk_fxmap_handle(module);
     if (pinned) return (mapped < 0 || mapped == (int)preferred) && free_for(preferred, module, used) ? (int)preferred : -1;
-    if (mapped >= 0 && !owner[mapped]) return mapped;
+    /* An earlier row of this set can reserve the mapped handle before it has a live owner. */
+    if (mapped >= 0 && free_for((unsigned)mapped, module, used)) return mapped;
     if (free_for(preferred, module, used)) return (int)preferred;
-    for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if (free_for(k, module, used)) return (int)k;
+    for (int pass = 0; pass < 2; ++pass)
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if ((pass || !pinned_id(k)) && free_for(k, module, used)) return (int)k;
     return -1;
 }
 /* An Undo of a module a track runs (beta finding 66): before its change that track ran the null stub, dry, under the
  * same handle, as a project naming a module that is not installed does. So a restore makes such a slot dry again
  * first: NONE written into its live id, as the manager parks one (manager.c reinit). Stock gives the track its Part's
- * id back at its next trig, which with the module gone is the stub. Any other removal still waits for the track. */
-static void park(unsigned id)
+ * id back at its next trig, which with the module gone is the stub. Any other removal still waits for the track.
+ * An update of the module a track runs (a sync, or an Undo back to the older version) parks the same way, and the
+ * handle stays, so the Part still names it: `owed` gives each slot its effect back once the manager has taken the new
+ * code in (return_tick). Players no longer take effects off their tracks to update (owner, 11 December 2026). */
+static uint8_t owed_fx[16];
+/* Undo parks the live slot, but the working Part can still name the effect. Remember its module, never a package
+ * pointer or just the handle (another project can reuse it). An update already has its own return path. */
+static uint32_t removed_fx_module[16];
+static uint32_t owed;
+static unsigned returning; /* idle manager ticks since a park that owes, 0 none */
+static void park(unsigned id, int owe)
 {
     volatile uint8_t *live = (volatile uint8_t *)(uintptr_t)LIVE_FX;
-    for (unsigned i = 0; i < 16; ++i) if (live[i] == id) live[i] = 0;
+    for (unsigned i = 0; i < 16; ++i)
+        if (live[i] == id) {
+            live[i] = 0;
+            removed_fx_module[i] = owe ? 0u : owner[id];
+            if (owe) owed_fx[i] = (uint8_t)id, owed |= 1u << i, returning = 1;
+        }
+}
+/* A new trial of a removed effect. Only put back what Undo took off, and only if the active working Part still
+ * requests this handle. The manager's nudge observes the slot afresh and binds it as on a project load. */
+static void retry_effect(const struct runtime_dsp *to)
+{
+    uintptr_t bank = BANK;
+    unsigned part = ACTIVE_PART;
+    int active = bank && part < 4u && !modwerk_fxmap_loading();
+    volatile uint8_t *live = (volatile uint8_t *)(uintptr_t)LIVE_FX;
+    for (unsigned i = 0; i < 16u; ++i) if (removed_fx_module[i] == to->module) {
+        removed_fx_module[i] = 0;
+        if (active && !live[i] && (to->slots & (1u << (i / 8u))) && PART(bank, part)[i] == to->id)
+            live[i] = to->id;
+    }
 }
 /* The slots whose effect keeps `from` (a live module) from changing: its effect, where a track of the current Part runs
  * it (slots_running's bits). The admission below refuses on them, and IN USE (ep0.c, bRequest 44) reports them to a
@@ -302,7 +348,8 @@ static uint32_t held_slots(const struct runtime_dsp *from, int *had)
     *had = from->count ? handle_of(from->module) : -1;
     return *had >= 0 ? slots_running((unsigned)*had) : 0u;
 }
-/* What refuses a change of `from` here as RUNTIME_IN_USE: its slots, 0 while a restore switches (it parks them). */
+/* What refuses the removal of `from` here as RUNTIME_IN_USE: its slots, 0 while a restore switches (it parks them).
+ * An update is never refused for them: it parks them (IN USE asks this for a removal only, ep0.c). */
 uint32_t modwerk_dsp_in_use(const struct runtime_dsp *from)
 {
     int had;
@@ -316,10 +363,11 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
     int had;
     uint32_t held = held_slots(from, &had);
     if (held) {
-        if (!modwerk_runtime_restoring()) { in_use_slot = (uint32_t)first_slot(held); return RUNTIME_IN_USE; } /* the host says why, and where */
-        park((unsigned)had);
+        int update = to->count && to->module == from->module; /* the loader switches only while nothing plays */
+        if (!update && !modwerk_runtime_restoring()) { in_use_slot = (uint32_t)first_slot(held); return RUNTIME_IN_USE; } /* the host says why, and where */
+        if (modwerk_runtime_switching()) park((unsigned)had, update); /* not at prepare: the set's next effect would find the manager busy (#3106) */
     }
-    if (from->count && (!dl_publication_idle() || rebinding)) return RUNTIME_BUSY;
+    if (from->count && ((modwerk_runtime_switching() && !dl_publication_idle()) || rebinding)) return RUNTIME_BUSY;
     if (!to->count) return RUNTIME_OK;
     if (rebinding) return RUNTIME_BUSY;
     int id = had >= 0 ? had : choose(to->module, to->id, to->pinned);
@@ -333,6 +381,19 @@ int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp
     if (!to->kind || to->kind > RUNTIME_HARDWARE || chip_cycles(to) > MODWERK_DSP_ALLOWANCE - 7u * MODWERK_DSP_RESERVE)
         return RUNTIME_CYCLES;
     return RUNTIME_OK;
+}
+/* The owed slots back: once the manager has been idle four ticks after the park (it has taken the switch in), each
+ * slot still dry gets its id again. Unbound, the manager parks it once more and binds it before the init runs (manager.c
+ * reinit), as for a project loaded before its module; then four more idle ticks, which the self-test waits for. A slot
+ * stock published over keeps what it got. A refused update gives back the old code, which never left. */
+static void __attribute__((unused)) return_tick(void) /* unused: the host tests other than test_dsp.c */
+{
+    if (!returning) return;
+    if (!dl_publication_idle() || rebinding || nudge) { returning = 1; return; }
+    if (++returning < 4u) return;
+    volatile uint8_t *live = (volatile uint8_t *)(uintptr_t)LIVE_FX;
+    for (unsigned i = 0; i < 16u; ++i) if (owed >> i & 1u && !live[i]) live[i] = owed_fx[i];
+    returning = owed ? 1u : 0u, owed = 0;
 }
 /* Locked, by the loader's switch (no task runs): the manager sees the catalog change between two of its steps. */
 static const struct dl_package unheld = STOCK;
@@ -382,6 +443,7 @@ void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct run
         catalogue_install(to,generation);
         list(to->id, (uint8_t *)(uintptr_t)to->page, to->page_bytes);
         modwerk_fxmap_assign(to->id, to->module, to->layout, to->name);
+        if (had < 0) retry_effect(to);
         nudge = 1; /* tracks may already name it (a saved project): load it there now */
     }
 }
@@ -551,8 +613,10 @@ static unsigned moving_count;
 static uint32_t mapped; /* the map generation the handles follow */
 static int rebind_tick(void) /* 1: the handles follow the map's current generation */
 {
+    uint32_t generation;
+    if (modwerk_fxmap_writing()) return 0; /* a project load half way: its map names nothing yet */
     if (!rebinding) {
-        uint32_t generation = modwerk_fxmap_generation();
+        generation = modwerk_fxmap_generation();
         if (generation == mapped) return 1;
         if (!dl_publication_idle()) return 0;
         mapped = generation;
@@ -564,7 +628,7 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
             uint32_t named = modwerk_fxmap_module(k);
             if (want == (int)k) continue;
             if (want < 0 && (!named || named == owner[k] || !fx_in(used, k))) { /* it stays: named, so a save keeps it (#1720) */
-                modwerk_fxmap_assign(k, owner[k], owner_layout[k], owner_name[k]);
+                if (!(generation = modwerk_fxmap_assign_at(generation, k, owner[k], owner_layout[k], owner_name[k]))) break; /* a newer map */
                 continue;
             }
             moving[moving_count].package = dl_catalog[k];
@@ -580,10 +644,11 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
             release(k);
         }
         if (moving_count) rebinding = 1, nudge = 1;
-        return !moving_count;
+        return !moving_count && generation;
     }
     if (++rebinding < 4u || !dl_publication_idle()) return 0; /* the manager has retired what let go */
-    int fresh = modwerk_fxmap_generation() == mapped; /* else a newer map came meanwhile: the next tick follows it */
+    generation = modwerk_fxmap_generation();
+    int fresh = generation == mapped; /* else a newer map came meanwhile: the next tick follows it */
     for (unsigned i = 0; i < moving_count; ++i) {
         int id = choose(moving[i].module, moving[i].pinned ? moving[i].from : MODWERK_FX_IDS, moving[i].pinned); /* pinned: its own or none */
         if (id < 0) continue;
@@ -595,14 +660,15 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
         owner_cycles[id] = moving[i].cycles, owner_measured[id] = moving[i].measured;
         for (unsigned c = 0; c < 16u; ++c) owner_name[id][c] = moving[i].name[c];
         list((unsigned)id, moving[i].page, moving[i].page_bytes);
-        if (modwerk_fxmap_handle(moving[i].module) != id) modwerk_fxmap_assign((unsigned)id, moving[i].module, moving[i].layout, moving[i].name);
+        if (modwerk_fxmap_handle(moving[i].module) != id) generation = modwerk_fxmap_assign_at(generation, (unsigned)id, moving[i].module, moving[i].layout, moving[i].name);
     }
-    if (fresh) mapped = modwerk_fxmap_generation();
+    if (fresh && generation) mapped = generation; /* 0: a load came in the middle, and the next tick follows it */
     rebinding = 0, nudge = 1;
-    return fresh;
+    return fresh && generation;
 }
 /* The module effects the current bank names: what each track runs, and its four Parts, working and saved.
  * Other banks stay on the card. A bit per effect id, for an update to warn before removing one. */
+uint32_t modwerk_dsp_owner(unsigned id) { return id < MODWERK_FX_IDS ? owner[id] : 0u; } /* fxmap.c's save */
 fx_set modwerk_dsp_used(void)
 {
     fx_set used = {{0}};
@@ -737,14 +803,15 @@ int modwerk_dsp_missing_tick(int following, unsigned track, char *text)
         return 1;
     }
     for (unsigned i = 0; i < 8u; ++i) text[i] = "MISSING "[i];
-    modwerk_fxmap_name(k, text + 8);
+    if (modwerk_fxmap_guessed(k)) modwerk_fxmap_unknown(k, text + 8);
+    else modwerk_fxmap_name(k, text + 8);
     for (char *c = text + 8; *c; ++c) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32); /* the popup sizes capitals only */
     if (!text[8]) for (unsigned i = 0; i < 15u; ++i) text[i] = "MODULE MISSING"[i];
     return 1;
 }
 /* MISSING (ep0.c, status.c): the modules the project names, in any bank, that no installed module answers for:
  * "MWM" and a count, then per handle 24 bytes: the handle, 0, the layout (big-endian), the module id
- * (big-endian) and the name (16 bytes). Entries `first` on, at most `most` of them: ep0.c's pages of
+ * (big-endian; 0 where the project recorded no module) and the name (16 bytes). Entries `first` on, at most `most` of them: ep0.c's pages of
  * MODWERK_MISSING_PAGE are 4 + 24 x count bytes, never a whole number of 64-byte packets. */
 int modwerk_fxmap_describe(unsigned id, uint32_t *module, uint16_t *layout, char *name);
 unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
@@ -757,6 +824,8 @@ unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
         char name[16];
         if (!fx_in(used, k) || !modwerk_fxmap_describe(k, &module, &layout, name) || owner[k] == module) continue;
         if (seen++ < first) continue;
+        /* A guess is no module to add (the site offers what it names): unless it is installed and switched off. */
+        if (modwerk_fxmap_guessed(k) && !modwerk_modset_is_off(module)) module = 0, layout = 0, modwerk_fxmap_unknown(k, name);
         uint8_t *e = out + 4u + 24u * n++;
         e[0] = (uint8_t)k, e[1] = 0, e[2] = (uint8_t)(layout >> 8), e[3] = (uint8_t)layout;
         for (unsigned i = 0; i < 4u; ++i) e[4 + i] = (uint8_t)(module >> (24 - 8 * i));
@@ -779,11 +848,24 @@ unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
 /* The host side of each core's HI08 (sdk/octabam/tools/emu/ot_emu/dsp.h): the
  * window at 0x20000000 shows the core the GPIO byte selects, one byte register
  * per 4-byte stride in the low byte of a 16-bit access. */
+#ifndef HOST_ISR /* test_dsp.c has its own three */
 #define DSP_SELECT (*(volatile uint8_t *)0xfc0a400cu)
 #define HOST_ISR (*(volatile uint16_t *)0x20000008u) /* bit 0 RXDF, 3 HF2, 4 HF3 */
+#define FRAME_TIMER (*(volatile uint32_t *)0xfc07c00cu) /* DTCN3: 132 MHz, free-running */
+#endif
 #define HOST_RXL (*(volatile uint16_t *)0x2000001cu) /* a read takes the word */
 #define HOST_TXL (*(volatile uint16_t *)0x2000001cu) /* a write gives the core a word */
 #define EDMA_ES (*(volatile uint32_t *)0xfc044004u) /* bit 31 VLD, 11-8 the channel in error */
+/* Each core's host port at a stall: HOST_ISR of core 0 and of core 1, and both again `apart` timer counts later, so a
+ * core that still runs shows. Only from recover(): selecting a core breaks a transfer under way. */
+static void __attribute__((unused)) port_words(volatile uint32_t *out, uint32_t apart) /* unused: host tests but test_dsp.c */
+{
+    for (unsigned i = 0; i < 4u; ++i) {
+        if (i == 2u) for (uint32_t from = FRAME_TIMER, spin = 0; FRAME_TIMER - from < apart && spin < 100000u; ++spin) {}
+        DSP_SELECT = (uint8_t)(i & 1u);
+        out[i] = HOST_ISR;
+    }
+}
 #ifndef MODWERK_HOST
 /* The receiver's answer (dsp_receiver.asm): HF2 toggles for each packet handled, HF3 says refused.
  * Called from the frame-transfer interrupt at its end, where core 0 is selected. Never select core 1
@@ -821,13 +903,17 @@ void dl_abort(void);
  * status.c, report_words of them), each core's last packet header (magic, sequence, opcode, core, count or id,
  * offset or init, checksum, proc), what each track ran, and the host port's status: the selected core's ISR now
  * (RXDF bit 0 set: the core holds a word the ColdFire never took, so it waits at P:$97 for ever) and core 1's
- * as dsp_core1.s last read it. Read only: selecting a core here could break stock's transfer. */
+ * as dsp_core1.s last read it. Read only: selecting a core here could break stock's transfer. recover() then adds
+ * port_words' four from report word 85 on, where 128 effect ids end the loader's report, and status.s's mw_delay_late as
+ * word 89; 90 is the next free one. */
 struct stall { uint32_t magic, count, reason, ticks, report_words, report[96]; uint16_t tx[2][8]; uint8_t live[16]; uint16_t isr[2]; };
 #define STALL ((volatile struct stall *)0x100ff900u)
-typedef char stall_fits_battery_ram[0x100ff900u + sizeof(struct stall) <= 0x100fff00u ? 1 : -1];
+#define STALL_PORTS 85u
+typedef char stall_fits_battery_ram[0x100ff900u + sizeof(struct stall) <= 0x100ffb00u ? 1 : -1]; /* modset.c's guard follows */
+typedef char stall_ports_after_report[DSP_REPORT_WORDS <= STALL_PORTS ? 1 : -1];
 typedef char stall_holds_report[sizeof ((struct stall *)0)->report / 4u >= DSP_REPORT_WORDS ? 1 : -1]; /* 66 + status.c's 12, more past 32 ids */
 unsigned modwerk_dsp_report(uint32_t *out);
-extern volatile uint32_t modwerk_dsp_watch_ticks;
+extern volatile uint32_t modwerk_dsp_watch_ticks, mw_delay_late;
 void modwerk_dsp_stall_record(unsigned reason)
 {
     volatile struct stall *s = STALL;
@@ -869,6 +955,9 @@ static void recover(unsigned reason)
         modwerk_dsp_edma_es = EDMA_ES;
         *(volatile uint32_t *)0xfc044000u |= 1u << 17; /* eDMA CR: cancel the running transfer */
     }
+    port_words(STALL->report + STALL_PORTS, reason == 1u ? 6600u : 0u); /* 50 us; none while frames may still run (2) */
+    STALL->report[STALL_PORTS + 4u] = mw_delay_late;
+    STALL->report_words = STALL_PORTS + 5u; /* last: until then the record is as long as the loader's report */
     for (unsigned core = 0; core < 2; ++core) {
         DSP_SELECT = (uint8_t)core;
         for (unsigned n = 0; n < 1024u && HOST_ISR & 1u; ++n) { (void)HOST_RXL; modwerk_dsp_drained = modwerk_dsp_drained + 1; }
@@ -1087,7 +1176,8 @@ void modwerk_selftest_refresh(void)
     modwerk_selftest.live = modwerk_runtime_active();
     { extern volatile uint32_t modwerk_flash_refusal; uint32_t loader = modwerk_runtime_refusal();
       modwerk_selftest.refusal = modwerk_flash_refusal ? 100u + modwerk_flash_refusal : /* flash.h: a refused or failed base write, apart from the loader's */
-          loader ? loader | (loader == RUNTIME_IN_USE && modwerk_runtime_refused_check() == RUNTIME_CHECK_DSP ? in_use_slot << 16 : 0u) : modwerk_controller_keybus_lost() ? (uint32_t)RUNTIME_FEATURE : (uint32_t)RUNTIME_OK; }
+          loader ? loader | (loader != RUNTIME_IN_USE ? modwerk_runtime_refused_place() & 0xffu : modwerk_runtime_refused_check() == RUNTIME_CHECK_DSP ? in_use_slot : 0u) << 16 :
+          modwerk_controller_keybus_lost() ? (uint32_t)RUNTIME_FEATURE : (uint32_t)RUNTIME_OK; }
 }
 enum { PLACE, WAIT, HOLD, CODE, CLEAR, EMPTY, RESET };
 /* st_live: what each slot ran before the test; st_base: the batch's background, that with a core the batch emptied
@@ -1238,7 +1328,8 @@ static void started(volatile struct selftest *t)
 int modwerk_selftest_start(void)
 {
     volatile struct selftest *t = &modwerk_selftest;
-    if (t->state == SELFTEST_RUNNING || !modwerk_machine_stopped() || !dl_publication_idle() || rebinding || picks_in != picks_out) return 0;
+    if (t->state == SELFTEST_RUNNING || !modwerk_machine_stopped() || !dl_publication_idle() || rebinding || returning ||
+        picks_in != picks_out) return 0;
     t->failed = t->ran = t->peak[0] = t->peak[1] = t->cpu = t->done = t->gap = t->culprit = 0;
     for (unsigned i = 0; i < 16u; ++i) t->culprit_name[i] = 0;
     for (unsigned i = 0; i < 8u; ++i) t->track[i] = 0;
@@ -1623,6 +1714,7 @@ void modwerk_dsp_tick(void)
      * 2026: a stall at 4 s rewritten at 665 s with the same frame count). */
     else if (!stalled_once && modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) stalled_once = 1, recover(1);
     int following = rebind_tick();
+    return_tick();
     static char text[24];
     if (modwerk_dsp_missing_tick(following, *(volatile uint8_t *)0x80000000u, text)) { /* the current track */
         ((void (*)(const char *, unsigned))0x4005a2b8u)(text, 0xa0);

@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Set the threshold and ratio for VCA compression. Attack and release follow the sound.",
+      "The effect page now credits MaMarko (Marko Brajković) (documentation only)."
+    ]
+  }
+]

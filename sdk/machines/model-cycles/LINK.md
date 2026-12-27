@@ -2,7 +2,7 @@
 
 The Model:Cycles' link over USB MIDI. Every Modwerk base carries the part for musicians' units, as the Octatrack's
 does: a host reads the link's identity with the set identity, the audio load and the diagnostics log, and loads
-modules to RAM on trial without a reflash. Development bases add memory reads, panel keys and encoder turns, and
+modules to RAM for tests without a reflash. Development bases add memory reads, panel keys and encoder turns, and
 booting an uploaded image from RAM.
 It is the Model:Cycles' USB link the [machine recipe](../../../docs/MACHINE_RECIPE.md) asks for,
 SysEx because USB MIDI is all the unit offers, and it follows the
@@ -67,7 +67,7 @@ Status: 0 ok, 1 not armed, 2 bad request, 3 busy, 4 out of range, 5 a person is 
 
 The set identity tells a host which build runs: `mc_link.py runid IMAGE.syx` computes the same two numbers from a built image and the patcher's `IMAGE.syx.json` (the `.run` block sits at the layout's `run_load` in the MAIN OS and is copied unchanged to DDR). The base cannot carry its own package hash; the build that made the image knows it. The developer MCP reads the same identity with `device_status` (`--elektron-midi`, [FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-modelcycles-over-its-link)) and names the matching image in `--elektron-images`. `mc_link.py rundiff IMAGE.syx` reads the running block and lists every word that differs from the image.
 
-The screen needs no command: stock answers Elektron's own screenshot request over USB.
+The screen needs no command: stock answers Elektron's own screenshot request over USB ([how to take one](../../../docs/MODULE_UI_CAPTURES.md#modelcycles)).
 
 ## Loading modules
 
@@ -82,27 +82,32 @@ of 2 KiB; the pool holds 64 KiB of modules, 16 at most.
 
 ```
 python3 -B sdk/runtime/loader/build.py sdk/machines/model-cycles/elekloader/examples/hello.c -o hello.mwrm
-mc_link.py try hello.mwrm --seconds 20 [--keep]
+mc_link.py test hello.mwrm --seconds 20
 mc_link.py mods
-mc_link.py keep | undo
-mc_link.py remove NAME --seconds 5 [--keep]   # an empty package with NAME's id: that module out, on trial
+mc_link.py test-remove NAME --seconds 5
 ```
 
-The developer MCP does the same with `device_review`, `device_trial`, `device_keep` and `device_undo`
+The developer MCP checks a package with `device_review` and `device_verify`
 ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-modelcycles-over-its-link)), through
 [`mc-link.ts`](../../../src/engine/elektron/mc-link.ts)'s `mcUploadTransport` and the site's `UploadSession`.
 
 A module patches stock code at declared sites: [`tools/build_sites.py`](tools/build_sites.py) `--sites SITES.json` (around the loader's `build.py`) takes them in base.json's format (a `jsr`
 or `jmp` to a function of the module, the stock bytes' SHA-256), and the base checks the running code before it
-patches and puts the stock bytes back at an undo or a removal. [`examples/frames.c`](elekloader/examples/frames.c)
+patches and puts the stock bytes back after a test or a removal. [`examples/frames.c`](elekloader/examples/frames.c)
 detours the call that ends each composed frame and shows the frames counted; `frames2.c` is its next version.
 
-- `try` loads the package to RAM on trial and pings once a second; at the end it undoes the set, or keeps it with
-  `--keep`. Ten seconds without a link request in any phase but the normal one put the previous set back, as an
-  unplugged Octatrack does: Ctrl-C ends a trial that way.
-- Nothing is saved: a kept module lives until the next power cycle, which always restores the flashed state.
+A machine module contributes its record to the base's table `mw_machines` instead (`build_sites.py --contribute
+mw_machines=RECORD:ORDER`, [`examples/sine.c`](elekloader/examples/sine.c); the guide's
+[Machines](README.md#machines)). The table is the loader's hook index 6, after core-mc's hooks 0-5, from
+[events.json](events.json) through `events.py`, which generates the loader's header (`elekloader/base/runtime_events.h`):
+the table's room is eight records, and its 112 stock sites are the base's, so the loader refuses a package that patches
+one. Hooks 4 and 5 take no runtime package yet. `ident` and `mods` answer as before.
+
+- `test` and `test-remove` run in RAM and restore the starting set when they end.
+  The controller also restores it after ten seconds without a request.
+- To install modules across restarts, include them in the build you send to the unit.
 - The loader refuses while a pattern plays (`unsafe`): stock's is_playing words (`0x40a78874 | 0x40a7883c`).
-- The base identity a BEGIN names is the SHA-256 of the set CRC (`ident`'s `set CRC`, big-endian); `try` checks it.
+- The base identity a BEGIN names is the SHA-256 of the set CRC (`ident`'s `set CRC`, big-endian); `test` checks it.
 - A module's handlers run on the UI task: `module_draw` gets the core's bitmap (`fw_fill`, `fw_text`), `module_key`
   the panel's key code and whether it went down, `module_enc` the knob and `ev+16`. Key codes and addresses are OS
   1.13's.
@@ -111,7 +116,10 @@ detours the call that ends each composed frame and shows the frames counted; `fr
   creates through `0x400019ec`; caches as the Octatrack's (CACR `0xa50ce100` at boot, data ACR0 `0x4007e020`), so
   DDR's mirror at +0x0800_0000 is uncached, as the OS's own reverb and delay lines use it; the audio interrupt at
   level 5, so the loader's level-4 lock leaves it running; sites only in stock code below its `.data` image
-  (`0x4019b590`).
+  (`0x4019b590`), and never over the base's own: `machine:base` writes the core's and base.json's sites beside the
+  glue (`held-sites.h`) and `patchable` refuses a module site that touches one (`sdk/tests/test_machine_base.py`
+  checks them against the pinned package). The base recorded today was built before this check: it takes effect
+  with the next `machine:base -- model-cycles --write`.
 
 ## RAM boot
 

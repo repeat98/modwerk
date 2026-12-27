@@ -19,7 +19,8 @@ export function restoreReason(outcome: Pick<RestoreOutcome, 'refusal' | 'check' 
     case 2: return outcome.check === RUNTIME_CHECK_DSP ? 'It needs more DSP memory than was free. Remove a module, then sync.'
       : `It needs ${kb(outcome.bytes)} of module memory` + (outcome.largestFree ? `; the largest free block was ${kb(outcome.largestFree)}` : '') + '. Remove a module, then sync.'
     case 3: return 'It changes the same part of the Octatrack as a module that loaded before it.'
-    case 4: return 'Every module slot was taken. Remove a module, then sync.'
+    case 4: return outcome.check === RUNTIME_CHECK_DSP ? 'Another effect, or this project, uses the only effect number it works with. Sync again to see which one.'
+      : 'Every module slot was taken. Remove a module, then sync.'
     case 5: return 'The Octatrack stayed busy for ten seconds while it started (playing, or loading module code). Restart it with the transport stopped.'
     case 6: return 'It needs more DSP time than an effect slot has.'
     case 7: return 'A track was using a module it replaces.'
@@ -27,7 +28,7 @@ export function restoreReason(outcome: Pick<RestoreOutcome, 'refusal' | 'check' 
     case 9: return 'It changes a part of the Octatrack the base now shares between modules. Install its newer version.'
     case 10: return 'The key bus it needs couldn’t start. Turn the Octatrack off and on.'
     case 11: return 'A module window was open.'
-    case 12: return 'Another module’s effect keeps its delay buffer in the memory this one reads. Move that effect off FX2 of track 1, 5 or 7.'
+    case 12: return 'Another module’s effect keeps its delay buffer in the memory this one reads. Move that effect off FX2 of track 1, 3, 5 or 7.'
     default: return `The Octatrack refused it (reason ${outcome.refusal}).`
   }
 }

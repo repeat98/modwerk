@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "module": "shatter",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "f46e6d32b75af41734aeabc1a9406653f16c98370762d89fa9d3575bb03c0e8b",
+  "scanRevision": "cc7cffc1a675a763c5b8d6fbe1659f2b322cc540",
+  "model": "DSP56300FM Table A-1 cycles and the A.2 and 3.5 stalls on one steady block of each --sweep setting; a model, not a measurement",
+  "dearest": {
+    "setting": "SOFT/max",
+    "settings": 12,
+    "instructions": 222.88,
+    "cycles": 396.44,
+    "stalls": 39.5,
+    "stallsByKind": {
+      "agu": 0.19,
+      "arith": 29.94,
+      "arith-tcc": 5.31,
+      "transfer": 4.06
+    }
+  },
+  "defaults": {
+    "setting": "HARD/def",
+    "instructions": 113,
+    "cycles": 205.19,
+    "stalls": 24
+  }
+}

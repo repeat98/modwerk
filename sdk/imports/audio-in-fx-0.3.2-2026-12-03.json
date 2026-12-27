@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/audio-in-fx",
+  "version": "0.3.2-experimental",
+  "date": "2026-12-03",
+  "changes": [
+    "LOW MONO (SHPF, knob F) runs from 10 to 300 Hz (was 40 to 300): 10 x 10^((v - 1) / 85) Hz up to 100 Hz at step 86, then 100 x 3^((v - 86) / 41). The filter's coefficient table, the texts' hertz table and FUNC + turn's 100 Hz stop (86, was 58) change; no instruction, site, parameter or storage changes. A value saved with 0.3.0 or 0.3.1 keeps its step and plays lower."
+  ],
+  "runtimeSourceSha256": "fd6833f8a228a9c849ecc40ce8dac5ae2ffb867393e4f598f2790cbaa1977fe3",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/audio-in-fx/audio-in-fx-0.3.2-experimental-os1.74.elemod",
+      "sha256": "e00d1a49f97334545a5c0ae0a5ee9f835e14680db2fc0fc25ad308474078a85b"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/audio-in-fx/TESTING.md",
+  "requires": []
+}

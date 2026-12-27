@@ -1,0 +1,1 @@
+Development: the Digitakt II runtime glue's host checks (stopped flag with a wrong-address control, lock level, the 17th task's stack, paused spans over every task set) now test the linked base/runtime.c; nothing changes on the unit.

@@ -426,7 +426,7 @@
     {
       "path": "media/01-main.png",
       "captureType": "emulator",
-      "caption": "The track page, the starting point: hold UP first, then press REC to open STEMS.",
+      "caption": "Hold UP first, then press REC to open STEMS.",
       "alt": "Octatrack track page with the SRC parameters of a Static machine.",
       "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -443,7 +443,7 @@
     {
       "path": "media/02-stems-open.png",
       "captureType": "emulator",
-      "caption": "STEMS just opened: STEM REC reads READY, PEAK 0%, and T1 alone is on, as at every boot.",
+      "caption": "Press YES on each track's row to record it as its own WAV file; T1 is on to start.",
       "alt": "STEMS window listing STEM REC READY, PEAK 0%, T1 checked, T2 and T3 unchecked.",
       "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -460,7 +460,7 @@
     {
       "path": "media/03-stems-tracks.png",
       "captureType": "emulator",
-      "caption": "Further down: the track rows T3 to T7, each with its checkbox.",
+      "caption": "Scroll down to tick more tracks; each stem includes its level, scenes and crossfader moves.",
       "alt": "STEMS window listing T3 to T7, all unchecked, the cursor on T7.",
       "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -477,7 +477,7 @@
     {
       "path": "media/04-stems-sources.png",
       "captureType": "emulator",
-      "caption": "The last rows: MAIN, CUE, the input pairs AB and CD with STEREO on, and 24 BIT on.",
+      "caption": "At the bottom, tick MAIN and CUE for the mixes, or AB and CD for the inputs.",
       "alt": "STEMS window listing MAIN, CUE, AB with STEREO checked, CD with STEREO checked, and 24 BIT checked.",
       "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -494,7 +494,7 @@
     {
       "path": "media/05-stems-armed.png",
       "captureType": "emulator",
-      "caption": "YES on STEM REC with the sequencer stopped: the take is armed and starts when the sequencer plays.",
+      "caption": "Press YES on STEM REC to arm, play the sequencer, and wait for DONE after you stop.",
       "alt": "STEMS window with STEM REC ARMED.",
       "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",

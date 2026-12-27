@@ -48,10 +48,10 @@ def packet_image(data, base=BASE, expected_sites=7):
     return image
 
 class Emulator:
-    def __init__(self, binary, image, out, extra=()):
+    def __init__(self, binary, image, out, extra=(), mkii=True):
         self.log = (out/'emulator.private.log').open('w')
         self.err = (out/'emulator-stderr.private.log').open('w')
-        self.p = subprocess.Popen([str(binary), '--image', str(image), '--mkii',
+        self.p = subprocess.Popen([str(binary), '--image', str(image), *(['--mkii'] if mkii else []),
             '--periph', '--interactive', '--ms', '1000', '--max', '500000000', *map(str,extra)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err,
             text=True, bufsize=1)

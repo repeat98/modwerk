@@ -4,16 +4,17 @@
 // Share this coding-agent session with the owner (docs/AGENT_SESSIONS.md), so they see where contributing gets in the way.
 //   npm run session -- status                 # whether to ask the developer: ask (the default), always or never
 //   npm run session -- prefer ask|always|never
-//   npm run session -- preview [--skip 3,7]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
-//   npm run session -- share --note "…" [--skip 3,7] [--new] [--file <transcript>] [--agent claude-code|codex|cursor]
-//                                             # --new: leave out what your earlier shares of this session already hold
+//   npm run session -- preview [--skip 3,7] [--new]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
+//                                             # --new: leave out what your earlier shares hold, as share does (needs the board sign-in)
+//   npm run session -- share --note "…" [--skip 3,7] [--file <transcript>] [--agent claude-code|codex|cursor|antigravity]
+//                                             # leaves out what your earlier shares of this session already hold
 //   npm run session -- list | get <id> | delete <id>
-//   npm run session -- review [--file <transcript>]   # where this session spent its time; printed here, nothing is sent
+//   npm run session -- review [--file <transcript or pulled session>]   # where it spent its time; printed here, nothing is sent
 //   npm run session -- pull                   # the owner: every shared session into ~/.cache/modwerk-local/sessions/,
 //                                             # signed in with the owner's site account (prompt, or MODWERK_EMAIL/PASSWORD)
 // Only the conversation is sent: the developer's prompts, the agent's replies and which tools ran and whether they failed.
 // Tool output, thinking, long code blocks, hex dumps, secrets and home paths stay here. Uses the board sign-in.
-import { chmod, lstat, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { chmod, glob, lstat, mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { homedir, hostname, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -21,8 +22,8 @@ import { gzipSync } from 'node:zlib'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { boardRequest, readToken, BoardError, BoardUnavailable } from './agent-board.mjs'
-import { formatReview, heavyProcesses, readCalls, reviewSession } from './agent-session-review.mjs'
-import { claudeProjectFolder, firmwareFindings, prepareSession, readClaudeTranscript, readCodexRollout, readCursorTranscript, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
+import { formatReview, heavyProcesses, readCalls, readShared, reviewSession } from './agent-session-review.mjs'
+import { claudeProjectFolder, firmwareFindings, prepareSession, readAntigravityTranscript, readClaudeTranscript, readCodexRollout, readCursorTranscript, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
 
 const PREFERENCES = ['ask', 'always', 'never']
 export const preferenceFile = () => process.env.MODWERK_SESSION_FILE ?? join(homedir(), '.config', 'modwerk', 'session-sharing.json')
@@ -95,6 +96,19 @@ async function cursorCandidates() {
   }
   return files
 }
+async function antigravityCandidates() {
+  const root = join(process.env.ANTIGRAVITY_HOME ?? join(homedir(), '.gemini', 'antigravity-cli'), 'brain'), files = [], wanted = places()
+  let dirs
+  try { dirs = await readdir(root) } catch { return files }
+  for (const id of dirs) {
+    const file = join(root, id, '.system_generated', 'logs', 'transcript.jsonl')
+    try {
+      const text = await readFile(file, 'utf8')
+      if (wanted.some(place => text.includes(place))) files.push(file)
+    } catch { /* no transcript */ }
+  }
+  return files
+}
 /** Claude Code names the running session to the commands it starts; its transcript may sit under any project folder. */
 async function claudeSessionFile(id = process.env.CLAUDE_CODE_SESSION_ID) {
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) return null
@@ -104,26 +118,48 @@ async function claudeSessionFile(id = process.env.CLAUDE_CODE_SESSION_ID) {
   const found = await newest(folders.map(folder => join(root, folder, id + '.jsonl')))
   return found?.file ?? null
 }
-/** The transcript of the session running now: Claude Code's by its session id, otherwise the most recently written one
- * for this checkout. */
+// A checkout can host several Codex sessions, and a long-running thread can start outside the recent-day scan.
+async function codexSessionFile(id) {
+  const root = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'sessions')
+  if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+    for await (const name of glob('????/??/??/rollout-*-' + id + '.jsonl', { cwd: root })) {
+      const file = join(root, name)
+      const handle = await open(file)
+      try {
+        for await (const line of handle.readLines()) {
+          const meta = JSON.parse(line)
+          if (meta.type === 'session_meta' && meta.payload?.id === id) return file
+          break
+        }
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error
+      } finally { await handle.close() }
+    }
+  }
+  throw new Error('Cannot identify the active Codex transcript. Name the intended conversation with --file <path>.')
+}
 export function agentFromTranscriptPath(file) {
   if (!file) return null
   if (/[\\/]\.codex[\\/]|rollout-/.test(file)) return 'codex'
   if (/[\\/]agent-transcripts[\\/].*\.jsonl$/i.test(file)) return 'cursor'
+  if (/[\\/]\.gemini[\\/]antigravity-cli[\\/]|[\\/]\.system_generated[\\/]logs[\\/]transcript\.jsonl$/i.test(file)) return 'antigravity'
   return null
 }
 
 export async function findTranscript({ file, agent } = {}) {
   if (file) return { file, agent: agent ?? agentFromTranscriptPath(file) ?? 'claude-code' }
-  const current = agent === 'codex' || agent === 'cursor' ? null : await claudeSessionFile()
+  const wanted = name => !agent || agent === name
+  if (wanted('codex') && process.env.CODEX_THREAD_ID) return { file: await codexSessionFile(process.env.CODEX_THREAD_ID), agent: 'codex' }
+  const current = wanted('claude-code') ? await claudeSessionFile() : null
   if (current) return { file: current, agent: 'claude-code' }
-  const claude = agent === 'codex' || agent === 'cursor' ? null : await newest(await claudeCandidates())
-  const codex = agent === 'claude-code' || agent === 'cursor' ? null : await newest(await codexCandidates())
-  const cursor = agent === 'claude-code' || agent === 'codex' ? null : await newest(await cursorCandidates())
-  const pick = [claude && { ...claude, agent: 'claude-code' }, codex && { ...codex, agent: 'codex' }, cursor && { ...cursor, agent: 'cursor' }]
+  const claude = wanted('claude-code') ? await newest(await claudeCandidates()) : null
+  const codex = wanted('codex') ? await newest(await codexCandidates()) : null
+  const cursor = wanted('cursor') ? await newest(await cursorCandidates()) : null
+  const antigravity = wanted('antigravity') ? await newest(await antigravityCandidates()) : null
+  const pick = [claude && { ...claude, agent: 'claude-code' }, codex && { ...codex, agent: 'codex' }, cursor && { ...cursor, agent: 'cursor' }, antigravity && { ...antigravity, agent: 'antigravity' }]
     .filter(Boolean)
     .sort((left, right) => right.mtimeMs - left.mtimeMs)[0]
-  if (!pick) throw new Error('No Claude Code, Codex or Cursor transcript found for this checkout. Name it with --file <path>.')
+  if (!pick) throw new Error('No Claude Code, Codex, Cursor or Antigravity transcript found for this checkout. Name it with --file <path>.')
   return { file: pick.file, agent: pick.agent }
 }
 
@@ -148,8 +184,9 @@ export async function buildSession({ file, agent, note = '', skip = [], shared }
   const lines = (await readFile(file, 'utf8')).split('\n').filter(Boolean)
   const read = agent === 'codex' ? readCodexRollout(lines)
     : agent === 'cursor' ? readCursorTranscript(lines)
-      : readClaudeTranscript(lines)
-  // --new: what an earlier share of this session sent stays out, the way --skip leaves entries out.
+      : agent === 'antigravity' ? readAntigravityTranscript(lines)
+        : readClaudeTranscript(lines)
+  // What an earlier share of this session sent stays out, the way --skip leaves entries out.
   if (shared) {
     const { keys, ids } = await shared(read.startedAt ?? '')
     const left = alreadyShared(read.entries, keys)
@@ -192,7 +229,7 @@ async function token() {
   return value
 }
 
-/** POST a scrubbed session; fall back to claude-code when the live Worker has not shipped cursor yet. */
+/** POST a scrubbed session; fall back to claude-code when the live Worker has not shipped cursor or antigravity yet. */
 export async function uploadSession(session, devToken) {
   const pack = body => {
     const data = gzipSync(JSON.stringify(body))
@@ -201,9 +238,10 @@ export async function uploadSession(session, devToken) {
   }
   const post = async body => boardRequest('/agent-sessions', { method: 'POST', token: devToken, body: { consent: SESSION_CONSENT_VERSION, data: pack(body) } })
   try { return await post(session) } catch (error) {
-    if (session.agent !== 'cursor' || !(error instanceof BoardError) || (error.status !== 400 && error.status !== 422) || !/Name the agent/i.test(error.message)) throw error
-    const tagged = { ...session, agent: 'claude-code', note: `[Cursor transcript] ${session.note}`.slice(0, SESSION_NOTE_LIMIT) }
-    console.log('The site does not accept cursor sessions yet; uploading as claude-code (entries unchanged, note tagged).')
+    if ((session.agent !== 'cursor' && session.agent !== 'antigravity') || !(error instanceof BoardError) || (error.status !== 400 && error.status !== 422) || !/Name the agent/i.test(error.message)) throw error
+    const tag = session.agent === 'antigravity' ? '[Antigravity transcript]' : '[Cursor transcript]'
+    const tagged = { ...session, agent: 'claude-code', note: `${tag} ${session.note}`.slice(0, SESSION_NOTE_LIMIT) }
+    console.log(`The site does not accept ${session.agent} sessions yet; uploading as claude-code (entries unchanged, note tagged).`)
     return await post(tagged)
   }
 }
@@ -273,10 +311,15 @@ export async function main(argv = process.argv.slice(2)) {
   const skip = (values.skip ?? '').split(',').filter(Boolean).map(Number).filter(Number.isInteger)
   if (command === 'status') { console.log(sharingLine(await readPreference())); return 0 }
   if (command === 'review') {
-    const found = await findTranscript({ file: values.file, agent: values.agent })
+    const found = await findTranscript({ file: values.file, agent: values.agent }), text = await readFile(found.file, 'utf8')
+    // A session pulled into ~/.cache/modwerk-local/sessions/ is one JSON object; a transcript is one JSON row per line.
+    let shared = null
+    try { shared = JSON.parse(text).session.entries } catch { /* a transcript */ }
     let processes = []
-    try { processes = heavyProcesses(execFileSync('ps', ['-Ao', 'pid=,pcpu=,time=,etime=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })) } catch { /* no ps (Windows): the review goes on without it */ }
-    for (const line of formatReview(reviewSession(readCalls((await readFile(found.file, 'utf8')).split('\n').filter(Boolean), found.agent)), processes)) console.log(line)
+    // A shared session ran on the developer's computer: this one's processes say nothing about it.
+    if (!Array.isArray(shared)) try { processes = heavyProcesses(execFileSync('ps', ['-Ao', 'pid=,pcpu=,time=,etime=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })) } catch { /* no ps (Windows): the review goes on without it */ }
+    const read = Array.isArray(shared) ? readShared(shared) : readCalls(text.split('\n').filter(Boolean), found.agent)
+    for (const line of formatReview(reviewSession(read), processes)) console.log(line)
     return 0
   }
   if (command === 'prefer') {
@@ -289,7 +332,9 @@ export async function main(argv = process.argv.slice(2)) {
     // The note is what the owner reads first; an agent once sent the instructions' "…" placeholder as it was.
     if (command === 'share' && placeholderNote(values.note)) { console.error('Write the note: a few sentences on what got in the way in this session (--note "The board refused … until …").'); return 2 }
     const found = await findTranscript({ file: values.file, agent: values.agent })
-    const shared = values.new ? async since => sharedMoments(async path => boardRequest(path, { token: await token() }), since) : undefined
+    // share always leaves out earlier shares: sent again in full, they repeat and count toward the shares a developer keeps.
+    // --new is still accepted, so older instructions work; on preview it shows the same.
+    const shared = command === 'share' || values.new ? async since => sharedMoments(async path => boardRequest(path, { token: await token() }), since) : undefined
     const session = await buildSession({ ...found, note: values.note ?? '', skip, shared })
     await writePrivate(previewFile(), JSON.stringify(session, null, 2) + '\n')
     console.log(summary(session, found.file))
@@ -300,7 +345,7 @@ export async function main(argv = process.argv.slice(2)) {
       return 1
     }
     if (command === 'preview') return 0
-    if (!session.entries.length) { console.error(values.new ? 'Your earlier shares already hold all of this session.' : 'This session has no conversation to share yet.'); return 1 }
+    if (!session.entries.length) { console.error('Nothing to share: this session has no conversation yet, or your earlier shares already hold all of it.'); return 1 }
     const devToken = await token()
     const result = await uploadSession(session, devToken)
     console.log(`Shared with the owner as ${result.id}, kept until ${result.expiresAt.slice(0, 10)}. Delete it any time: npm run session -- delete ${result.id}`)
@@ -332,7 +377,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`${count} shared sessions in ${folder} (INDEX.md lists them).`)
     return 0
   }
-  console.log('npm run session -- review | status | prefer ask|always|never | preview | share --note "…" [--skip 3,7] [--new] [--file <transcript>] | list | get <id> | delete <id> | pull')
+  console.log('npm run session -- review | status | prefer ask|always|never | preview [--new] | share --note "…" [--skip 3,7] [--file <transcript>] | list | get <id> | delete <id> | pull')
   return command === 'help' ? 0 : 2
 }
 

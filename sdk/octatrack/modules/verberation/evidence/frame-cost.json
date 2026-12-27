@@ -1,0 +1,55 @@
+{
+  "module": "verberation",
+  "version": "0.1.0-experimental",
+  "base": "development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 77.5 % with stock alone",
+  "seconds": 8,
+  "measuredAt": "2026-12-08T08:16:36.760Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0.7,
+  "each": 0,
+  "points": [
+    79.4,
+    79.4,
+    80.1,
+    79.4,
+    78.9
+  ],
+  "adds": [
+    0,
+    0.7,
+    0,
+    -0.5
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 39,
+      "frame": 29.5,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 5,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 78.9,
+      "frame": 37.8,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

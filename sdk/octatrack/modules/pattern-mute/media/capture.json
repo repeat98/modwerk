@@ -1,0 +1,85 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517",
+ "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+ "sourceDirty": true,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "T1",
+  "PLAY",
+  "FUNC",
+  "FUNC",
+  "capture pattern-mute-layer.png",
+  "+FUNC",
+  "T2",
+  "capture pattern-mute-strip.png",
+  "-FUNC",
+  "PATTERN+TRIG1",
+  "+FUNC",
+  "capture pattern-mute-other-pattern.png",
+  "-FUNC",
+  "PATTERN+TRIG2",
+  "+FUNC",
+  "capture pattern-mute-back.png",
+  "FUNC",
+  "FUNC",
+  "capture pattern-mute-global.png"
+ ],
+ "images": [
+  {
+   "path": "pattern-mute-layer.png",
+   "sha256": "46f876c04081376f57aa1edb34f122a9218266792201dc98ff035be8d17098a4",
+   "scale": 2,
+   "page": "Message box (double-tap FUNC)",
+   "state": "Double-tap FUNC: the screen says PATTERN MUTE, and FUNC + TRACK now mutes in this pattern only."
+  },
+  {
+   "path": "pattern-mute-strip.png",
+   "sha256": "82603cc8e4aef55620f5eb05575fb63086d58b2b43f221f3ce5f0d24d509f7ac",
+   "scale": 2,
+   "page": "Pattern screen, FUNC held",
+   "state": "Hold FUNC: a strip of eight cells shows this pattern's mutes. FUNC + T2 fills cell 2: track 2 is muted in C02."
+  },
+  {
+   "path": "pattern-mute-other-pattern.png",
+   "sha256": "682538f9d300aab89cc7db9afb934460722643a8d1f8fe0408c64b8116e6d3a3",
+   "scale": 2,
+   "page": "Pattern screen, FUNC held",
+   "state": "On pattern C01 the strip is empty: the mute belongs to C02."
+  },
+  {
+   "path": "pattern-mute-back.png",
+   "sha256": "53142bc6495c71754e9043abdc0555107b54e582449179ba8ccfd05eb6cdadce",
+   "scale": 2,
+   "page": "Pattern screen, FUNC held",
+   "state": "Back on C02, cell 2 is filled again."
+  },
+  {
+   "path": "pattern-mute-global.png",
+   "sha256": "8c4ea4140ca522836c0f31d819b3d402eacd0b1cec2e08fb64d4af9208159fc3",
+   "scale": 2,
+   "page": "Message box (double-tap FUNC)",
+   "state": "Double-tap FUNC again: GLOBAL MUTE, and FUNC + TRACK is stock's mute again."
+  }
+ ]
+}

@@ -3,7 +3,8 @@
 // library adds its id here in the same change. Other modules' conflict lists may still name them (scripts/machine-modules.mjs).
 // No imports: the module checks read it in plain Node.
 export const RETIRED_DIGI_MODULE_IDS: Readonly<Partial<Record<'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'analog-four-mkii' | 'model-cycles', readonly string[]>>> = {
-  'analog-rytm-mkii': ['pipo-loop', 'improved-performance'], // #1650 (16 November 2026), #1944 (21 November 2026)
+  // #1650 (16 November 2026), #1944 (21 November 2026), #2008 (Pad Pressure Fix, into the base), QPER Live Rec (into Improved Modulation, 25 November 2026)
+  'analog-rytm-mkii': ['pipo-loop', 'improved-performance', 'chromatic-aftertouch-fix', 'qperf'],
   digitakt: ['digihealth', 'digineighbor', 'digislicer', // withdrawn 27 November 2026
     'digichain', 'digieq', 'digimatrix', 'digimono', 'digipoly', 'digiutils', 'digisophie', 'ctrlall', 'kitab', 'realunits', 'tracksolo', 'midi-loopback', 'dt-fm'], // 28 November 2026
   digitone: ['digihealth', 'digitables', 'digihoard', 'digiprism', 'digireel', 'digiswarm', 'digitide', 'digitriad', // withdrawn 27 November 2026

@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "phaser",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "444432b1f6b364efd29f1101cc51b551c30204fa032b9cac30b70cb7b1fc8807",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-25",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "Approved by repeat98 in chat on 25 Dec 2026 (\"bring everything live that we worked on\"), after a report of 24 Dec that named this update and that it still needed a run on the unit, and \"you can also do hardware runs for the module updates, make sure they sound the same if possible\". The runs followed the same day; the owner has not listened to this version.",
+  "reason": "0.1.1 does the same sound with fewer DSP cycles. This package ran on the owner's MKII on 25 Dec: priced, one instance on every track that takes it, 150 Part changes and recorded against 0.1.0, without a stop or a skipped frame. The recordings of 0.1.0 and 0.1.1 match with the sweep held still; the moving sweep was compared in the emulator only, bit for bit. Not tested: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure."
+}

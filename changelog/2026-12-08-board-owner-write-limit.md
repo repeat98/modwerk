@@ -1,0 +1,1 @@
+Developer tools: the agent board no longer limits the owner's writes to 30 an hour. pr:ready renews every claim a pull request adds on each run, so a release with a dozen modules hit the limit after two runs and stopped with "Too many requests". Everyone else keeps the limit; the owner already had no limit on how many claims they hold.

@@ -7,6 +7,7 @@ import { accountHref } from './member-access'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
 import { SUPPORT_URL } from '../config/support'
 import type { AnnouncementVisibility } from './notification-contract'
+import { EmailFrequencySurveyAdmin } from './EmailFrequencySurveyAdmin'
 
 type Sent = { id: string; slug: string; title: string; body: string; url: string | null; module_id: string | null; created_at: string; reads: number; audience: number; visibility: AnnouncementVisibility
   /** Public card totals from every viewer, signed in or not, since `counts_started`. */
@@ -58,7 +59,7 @@ export function AnnouncementsPanel() {
     } catch (error) { setError(errorText(error)) } finally { setBusy(false) }
   }
   const ready = title.trim().length >= 3 && !!body.trim() && slug.length >= 3
-  return <section className="configuration-section announcements-admin">
+  return <><EmailFrequencySurveyAdmin /><section className="configuration-section announcements-admin">
     <h2>Compose an announcement</h2>
     <p className="service-note">Public announcements appear as a dismissible floating card for everyone, including signed-out visitors. Only the latest announcement is shown; dismissed news stays quiet. Signed-in announcements appear in the bell of verified members who joined before they were sent. Neither is emailed.</p>
     <div className="announcement-compose">
@@ -112,5 +113,5 @@ export function AnnouncementsPanel() {
         <button type="button" className="button button-quiet announcement-remove" disabled={busy} onClick={() => void retract(item)} aria-label={'Remove ' + item.title}>Remove</button>
       </li>
     })}</ul> : <p className="service-note">Nothing has been announced yet.</p>}
-  </section>
+  </section></>
 }

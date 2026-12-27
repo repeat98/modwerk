@@ -153,10 +153,12 @@ export function judgeRecord(record, options = {}) {
 /** Whether a record's numbers were measured on the module's current source: its `sourceSha256`, written by
  * `perf:audit check FILE --stamp`, against modulePerformanceSourceSha256. `required` (a module listed from the day stamps began,
  * or a draft judged as a release) turns a missing stamp from a note into a failure; a stamp for other source always fails.
- * `earlierSha256`, from moduleEarlierPerformanceSourceSha256, is what a stamp written before presentation/ left the hash names. */
+ * `earlierSha256`, from moduleEarlierPerformanceSourceSha256, is what stamps written before art and a listing's files left the
+ * hash name (one hash or a list). */
 export function stampVerdict(record, sourceSha256, required, file = '<module>/evidence/performance.json', earlierSha256 = undefined) {
-  if (earlierSha256 && record?.sourceSha256 === earlierSha256 && earlierSha256 !== sourceSha256)
-    return { state: 'ok', detail: 'measured on this source (' + earlierSha256.slice(0, 12) + '…, a stamp from before art left it; the next --stamp writes ' + sourceSha256.slice(0, 12) + '…)' }
+  const earlier = [earlierSha256].flat().filter(Boolean)
+  if (record?.sourceSha256 !== sourceSha256 && earlier.includes(record?.sourceSha256))
+    return { state: 'ok', detail: 'measured on this source (' + record.sourceSha256.slice(0, 12) + '…, a stamp from before art and a listing\'s files left the hash; the next --stamp writes ' + sourceSha256.slice(0, 12) + '…)' }
   const fix = 'measure again on this source, then npm run perf:audit -- check ' + file + ' --stamp'
   if (record?.sourceSha256 === undefined) return required
     ? { state: 'fail', detail: 'its numbers name no source, so nothing shows they were measured on this code', fix: 'npm run perf:audit -- check ' + file + ' --stamp, right after you measure' }
@@ -175,8 +177,8 @@ export function priceLimits(document) {
 
 /** Whether the owner's approval binds this exact module version and native source. That hash covers the module's whole folder,
  * its performance record included, so a record it covers needs no stamp of its own. */
-export function approvalCoversSource(approval, id, version, sourceSha256) {
-  return approval?.kind === 'owner-approved-update' && approval.approvedBy === 'repeat98' && approval.id === id && approval.version === version &&
+export function approvalCoversSource(approval, id, version, sourceSha256, signer = by => by === 'repeat98') {
+  return approval?.kind === 'owner-approved-update' && signer(approval.approvedBy) && approval.id === id && approval.version === version &&
     HEX64.test(sourceSha256 ?? '') && approval.sourceSha256 === sourceSha256
 }
 
@@ -184,8 +186,8 @@ export function approvalCoversSource(approval, id, version, sourceSha256) {
  * The publication validator separately validates the complete approval and documentation.
  * A cycles row may also be excused when only the static bound is missing and a measurement with its budget is given (code whose cost
  * lies in stock routines nothing here bounds); a measurement over its budget, or without one, is never excused. Measured failures and ordinary audit verdicts remain failures. */
-export function ownerWaivedPerformanceRow(record, row, approval, sourceSha256) {
-  if (row.state !== 'fail' || !approvalCoversSource(approval, record.module, record.version, sourceSha256) || !Array.isArray(approval.waived)) return false
+export function ownerWaivedPerformanceRow(record, row, approval, sourceSha256, signer) {
+  if (row.state !== 'fail' || !approvalCoversSource(approval, record.module, record.version, sourceSha256, signer) || !Array.isArray(approval.waived)) return false
   if (row.name === 'cycles') return approval.waived.includes('chip-worst-case-cycles') && record.kind === 'coldfire' && record.cycles?.unit === 'cycles/event' && record.cycles.static === null && (['measured', 'budget'].every(key => record.cycles[key] === null) || (['measured', 'budget'].every(key => positive(record.cycles[key])) && record.cycles.measured <= record.cycles.budget)) && text(record.cycles.method, 10)
   if (!approval.waived.includes('current-build-hardware') || record.kind !== 'coldfire') return false
   if (row.name === 'stock benchmark') return ['stockLongestUs', 'moduleLongestUs', 'stockIdlePercent', 'moduleIdlePercent'].every(key => record.load?.[key] === null) && text(record.load?.method, 10)

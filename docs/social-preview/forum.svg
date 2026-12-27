@@ -1,0 +1,37 @@
+<!-- Modwerk link preview, forum. Full sleeve: paper, ink and one spot ink (vermilion). The renderer inserts the brand mark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}.c{fill:none;stroke:#1e1c1a;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}</style>
+  <defs>
+    <pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="5" cy="5" r="3"/></pattern>
+    <filter id="cut" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1280" height="710" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="cut-s" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.24 0 0 0 -0.065"/></filter>
+  </defs>
+  <rect class="p" width="1200" height="630"/>
+
+  <!-- A thread: an earlier halftone bubble, the vermilion reply, the ink bubble talking now with three lines of paper. Paper rims cut the stack apart. -->
+  <g filter="url(#cut)">
+    <path fill="url(#ht)" transform="rotate(3 1000 20)" d="M744 -90H1256A44 44 0 0 1 1300 -46V86A44 44 0 0 1 1256 130H806L712 198L752 130H744A44 44 0 0 1 700 86V-46A44 44 0 0 1 744 -90Z"/>
+    <g transform="rotate(-4 1070 209)"><path class="p" stroke="#e9e3d6" stroke-width="24" stroke-linejoin="round" d="M914 84H1226A44 44 0 0 1 1270 128V290A44 44 0 0 1 1226 334H1160L1176 414L1096 334H914A44 44 0 0 1 870 290V128A44 44 0 0 1 914 84Z"/><path class="s" d="M914 84H1226A44 44 0 0 1 1270 128V290A44 44 0 0 1 1226 334H1160L1176 414L1096 334H914A44 44 0 0 1 870 290V128A44 44 0 0 1 914 84Z"/></g>
+    <g transform="rotate(-3 865 323)">
+      <path class="p" stroke="#e9e3d6" stroke-width="24" stroke-linejoin="round" d="M704 196H1026A44 44 0 0 1 1070 240V406A44 44 0 0 1 1026 450H816L700 522L740 450H704A44 44 0 0 1 660 406V240A44 44 0 0 1 704 196Z"/>
+      <path fill="url(#ht)" transform="translate(-20 20)" d="M704 196H1026A44 44 0 0 1 1070 240V406A44 44 0 0 1 1026 450H816L700 522L740 450H704A44 44 0 0 1 660 406V240A44 44 0 0 1 704 196Z"/>
+      <path class="k" d="M704 196H1026A44 44 0 0 1 1070 240V406A44 44 0 0 1 1026 450H816L700 522L740 450H704A44 44 0 0 1 660 406V240A44 44 0 0 1 704 196Z"/>
+      <g class="p"><rect x="714" y="251" width="330" height="32" rx="16"/><rect x="714" y="307" width="268" height="32" rx="16"/><rect x="714" y="363" width="178" height="32" rx="16"/></g>
+    </g>
+  </g>
+
+  <!-- Words. Mark tile 78 at (56 52); kicker 226; headline 96/90 at 328 and 418; supporting line 472; bottom row 568. -->
+  <g filter="url(#cut-s)"><rect class="k" x="56" y="52" width="78" height="78" rx="16"/></g>
+  <g transform="translate(62 58)"><!-- MODWERK_MARK --></g>
+  <g fill="#1e1c1a" font-family="Host Grotesk, sans-serif" font-weight="700">
+    <text x="154" y="107" font-size="46" letter-spacing="-1">Modwerk</text>
+    <text x="56" y="226" fill="#e0543a" font-size="28" font-weight="600">Talk it through</text>
+    <g font-size="96" letter-spacing="-3"><text x="52" y="328">Modwerk</text><text x="52" y="418">forum.</text></g>
+    <text x="56" y="472" fill="#2d2d2d" font-size="30" font-weight="500">Questions, ideas and mods in the making.</text>
+    <text x="56" y="568" font-size="26" font-weight="600">Help · Ideas · Showcase · Development</text>
+    <text x="1144" y="568" font-size="28" text-anchor="end">modwerk.app/forum</text>
+  </g>
+
+  <rect width="1200" height="630" filter="url(#grain)"/>
+</svg>

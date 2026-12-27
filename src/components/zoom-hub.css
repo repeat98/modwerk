@@ -38,7 +38,7 @@
 .zoom-patch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .zoom-patch-list button { display: flex; width: 100%; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .zoom-patch-list button span { min-width: 2ch; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.zoom-patch-list button[aria-current] { border-color: var(--accent); color: var(--accent); }
+.zoom-patch-list button[aria-current] { background: var(--accent-soft); color: var(--text); }
 .zoom-patch-list button:disabled { cursor: default; opacity: .6; }
 .zoom-patch-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
 .zoom-patch-apply p { flex: 1 1 16rem; margin: 0; }
@@ -50,7 +50,7 @@
 .zoom-parameter-dial { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--control-border); border-radius: 50%; background: var(--field); color: var(--accent); }
 .zoom-parameter-dial::before { content: ''; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-hover); }
 .zoom-parameter-dial::after { content: ''; position: absolute; inset: 7px 20px; border-radius: 2px; background: linear-gradient(currentColor 8px, transparent 8px); transform: rotate(var(--rotation)); }
-.zoom-parameter-dial:has(input:not(:disabled)):hover { border-color: var(--accent); }
+.zoom-parameter-dial:has(input:not(:disabled)):hover { border-color: var(--line-hover); }
 .zoom-parameter-dial:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 .zoom-parameter-dial:has(input:disabled) { color: var(--muted); }
 .zoom-parameter-dial input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; touch-action: none; }

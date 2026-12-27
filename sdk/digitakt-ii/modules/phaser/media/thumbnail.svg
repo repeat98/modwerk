@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-phaser" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-phaser" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="77"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-phaser" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="97" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-phaser)">
+    <circle class="k" cx="76" cy="22" r="5"/>
+    <circle class="k" cx="114" cy="22" r="6.6"/>
+    <circle class="k" cx="152" cy="22" r="8.2"/>
+    <circle class="k" cx="190" cy="22" r="9.8"/>
+    <circle class="k" cx="228" cy="22" r="11.4"/>
+    <circle class="k" cx="266" cy="22" r="13"/>
+    <polygon class="s" points="54,152 54,120 56,118.9 58,115.8 60,111 62,104.9 64,98.2 66,91.3 68,85 70,79.4 72,74.9 74,71.5 76,69.1 78,67.6 80,66.7 82,66.3 84,66.1 86,66 88,66 90,66 92,66 94,66 96,66 98,66 100,66 102,66 104,66 106,66 108,66 110,66 112,66 114,66 116,66 118,66 120,66 122,66 124,66 126,66 128,66 130,66 132,66 134,66 136,66 138,66 140,66 142,66 144,66 146,66 148,66 150,66 152,66 154,66 156,66 158,66 160,66 162,66 164,66 166,66 168,66 170,66 172,66 174,66 176,66 178,66.1 180,66.4 182,66.9 184,68 186,69.8 188,72.5 190,76.3 192,81.1 194,87 196,93.6 198,100.4 200,107 202,112.7 204,117.1 206,119.5 208,119.9 210,118.1 212,114.4 214,109 216,102.7 218,95.9 220,89.1 222,83 224,77.8 226,73.6 228,70.6 230,68.5 232,67.2 234,66.5 236,66.2 238,66 240,66 242,66 244,66 246,66 248,66 250,66 252,66 254,66 256,66 258,66 260,66 262,66 264,66 266,66 268,66 270,66 272,66 274,66 276,66 278,66 280,66 282,66 284,66 284,152"/>
+    <rect class="k" x="46" y="152" width="246" height="10" rx="5"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-phaser)"/>
+</svg>

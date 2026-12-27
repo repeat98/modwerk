@@ -7,12 +7,12 @@ with repeat98's float references (dsp808.Voice, dsp909.Voice) at 48 kHz.
 For each scenario prints the residual (reference minus C) in dB below the
 reference's peak. --wav writes both renders as 48 kHz WAVs for listening.
 The 909's reference runs 16 samples a call, as the engine steps its control, with
-its phase at 32 bits (phase32; --p24 for the model's own 24). Known residuals:
-the 808 at velocity 127 and LOW 90 in its first three samples (-23 dB, as before
-0.1.7), the 909 after a retrig while its noise filters settle (the engine rests
-them between hits, the model runs them: -49 dB at defaults, -35 dB at ATK and
-ACNT 127, for about 1 ms), and the model's
-other 24-bit words late in long hits (-41 dB at DECAY 127)."""
+its phase at 32 bits (phase32; --p24 for the model's own 24). A retrig is
+compared with a fresh model voice from the retrig on: on the Rytm every hit starts
+from a voice at rest (0.2.3), where the model keeps the last hit's filters, thump,
+click and noise. Known residuals: the 808 at velocity 127 and LOW 90 in its first
+three samples (-23 dB, as before 0.1.7), and the model's other 24-bit words late in
+long hits (-41 dB at DECAY 127)."""
 import array
 import inspect
 import math
@@ -83,6 +83,8 @@ def render_py(model, kn, blocks, retrig):
     out = []
     for b in range(blocks):
         trig = 0 if b in (0, retrig) else None
+        if b == retrig:     # every hit starts from a voice at rest on the Rytm (ab_trig): a new model voice
+            v = VOICE909(quantized=False) if model else dsp808.Voice()
         if model:   # the 909 steps its control every 16 samples, as on the Octatrack
             out += v.block(k, trig=trig, frames=16) + v.block(k, frames=16)
         else:

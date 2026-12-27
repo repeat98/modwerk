@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 3,
+  "id": "control-all-config",
+  "name": "Control All Config",
+  "version": "0.1.0-experimental",
+  "machine": "model-cycles",
+  "category": "system",
+  "exclusive": false,
+  "author": {
+    "github": "durchgemacht",
+    "credits": [
+      "durchgemacht"
+    ]
+  },
+  "maintainers": [
+    "durchgemacht"
+  ],
+  "presentation": {
+    "label": "CONTROL ALL CONFIG",
+    "family": "Performance",
+    "summary": "Choose which tracks follow Control All. Hold TRACK and press TRIG 1-6.",
+    "overview": "Hold TRACK and turn a knob, and all six tracks change: that is Control All. With this module you choose which tracks follow. Hold TRACK and press TRIG 1-6 to take a track out or put it back. While you hold TRACK, TRIG 1-6 light for the tracks that follow. It works for knob turns, LFO settings, PUNCH, GATE and the machine choice. The active track always follows. When you switch the unit on, all six tracks follow again.",
+    "highlights": [
+      "Take single tracks out of Control All",
+      "TRIG 1-6 light for the tracks that follow",
+      "Works for knobs, LFO settings, PUNCH, GATE and the machine choice",
+      "The active track always follows"
+    ],
+    "usage": [
+      "Hold TRACK and press TRIG 5 and TRIG 6. Their lights go out.",
+      "Hold TRACK and turn DECAY. Tracks 5 and 6 keep their value.",
+      "Hold TRACK and press TRIG 5 and TRIG 6 again to put them back."
+    ]
+  },
+  "access": {
+    "location": "TRACK + TRIG 1-6",
+    "steps": [
+      "Hold TRACK. TRIG 1-6 light for the tracks that follow.",
+      "Press TRIG 1-6 to take a track out or put it back."
+    ],
+    "screenshots": [
+      "media/control-all-sweep.png"
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.13"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.13 only, on Modwerk's Model:Cycles base (6ecdd4b9 or later).",
+      "The choice is not saved: when you switch the unit on, all six tracks follow.",
+      "The active track always follows, even when its TRIG is dark.",
+      "Volume and pan (hold TRACK, turn LEVEL/DATA) still change on all six tracks."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.3",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_key_leds",
+      "ev_tick"
+    ],
+    "claims": [
+      "key:TRACK+TRIG1",
+      "key:TRACK+TRIG2",
+      "key:TRACK+TRIG3",
+      "key:TRACK+TRIG4",
+      "key:TRACK+TRIG5",
+      "key:TRACK+TRIG6"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 532,
+    "fastBytes": 0,
+    "load": {
+      "display": "None in the audio path: key handling, one LED pass while TRACK is held and a skip test in the Control All loops",
+      "method": "static",
+      "conditions": "Static: the five sites run only when Control All applies a change; ev_key and ev_tick do a few compares; ev_key_leds sets six LEDs only while TRACK is held. Not a measurement."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "c61464b67dc7182052e0e31973ba13f4a2bad6477833422b42eed63ab9d0beb0",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Model:Cycles",
+      "release": "1.13",
+      "testedOn": "2026-12-03",
+      "tester": "durchgemacht",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13, 3 December 2026: this source linked into image CC01 (sha256 eb0e579f…, Modwerk's base 6ecdd4b9, beside Attack and the author's MAXSAW). With tracks 5 and 6 taken out, DECAY, PUNCH, LFO destination and depth, Attack and the machine choice reach tracks 1-4 only; the active track follows although it is out; TRIG keys held before TRACK and with PATTERN behave. An earlier image of the same source: a power cycle brings every track back.",
+      "limitations": [
+        "Not loaded over USB."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the submitter's Model:Cycles (OS 1.13, base 6ecdd4b9, beside Attack): with tracks 5 and 6 taken out, knob turns, LFO settings, PUNCH and the machine choice reach tracks 1-4 only, and the active track always follows. After a power cycle every track follows again (an earlier image of the same source).",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Hold TRACK and press TRIG 5 and TRIG 6. Their lights go out.",
+          "Hold TRACK and turn DECAY. Tracks 5 and 6 keep their value.",
+          "Hold TRACK and press TRIG 5 and TRIG 6 again to put them back."
+        ]
+      },
+      "screenshots": [
+        "media/control-all-sweep.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by durchgemacht and Claude. It names OS 1.13 routines by address only; each site is an address, a length and a SHA-256."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Control All Config: four tracks follow the knob, two keep their value",
+      "alt": "One knob and six lines to the tracks: four move together, the lines to tracks 5 and 6 are cut",
+      "credit": "durchgemacht",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/control-all-sweep.png",
+      "kind": "screenshot",
+      "caption": "Hold TRACK and turn SWEEP. The display is the same as without the module; TRIG 1-6 light for the tracks that follow.",
+      "alt": "Display: Perc Sweep, the value 64",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1856201b12e2eea168a81613dfb89ed4f259614dfe6b869b5ff3846afabec733",
+        "setup": "The submitter's Model:Cycles on OS 1.13, image MX03: Modwerk's Model:Cycles base 6ecdd4b9 with this package (f777df2b...), Attack and the author's MAXSAW linked in. The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    }
+  ]
+}

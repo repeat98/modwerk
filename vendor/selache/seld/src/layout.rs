@@ -1,0 +1,1198 @@
+// SPDX-License-Identifier: GPL-3.0
+// layout.rs --- Section placement into memory segments
+// Copyright (c) 2026 Jakob Kastelic
+
+use std::collections::HashMap;
+
+use selelf::elf::{SHT_NOBITS, SHT_PROGBITS};
+
+use crate::error::{Error, Result};
+use crate::gc::LiveSections;
+use crate::ldf_ast::{Ldf, MemorySegment, OutputSection, SectionQualifier};
+use crate::place::{Density, Pinned};
+use crate::resolve::InputObject;
+
+const L2_BW_START: u32 = 0x2000_0000;
+const L2_BW_END: u32 = 0x2010_0000;
+const L2_SW_ALIAS_START: u32 = 0x00b8_0000;
+
+/// Convert a byte-addressed RAM location that holds SW/VISA code into
+/// the PM short-word address used by relocations and ELF section headers.
+///
+/// L1 SW code follows the simple `byte / 2` mapping. L2 is different on
+/// ADSP-21569: the executable 16-bit alias starts at 0x00b80000, while
+/// the byte/fabric address starts at 0x20000000.
+pub(crate) fn sw_pm_address(byte_addr: u32) -> u32 {
+    if (L2_BW_START..L2_BW_END).contains(&byte_addr) {
+        L2_SW_ALIAS_START + (byte_addr - L2_BW_START) / 2
+    } else {
+        byte_addr / 2
+    }
+}
+
+/// A section that has been placed at a final address.
+#[derive(Debug, Clone)]
+pub struct PlacedSection {
+    pub output_name: String,
+    pub object_idx: usize,
+    pub input_section_idx: usize,
+    pub address: u32,
+    pub size: u32,
+    pub data: Vec<u8>,
+    pub is_nobits: bool,
+    pub qualifier: SectionQualifier,
+    pub target_memory: String,
+}
+
+/// The result of laying out all sections.
+#[derive(Debug)]
+pub struct Layout {
+    pub placed: Vec<PlacedSection>,
+    pub entry_address: Option<u32>,
+    /// Memory region name -> (start, end) in byte addresses. End is
+    /// inclusive of the last usable byte. Populated from the LDF
+    /// MEMORY block; makes region endpoints available to the script
+    /// expression evaluator for symbols like `mem_heap` and
+    /// `MEMORY_START(...)`.
+    pub memory_regions: std::collections::HashMap<String, (u32, u32)>,
+    /// Reserve name -> (start byte address, length in bytes). A
+    /// `RESERVE` inside an output section carves out a fixed block at
+    /// the current cursor position in the target segment. A
+    /// subsequent `RESERVE_EXPAND` grows the block to cover whatever
+    /// space is still free after normal placement completes. The
+    /// evaluator consults this map when a reserve's name or its
+    /// length name appears in a constant expression.
+    pub reserves: std::collections::HashMap<String, (u32, u32)>,
+}
+
+/// Tracks allocation position within a memory segment.
+struct SegmentCursor {
+    current: u32,
+    /// Inclusive last unit address of the segment. `end` is the last
+    /// usable unit, not a half-open limit; a section that ends
+    /// exactly at `end + 1` (i.e. `aligned + size_units == end + 1`)
+    /// still fits.
+    end: u32,
+    /// Segment name, used in overflow error messages.
+    name: String,
+    /// Bytes per addressable unit inside this segment. SHARC memory
+    /// segments with `WIDTH(48)` (program memory) address 48-bit
+    /// instructions; the ELF section data for that segment is six
+    /// bytes per unit. `WIDTH(32)` data segments store one
+    /// 32-bit word per unit (four bytes per unit). `WIDTH(8)` byte
+    /// segments address individual bytes. An input section's
+    /// `sh_size` comes from ELF in bytes, so the allocator converts
+    /// it to unit count before comparing to `START`/`END`, which are
+    /// in unit addresses.
+    byte_stride: u32,
+}
+
+impl SegmentCursor {
+    fn new(seg: &MemorySegment) -> Self {
+        Self {
+            current: seg.start,
+            end: seg.end,
+            name: seg.name.clone(),
+            byte_stride: byte_stride_for_width(seg.width),
+        }
+    }
+
+    /// Room for `size_bytes` at `align`, the last `held` units of the
+    /// segment left free.
+    fn allocate(&mut self, size_bytes: u32, align: u32, held: u32, section_name: &str) -> Result<u32> {
+        let effective_align = if align == 0 { 1 } else { align };
+        let aligned = (self.current + effective_align - 1) & !(effective_align - 1);
+        // Convert the byte size into unit count (words for PM,
+        // dwords for DM, bytes for BW). Round up so that a
+        // partially-filled final unit is still counted.
+        let size_units = size_bytes.div_ceil(self.byte_stride.max(1));
+        // The segment spans `[start, end]` inclusive in unit
+        // addresses. The section occupies `[aligned, aligned +
+        // size_units - 1]`, so the first unit past the section is
+        // `aligned + size_units`. That value must be no greater
+        // than `end + 1` for the section to fit. A section that
+        // does not fit is a hard error: the caller gets a precise
+        // message naming the section, the target segment, the
+        // requested unit count, and the number of units still
+        // available from the current cursor.
+        let end_exclusive = self.end.saturating_add(1).saturating_sub(held).max(self.current);
+        if aligned > end_exclusive || size_units > end_exclusive - aligned {
+            let remaining = end_exclusive.saturating_sub(aligned);
+            return Err(Error::LayoutOverflow {
+                section: section_name.to_string(),
+                segment: self.name.clone(),
+                requested: size_units,
+                remaining,
+            });
+        }
+        self.current = aligned + size_units;
+        Ok(aligned)
+    }
+}
+
+/// Translate a memory segment `WIDTH(n)` declaration to the number of
+/// bytes that occupy one addressable unit of that segment in the
+/// corresponding ELF section data. Unknown widths fall back to 1 so
+/// the allocator remains usable on unusual memory definitions.
+pub(crate) fn byte_stride_for_width(width: u32) -> u32 {
+    match width {
+        0..=8 => 1,
+        9..=16 => 2,
+        17..=32 => 4,
+        33..=48 => 6,
+        49..=64 => 8,
+        _ => 1,
+    }
+}
+
+/// Perform section layout according to the LDF.
+///
+/// `live_sections` is the result of the preceding GC pass. Any
+/// `(object, section)` pair not marked live is silently skipped by
+/// both the placement loop and the orphan sweep: a dead section is
+/// not an error, it is simply not emitted. A live section that no
+/// LDF rule claims is still the `OrphanSection` error path.
+/// Whether an LDF input-section name matches a section: exactly, or by
+/// prefix when it ends in `*` (`seg_auto_swco.*`).
+pub fn section_matches(pattern: &str, name: &str) -> bool {
+    pattern.strip_suffix('*').map_or(pattern == name, |p| name.starts_with(p))
+}
+
+pub fn layout(
+    ldf: &Ldf,
+    objects: &[InputObject],
+    variables: &HashMap<String, Vec<String>>,
+    entry_name: Option<&str>,
+    live_sections: &LiveSections,
+) -> Result<Layout> {
+    layout_by_heat(ldf, objects, variables, entry_name, live_sections, &Density::new(), &Pinned::new())
+}
+
+/// The layout, with the sections a wildcard rule matches placed in order
+/// of `density` (heat per byte, `place.rs`), so the fast blocks go to what
+/// is used most.
+pub fn layout_by_heat(
+    ldf: &Ldf,
+    objects: &[InputObject],
+    variables: &HashMap<String, Vec<String>>,
+    entry_name: Option<&str>,
+    live_sections: &LiveSections,
+    density: &Density,
+    pinned: &Pinned,
+) -> Result<Layout> {
+    let mut placed = Vec::new();
+
+    // Build segment cursors
+    let mut cursors: HashMap<String, SegmentCursor> = HashMap::new();
+    for seg in &ldf.memory {
+        cursors.insert(seg.name.clone(), SegmentCursor::new(seg));
+    }
+
+    // Memory region byte-address map. Converts the segment's unit
+    // addresses into byte addresses suitable for the script
+    // evaluator. A `WIDTH(48)` PM segment with `START(0x00090000)`
+    // yields byte range `0x00090000*6 ... 0x000900a7*6 + 5`; the
+    // conversion keeps the start unchanged so addresses resolved by
+    // relocation and addresses seen by host tools line up without
+    // extra translation. End is inclusive.
+    let mut memory_regions: HashMap<String, (u32, u32)> = HashMap::new();
+    for seg in &ldf.memory {
+        memory_regions.insert(seg.name.clone(), (seg.start, seg.end));
+    }
+
+    // Track which (object_idx, section_idx) pairs have already been
+    // placed by an earlier output-section rule. Placement is
+    // winner-takes-all: the first LDF output-section rule to claim
+    // an input section gets to own it, and every later rule ignores
+    // that section. Without this, a wildcarded `$OBJS_LIBS(seg_pmco)`
+    // spec placed in several output sections would duplicate every
+    // library member's `seg_pmco` into each of them, overflowing the
+    // destination memory segments.
+    let mut claimed: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+
+    // Reserve allocations. Keyed by reserve base name; the value is a
+    // mutable (start, length) pair in byte units. Each entry is
+    // initialized when the first `RESERVE(name, ...)` directive fires
+    // and may be grown by a later `RESERVE_EXPAND(name, ...)`.
+    let mut reserves: HashMap<String, (u32, u32)> = HashMap::new();
+
+    // Process each processor's sections
+    for proc in &ldf.processors {
+        for (at, out_sec) in proc.sections.iter().enumerate() {
+            // Allocate the reserve (if any) for this output section
+            // before claiming input sections. RESERVE grabs space at
+            // the current cursor position; RESERVE_EXPAND grows the
+            // existing reservation to absorb whatever space remains
+            // in the same target segment.
+            if let Some(r) = &out_sec.reserve {
+                allocate_reserve(r, &out_sec.target_memory, &mut cursors, &mut reserves)?;
+            }
+            place_output_section(
+                out_sec,
+                &proc.sections[at + 1..],
+                objects,
+                variables,
+                &mut cursors,
+                &mut placed,
+                &mut claimed,
+                live_sections,
+                density,
+                pinned,
+            )?;
+        }
+    }
+
+    // Second pass: handle `RESERVE_EXPAND` directives. A plain
+    // RESERVE carved out a fixed chunk of its target segment above.
+    // An expanding reserve also wants to soak up whatever space is
+    // still free in the same segment after every placement and
+    // every later plain RESERVE has run. Expanding happens here,
+    // after the full placement loop, so that the reserve learns the
+    // true remaining capacity.
+    for proc in &ldf.processors {
+        for out_sec in &proc.sections {
+            let Some(r) = &out_sec.reserve else { continue };
+            if !r.expand || r.name.is_empty() {
+                continue;
+            }
+            let Some(entry) = reserves.get_mut(&r.name) else {
+                continue;
+            };
+            let Some(cur) = cursors.get_mut(&out_sec.target_memory) else {
+                continue;
+            };
+            // High-end placement: the reserve starts at some address
+            // near the top of its target segment and the unclaimed
+            // free tail sits *below* it, between `cur.current` and
+            // the reserve's current start. Grow the reserve downward
+            // by moving its base to `cur.current` and expanding the
+            // length to cover everything from there to the original
+            // top of the reserve.
+            let stride = cur.byte_stride.max(1);
+            let cur_byte = cur.current.saturating_mul(stride);
+            let original_end_byte = entry.0 + entry.1;
+            if cur_byte < original_end_byte {
+                entry.0 = cur_byte;
+                entry.1 = original_end_byte - cur_byte;
+            }
+            // Mark the segment fully consumed: any later sections
+            // targeting it would now overlap the expanded reserve.
+            cur.current = cur.end.saturating_add(1);
+        }
+    }
+
+    // Orphan detection: any *live* PROGBITS / NOBITS input section
+    // that carries non-trivial content but was never claimed by an
+    // LDF output rule is a hard link failure. A section that is
+    // dead under garbage collection is not an orphan; it was
+    // already silently dropped above by the `is_live` check in
+    // `place_output_section`, which never attempted to place it in
+    // the first place. Live-but-unplaced still fires: that means
+    // the LDF has no rule for a section the code graph actually
+    // needs, which is a real LDF gap.
+    for (obj_idx, obj) in objects.iter().enumerate() {
+        for (sec_idx, sec_name) in obj.section_names.iter().enumerate() {
+            if claimed.contains(&(obj_idx, sec_idx)) {
+                continue;
+            }
+            if !live_sections.is_live(obj_idx, sec_idx) {
+                continue;
+            }
+            if sec_name == crate::place::PLACE_FACTS {
+                continue;
+            }
+            let sec = &obj.sections[sec_idx];
+            let is_nobits = sec.sh_type == SHT_NOBITS;
+            if sec.sh_type != SHT_PROGBITS && !is_nobits {
+                continue;
+            }
+            if sec.sh_size == 0 {
+                continue;
+            }
+            return Err(Error::OrphanSection {
+                section: sec_name.clone(),
+                object: obj.path.clone(),
+            });
+        }
+    }
+
+    // Resolve entry point address
+    let entry_address = if let Some(entry) = entry_name {
+        // Look for the entry symbol in placed sections' objects
+        find_entry_address(entry, objects, &placed)
+    } else {
+        // Check processor ENTRY directives
+        ldf.processors
+            .iter()
+            .filter_map(|p| p.entry.as_deref())
+            .find_map(|name| find_entry_address(name, objects, &placed))
+    };
+
+    Ok(Layout {
+        placed,
+        entry_address,
+        memory_regions,
+        reserves,
+    })
+}
+
+/// Allocate a RESERVE directive inside an output section. The
+/// reserve's initial length comes from the LDF (which is zero for
+/// RESERVE_EXPAND, which will be grown to fill in the post-pass);
+/// its alignment is also specified. The allocation advances the
+/// target cursor so subsequent input-section placements do not
+/// overlap the reservation. A zero-name reserve is ignored.
+fn allocate_reserve(
+    r: &crate::ldf_ast::Reserve,
+    target: &str,
+    cursors: &mut HashMap<String, SegmentCursor>,
+    reserves: &mut HashMap<String, (u32, u32)>,
+) -> Result<()> {
+    if r.name.is_empty() || target.is_empty() {
+        return Ok(());
+    }
+    let cursor = cursors.get_mut(target).ok_or_else(|| {
+        Error::Parse(format!(
+            "reserve `{}` targets unknown memory `{}`",
+            r.name, target
+        ))
+    })?;
+    let align_bytes = if r.align == 0 { 1 } else { r.align };
+    let stride = cursor.byte_stride.max(1);
+    // Alignment is expressed in bytes; convert to unit addresses
+    // using the segment's byte stride. Rounding up ensures that a
+    // sub-unit alignment value still produces a well-defined aligned
+    // position. A zero result is bumped to one.
+    let align_units = align_bytes.div_ceil(stride).max(1);
+    let length_units = r.length.div_ceil(stride);
+    // SHARC+ stacks live in a `RESERVE(...)` block, and startup.s
+    // expects `ldf_stack_space` to be the HIGH end of that region:
+    // `I7 = ldf_stack_space; B7 = I7; L7 = ldf_stack_length;` sets
+    // up a circular-buffer stack that wraps from B7 to B7+L7-1, so
+    // the first push writes at the top word of the buffer. RESERVE
+    // is anchored at the high end of its target memory; a
+    // low-end placement leaves the wrap pointing into bytes outside
+    // the reserved range and the first push corrupts whatever lives
+    // immediately before the stack.
+    //
+    // Place the reserve at the highest address that still fits:
+    // align the END point down to the aligned boundary, then
+    // subtract the length. Zero-length reserves keep the cursor
+    // untouched so the post-pass can size them.
+    let aligned_unit;
+    if length_units > 0 {
+        let end_exclusive = cursor.end.saturating_add(1);
+        if length_units > end_exclusive - cursor.current {
+            let remaining = end_exclusive.saturating_sub(cursor.current);
+            return Err(Error::LayoutOverflow {
+                section: r.name.clone(),
+                segment: cursor.name.clone(),
+                requested: length_units,
+                remaining,
+            });
+        }
+        let raw_start = end_exclusive - length_units;
+        aligned_unit = raw_start & !(align_units - 1);
+        // No room for both the alignment-induced gap and the reserve
+        // itself: fall back to low-end placement so the link does
+        // not silently truncate.
+        if aligned_unit < cursor.current {
+            let remaining = end_exclusive.saturating_sub(cursor.current);
+            return Err(Error::LayoutOverflow {
+                section: r.name.clone(),
+                segment: cursor.name.clone(),
+                requested: length_units,
+                remaining,
+            });
+        }
+        cursor.end = aligned_unit.saturating_sub(1);
+    } else {
+        aligned_unit = (cursor.current + align_units - 1) & !(align_units - 1);
+        cursor.current = aligned_unit;
+    }
+    let start_byte = aligned_unit.saturating_mul(stride);
+    // Record or merge the reserve entry. The first directive
+    // establishes the start address; a second directive with the
+    // same name (RESERVE_EXPAND after RESERVE) preserves the
+    // original start and updates only the length.
+    reserves
+        .entry(r.name.clone())
+        .and_modify(|e| {
+            if r.length > e.1 {
+                e.1 = r.length;
+            }
+        })
+        .or_insert((start_byte, r.length));
+    Ok(())
+}
+
+/// Whether an output section after this one also names input section
+/// `sec_name` of the object at `path`: one that does not fit here is then
+/// left for it.
+/// What a code section's function pays a run in each memory: its pinned
+/// accesses (`place::pinned`), the stack's in its block, the data's where
+/// an earlier rule put it.
+fn costs_by_memory(reads: &HashMap<crate::place::Target, f64>, placed: &[PlacedSection]) -> HashMap<String, f64> {
+    let mut cost: HashMap<String, f64> = HashMap::new();
+    for (t, n) in reads {
+        let mem = match t {
+            crate::place::Target::Stack => Some(crate::place::STACK_MEMORY.to_string()),
+            crate::place::Target::Data(o, sct) => placed
+                .iter()
+                .find(|p| p.object_idx == *o && p.input_section_idx == *sct)
+                .map(|p| p.target_memory.clone()),
+        };
+        if let Some(m) = mem {
+            *cost.entry(m).or_insert(0.0) += n;
+        }
+    }
+    cost
+}
+
+/// The memories of the later rules that name an input.
+fn later_memories(later: &[OutputSection], path: &str, sec_name: &str, variables: &HashMap<String, Vec<String>>) -> Vec<String> {
+    later
+        .iter()
+        .filter(|o| {
+            o.input_sections.iter().any(|spec| {
+                spec.sections.iter().any(|s| section_matches(s, sec_name))
+                    && object_matches(path, &resolve_object_refs(&spec.objects, variables))
+            })
+        })
+        .map(|o| o.target_memory.clone())
+        .collect()
+}
+
+fn named_later(later: &[OutputSection], path: &str, sec_name: &str, variables: &HashMap<String, Vec<String>>) -> bool {
+    later.iter().any(|o| {
+        o.input_sections.iter().any(|spec| {
+            spec.sections.iter().any(|s| section_matches(s, sec_name))
+                && object_matches(path, &resolve_object_refs(&spec.objects, variables))
+        })
+    })
+}
+
+/// The units that later rules naming their inputs outright (no
+/// wildcard) will take in `memory`: each live input they match that no
+/// rule has claimed yet, with its worst-case alignment padding, keyed by
+/// (object, section), and whether a rule after that one names it too,
+/// so that it can spill.
+fn held_for_later(
+    later: &[OutputSection],
+    memory: &str,
+    objects: &[InputObject],
+    variables: &HashMap<String, Vec<String>>,
+    claimed: &std::collections::HashSet<(usize, usize)>,
+    live_sections: &LiveSections,
+    stride: u32,
+) -> Vec<((usize, usize), u32, bool)> {
+    let mut held = Vec::new();
+    for (i, o) in later.iter().enumerate().filter(|(_, o)| o.target_memory == memory) {
+        let code = matches!(o.qualifier, SectionQualifier::Sw | SectionQualifier::Pm);
+        for spec in o.input_sections.iter().filter(|s| !s.sections.iter().any(|p| p.contains('*'))) {
+            let refs = resolve_object_refs(&spec.objects, variables);
+            for (oi, obj) in objects.iter().enumerate() {
+                if !object_matches(&obj.path, &refs) {
+                    continue;
+                }
+                for (si, name) in obj.section_names.iter().enumerate() {
+                    let sec = &obj.sections[si];
+                    if !spec.sections.iter().any(|p| section_matches(p, name))
+                        || claimed.contains(&(oi, si))
+                        || !live_sections.is_live(oi, si)
+                        || (sec.sh_type != SHT_PROGBITS && sec.sh_type != SHT_NOBITS)
+                        || held.iter().any(|(k, _, _)| *k == (oi, si))
+                    {
+                        continue;
+                    }
+                    let bytes = if code { (sec.sh_size + 3) & !3 } else { sec.sh_size };
+                    let align = o.alignment.unwrap_or(1).max(sec.sh_addralign).max(1);
+                    let can_spill = named_later(&later[i + 1..], &obj.path, name, variables);
+                    held.push(((oi, si), bytes.div_ceil(stride.max(1)) + align - 1, can_spill));
+                }
+            }
+        }
+    }
+    held
+}
+
+fn place_output_section(
+    out_sec: &OutputSection,
+    later: &[OutputSection],
+    objects: &[InputObject],
+    variables: &HashMap<String, Vec<String>>,
+    cursors: &mut HashMap<String, SegmentCursor>,
+    placed: &mut Vec<PlacedSection>,
+    claimed: &mut std::collections::HashSet<(usize, usize)>,
+    live_sections: &LiveSections,
+    density: &Density,
+    pinned: &Pinned,
+) -> Result<()> {
+    // The bytes still free in each memory as this rule starts: a later
+    // rule's memory takes code this one passes over only while it has
+    // the room.
+    let free: HashMap<String, u64> = cursors
+        .iter()
+        .map(|(n, c)| (n.clone(), u64::from((c.end + 1).saturating_sub(c.current)) * u64::from(c.byte_stride.max(1))))
+        .collect();
+    let cursor = cursors.get_mut(&out_sec.target_memory).ok_or_else(|| {
+        Error::Parse(format!(
+            "output section `{}` targets unknown memory `{}`",
+            out_sec.name, out_sec.target_memory
+        ))
+    })?;
+
+    // Apply section alignment if specified
+    let sec_align = out_sec.alignment.unwrap_or(1);
+
+    // What later rules place in this memory by name keeps its room: a
+    // section placed here first, by heat or otherwise, must leave it.
+    let held = held_for_later(
+        later,
+        &out_sec.target_memory,
+        objects,
+        variables,
+        claimed,
+        live_sections,
+        cursor.byte_stride,
+    );
+
+    for input_spec in &out_sec.input_sections {
+        // Resolve which objects this spec refers to
+        let obj_refs = resolve_object_refs(&input_spec.objects, variables);
+
+        // The matching sections, in object and section order; those a
+        // wildcard matches go hottest first.
+        let mut candidates: Vec<(usize, usize)> = Vec::new();
+        for (obj_idx, obj) in objects.iter().enumerate() {
+            if !object_matches(&obj.path, &obj_refs) {
+                continue;
+            }
+            for (sec_idx, sec_name) in obj.section_names.iter().enumerate() {
+                if input_spec.sections.iter().any(|p| section_matches(p, sec_name)) {
+                    candidates.push((obj_idx, sec_idx));
+                }
+            }
+        }
+        if input_spec.sections.iter().any(|p| p.ends_with('*')) {
+            let heat = |k: &(usize, usize)| density.get(k).copied().unwrap_or(0.0);
+            candidates.sort_by(|a, b| heat(b).total_cmp(&heat(a)).then(a.cmp(b)));
+        }
+
+        for (obj_idx, sec_idx) in candidates {
+            let obj = &objects[obj_idx];
+            let sec_name = &obj.section_names[sec_idx];
+            {
+                // A given (object, section) pair is placed exactly
+                // once, by the first output-section rule that claims
+                // it. Subsequent rules that happen to match the same
+                // (object, section) through a wildcard are skipped.
+                if claimed.contains(&(obj_idx, sec_idx)) {
+                    continue;
+                }
+                // Dead sections (unreachable from any GC root) are
+                // silently skipped here. They neither consume space
+                // in the target segment nor trigger the orphan
+                // sweep; the section simply disappears from the
+                // output.
+                if !live_sections.is_live(obj_idx, sec_idx) {
+                    continue;
+                }
+                // Code goes to a later rule naming it whose memory it pays
+                // less in, if one does and still has the room for it: data
+                // the source pinned in the block, or the stack, would take
+                // the block from the fetch at every access (`place::pinned`).
+                // Passed over for a block that is full, it would end in L2.
+                // SELD_NO_PINNED=1: placed here.
+                if let Some(reads) = pinned.get(&(obj_idx, sec_idx)).filter(|_| std::env::var_os("SELD_NO_PINNED").is_none()) {
+                    // Where each target is: the stack's block, or where an
+                    // earlier rule put the data (the LDF places data first).
+                    let cost = costs_by_memory(reads, placed);
+                    let here = cost.get(&out_sec.target_memory).copied().unwrap_or(0.0);
+                    // Among the L1 blocks: L2 code costs far more than any conflict.
+                    let l1 = |m: &String| m.starts_with("mem_l1_block");
+                    let fits = |m: &String| free.get(m).is_some_and(|&f| f >= u64::from(obj.sections[sec_idx].sh_size));
+                    if l1(&out_sec.target_memory)
+                        && later_memories(later, &obj.path, sec_name, variables)
+                            .iter()
+                            .filter(|m| l1(m))
+                            .any(|m| cost.get(m).copied().unwrap_or(0.0) < here && fits(m))
+                    {
+                        continue;
+                    }
+                }
+
+                let sec = &obj.sections[sec_idx];
+                let is_nobits = sec.sh_type == SHT_NOBITS;
+
+                if sec.sh_type != SHT_PROGBITS && sec.sh_type != SHT_NOBITS {
+                    continue;
+                }
+
+                let size = sec.sh_size;
+                let data = if is_nobits {
+                    Vec::new()
+                } else {
+                    let off = sec.sh_offset as usize;
+                    let sz = sec.sh_size as usize;
+                    if off + sz > obj.data.len() {
+                        continue;
+                    }
+                    obj.data[off..off + sz].to_vec()
+                };
+
+                let input_align = sec.sh_addralign;
+                let effective_align = sec_align.max(input_align);
+                // SW/PM code sections: rounds each
+                // input section's allocation to a 4-byte boundary
+                // (2-parcel alignment). Sections whose byte size is
+                // 2 mod 4 get 2 bytes of padding so the next section
+                // starts at a 4-byte-aligned offset.
+                let alloc_size = if matches!(
+                    out_sec.qualifier,
+                    SectionQualifier::Sw | SectionQualifier::Pm
+                ) {
+                    (size + 3) & !3
+                } else {
+                    size
+                };
+                // An input section that does not fit goes to the next
+                // output section naming it, as a later rule for the same
+                // input is the LDF's way of saying where the rest may
+                // spill; with no such rule the overflow is an error.
+                // A section with nowhere else to go may take the room
+                // held for a later one that can spill.
+                let held_units = |all: bool| {
+                    held.iter()
+                        .filter(|(k, _, can_spill)| *k != (obj_idx, sec_idx) && (all || !can_spill))
+                        .map(|(_, u, _)| u)
+                        .sum()
+                };
+                let spills = named_later(later, &obj.path, sec_name, variables);
+                let addr = match cursor.allocate(alloc_size, effective_align, held_units(true), &out_sec.name) {
+                    Ok(addr) => addr,
+                    Err(Error::LayoutOverflow { .. }) if spills => continue,
+                    Err(Error::LayoutOverflow { .. }) => {
+                        cursor.allocate(alloc_size, effective_align, held_units(false), &out_sec.name)?
+                    }
+                    Err(e) => return Err(e),
+                };
+
+                placed.push(PlacedSection {
+                    output_name: out_sec.name.clone(),
+                    object_idx: obj_idx,
+                    input_section_idx: sec_idx,
+                    address: addr,
+                    size,
+                    data,
+                    is_nobits,
+                    qualifier: out_sec.qualifier,
+                    target_memory: out_sec.target_memory.clone(),
+                });
+                claimed.insert((obj_idx, sec_idx));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Resolve a variable reference like `$OBJECTS` into a list of file paths/names.
+fn resolve_object_refs(var_name: &str, variables: &HashMap<String, Vec<String>>) -> Vec<String> {
+    resolve_object_refs_inner(var_name, variables, 0)
+}
+
+fn resolve_object_refs_inner(
+    var_name: &str,
+    variables: &HashMap<String, Vec<String>>,
+    depth: usize,
+) -> Vec<String> {
+    if depth > 32 {
+        return Vec::new();
+    }
+    if let Some(values) = variables.get(var_name) {
+        let mut result = Vec::new();
+        for v in values {
+            if v.starts_with('$') {
+                // Recursive variable reference
+                result.extend(resolve_object_refs_inner(v, variables, depth + 1));
+            } else {
+                result.push(v.clone());
+            }
+        }
+        result
+    } else if var_name == "$COMMAND_LINE_OBJECTS" {
+        // Special: matches all command-line objects
+        vec!["*".to_string()]
+    } else {
+        vec![var_name.to_string()]
+    }
+}
+
+/// Check if an object path matches any of the reference patterns.
+/// The LDF refers to inputs by basename (e.g. `crt0.doj`), to
+/// archives by basename (e.g. `libc.dlb`), and to the user-supplied
+/// inputs via the `*` wildcard. A pulled archive member carries a
+/// synthetic path of the form `<archive>(<member>)`, so a ref that
+/// names the archive basename should match every pulled member.
+fn object_matches(path: &str, refs: &[String]) -> bool {
+    if refs.iter().any(|r| r == "*") {
+        return true;
+    }
+    let basename = std::path::Path::new(path)
+        .file_name()
+        .and_then(|f| f.to_str())
+        .unwrap_or(path);
+    // Extract the archive portion of a synthetic member path: the
+    // substring before the first `(`. `libc.dlb(foo.doj)` becomes
+    // `libc.dlb`; a non-archive path returns the basename unchanged.
+    let archive_stem: &str = match basename.find('(') {
+        Some(idx) if basename.ends_with(')') => &basename[..idx],
+        _ => basename,
+    };
+    refs.iter()
+        .any(|r| r == path || r == basename || r == archive_stem)
+}
+
+fn find_entry_address(
+    name: &str,
+    objects: &[InputObject],
+    placed: &[PlacedSection],
+) -> Option<u32> {
+    use selelf::elf::{SHN_UNDEF, SHT_SYMTAB, STB_GLOBAL, STB_WEAK};
+
+    for (obj_idx, obj) in objects.iter().enumerate() {
+        for sec in &obj.sections {
+            if sec.sh_type != SHT_SYMTAB {
+                continue;
+            }
+            let entsize = if sec.sh_entsize > 0 {
+                sec.sh_entsize as usize
+            } else {
+                16
+            };
+            let strtab_idx = sec.sh_link as usize;
+            if strtab_idx >= obj.sections.len() {
+                continue;
+            }
+            let strtab_sec = &obj.sections[strtab_idx];
+            let strtab_off = strtab_sec.sh_offset as usize;
+            let strtab_sz = strtab_sec.sh_size as usize;
+            if strtab_off + strtab_sz > obj.data.len() {
+                continue;
+            }
+            let strtab = &obj.data[strtab_off..strtab_off + strtab_sz];
+
+            let sym_off = sec.sh_offset as usize;
+            let sym_sz = sec.sh_size as usize;
+            if sym_off + sym_sz > obj.data.len() {
+                continue;
+            }
+            let nsyms = sym_sz / entsize;
+            for i in 0..nsyms {
+                let off = sym_off + i * entsize;
+                if off + entsize > obj.data.len() {
+                    break;
+                }
+                let sym = selelf::elf::parse_symbol(&obj.data[off..], obj.endian);
+                let sym_name = selelf::elf::read_string_at(strtab, sym.st_name);
+                if sym_name != name {
+                    continue;
+                }
+                let bind = sym.bind();
+                if bind != STB_GLOBAL && bind != STB_WEAK {
+                    continue;
+                }
+                if sym.st_shndx == SHN_UNDEF {
+                    continue;
+                }
+                // Find the placed section for this symbol's section
+                let sec_idx = sym.st_shndx as usize;
+                for ps in placed {
+                    if ps.object_idx == obj_idx && ps.input_section_idx == sec_idx {
+                        // For SW code: ps.address is BW, st_value is
+                        // in parcel units (PM-relative). Convert base
+                        // to PM then add the parcel offset.  48-bit
+                        // code is placed at its instruction address and
+                        // st_value counts instructions, as for a
+                        // relocation (relocate.rs, find_symbol_address).
+                        let pm_addr = match ps.qualifier {
+                            SectionQualifier::Sw => sw_pm_address(ps.address) + sym.st_value,
+                            _ => ps.address + sym.st_value,
+                        };
+                        return Some(pm_addr);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ldf_ast::*;
+
+    #[test]
+    fn object_matches_wildcard() {
+        assert!(object_matches("foo.doj", &["*".into()]));
+    }
+
+    #[test]
+    fn object_matches_basename() {
+        assert!(object_matches("/path/to/foo.doj", &["foo.doj".into()]));
+    }
+
+    #[test]
+    fn object_matches_exact() {
+        assert!(object_matches("foo.doj", &["foo.doj".into()]));
+    }
+
+    #[test]
+    fn object_no_match() {
+        assert!(!object_matches("foo.doj", &["bar.doj".into()]));
+    }
+
+    #[test]
+    fn resolve_var_refs() {
+        let mut vars = HashMap::new();
+        vars.insert("$OBJS".to_string(), vec!["a.doj".into(), "b.doj".into()]);
+        let refs = resolve_object_refs("$OBJS", &vars);
+        assert_eq!(refs, vec!["a.doj", "b.doj"]);
+    }
+
+    #[test]
+    fn resolve_command_line_objects() {
+        let vars = HashMap::new();
+        let refs = resolve_object_refs("$COMMAND_LINE_OBJECTS", &vars);
+        assert_eq!(refs, vec!["*"]);
+    }
+
+    #[test]
+    fn segment_cursor_basic() {
+        // BW segment: byte stride is one, so 0x100 bytes advance the
+        // cursor by 0x100 units.
+        let seg = MemorySegment {
+            name: "test".into(),
+            seg_type: SegType::Bw,
+            mem_kind: MemKind::Ram,
+            start: 0x1000,
+            end: 0x1FFF,
+            width: 8,
+        };
+        let mut cursor = SegmentCursor::new(&seg);
+        let addr = cursor.allocate(0x100, 1, 0, "sec").unwrap();
+        assert_eq!(addr, 0x1000);
+        let addr2 = cursor.allocate(0x100, 1, 0, "sec2").unwrap();
+        assert_eq!(addr2, 0x1100);
+    }
+
+    #[test]
+    fn segment_cursor_pm48_counts_units_not_bytes() {
+        // PM segment with 48-bit instructions: 6 byte stride. A
+        // 12-byte section consumes 2 units of the segment.
+        let seg = MemorySegment {
+            name: "pm".into(),
+            seg_type: SegType::Pm,
+            mem_kind: MemKind::Ram,
+            start: 0x0090_0000,
+            end: 0x0090_00a7,
+            width: 48,
+        };
+        let mut cursor = SegmentCursor::new(&seg);
+        let a = cursor.allocate(12, 1, 0, "first").unwrap();
+        assert_eq!(a, 0x0090_0000);
+        let b = cursor.allocate(6, 1, 0, "second").unwrap();
+        assert_eq!(b, 0x0090_0002);
+    }
+
+    #[test]
+    fn sw_pm_address_uses_adsp21569_l2_alias() {
+        assert_eq!(sw_pm_address(0x0024_03f0), 0x0012_01f8);
+        assert_eq!(sw_pm_address(0x2000_0000), 0x00b8_0000);
+        assert_eq!(sw_pm_address(0x2000_12fc), 0x00b8_097e);
+    }
+
+    #[test]
+    fn segment_cursor_alignment() {
+        let seg = MemorySegment {
+            name: "test".into(),
+            seg_type: SegType::Dm,
+            mem_kind: MemKind::Ram,
+            start: 0x1000,
+            end: 0x1FFF,
+            width: 32,
+        };
+        let mut cursor = SegmentCursor::new(&seg);
+        cursor.allocate(3, 1, 0, "sec").unwrap();
+        // Next alloc with alignment 4. The DM segment has a 4-byte
+        // stride, so 3 bytes round up to one unit (cursor=0x1001),
+        // then align(4) lifts it to 0x1004.
+        let addr = cursor.allocate(4, 4, 0, "sec2").unwrap();
+        assert_eq!(addr, 0x1004);
+    }
+
+    /// Two objects' `seg_dmda`, 6 bytes each, against an 8-byte first
+    /// segment: the second goes to the later rule naming the same input,
+    /// and with no such rule the overflow stays an error.
+    #[test]
+    fn a_section_that_does_not_fit_spills_to_the_next_rule_naming_it() {
+        let ldf = |spill: &str| {
+            format!(
+                "ARCHITECTURE(ADSP-21569)\n$OBJECTS = $COMMAND_LINE_OBJECTS;\n\
+                 MEMORY {{ small {{ TYPE(BW RAM) START(0x1000) END(0x1007) WIDTH(8) }}\n\
+                 big {{ TYPE(BW RAM) START(0x2000) END(0x2FFF) WIDTH(8) }} }}\n\
+                 PROCESSOR p0 {{ OUTPUT($COMMAND_LINE_OUTPUT_FILE) SECTIONS {{\n\
+                 first BW {{ INPUT_SECTIONS( $OBJECTS(seg_dmda) ) }} > small\n{spill} }} }}\n"
+            )
+        };
+        let shdr = |sh_type: u32, sh_size: u32| selelf::elf::Elf32Shdr {
+            sh_name: 0,
+            sh_type,
+            sh_flags: 0,
+            sh_addr: 0,
+            sh_offset: 0,
+            sh_size,
+            sh_link: 0,
+            sh_info: 0,
+            sh_addralign: 0,
+            sh_entsize: 0,
+        };
+        let obj = |path: &str| InputObject {
+            path: path.into(),
+            data: vec![0; 6],
+            sections: vec![shdr(0, 0), shdr(SHT_PROGBITS, 6)],
+            section_names: vec![String::new(), "seg_dmda".into()],
+            endian: selelf::elf::Endian::Little,
+        };
+        let objects = vec![obj("a.doj"), obj("b.doj")];
+        let live = LiveSections::all(&objects);
+        let mut vars = HashMap::new();
+        vars.insert("$OBJECTS".to_string(), vec!["*".to_string()]);
+        let spilled = crate::ldf_parse::parse(
+            &ldf("second BW { INPUT_SECTIONS( $OBJECTS(seg_dmda) ) } > big"),
+            &HashMap::new(),
+        )
+        .unwrap();
+        let l = layout(&spilled, &objects, &vars, None, &live).unwrap();
+        let at: Vec<(String, u32)> = l.placed.iter().map(|p| (p.output_name.clone(), p.address)).collect();
+        assert_eq!(at, [("first".to_string(), 0x1000), ("second".to_string(), 0x2000)]);
+        let alone = crate::ldf_parse::parse(&ldf(""), &HashMap::new()).unwrap();
+        assert!(matches!(
+            layout(&alone, &objects, &vars, None, &live),
+            Err(Error::LayoutOverflow { .. })
+        ));
+    }
+
+    /// Code whose function reads the stack a lot passes block 0 over for
+    /// block 1, where it pays less, while block 1 has the room; with
+    /// block 1 full it stays in block 0 rather than fall through to L2.
+    #[test]
+    fn code_passes_a_block_over_only_for_one_with_room() {
+        let ldf = |fill: u32| {
+            format!(
+                "ARCHITECTURE(ADSP-21569)\n$OBJECTS = $COMMAND_LINE_OBJECTS;\n\
+                 MEMORY {{ mem_l1_block0 {{ TYPE(BW RAM) START(0x1000) END(0x100F) WIDTH(8) }}\n\
+                 mem_l1_block1 {{ TYPE(BW RAM) START(0x2000) END(0x200F) WIDTH(8) }}\n\
+                 mem_l2 {{ TYPE(BW RAM) START(0x3000) END(0x3FFF) WIDTH(8) }} }}\n\
+                 PROCESSOR p0 {{ OUTPUT($COMMAND_LINE_OUTPUT_FILE) SECTIONS {{\n\
+                 fill BW {{ RESERVE(f, f_len = {fill}, 1) }} > mem_l1_block1\n\
+                 b0 SW {{ INPUT_SECTIONS( $OBJECTS(seg_auto_swco.*) ) }} > mem_l1_block0\n\
+                 b1 SW {{ INPUT_SECTIONS( $OBJECTS(seg_auto_swco.*) ) }} > mem_l1_block1\n\
+                 l2 SW {{ INPUT_SECTIONS( $OBJECTS(seg_auto_swco.*) ) }} > mem_l2 }} }}\n"
+            )
+        };
+        let shdr = |sh_type: u32, sh_size: u32| selelf::elf::Elf32Shdr {
+            sh_name: 0,
+            sh_type,
+            sh_flags: 0,
+            sh_addr: 0,
+            sh_offset: 0,
+            sh_size,
+            sh_link: 0,
+            sh_info: 0,
+            sh_addralign: 0,
+            sh_entsize: 0,
+        };
+        let objects = vec![InputObject {
+            path: "a.doj".into(),
+            data: vec![0; 8],
+            sections: vec![shdr(0, 0), shdr(SHT_PROGBITS, 8)],
+            section_names: vec![String::new(), "seg_auto_swco.f.".into()],
+            endian: selelf::elf::Endian::Little,
+        }];
+        let live = LiveSections::all(&objects);
+        let mut vars = HashMap::new();
+        vars.insert("$OBJECTS".to_string(), vec!["*".to_string()]);
+        let mut pinned = Pinned::new();
+        pinned.insert((0, 1), HashMap::from([(crate::place::Target::Stack, 10.0)]));
+        let place = |fill: u32| {
+            let l = crate::ldf_parse::parse(&ldf(fill), &HashMap::new()).unwrap();
+            let l = layout_by_heat(&l, &objects, &vars, None, &live, &Density::new(), &pinned).unwrap();
+            l.placed.iter().map(|p| p.output_name.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(place(4), ["b1"]);
+        assert_eq!(place(12), ["b0"]);
+    }
+
+    /// Heat-placed `seg_auto_data.*` against a 12-byte segment that a later
+    /// rule also puts a 6-byte `seg_late` in: the first 6-byte auto section
+    /// fits beside it, the second spills, and `seg_late` still has room.
+    #[test]
+    fn a_wildcard_rule_leaves_room_for_a_later_named_section() {
+        let text = "ARCHITECTURE(ADSP-21569)\n$OBJECTS = $COMMAND_LINE_OBJECTS;\n\
+             MEMORY { small { TYPE(BW RAM) START(0x1000) END(0x100B) WIDTH(8) }\n\
+             big { TYPE(BW RAM) START(0x2000) END(0x2FFF) WIDTH(8) } }\n\
+             PROCESSOR p0 { OUTPUT($COMMAND_LINE_OUTPUT_FILE) SECTIONS {\n\
+             auto BW { INPUT_SECTIONS( $OBJECTS(seg_auto_data.*) ) } > small\n\
+             late BW { INPUT_SECTIONS( $OBJECTS(seg_late) ) } > small\n\
+             spill BW { INPUT_SECTIONS( $OBJECTS(seg_auto_data.*) ) } > big } }\n";
+        let shdr = |sh_type: u32, sh_offset: u32| selelf::elf::Elf32Shdr {
+            sh_name: 0,
+            sh_type,
+            sh_flags: 0,
+            sh_addr: 0,
+            sh_offset,
+            sh_size: if sh_type == 0 { 0 } else { 6 },
+            sh_link: 0,
+            sh_info: 0,
+            sh_addralign: 0,
+            sh_entsize: 0,
+        };
+        let obj = |path: &str, names: &[&str]| InputObject {
+            path: path.into(),
+            data: vec![0; 6 * names.len()],
+            sections: std::iter::once(shdr(0, 0))
+                .chain((0..names.len() as u32).map(|i| shdr(SHT_PROGBITS, 6 * i)))
+                .collect(),
+            section_names: std::iter::once(String::new()).chain(names.iter().map(|n| n.to_string())).collect(),
+            endian: selelf::elf::Endian::Little,
+        };
+        let objects = vec![obj("a.doj", &["seg_auto_data.x.", "seg_auto_data.y."]), obj("b.doj", &["seg_late"])];
+        let live = LiveSections::all(&objects);
+        let mut vars = HashMap::new();
+        vars.insert("$OBJECTS".to_string(), vec!["*".to_string()]);
+        let ldf = crate::ldf_parse::parse(text, &HashMap::new()).unwrap();
+        let l = layout(&ldf, &objects, &vars, None, &live).unwrap();
+        let mut at: Vec<(String, u32)> = l.placed.iter().map(|p| (p.output_name.clone(), p.address)).collect();
+        at.sort();
+        assert_eq!(
+            at,
+            [("auto".to_string(), 0x1000), ("late".to_string(), 0x1006), ("spill".to_string(), 0x2000)]
+        );
+    }
+
+    /// A 6-byte `seg_code` with no other rule against a 12-byte segment
+    /// a later rule also names a 10-byte `seg_dmda` for, which a rule
+    /// after that spills to `big`: the code takes the room and the data
+    /// spills.
+    #[test]
+    fn room_held_for_a_section_that_can_spill_gives_way() {
+        let text = "ARCHITECTURE(ADSP-21569)\n$OBJECTS = $COMMAND_LINE_OBJECTS;\n\
+             MEMORY { small { TYPE(BW RAM) START(0x1000) END(0x100B) WIDTH(8) }\n\
+             big { TYPE(BW RAM) START(0x2000) END(0x2FFF) WIDTH(8) } }\n\
+             PROCESSOR p0 { OUTPUT($COMMAND_LINE_OUTPUT_FILE) SECTIONS {\n\
+             code BW { INPUT_SECTIONS( $OBJECTS(seg_code) ) } > small\n\
+             data BW { INPUT_SECTIONS( $OBJECTS(seg_dmda) ) } > small\n\
+             spill BW { INPUT_SECTIONS( $OBJECTS(seg_dmda) ) } > big } }\n";
+        let shdr = |sh_type: u32, sh_offset: u32, sh_size: u32| selelf::elf::Elf32Shdr {
+            sh_name: 0,
+            sh_type,
+            sh_flags: 0,
+            sh_addr: 0,
+            sh_offset,
+            sh_size,
+            sh_link: 0,
+            sh_info: 0,
+            sh_addralign: 0,
+            sh_entsize: 0,
+        };
+        let objects = vec![InputObject {
+            path: "a.doj".into(),
+            data: vec![0; 16],
+            sections: vec![shdr(0, 0, 0), shdr(SHT_PROGBITS, 0, 6), shdr(SHT_PROGBITS, 6, 10)],
+            section_names: vec![String::new(), "seg_code".into(), "seg_dmda".into()],
+            endian: selelf::elf::Endian::Little,
+        }];
+        let live = LiveSections::all(&objects);
+        let mut vars = HashMap::new();
+        vars.insert("$OBJECTS".to_string(), vec!["*".to_string()]);
+        let ldf = crate::ldf_parse::parse(text, &HashMap::new()).unwrap();
+        let l = layout(&ldf, &objects, &vars, None, &live).unwrap();
+        let mut at: Vec<(String, u32)> = l.placed.iter().map(|p| (p.output_name.clone(), p.address)).collect();
+        at.sort();
+        assert_eq!(at, [("code".to_string(), 0x1000), ("spill".to_string(), 0x2000)]);
+    }
+
+    #[test]
+    fn segment_cursor_overflow_is_hard_error() {
+        // Ask for more units than the segment holds. The allocator
+        // refuses and returns a `LayoutOverflow` error naming the
+        // section, the segment, the requested size, and the
+        // remaining capacity. No silent placement.
+        let seg = MemorySegment {
+            name: "test".into(),
+            seg_type: SegType::Bw,
+            mem_kind: MemKind::Ram,
+            start: 0x1000,
+            end: 0x100F,
+            width: 8,
+        };
+        let mut cursor = SegmentCursor::new(&seg);
+        let err = cursor.allocate(0x20, 1, 0, "big_sec").unwrap_err();
+        match err {
+            Error::LayoutOverflow {
+                section,
+                segment,
+                requested,
+                remaining,
+            } => {
+                assert_eq!(section, "big_sec");
+                assert_eq!(segment, "test");
+                assert_eq!(requested, 0x20);
+                assert_eq!(remaining, 0x10);
+            }
+            other => panic!("expected LayoutOverflow, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn recursive_var_resolution() {
+        let mut vars = HashMap::new();
+        vars.insert("$A".to_string(), vec!["$B".into(), "c.doj".into()]);
+        vars.insert("$B".to_string(), vec!["b.doj".into()]);
+        let refs = resolve_object_refs("$A", &vars);
+        assert_eq!(refs, vec!["b.doj", "c.doj"]);
+    }
+
+    #[test]
+    fn circular_var_refs_do_not_overflow() {
+        let mut vars = HashMap::new();
+        vars.insert("$A".to_string(), vec!["$B".into()]);
+        vars.insert("$B".to_string(), vec!["$A".into()]);
+        let refs = resolve_object_refs("$A", &vars);
+        // Should return empty rather than stack overflow
+        assert!(refs.is_empty());
+    }
+
+    #[test]
+    fn section_alignment_honored() {
+        // Allocate a 1-byte section, then allocate a section with align=8.
+        // The second should land at an 8-aligned address.
+        let seg = MemorySegment {
+            name: "test".into(),
+            seg_type: SegType::Dm,
+            mem_kind: MemKind::Ram,
+            start: 0x1000,
+            end: 0x1FFF,
+            width: 32,
+        };
+        let mut cursor = SegmentCursor::new(&seg);
+        cursor.allocate(1, 1, 0, "sec1").unwrap();
+        // sec_align=1, but input section has sh_addralign=8 -> effective=8
+        let addr = cursor.allocate(4, 8, 0, "sec2").unwrap();
+        assert_eq!(addr & 7, 0, "address 0x{addr:x} should be 8-aligned");
+        assert_eq!(addr, 0x1008);
+    }
+}

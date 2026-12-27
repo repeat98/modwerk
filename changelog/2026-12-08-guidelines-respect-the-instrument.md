@@ -1,0 +1,1 @@
+Site: on the modding guidelines page, "Respect the instrument" now stands out from the other rules, as the principle they follow: a slightly lifted panel with the logo's red mark, its first sentence set a size larger, and the same mark on its row in the topic index.

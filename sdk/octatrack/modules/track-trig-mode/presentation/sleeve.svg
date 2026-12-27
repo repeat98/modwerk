@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#138a7a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-track-trig-mode" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-track-trig-mode" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="80"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-track-trig-mode" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="100" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-track-trig-mode)">
+    <rect class="k" x="64" y="92" width="8" height="58" rx="4"/>
+    <rect class="k" x="56" y="52" width="7" height="30" rx="3"/>
+    <rect class="k" x="65" y="62" width="7" height="20" rx="3"/>
+    <rect class="k" x="74" y="52" width="7" height="30" rx="3"/>
+    <rect class="k" x="94" y="92" width="8" height="58" rx="4"/>
+    <circle class="k" cx="98" cy="70" r="7"/>
+    <circle class="k" cx="98" cy="48" r="7"/>
+    <rect class="k" x="124" y="92" width="8" height="58" rx="4"/>
+    <polygon class="k" points="116,82 116,46 128,52 140,46 140,82"/>
+    <rect class="k" x="154" y="92" width="8" height="58" rx="4"/>
+    <rect class="k" x="146" y="52" width="7" height="30" rx="3"/>
+    <rect class="k" x="155" y="62" width="7" height="20" rx="3"/>
+    <rect class="k" x="164" y="52" width="7" height="30" rx="3"/>
+    <rect class="k" x="184" y="92" width="8" height="58" rx="4"/>
+    <circle class="s" cx="188" cy="70" r="7"/>
+    <circle class="s" cx="188" cy="48" r="7"/>
+    <rect class="k" x="214" y="92" width="8" height="58" rx="4"/>
+    <polygon class="k" points="206,82 206,46 218,52 230,46 230,82"/>
+    <rect class="k" x="244" y="92" width="8" height="58" rx="4"/>
+    <rect class="k" x="236" y="52" width="7" height="30" rx="3"/>
+    <rect class="k" x="245" y="62" width="7" height="20" rx="3"/>
+    <rect class="k" x="254" y="52" width="7" height="30" rx="3"/>
+    <rect class="k" x="274" y="92" width="8" height="58" rx="4"/>
+    <circle class="k" cx="278" cy="70" r="7"/>
+    <circle class="k" cx="278" cy="48" r="7"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-track-trig-mode)"/>
+</svg>

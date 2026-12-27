@@ -1,0 +1,2 @@
+Developers can use `/modwerk-dt2`, `/modwerk-ot`, `/modwerk-rytm2` and `/modwerk-cycles` to check their instrument’s latest issues, pull requests and diagnostics. The agent groups related fixes and merges into one short plan. Reply `yes`, `no` or `only 1` to choose what it does.
+The owner and designated diagnostics administrator can add `--machine <id>` to `diagnostics:pull` for device totals without names or a saved copy.

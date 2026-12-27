@@ -9,7 +9,7 @@ export type EngineResponse =
   | { id: number; type: 'inspection'; inspection: FirmwareInspection }
   | { id: number; type: 'cleared' }
   | { id: number; type: 'base'; buffer: ArrayBuffer; sha256: string; base: string }
-  | { id: number; type: 'error'; message: string }
+  | { id: number; type: 'error'; message: string; invalidFile?: true }
 // The dynamic DSP loader (stock effects and modules uploaded on demand) has not been proven on hardware.
 // Off: stock DSP code stays built in and modules use the space of stock effects left off both menus.
 export const DSP_LOADER = false

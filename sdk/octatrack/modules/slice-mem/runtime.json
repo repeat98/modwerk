@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_key", "fn": "sm_key"},
+    {"event": "module_tick", "fn": "sm_tick"},
+    {"event": "ot_settings", "fn": "sm_setting", "order": 50}
+  ]
+}

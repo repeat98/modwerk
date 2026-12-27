@@ -1,0 +1,1 @@
+Octatrack base: undoing a module's removal brings back its DSP engine every time. Before, a removal rolled back right after an install could restore the module's page but leave its engine off until the module was installed again (two of nine tries on an MKI).

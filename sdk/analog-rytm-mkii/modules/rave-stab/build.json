@@ -2,12 +2,20 @@
   "schemaVersion": 1,
   "sources": [
     "src/machine.c",
-    "src/ra_dsp.c"
+    "src/ra_dsp.c",
+    "src/ra_gate.c",
+    "src/amp_follow.s"
   ],
   "defsym": {},
   "cflags": [],
   "weak": [],
-  "subscribe": [],
+  "subscribe": [
+    {
+      "event": "ev_amp_record",
+      "fn": "ra_amp_follow",
+      "order": 80
+    }
+  ],
   "contribute": [
     {
       "to": "core_machines",

@@ -1,0 +1,9 @@
+[
+ {
+  "addr": "0x400a46f8",
+  "len": 6,
+  "stockSha256": "6ee1dfe697127cfb84f66ff9780c8083f48ea5669bb83d1cfe4ae6c9c05da29b",
+  "op": "jsr",
+  "target": "sited_tick"
+ }
+]

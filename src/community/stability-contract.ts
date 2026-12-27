@@ -1,5 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
+import { DIAGNOSTIC_LOG_MACHINES, type DiagnosticLogMachine } from './octatrack-diagnostics-contract'
+
+/** The original, untagged log is the Octatrack's. Other instruments identify themselves on each report. */
+export const STABILITY_MACHINES = ['octatrack', ...DIAGNOSTIC_LOG_MACHINES] as const
+export type StabilityMachine = typeof STABILITY_MACHINES[number]
+export const hasStability = (id: string): id is StabilityMachine => STABILITY_MACHINES.some(machine => machine === id)
+
+/** The other logs restart at power-on and identify a set, not a published Octatrack base.
+ * Each measurement has its own minimum batch. Missing or withheld measurements stay null.
+ * CPU and DSP means are in tenths of a percent. Each completed log window covers five minutes. */
+export interface MachineDay {
+  start: string
+  closed: boolean
+  log: { windows: number; freezes: number; cpuMean: number | null; hot: number | null } | null
+  timing: { windows: number; slow: number } | null
+  /** Fresh, complete half-second meter pairs, only on the Digitakt II. */
+  readings: { count: number; cpuMean: number; dspMean: number } | null
+}
+export interface MachineStability extends Pick<PublicStability, 'from' | 'to' | 'generatedAt' | 'through' | 'minSharers'> {
+  machine: DiagnosticLogMachine
+  daily: MachineDay[]
+}
+export type StabilityAnswer = PublicStability | MachineStability
 
 /** The admin Stability view (#admin/stability, GET /api/admin/stability, server/stability.ts): how Modwerk Octatrack
  * units run, from the diagnostics members and guests chose to share. Anonymous aggregates only, published in batches,

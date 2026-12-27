@@ -1,3 +1,326 @@
+# FM Synth 0.1.7 experimental
+
+## Render and AMP revision, 19 December 2026
+
+### Agent test on the owner's Octatrack MKII
+
+OS 1.40C, Modwerk 0.8.8 development twin `0710d272` in RAM, T1 of C02, Part 1, 134 BPM, trigs on
+steps 1, 4 and 13. The 32,268-byte release candidate was
+`843bae95d77c04f15220e06cc4e394fe5647cd1c42bc55d5085c0489b62a865e`. Rebuilding without the OS file gave
+the same package. All tests were temporary. These are agent readings. There is no developer listening sign-off.
+
+A first pick wrote AMP 4/32/64 to the working Part and live controls. With ATK 4, HOLD INF and REL INF,
+FM Synth alone measured 54.20 and 54.36% CPU in two mono plays, then 46.60 and 46.66% after one STOP.
+VOIC 4, CHRD 8 measured 59.68%, then 46.58%. Before the first note it was 50.33%. The T1 peak
+after STOP was 0.0% each time. PLAY again to pause gave transport state 2, frame interrupt 33.3%,
+T1 0.0%. The skipped count was 2 at entry and exit. The longest observed frame was 80.6%.
+The initial pick left some SRC values in the live controls from FLEX, including FINE 127 instead of 64.
+The Part already had the right values. This run measures the initial state, not the matched sound below.
+
+### Matched playback and attacks
+
+After a restart, two back-to-back RAM tests on the same development base compared the preceding
+0.1.7 candidate `11a3f7ad` with `843bae95`. The latter test started at a lower idle CPU than the
+first session above. Compare builds within this pair only. Each test included the same temporary
+MAIN recorder (`66a3de1b`). No USB audio stream was open. The recorder copied the first 32,768
+stereo samples from the output buffer at 44.1 kHz on each PLAY into its own RAM. No DSP changes.
+The separate load windows each covered ten CPU readings 600 ms apart, with the recorder idle after
+the first 0.743 s. Frame interrupt means and T1 maxima come from the base's guard counters.
+
+All six SRC encoders were moved and returned to their targets. The Part and live controls were
+checked before starting and the live values read back during playback. Raw SRC 64/12/32/64/0/40,
+AMP 4/127/127, VOIC 32 for mono or 4 with CHRD 8. STOP was pressed once before each stopped reading.
+
+| Sound | CPU before | CPU revised | Frame interrupt before / revised | T1 peak before / revised |
+| --- | ---: | ---: | ---: | ---: |
+| Idle after audition | 40.37% | 40.53% | 27.4 / 27.3% | 0.0 / 0.0% |
+| Mono | 48.49% | 47.23% | 34.4 / 33.1% | 14.1 / 12.7% |
+| Stopped after mono | 40.67% | 40.52% | 27.6 / 27.3% | 5.8 / 0.0% |
+| Four voices | 53.72% | 52.47% | 41.0 / 38.8% | 32.7 / 24.4% |
+| Stopped after four voices | 40.56% | 40.49% | 27.8 / 27.3% | 19.2 / 0.0% |
+
+These are window readings. The revision peaked at 50.1% on T1 in the separate chord start window.
+Neither test logged a new skip, late-entry wait, crash, freeze or stall. No worst-case claim.
+On three C2 starts per build (SRC 40/0/40/64/0/40, AMP 0/127/127), the first 2,048 samples had
+14.0 dB less energy at 500 Hz to 5 kHz in both channels with the revision. The same analysis as
+below used the unedited MAIN data. The default C4 patch showed no such reduction. The last 100 ms
+of the first bass take after a single STOP were about −102 dBFS, previously −42 dBFS. The comparison
+covers these settings and does not establish that all attack clicks are gone.
+
+Opening the USB Audio 0.4.3 MAIN + CUE stream on C02 made the base display USB AUDIO STREAM and
+mute FM SYNTH. Those recordings held only noise. The owner power-cycled during that trial. At the
+next RAM boot the working Part still carried the temporary pick. The saved Part and pattern matched
+the original bytes. Reloading the Part restored both copies. Each subsequent trial reloaded the
+Part before rollback and verified the original working and saved Part, pattern, cost table and empty
+twin inventory. The return boot of 0.8.8 `577e1747` restored the original inventory of 20 live modules.
+No flash, Keep, project save or card sync. Earlier cost records in evidence/ describe previous builds
+of 0.1.7, not measurements or approval of this revision. The price byte remains 12.
+
+### Agent tests
+
+Run `python3 -B test_envelope.py` and `python3 -B test_in_use.py` from the module with Unicorn and m68k-elf-binutils.
+All nine envelope and six in-use cases passed. The harness executes the assembled ColdFire code, including the USB
+stop callback, with stock calls stubbed and a synthetic pitch table. Samples are taken before DSP, mixer and effects.
+
+| Case | Observation |
+| --- | --- |
+| HOLD INF, VOIC 1–4, REL 124 | Leaving play for state 0 or 2 without a separate all-off released all gates. At full level the last block was silent after 17–19 frames (6.2–6.9 ms at 44.1 kHz). |
+| Stop during attack, long release, repeated all-off | REL 0, 64, 126 and 127 all reached silence. A start in the all-off frame matched a fresh note. |
+| Live audition while stopped, then PLAY | The new note sustained. No repeated stop on idle frames. |
+| Finite HOLD and ordinary note-off | The timer counted from START and rearmed on retrigger. REL 127 stepped down slowly until the live REL changed. |
+| Fast bass attack and retriggers | At C2 the shortest attack took 43 frames instead of 16. At C4 it stayed at 16. A sustained pure carrier and 16 retriggers at all possible split positions matched sample for sample. |
+| Chords, changing voice count, feedback, pitch cache | A poisoned output buffer was fully overwritten in both channels without running past the block. The cache distinguished fractional pitches, including collisions. Silent chords left the render route. |
+
+A/B against `b26569904` with the same harness. Median module instructions over the last 20 of 128 frames on T2,
+HOLD INF, ATK 0, raw SRC 64/12/32/64/0/40, CHRD 8 for four voices. Counts include the module's frame and render
+paths. Cache misses, bus timing and the DSP are outside this model.
+
+| Sustained sound | Before | Revised build |
+| --- | ---: | ---: |
+| Mono | 1,398 | 1,035 |
+| VOIC 4 | 4,223 | 3,538 |
+
+The last 640 samples matched in 18 comparisons covering one through four voices, feedback, split starts and three
+pitches. On one bass patch (PTCH 40, RATO 0, INDX 40, FINE 64, FDBK 0, DEC 40, ATK 0), energy from 500 Hz to 5 kHz
+fell 13.9 dB over the first 2,048 samples (second half tapered with a half Hann, 8,192-point FFT). At PTCH 64
+the same measure was unchanged. This measures a particular onset. See the MKII runs above for the separate MAIN comparison.
+
+The original `test_silence.py` comparison dereferences `None` if both builds skip a block before the first note.
+It fails on both revisions. A separate local comparison that requires both sides to skip in that case passed all
+four cases. The original test is unchanged. The source identity, FM relocation and machine event suites passed.
+
+### Package checks and remaining work
+
+- A timed 12-second RAM transfer test in ot_emu on twin `04ff9c35` passed and rolled back. No crash, stall,
+  freeze or skipped track was logged. This checked the loader with the DSP disabled.
+- A separate scripted emulator run completed 12 Part switches and restored the starting inventory. It failed the T1
+  sweep because DSP frames stood still, and the self-test did not answer. With DSP lockstep the USB handshake timed
+  out before transfer on twins `04ff9c35` and `ebc51e3d`. Full-system playback remains unverified.
+- On the 0.8.8 twin in ot_emu the recorder and synth each loaded and rolled back separately.
+  The emulator refused test-set even with the synth alone. The hardware accepted the timed pair.
+
+### Test procedure for 0.1.7-experimental on 20 December 2026
+
+The first automated run stopped at software qualification. The owner then approved the five exceptions
+for package `843bae95` (native source `422576ba`) on 20 December. On revision `a623a089b530` with that
+approval applied, `npm run test:procedure -- synth --package public/octatrack-modules/synth/0.1.7-experimental.mwrm --no-unit --no-emulator`
+passed software checks, compatibility, package identification and the DSP cost model (steps 1–4).
+This rerun skipped the emulator and unit steps. The separate MKII trials above used the same package.
+Full chip timing, memory bounds, wire-rate MIDI, soak, fresh UI captures, the standard cost curve on this
+build and persistence across a Keep remain open. The earlier medium-pattern curve exceeded the release limit.
+
+## Earlier 0.1.7 builds, before the render revision
+
+0.1.7 is the follow-up to [#2030](https://github.com/repeat98/modwerk/issues/2030): once an FM track had played a note,
+0.1.5 and 0.1.6 kept it routed to `sy_render` for good, and the track kept its cost while silent and while stopped. The
+change was first built as a 0.1.6 draft on the detour form (package `c2c51144`, 6 December 2026); main then released
+0.1.6 as the subscribing form for base 0.8.6, so the same source change became the initial 0.1.7 draft. The 0.1.7 package
+`f3e9afa2` ran on a unit on 19 December 2026 (below); the test procedure's scripted pass read its price there the same day. Changed under the owner's waiver of 22 November 2026; the engine and its credit
+stay Tim Hastie's.
+
+What changed (`upstream/synth/poly.s`): `fm_frame` routes an FM track only while a voice of ours is on it or starts on
+it; the slot copy gives a silent FM track stock's silent supplier (its last trig leaves the FLEX renderer bound, and
+that renders every frame); a released mono voice at silence, with no paraphonic voice fading under it, ends through the
+stock voice kill; LFO 3's depth stays muted on an FM track between its notes. Paraphonic voices (VOIC 2 to 4) are not
+ended at silence, and a note with HOLD at INF and no note-off still sounds and costs.
+
+## Earlier envelope repair, 19 December 2026
+
+Folded into 0.1.7 at the owner's request, after the unit readings below (taken on `f3e9afa2`). An audio track has no
+trig length, so AMP HOLD is the note's gate, and stock's defaults HOLD INF and REL INF made an FM note never end: with
+the engine's REL INF a released voice sustained until stolen, so a playing pattern never reached the silent saving.
+
+- The first pick of FM SYNTH on a track (`machine.s` `.sw_seed`, the same place and the same two Part copies as the SRC
+  defaults: the working Part and its battery-RAM shadow) also writes AMP ATK 4, HOLD 32 and REL 64 at Part + 0x120 +
+  24 t, and the same bytes into the live lane (`0x80000810 + 72 t + 12`), its value words (`0x80000a50 + 64 t + 24`)
+  and its slew counter, as `docs/module-guides/machines.md` asks for values set outside the editor. Reselection keeps
+  them. The offsets: the Part's LFO page at 0x11a + 24 t, then AMP (`poly.s` `LFO_PAGE_OFF`, `bounce.c` `P_PAGES`,
+  CX OSC's `PAGE1_OFF` and its AMP seed, Vector's VOL read at 0x123 + 24 t).
+- Over USB the base does the pick (`machine_registry.c` `mw_assign`) and writes only the SRC defaults, so the AMP seed
+  also runs from FM Synth's own pick hook and UI tick (`registration.c`: `fm_admit_track` notes a pick from another
+  machine, `fm_ui_tick` seeds the track once it is FM/1); `machine.s`'s seed serves the card build. The first USB build
+  (`a015feec`) was seen on the unit not to seed AMP: after FLEX → FM SYNTH on T1, Part + 0x120 and the lane stayed 00 7f 7f.
+- HOLD INF is unchanged: a note sounds until the next trig, the key's release or the MIDI note-off.
+- REL INF is the longest finite release: `po_relk[127]` = `po_relk[126]` (one gain step a frame at the floor, about
+  12 s from full to silence). After STOP, REL 127 still takes the 1 ms floor (`po_mono_env` and `po_frame` now test
+  the REL byte for 127 instead of k for 0), so every voice reaches silence and the next START is cold.
+
+Checked in software: `poly.s` and `machine.s` assemble (`-mcpu=5475`, both `poly.s` builds); the packages were rebuilt
+and checked. `test_silence.py` has a new case (REL 127 fades by itself; after STOP it ends within 40 frames) and
+`verify.py` checks the AMP seed in both Part copies and the live lane and that reselection keeps HOLD; neither has run
+(no Unicorn here; `verify.py` needs a private emulator image). **Not yet run on a unit.**
+
+## On the unit, 19 December 2026: the 0.1.7 package `f3e9afa2`
+
+The owner's Octatrack MKII (OS 1.40C), RAM-booted on development twin `0710d272` of base 0.8.8, package `f3e9afa2`
+(SHA-256 `f3e9afa2a8c10bb6…`, the subscribing form) as a RAM trial of about five minutes, FM Synth alone, the scratch
+project on bank C, the empty pattern C02, Part 1. Driven over USB (`scripts/device-send.py`): FM SYNTH picked on T1 from
+the machine list by keys (the base booked 17 %), AMP HOLD 12 and REL 24, trigs on steps 1/5/9/13. Each reading is
+`guard`'s "in the frame interrupt" and longest frame over about 6 s (17,050 frames), and `cpu`'s longest guarded render
+of T1. Nobody listened: these readings say which code runs and that notes render again, not how it sounds.
+
+| State | In the frame interrupt | Longest frame | T1 render |
+| --- | --- | --- | --- |
+| FM on T1 before any note, stopped | 34.5 % | 52.1 % | 0.0 |
+| Playing, trigs on 1/5/9/13 | 36.7 % | 74.1 % | 18.9 |
+| One STOP, after the fade | 34.4 % | 52.7 % | 0.0 |
+| PLAY again | 36.8 % | 74.0 % | 26.3 |
+| Playing with the four trigs removed | 34.6 % | 52.8 % | 0.0 |
+| Trigs back, playing | 36.7 % | 69.9 % | 18.6 |
+| One STOP, after the fade (second time) | 34.4 % | 52.6 % | 0.0 |
+| Double STOP | 34.4 % | 52.6 % | 0.0 |
+| VOIC turned up two detents (the page read 4), playing | 43.3 % | 77.1 % | 17.4 |
+| The same, one STOP, after the fade | 34.4 % | 52.9 % | 0.0 |
+| VOIC turned back two detents (not read back), REL raised by 90, playing: retrigs while a note sounds | 54.1 % | 79.9 % | 23.5 |
+| The same, 9 s after STOP | 34.3 % | 53.2 % | 0.0 |
+| The same, 20 s after STOP | 34.4 % | 52.8 % | 0.0 |
+
+So on this unit a silent FM track is back at its reading before the first note (34.3 to 34.6 % against 34.5 %) after
+one STOP, a double STOP, with no trigs left, with more voices and after a long release, and T1's render reads 0.0
+there; while notes play it costs about 2 points of the frame interrupt at one voice. Notes rendered again after every
+silence (T1's render reads 17 to 26 while playing). In every reading: 0 frames skipped, and the late-entry wait read
+0 in its window and 0 waited (latest entry at most 5.4 us late). The trial logged no crash, stall, freeze or skipped
+track and was rolled back; the trigs were removed and the Part reloaded.
+
+The test procedure's scripted pass (`npm run device:test`, step 7) then read one FM SYNTH track at its default sound adding
+10.2 points of mean frame time on T1 and 9.0 on T5 against the price of 10, and failed; the price is raised to 12 (package `8aa30481`, which differed from `f3e9afa2` in that price byte only). The earlier checked-in package, `public/octatrack-modules/synth/0.1.7-experimental.mwrm` (SHA-256 `11a3f7ada0f013fd2f65aaa3782a56d67ad812c26c136702a8284099b569a088`, 31,800 bytes), adds the envelope repair above to `8aa30481`: it had not run on a unit at the time.
+
+Not tested on the unit: listening (does every note after a silence sound, is a long tail cut); the rest of the test
+procedure (soak) on 0.1.7; GLIDE, MIDI notes, the legacy FMSYNTH marker; LFO 3 between notes; a muted FM
+track; an MKI. `test_silence.py` and `test_in_use.py` have still not run (no Unicorn on this computer).
+
+## Emulator rehearsal of the draft package `c2c51144` against 0.1.5 (6 December 2026)
+
+These readings are of `c2c51144`, the detour form for the base before 0.8.6. The 0.1.7 package is built from the same
+`poly.s` in the subscribing form (`fm_source_dispatch` reached through `ev_fm_frame_source`, `po_kill` through
+`ev_fm_voice_kill`), so its bytes differ and these readings do not cover it.
+
+Run by the agent session, emulator only: octemu (QEMU with both DSP cores, headless) on a development twin of main's
+base (`ad5835d6`, built from `46ad52c7c`'s base sources), its fixture card, FM Synth alone, FM SYNTH picked on T1 by
+keys, AMP HOLD 12 and REL 24, trigs on steps 1/5/9/13 of A01, A02 empty. Readings are `guard`'s "in the frame
+interrupt" and `cpu`'s longest guarded render of T1. The emulator's clock counts instructions: these figures show which
+code runs, not what it costs on a unit (no cache, no bus timing). The same script ran both packages.
+
+| State | 0.1.5 `791e26c5` | draft `c2c51144` |
+| --- | --- | --- |
+| FM on T1 before any note, stopped | 54.3 %, render 0.0 | 54.8 %, render 0.0 |
+| Playing A01 (short notes) | 60.0 to 60.3 %, render 11.8 | 55.2 to 55.3 %, render 11.5 |
+| One STOP, after the fade | 59.6 to 59.7 %, render 5.8 to 11.9; T1's slot holds `sy_render` | 54.6 %, render 0.0; T1's slot holds stock's silent supplier |
+| PLAY again | 60.2 %, render 11.8 | 55.6 %, render 11.1 |
+| Empty pattern A02 playing | 59.7 to 60.2 %, render 5.8 to 11.8 | 54.9 %, render 0.0 |
+| Back on A01 | 60.2 %, render 11.8 | 55.6 %, render 11.1 |
+| Double STOP | 59.1 %, render 11.9 | 54.8 %, render 0.0 |
+
+So the emulator reproduces #2030 on 0.1.5 (about 5 points from the first note on, whatever the track does) and on
+`c2c51144` a silent track is back at the reading before its first note. On `c2c51144` the MAIN recording has sound in each
+playing stretch and none in the stopped and empty-pattern stretches (2-s windows, peak over -40 dBFS); notes started
+again after every silence. No crash, stall or skipped render in either run.
+
+Limits of this run: the emulator logs late frame entries with no module installed, so `try` rolled an install back
+several times before one was accepted (both packages). `test_silence.py` and `test_in_use.py` were not run: no Unicorn
+on this computer. An earlier draft build without the slot copy's silent supplier (`e4e417cb`) left the base rendering
+the dead voice every frame after a STOP; the emulator showed it and that build is superseded.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| A note after a silence | the voice was ended by the kill; the next START must rebind and sound | emulator, PLAY after STOP, A01 after A02 | pass in the emulator; on the unit (19 December 2026): T1 renders again after every silence, not listened to |
+| The voice kill called inside a render call | new on hardware | emulator: no crash or stall in about 140,000 frames | on the unit (19 December 2026): no crash, stall or skipped frame in a five-minute trial, late-entry wait 0 waited |
+| Cost of a silent track on an MKII | the claim of this release | on the unit, 19 December 2026 | pass: 34.3 to 34.6 % silent against 34.5 % before the first note, 36.7 % playing |
+| Retrig while a note still sounds, long REL | the kill must not cut a sounding tail | on the unit, 19 December 2026, readings only | T1 kept rendering while playing (23.5) and read 0.0 9 s after STOP; whether a tail is cut was not listened to |
+| VOIC 2 to 4, GLIDE, MIDI notes, legacy FMSYNTH marker | paths that share the route | VOIC 4 on the unit, 19 December 2026; the rest not run | VOIC 4: silent again after one STOP (34.4 %); GLIDE, MIDI notes and the marker: not tested |
+| LFO 3 on an FM track between notes | its depth is muted there now | not run | not tested |
+| A muted FM track (#777) | the route now ends at silence | read from the code | no new sound: the kill runs only for a released mono voice already at silence, and routing a track still needs a voice of ours or a START, as before. In OTFX-T and DT-T Mute Modes drops the stock voice kill of a muted track (`ev_voice_bind` at `0x40006820`), so such a track keeps its route and 0.1.6's cost while muted, silent, until it is unmuted. Muted trigs still play (#777): unchanged. On a unit: not tested |
+
+# FM Synth 0.1.6 experimental
+
+0.1.6 is 0.1.5's source built for base 0.8.6. Base 0.8.6 owns FM Synth's 22 engine sites as hooks 69 to 90 (#2352), so the
+published 0.1.5 package `791e26c5`, which detours them, is refused there and stops the whole sync (#2846, #2844). The package
+builder on main already composes the subscribing form (`fm_runtime.py`, `machine-ports.json`); 0.1.6 releases it, adds the
+LIST flag to the machine row (#1578, with the author's OK there) and declares a price from the unit's readings. No file of
+the module's engine changed. FM Synth is Tim Hastie's module.
+
+The package that ships is `232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`: module `e8c3e4fa`, 45 hooks, two stock-code sites (the STATIC renderer and FLEX start
+entries, which rest with the module), 38 copies. Everything below ran on the owner's Octatrack MKII, OS 1.40C, on the
+development twin `2b383411` of base 0.8.6 (main `a01c678bc`) started from RAM, on 9 December 2026; the flashed base stayed
+0.8.5. Every install was a trial in RAM that was rolled back; nothing was kept.
+
+## Test procedure: synth 0.1.6-experimental, 2026-12-09
+
+Build: revision `423cf70ae705`, package `synth-016-ship.mwrm` SHA-256 `232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`. `npm run test:procedure -- synth --package synth-016-ship.mwrm --no-emulator`, 684 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- synth` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- synth` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on C02: working = saved, saved once so that RELOAD works at the end; T3 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry device-test.md synth-016-ship.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on C02: Part 1 on C02 reloaded, mutes back to T3; working = saved | `node scripts/device.mjs try synth-016-ship.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --log soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | **failed** on the release-cost rule, which the owner waived (the curve itself was read; below): exit 1: npm run device:price -- --share /tmp/modwerk-share.sock --out price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 synth-016-ship.mwrm | `npm run device:price -- --share /tmp/modwerk-share.sock --out price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 synth-016-ship.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on C02: back on C02 from C05; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | not run: stopped: step 9 (Cost on the unit) failed |  |  |
+| 12 | Submitter's own stage | unit | not run: stopped: step 9 (Cost on the unit) failed |  |  |
+
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| 0.1.5 on base 0.8.6 | the report | `device try` of the published `791e26c5` on the twin | refused: loader refusal 9, RUNTIME_EVENT (reproduced) |
+| 0.1.6 installs on base 0.8.6 | the fix | step 7 | pass: installed, self-test passed, inventory unchanged after the rollback |
+| FM SYNTH picked on T1 and T5 | takes at hooks 69 to 90 must reach the engine | step 7 | pass: both rendered (render peak 3.9 % and 11.2 % of a frame); no crash, stall, frozen UI or skipped track in the log |
+| Twelve Part switches, then a 7-minute trial under the soak | hook 87 (slot assign), STOP and the rest under churn | steps 7 and 8 | pass |
+| Double press of the track key on an FM track | LIST is new on the row | 45 s trial of `cef807f6` (this package but for the price byte), FM SYNTH on T1, `T1*2`, screenshot | pass: the MACHINE: FM SYNTH list opened and NO closed it (a sample track opens its slot list with the same keys) |
+| Cost of a triggered track | the hook form may cost more than detours | step 7 and five earlier `device:test` runs | +6.1 and +6.2 points here; 5.0 to 8.4 over the day (below); priced 10 |
+| Cost on a medium pattern | the release-cost rule | step 9 | longest frame 79.7 % with stock alone, 87.8 % installed on no track, then 102, 100.1, 104.3, 104.4 % with one to four FM tracks: first 14.2, each 4.2. Alone it was admitted there and read 102.4 %, no frame dropped, no stall. Past 100 %: released under the owner's release-cost waiver |
+| Installed on no track | the rest must still cost nothing | step 9 | mean frame share +0, CPU meter +0.1; the longest frame rose by 8.1 points (spread 8), and by 5.9 in the earlier curve. 0.1.5's record read 0: open, not explained |
+| FM SYNTH on all eight tracks | admission | step 7 | T1 and T2 admitted, T3 to T8 refused by the CPU budget |
+| A busy pattern with 0.1.5's cost still booked | the unit keeps the last cost table sent | `device:test` on C05 before the new curve was sent | FM SYNTH refused on T1 and T5 (booked 32.8); after the curve run it was admitted there |
+| Listening: notes, glide, chords, STOP | STOP and the MIDI gates are call hooks now | not run | open: needs ears at the unit |
+| MIDI notes into an FM track, live recording | hooks 76 to 79 | not run | open (an earlier hook-form package, `d9c105d2`, played MIDI notes 60 and 100 on 3 December, #2352) |
+| Keep and a power cycle; a project that names it after removal | the set is restored at boot through the same hooks | not run | open: needs base 0.8.6 flashed and the owner's power cycle |
+| A hushed FM track's cost | the base's paused figure was 0.1.5's (20.0) | not run | open: booked at the curve's first (14.2) until it is read |
+| 0.1.5 and 0.1.6 on one pattern | says whether the hook form costs more | not run | open: today's test script does not drive the 0.8.5 twin's Part menu |
+
+#### The scripted pass (step 7)
+
+### Agent test on the unit, 2026-12-09
+
+Command: `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry device-test.md synth-016-ship.mwrm`
+
+- Package `synth-016-ship.mwrm`, FM Synth, SHA-256 `232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`
+- Installed as a trial in RAM and rolled back at the end: nothing was kept
+- Self-test with the package installed: selftest passed; modules 1/1 intact, 0 with DSP effects; together 0/0 ran (last batch - - - - - - - -), peaks CPU 0% T1-4 0% T5-8 0%; longest frame 396 us; card set 4, 0/1
+- FM SYNTH (machine) alone, playing: T1 core peak 377 per mille, CPU 498 per mille, its render peak 3.9 % of a frame, T5 core peak 420 per mille, CPU 498 per mille, its render peak 11.2 % of a frame
+- FM SYNTH T1, mean frame interrupt: quiet 35.6 %, triggered 41.7 %, added +6.1 points; price 10 %.
+- FM SYNTH T5, mean frame interrupt: quiet 35.6 %, triggered 41.8 %, added +6.2 points; price 10 %.
+- All at once, playing (machines T1-T8: FM SYNTH, FM SYNTH, refused, refused, refused, refused, refused, refused): CPU 504, T1-4 peak 378, T5-8 peak 429 per mille
+- Part switches: 12 of 12 ran their own effects within 3 s
+- Crash test: not run
+- Inventory at the end: the same as before the run
+- Result: passed
+
+Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
+
+#### The cost of a track over the day
+
+| Package | Quiet | Triggered | Added (T1, T5) |
+|---|---|---|---|
+| `01b21ede` (no resting flags, price 4) | 26.7, 29.3 % | 33.7, 37.0 % | +7.0, +7.7 |
+| `4063e2f6` (no resting flags, price 8) | 26.7, 29.3 % | 33.7, 37.0 % | +7.0, +7.7 |
+| `10dd5ba9` (price 8) | 34.3, 34.3 % | 39.4, 39.3 % | +5.1, +5.0 |
+| `cef807f6` (price 6) | 34.4, 34.4 % | 39.4, 39.4 % | +5.0, +5.0 |
+| `cef807f6` again, after a Part save | 30.9, 32.1 % | 39.0, 40.5 % | +8.1, +8.4 (over 6: that run failed on it) |
+| `232db5f4` (price 10, ships) | 35.6, 35.6 % | 41.7, 41.8 % | +6.1, +6.2 |
+
+The packages differ in the price byte, the LIST flag (`01b21ede` lacks it) and the two resting flags the publishing script
+adds. The quiet reading moves by up to 9 points between runs while the triggered one stays within 39 to 42 % on the flagged
+builds, so the added figure depends mostly on what the quiet reading caught: a track that has played keeps its cost while
+silent, as in 0.1.5 (#2030). 0.1.5 was priced 4 from 3.2 points (a trig on every step, base 0.8, 23 November). 0.1.6 declares
+10, over the highest figure read. Whether the hooks' dispatch, the base or the pattern makes the difference to 0.1.5 is not known.
+
 # FM Synth 0.1.5 experimental
 
 0.1.5 began as two drafts, #1928 (the sequencer clock read once a frame through the base's `ev_audio_frame_prepare`, and

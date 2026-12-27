@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/dice-lock",
+  "version": "0.1.0-experimental",
+  "date": "2026-12-03",
+  "changes": [
+    "First release. DICE LOCK: hold a knob on a sound page and turn LEVEL for random p-locks around it on every step, stepped or gliding (stock parameter slide), rolling while held and kept on release; the locks follow the knob. YES + knob rolls again, NO + knob takes it off, up to eight parameters at once; on TUN the values keep to the pattern's PAD SCALE. ev_key, ev_enc, ev_tick and ev_draw subscribers and fifteen core_page_fns observers (asked first, never answering); follows a track at its own speed; the window stays shut on a knob with no lock word; no stock site."
+  ],
+  "runtimeSourceSha256": "e07725da4f8ea9e37a809afe3511e276706046fd40aec96e0cbb0dfd026c0eaf",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod",
+      "sha256": "c5bdcd86d436b7cb8d1fa71984141b2891feda253456a1bc794d55a05415e788"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/dice-lock/TESTING.md",
+  "requires": []
+}

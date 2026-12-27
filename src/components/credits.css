@@ -1,14 +1,15 @@
 .credits-page { width: 100%; max-width: 1040px; margin: 0 auto; }
 .credits-heading { margin-bottom: 26px; }
 .credits-heading > div > p:last-child { max-width: 660px; font-size: 14px; line-height: var(--reading-line-height); }
-.credits-origin { padding-top: 20px; border-top: 1px solid var(--line); }
+.credits-origins { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 40px; }
+.credits-origin { padding-top: 20px; border-top: 2px solid var(--brand); }
 .credits-origin h2 { font-size: var(--text-lg); line-height: 1.4; }
 .credit-author { margin-top: 4px; color: var(--muted); font-size: var(--text-sm); line-height: 1.7; }
 .credits-origin-copy { margin-top: 12px; max-width: 790px; color: var(--text-secondary); font-size: 14px; line-height: var(--reading-line-height); }
 .credit-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 8px; }
 .credit-links a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-h); color: var(--accent); font-size: var(--text-sm); line-height: 1.7; overflow-wrap: anywhere; }
 .credit-links a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
-.credit-links a > span { flex-shrink: 0; }
+.credit-links a > span { flex-shrink: 0; color: var(--brand); }
 .credits-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 16px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .credits-nav button { padding: 5px 0; min-height: 36px; border: 0; background: none; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: left; }
 .credits-nav button:hover { color: var(--text); }

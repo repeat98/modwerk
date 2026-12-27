@@ -173,6 +173,7 @@ setting_of:
         | ------------------------------------------------------------------
         .align  2
 lfo_rnd_get:
+        bsr.w   turn_like_stock                   | 1.2.1: stock DST/MUL turns
         move.l  4(%sp),%d0
         subq.l  #ID_FIRST,%d0
         bsr.s   setting_of
@@ -187,49 +188,96 @@ lfo_rnd_get:
         rts
 
         | ------------------------------------------------------------------
+        | turn_like_stock() - ids 1..4 turn as stock's LFO DST and LFO MUL
+        |
+        | Stock's knob handler scales a turn's counts by the RAM parameter
+        | record's factors (+4, +8) and runs them through the encoder profile
+        | its +16 points at; the records are built once at boot. 1.2.1 copies
+        | the four longs at +4..+19 from LFO DST's record (id 67) to ids 1 and
+        | 3, so stock's own engine paces DS like DST (a step every six counts,
+        | then a pause), and from LFO MUL's (id 65), the stock selector nearest
+        | sixteen positions, to ids 2 and 4 (their boot values are MUL's
+        | already; the copy keeps them so). Voice DAC and Sample Rate write
+        | their RAM records the same way. Idempotent; run from get, which the
+        | page calls before any turn reaches these ids. Clobbers a0/a1.
+        | ------------------------------------------------------------------
+        .equ    PI_STRIDE,      0x54              | RAM parameter record
+        .equ    PI_TURN,        4                 | +4, +8 factors, +16 profile
+        .equ    ID_LFO_MUL,     65
+        .equ    ID_LFO_DST,     67
+
+        .align  2
+turn_like_stock:
+        lea     PARAM_INFO_BASE+ID_LFO_DST*PI_STRIDE+PI_TURN,%a0
+        lea     PARAM_INFO_BASE+1*PI_STRIDE+PI_TURN,%a1
+        bsr.s   1f
+        lea     PARAM_INFO_BASE+3*PI_STRIDE+PI_TURN,%a1
+        bsr.s   1f
+        lea     PARAM_INFO_BASE+ID_LFO_MUL*PI_STRIDE+PI_TURN,%a0
+        lea     PARAM_INFO_BASE+2*PI_STRIDE+PI_TURN,%a1
+        bsr.s   1f
+        lea     PARAM_INFO_BASE+4*PI_STRIDE+PI_TURN,%a1
+1:      move.l  (%a0),(%a1)                       | +4 plain factor
+        move.l  4(%a0),4(%a1)                     | +8 pressed factor
+        move.l  8(%a0),8(%a1)                     | +12
+        move.l  12(%a0),12(%a1)                   | +16 encoder profile
+        rts
+
+        | ------------------------------------------------------------------
         | delta(view, id, delta, func), core_params: a turn on ids 1..4.
         |
-        | The delta is 8.8; whole steps change the setting. Taking the turn
-        | means stock never creates a p-lock for these parameters, and core
-        | redraws the view, which the write here does not.
+        | With turn_like_stock the delta is what stock's engine hands LFO DST
+        | or LFO MUL: whole 1.0s, the engine itself dropping leftover counts.
+        | Each whole 1.0 moves a destination one list position, as stock's DST
+        | setter does, and a depth one of its sixteen stops, as MUL moves one
+        | position; both stop at either end.
         |
-        | A destination writes on every turn, as LFO DST does: the destination
+        | Taking the turn means stock never creates a p-lock for these
+        | parameters, and core redraws the view, which the write here does not.
+        | The write and its change notice happen only when the setting changes
+        | (1.2.0 wrote and notified on every step, also at the ends).
+        |
+        | A destination writes on every step, as LFO DST does: the destination
         | list does not scroll itself, the picker moves its highlight to the
         | value it reads back after the write. YES commits that entry through
         | setter_gate; NO writes back the value the list opened on.
         | ------------------------------------------------------------------
         .align  2
 lfo_rnd_delta:
-        lea     -12(%sp),%sp
-        movem.l %d2-%d3/%a2,(%sp)                 | view 16, id 20, delta 24
-        move.l  16(%sp),%a2                       | the view, for shared_mark_changed
-        move.l  20(%sp),%d3
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)                 | view 20, id 24, delta 28
+        move.l  20(%sp),%a2                       | the view, for shared_mark_changed
+        move.l  24(%sp),%d3
         subq.l  #ID_FIRST,%d3                     | field
-        move.l  24(%sp),%d2
+        move.l  28(%sp),%d2
         asr.l   #8,%d2                            | whole steps, sign preserved
         beq.s   7f
         move.l  %d3,%d1
         bsr.w   nibble                            | the old setting
-        add.l   %d2,%d0
-        bpl.s   1f
-        clr.l   %d0
-1:      moveq   #15,%d1
-        cmp.l   %d1,%d0
-        ble.s   2f
-        move.l  %d1,%d0                           | clamp to 15
-2:      move.l  %d3,%d1
+        move.l  %d0,%d4
+        add.l   %d0,%d2
+        bpl.s   2f
+        clr.l   %d2
+2:      moveq   #15,%d1
+        cmp.l   %d1,%d2
+        ble.s   3f
+        move.l  %d1,%d2                           | clamp to 15
+3:      cmp.l   %d4,%d2
+        beq.s   7f                                | unchanged: no write, no notice
+        move.l  %d2,%d0
+        move.l  %d3,%d1
         bsr.w   set_field
         tst.l   %d1
         beq.s   7f
         subq.l  #1,%d1
-        beq.s   3f
+        beq.s   4f
         clr.l   -(%sp)                            | lfo-rnd 1.0's word moved out:
-        move.l  %sp@(24),-(%sp)                   | clear it in the kit's bank too
+        move.l  %sp@(28),-(%sp)                   | clear it in the kit's bank too
         jsr     shared_mark_changed
         addq.l  #8,%sp
-3:      jsr     notify
-7:      movem.l (%sp),%d2-%d3/%a2
-        lea     12(%sp),%sp
+4:      jsr     notify
+7:      movem.l (%sp),%d2-%d4/%a2
+        lea     16(%sp),%sp
         moveq   #1,%d0
         rts
 

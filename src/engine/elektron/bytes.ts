@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/bytes.ts). Modwerk browser version, 2026-11-27.
 // Byte helpers for the firmware builder: synchronous SHA-256 and HMAC-SHA256 (Web Crypto's are asynchronous, and the
 // builder runs the same in a page, a worker and Node), hex, big-endian words and the Python-style byte operations
 // whose results the build manifests and checks depend on.

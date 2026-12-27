@@ -1,0 +1,4 @@
+# Built by the effects' own tests (sdk/effects/README.md): never committed.
+build/
+results/
+*.so

@@ -1,0 +1,1 @@
+The Octatrack preflight (`scripts/octatrack-preflight.py`, run by `npm run test:procedure`) now also stops a unit left in arranger mode, which used to pass it and then fail step 7. It names the way out: FUNC + PATTERN (`npm run device -- do FUNC+PATTERN`).

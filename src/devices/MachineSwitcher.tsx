@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { DeviceImage } from './DeviceImage'
 import { useSheetScrollLock } from '../hooks/useSheetScrollLock'
 import { useSheetFocus } from '../hooks/useSheetFocus'
-import { ALL_MACHINES, DEVICES, STATUS_LABELS, deviceHref, type DeviceProfile } from './registry'
+import { ALL_MACHINES, DEVICES, STATUS_LABELS, deviceHref, deviceTitle, type DeviceProfile } from './registry'
 
 const hasMods = (device: DeviceProfile) => device.status === 'available' || device.status === 'preview'
 // The Zoom MultiStomp pedals and the Erica Synths machines each stay together as one family, whatever their status.
@@ -73,7 +73,7 @@ export function MachineSwitcher({ current, all, counts, summary, compact = false
     <div className={compact ? 'library-machine-switcher' : 'machine-switcher'}>
       <button ref={buttonRef} type="button" className={compact ? 'library-machine-button' + (active ? ' active' : '') : summary ? 'catalog-machine-trigger' : 'sidebar-device'} aria-label={compact || summary ? (all ? (compact ? 'All mods' : 'All machines') : current.name) + ', choose machine' + (summary ? ', ' + summary : '') : undefined} aria-current={compact && active ? 'page' : undefined} aria-haspopup={compact ? 'dialog' : undefined} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={toggleMenu} onKeyDown={event => { if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); toggleMenu() } }}>
         {!summary && (all ? <AllMachinesArt /> : <DeviceImage device={current} eager />)}
-        {!compact && (summary ? <strong>{all ? 'All machines' : current.name}</strong> : <span><small>Machine</small><strong>{all ? 'All machines' : current.name}</strong></span>)}
+        {!compact && (summary ? <strong>{all ? 'All machines' : deviceTitle(current)}</strong> : <span><small>Machine</small><strong>{all ? 'All machines' : current.name}</strong></span>)}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
       {summary && <small className="catalog-machine-summary">{summary}</small>}

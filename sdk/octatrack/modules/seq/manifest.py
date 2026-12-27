@@ -17,7 +17,8 @@ unchanged under upstream/. Changed for the Modwerk base:
 2. No PLOCKS P2 and no CX OSC: the FX page-2 destinations (35-46) and the
    CX SETUP ones (30-34) are never selectable. seq.work keeps their bytes,
    so a file moves between octabam and Modwerk unchanged.
-3. The FX2 descriptor table is stock's: the base's effect ids fit it.
+3. FX1/FX2 destination labels read the base's modwerk_fx tables through
+   the FX editor lea operands the base patches (ids still 0..31).
 4. Each stock site is named by the SHA-256 of its bytes.
 USB only: the package needs the base's hooks.
 """

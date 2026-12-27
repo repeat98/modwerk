@@ -18,7 +18,7 @@
     },
     {
       "id": "digi-mods",
-      "name": "Digitakt/Digitone core releases",
+      "name": "Third-party cores, packages and base sources for Elektron machines (irpina, toonst, Iced-Cream, drumkilla, sumedho, Dracyr)",
       "spdx": "GPL-2.0-or-later",
       "noticeFile": "digi-mods.txt",
       "sources": [
@@ -26,11 +26,62 @@
           "path": "vendor/elekloader/upstream-catalog.json"
         },
         {
-          "path": "sdk/digitakt/modules/digislicer/LICENSE"
+          "path": "sdk/imports/elekloader-digitakt2-perform-v1.0.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-ar2-v0.3.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-ar2-v0.7.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-mc-v0.3.json"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/machine-pages/NOTICE"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/dt-support/provenance.json"
+        },
+        {
+          "path": "sdk/imports/core-dt2-source-0df8409.json"
+        },
+        {
+          "path": "sdk/imports/core-a4-source-0f990f2.json"
+        },
+        {
+          "path": "sdk/imports/core-ar2-source-fb58292.json"
+        },
+        {
+          "path": "sdk/imports/core-mc-source-f20ffda.json"
+        },
+        {
+          "path": "sdk/imports/core-ar2-headers-fb58292.json"
+        },
+        {
+          "path": "sdk/imports/core-ar2-store-header-769d9aa.json"
+        },
+        {
+          "path": "sdk/imports/core-ot-source-3b31ef3.json"
+        },
+        {
+          "path": "sdk/imports/ELEKLOADER.md"
+        },
+        {
+          "path": "sdk/firmware_builder/README.md"
+        },
+        {
+          "url": "https://github.com/irpina/elekloader/tree/3b31ef3c0e43c810e3acd0be6257e2484b20fc40/mods/core-ot",
+          "revision": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/machine-pages/LICENSE"
         }
       ],
       "usedIn": [
-        "vendor/elekloader/catalog"
+        "vendor/elekloader/catalog (served under elekloader/)",
+        "src/engine/assets/octatrack-base-step.elemod",
+        "src/engine/assets/linked-audio-0.7.11/octatrack-base.elemod"
       ]
     },
     {
@@ -87,6 +138,27 @@
       "usedIn": [
         "Zoom effect library previews (src/devices/zoom-previews)",
         "MS-70CDR Editor controls (src/devices/zoom-control-choices.ts)"
+      ]
+    },
+    {
+      "id": "selache",
+      "name": "Selache (SHARC+ C compiler, assembler, linker and simulator by Jakob Kastelic)",
+      "spdx": "GPL-3.0-only AND MIT",
+      "noticeFile": "selache.txt",
+      "sources": [
+        {
+          "path": "vendor/selache/LICENSE"
+        },
+        {
+          "path": "vendor/selache/libsel/LICENSE"
+        },
+        {
+          "url": "https://github.com/js216/selache/tree/e672ba3f183a99ae5aa4d50b1738de82541fa65d",
+          "revision": "e672ba3f183a99ae5aa4d50b1738de82541fa65d"
+        }
+      ],
+      "usedIn": [
+        "vendor/selache (the toolchain for Digitakt II sound-chip insert effects, built on the developer's computer; nothing built from it is served)"
       ]
     }
   ]

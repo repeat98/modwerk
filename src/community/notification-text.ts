@@ -3,12 +3,14 @@
 import { communityModule } from './modules'
 import type { BellItem } from './notification-contract'
 import { threadPath } from './forum-links'
+import { milestoneText } from './module-milestones'
 
-export type NotificationLine = { kind: BellItem['kind']; text: string; excerpt: string | null; href: string; ids: string[]; seen: boolean; created_at: string; actor: string | null; official: boolean; avatar: string | null }
-/** Who to show beside the line: the acting member's picture, Modwerk for official and system entries, initials otherwise. */
+export type NotificationLine = { kind: BellItem['kind']; text: string; excerpt: string | null; href: string; ids: string[]; seen: boolean; created_at: string; actor: string | null; official: boolean; avatar: string | null; github?: string | null }
+/** Who to show beside the line: the acting member's picture, Modwerk for official and system entries, the GitHub login
+ * for activity on GitHub (whose own picture the email shows), initials otherwise. */
 function who(item: BellItem) {
-  const official = item.actorOfficial || item.kind === 'announcement' || item.kind === 'module_update'
-  return { actor: official ? null : item.actor ?? item.github_actor ?? null, official, avatar: official ? null : item.actorAvatar ?? null }
+  const official = item.actorOfficial || item.kind === 'announcement' || item.kind === 'module_update' || item.kind === 'module_milestone'
+  return { actor: official ? null : item.actor ?? item.github_actor ?? null, official, avatar: official ? null : item.actorAvatar ?? null, github: official ? null : item.github_actor ?? null }
 }
 const quote = (value: string | null) => '“' + (value ?? 'a discussion') + '”'
 function people(items: BellItem[]) {
@@ -21,7 +23,7 @@ function excerpt(value: string | null) {
   return text.length > 160 ? text.slice(0, 157).trimEnd() + '…' : text || null
 }
 
-/** Shared by the bell and activity email. Likes on the same post or module collapse into one line; other
+/** Shared by the bell and activity email. Likes on the same post and bookmarks of the same module collapse into one line; other
  * entries keep their own line in the given (newest first) order. `link` turns an app hash or path into an href. */
 export function notificationLines(items: BellItem[], link: (hash: string) => string = hash => hash): NotificationLine[] {
   const moduleName = (id: string | null) => (id && communityModule(id)?.name) ?? id ?? 'your module'
@@ -57,6 +59,7 @@ export function notificationLines(items: BellItem[], link: (hash: string) => str
     }
     else if (item.kind === 'request_status') lines.push({ ...base, text: item.excerpt === 'open' ? `${actor} reopened the feature request ${quote(item.title)}` : `${actor} marked the feature request ${quote(item.title)} as ${item.excerpt ?? 'open'}`, excerpt: null, href: threadHref(item) })
     else if (item.kind === 'module_update') lines.push({ ...base, text: `${item.title ?? moduleName(item.module_id)} ${item.module_version ?? ''} is now available`.replace(/\s+/g, ' '), excerpt: 'Open the module to review the update.', href: link((item.url?.startsWith('#') ? item.url : (item.module_id && communityModule(item.module_id)?.href) || '#library') + '?tab=changelog') })
+    else if (item.kind === 'module_milestone') lines.push({ ...base, text: milestoneText(moduleName(item.module_id), item.excerpt), excerpt: null, href: moduleHref(item.module_id) })
     else if (item.kind === 'module_rating') lines.push({ ...base, text: `${actor} rated ${moduleName(item.module_id)}${item.rating ? ' ' + '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating) : ''}`, excerpt: null, href: moduleHref(item.module_id) })
   }
   return lines.map(line => {
@@ -65,6 +68,6 @@ export function notificationLines(items: BellItem[], link: (hash: string) => str
     if (first.kind === 'message') return { ...base, excerpt: excerpt(first.excerpt), text: `${people(line)} sent you ${line.length === 1 ? 'a message' : line.length + ' messages'}`, href: link(first.actor ? '#forum/messages/' + first.actor : '#forum/messages') }
     return first.kind === 'post_like'
       ? { ...base, text: `${people(line)} liked your post in ${quote(first.title)}`, href: threadHref(first) }
-      : { ...base, text: `${people(line)} liked ${moduleName(first.module_id)}`, href: moduleHref(first.module_id) }
+      : { ...base, text: `${people(line)} bookmarked ${moduleName(first.module_id)}`, href: moduleHref(first.module_id) }
   })
 }

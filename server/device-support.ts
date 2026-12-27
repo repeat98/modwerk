@@ -5,8 +5,8 @@ import { koFiUrl } from '../src/community/creator-support'
 import { deviceMaintainers, maintainedDevices, supportCurrency, supportGoal, type DeviceSupportSettings, type MaintainerSupport } from '../src/community/device-support'
 import { SUPPORT_OWNER } from '../src/config/support'
 
-/** Device maintainers' Ko-fi support (docs/KOFI_WEBHOOK.md). A maintainer is the GitHub login a machine.json names as
- * `deviceMaintainer`; they sign in through the developer GitHub sign-in and set their Ko-fi link, a monthly goal and
+/** Device maintainers' Ko-fi support (docs/KOFI_WEBHOOK.md). A maintainer is the GitHub login a machine.json lists in
+ * `deviceMaintainers`; they sign in through the developer GitHub sign-in and set their Ko-fi link, a monthly goal and
  * their Ko-fi webhook token here. The token is kept only as its SHA-256. The site owner's card runs on the site's own
  * Ko-fi and webhook (server/kofi.ts), so the owner has no row. */
 

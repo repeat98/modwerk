@@ -6,7 +6,8 @@
     "src/pipo.c",
     "src/snap.c",
     "src/marks.c",
-    "src/pipo.s"
+    "src/pipo.s",
+    "src/jump.c"
   ],
   "defsym": {},
   "cflags": [],
@@ -20,6 +21,11 @@
     {
       "event": "ev_enc",
       "fn": "sample_rate_turn",
+      "order": 50
+    },
+    {
+      "event": "ev_key",
+      "fn": "sample_rate_key",
       "order": 50
     }
   ],
@@ -45,13 +51,14 @@
     "param:FIN (id 40) is RATE: its names read RATE and its default is +63",
     "param:TUN (id 39) turn and value text: fine in cents",
     "screen:SAMPLE knob page (the SMPL key shows SMPL WAVEFORM only)",
-    "screen:SMPL WAVEFORM layout: one value row and a taller waveform",
+    "screen:SMPL WAVEFORM layout: top-row values, LOP and LEV over a taller waveform",
     "ui:SAMPLE page LOP value PIPO and its three-position switch",
     "param:LOP range OFF/ON/PIPO, its value text and icon",
     "ui:FUNC + SAMPLE STA turn",
     "ui:FUNC + SAMPLE END turn",
     "ui:FUNC + SAMPLE STA/END turn with a trig held",
-    "ui:SMPL WAVEFORM S and E labels on the STA and END lines"
+    "ui:SMPL WAVEFORM S and E labels on the STA and END lines",
+    "ui:FUNC + UP and FUNC + DOWN in the sample list"
   ],
   "requires": [],
   "derive": null,
@@ -76,7 +83,13 @@
         "pipo_loop_trig_resume": "0x40037f72",
         "pipo_loop_prof_resume": "0x4003a0e4",
         "pipo_loop_lop_rec": "0x419a574c",
-        "pipo_loop_marks_resume": "0x4006ce78"
+        "pipo_loop_marks_resume": "0x4006ce78",
+        "sample_rate_key_id": "0x40071efc",
+        "sample_rate_key_down": "0x40071f54",
+        "sample_rate_key_func": "0x40071f90",
+        "sample_rate_fn_call": "0x40185582",
+        "sample_rate_vt_list": "0x401e7384",
+        "sample_rate_vt_popup": "0x401d70c8"
       },
       "cflags": [
         "-DPARAMS_EFF_AT=0x8000f7a8",
@@ -86,6 +99,7 @@
         "-DBRAIN_AT=0x419f28f8",
         "-DVIEW_INVALIDATE_AT=0x40078580",
         "-DFILLRECT_AT=0x40070726",
+        "-DKNOB_TEXT_AT=0x40037a56",
         "-DPAGE_UPDATE_AT=0x400d253a",
         "-DSAMPLE_SLOTS_AT=0x41329e70",
         "-DLOCK_EDITOR_AT=0x40036636",

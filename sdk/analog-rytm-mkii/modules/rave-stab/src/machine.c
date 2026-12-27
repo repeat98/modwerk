@@ -13,6 +13,7 @@
 #include "analog-rytm-mk2/pages.h"
 #include "modwerk/voice.h"
 #include "ra_dsp.h"
+#include "ra_gate.h"
 
 #define SLOT 39
 
@@ -24,6 +25,12 @@ enum { K_LEV, K_TUN, K_STR, K_CHD, K_VOI, K_DET, K_WAV, K_PCH };
 #define TAP_INDEX 10
 
 static struct ra_voice voices[8];
+
+// Each voice's amp, as ra_amp_follow (amp_follow.s) saw it this block: the state (negative
+// when idle), the rate and level words sent. The marker lets a memory read find it.
+struct ra_amp { uint32_t marker; int32_t state[8]; uint32_t rate[8], level[8]; };
+volatile struct ra_amp ra_amp = { 0x72616d70u };
+static struct ra_gate gates[8];
 
 static void knobs(const struct mw_voice_play *p, struct ra_knobs *k)
 {
@@ -43,11 +50,20 @@ static void ra_on_hit(int v, const struct mw_voice_play *p)
 {
     struct ra_knobs k;
     knobs(p, &k);
+    ra_gate_hit(&gates[v]);
     ra_hit(&voices[v], &k);
 }
 
 static void ra_block(int v, const struct mw_voice_play *p, int32_t *out)
 {
+    // Once the voice's AMP has surely closed the voice goes quiet, so the base ends the hit
+    // (its quiet blocks) and the voice costs nothing until its next trig. 0.1.0 played on
+    // under a closed AMP and kept every voice it had played busy.
+    if (!ra_gate_block(&gates[v], ra_amp.state[v], ra_amp.rate[v], ra_amp.level[v])) {
+        for (int i = 0; i < RA_FRAMES; i++)
+            out[i] = 0;
+        return;
+    }
     struct ra_knobs k;
     knobs(p, &k);
     ra_render(&voices[v], &k, out);
@@ -67,7 +83,7 @@ static void ra_engine(int32_t v, void *frame, uint16_t *blk, int32_t pitch)
 }
 
 const struct core_machine rave_stab_machine = {
-    SLOT, ra_engine, 0, CORE_VOICE_BD | CORE_VOICE_BT | CORE_VOICE_SD, 0, "SY RAVE", "SYRV",   // the voices Analog BD and SY MONO run on
+    SLOT, ra_engine, 0, CORE_VOICE_BD | CORE_VOICE_SD | CORE_VOICE_RS | CORE_VOICE_BT | CORE_VOICE_LT | CORE_VOICE_MT, 0, "SY RAVE", "SYRV",   // pads 1-8: six voices, as SY MONO
     {
         { "Level", "LEV", 0, 127, 100, 0 },          // sound index 9
         { "Tune", "TUN", 0, 127, 64, 1 },            // 10 (the base relabels it by register)

@@ -1,3 +1,4 @@
+import { FirmwareReaderError } from '../engine/firmware-errors'
 import { createDigiFirmwareClient, type DigiFirmwareClient } from '../engine/elektron/firmware-client'
 import { createFirmwareClient, type FirmwareClient } from '../engine/client'
 import { observeSiteDiagnosticOperation } from '../community/site-diagnostic-events'
@@ -25,12 +26,25 @@ export function createLazyFirmwareClient(create: () => FirmwareClient = createFi
   }
 }
 
-/** Observe the existing eager Digi reader without changing inspection or disposal behavior. */
+/** Start the Digi reader eagerly. A later inspection can replace one that failed to start or stopped. */
 export function createObservedDigiFirmwareClient(create: () => DigiFirmwareClient = createDigiFirmwareClient): DigiFirmwareClient {
-  const client = create()
-  let disposed = false
+  let client: DigiFirmwareClient | undefined, disposed = false
+  function open() {
+    try { return create() }
+    catch (cause) { throw new FirmwareReaderError('The local firmware reader could not start.', { cause }) }
+  }
+  try { client = open() } catch { /* Retry startup on the first inspection. */ }
+  async function inspect(...args: Parameters<DigiFirmwareClient['inspect']>) {
+    if (disposed) throw new FirmwareReaderError('The local firmware reader was closed.')
+    const reader = client ??= open()
+    try { return await reader.inspect(...args) }
+    catch (error) {
+      if (error instanceof FirmwareReaderError && reader === client) { reader.dispose(); client = undefined }
+      throw error
+    }
+  }
   return {
-    inspect: (machine, file) => observeSiteDiagnosticOperation(() => client.inspect(machine, file), () => ({ event: 'build_failed', buildKind: elekloaderBuildKind(machine), phase: 'preparing', error: 'input' }), () => !disposed),
-    dispose: () => { disposed = true; client.dispose() },
+    inspect: (machine, file) => observeSiteDiagnosticOperation(() => inspect(machine, file), () => ({ event: 'build_failed', buildKind: elekloaderBuildKind(machine), phase: 'preparing', error: 'input' }), () => !disposed),
+    dispose: () => { disposed = true; client?.dispose() },
   }
 }

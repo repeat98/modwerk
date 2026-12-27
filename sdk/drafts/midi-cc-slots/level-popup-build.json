@@ -1,0 +1,27 @@
+{
+  "version": "0.0.22-experimental",
+  "sha256": "987efdcab600914dc6aec21644fbf2b076185b53b6d11bc06e3343d73dad3fff",
+  "bytes": 37536,
+  "imageBytes": 32484,
+  "abi": 8,
+  "features": 131,
+  "sites": 23,
+  "copies": 23,
+  "profile": true,
+  "projectTemplate": true,
+  "fills": 0,
+  "currentBase": true,
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "sharedBankEvents": true,
+  "canonicalNames": true,
+  "levelCC": true,
+  "flags": [
+    "--profile",
+    "--project-template",
+    "--current-base",
+    "--shared-bank-events",
+    "--canonical-names",
+    "--level-cc"
+  ],
+  "hardware": "not tested"
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "version": "0.0.26-experimental",
+  "sourceRevision": "910fa41b416d8489c4108733367c715193faa4e8",
+  "packageSha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17",
+  "packageBytes": 37524,
+  "validation": {
+    "levelHostTests": 9,
+    "nameStorageHostTests": 3,
+    "bankLoadHostTests": 8,
+    "firmwareCodecHostTests": 11,
+    "exactPackageRebuild": "passed",
+    "stockGuards": "passed",
+    "baseOwnershipAndPatchOverlap": "passed",
+    "stockFree16ByteScan": "passed",
+    "actualHostLoaderLifecycle": "prepare/publish/Undo/reinstall/removal/full reclamation passed",
+    "moduleMetadataAndPythonSyntax": "passed"
+  },
+  "nativeEmulator": "Retained exact-package UI/UART evidence; not rerun in this submission session.",
+  "hardwareEvidence": "hardware-functional-0.0.26-2026-12-10.json",
+  "functionalChecklist": "Complete, with no remaining agreed functional tests. Automated checks and developer-reported hardware results are attributed separately.",
+  "qualificationScope": "Source review draft pinned to base 0.8.3. Newer-base compatibility and broad timing/stack qualification are not asserted.",
+  "authoredSourceHashes": {
+    "build_runtime.py": "c231e3e935e1de42c081479aaaedbf31ed2c6ede8b404423e4ed173e49a69da2",
+    "template/level.c": "d6f83ef2fffc6a79606b9443b20245f681be1f978700a8eb62e6eeb932f46f60",
+    "template/level_platform.c": "99efa966867ee5b61cd1cb9bb8402ef1449b0cecbec2d8e41406440c8f411c91",
+    "template/profile.c": "cf289bd71a1b90ee205ee6157d611acbbce0f178acd8cc03a5f9ca9a85c85ee8",
+    "template/template.h": "54a3604a57356af216426739e3464ae0ceef597827491377a281f0ba82c4c57c",
+    "test_level.py": "ddba3bebfbcbe4e97d01cda2d5e5714b2e646098d2a962ceadaff4712fd3ad3e",
+    "test_name_storage.py": "71afe7c330ff7fddcbc65dba1d06a25ff4f7d47c69f491c87ac6a939876c7fe1",
+    "test_bank_load.py": "41c4557cf52d29ce416c068bde90656dc679a80ea1f0b09f692f6f27ee92ae52",
+    "verify_loader.py": "4c6a24d6e4f2044bc4999f7c0774fa50bf3166340fb023720c8b73e2fd345809"
+  }
+}

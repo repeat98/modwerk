@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 3,
+  "id": "attack",
+  "name": "Attack",
+  "version": "0.1.0-experimental",
+  "machine": "model-cycles",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "durchgemacht",
+    "credits": [
+      "durchgemacht"
+    ]
+  },
+  "maintainers": [
+    "durchgemacht"
+  ],
+  "presentation": {
+    "label": "ATTACK",
+    "family": "Envelope",
+    "summary": "Adds Attack to every track, up to 3 seconds. Hold MACHINES and turn DECAY.",
+    "overview": "The Model:Cycles has a decay but no attack. This module adds Attack to every track, with any machine. Hold MACHINES and turn DECAY to set it from 0 to 127, up to 3 seconds. At 0 it is off. Attack works with parameter locks, the LFO, velocity, Control All and MIDI CC 73, and it is saved with the sound. With GATE on, a note that ends before the attack is finished goes straight into its decay.",
+    "highlights": [
+      "Attack up to 3 seconds on every track, with any machine",
+      "Hold MACHINES and turn DECAY, or use MIDI CC 73",
+      "Works with parameter locks, LFO, velocity and Control All",
+      "With GATE on, short notes go straight into their decay"
+    ],
+    "usage": [
+      "Pick a track with a long sound, for example TONE with a long DECAY.",
+      "Hold MACHINES and turn DECAY to about 90. The notes now fade in slowly.",
+      "Turn it back to 0 to switch Attack off."
+    ]
+  },
+  "access": {
+    "location": "MACHINES + DECAY on any track",
+    "steps": [
+      "Hold MACHINES and turn DECAY to set Attack from 0 to 127.",
+      "At 0 it is off."
+    ],
+    "screenshots": [
+      "media/amp-attack-0.png",
+      "media/amp-attack-64.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "ATK",
+      "default": 0,
+      "doc": "Attack time, 0 to 127, up to 3 seconds. 0 is off. Works with parameter locks, LFO, velocity and MIDI CC 73.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.13"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.13 only, on Modwerk's Model:Cycles base with voice hooks and the sound word, ABI 2, each table read from the build (base 50a44d75 or later).",
+      "It owns the sound word: only one module that does can be installed.",
+      "With attack above 0, a trig on a track that still sounds starts its note 2 ms later, while the old note fades out.",
+      "Without the module the saved value stays in the sound and plays nothing; MACHINES + DECAY turns DECAY.",
+      "Stock 1.13 plays such a project without the rise, and the state it leaves open has no ATK: back on the base, load the project from the list before you save."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.3",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 4433,
+    "fastBytes": 0,
+    "load": {
+      "display": "Small: a few compares and one table read per track and block",
+      "method": "static",
+      "conditions": "Static: per track and 32-frame block, before and after the machine's update, a few compares, one table read and at most four writes to the voice. Not a measurement."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "0ae6d05215edcc4c2ec1aff7d9d233675339f39ba6710b4d26042708dae7345c",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Model:Cycles",
+      "release": "1.13",
+      "testedOn": "2026-12-01",
+      "tester": "durchgemacht",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13, 1 December 2026. This source linked into image AT10 (sha256 46ce0fa2…, Modwerk's base 50a44d75): with GATE on a short note decays from where its rise got to and a long one holds; GATE off plays out. The source before the GATE handling, linked into AT08: Amp Attack on the display with the envelope for each value, and the attack still there after a saved project and a power cycle; loaded over USB (fc785e1f…) on the base alone: the same display. Earlier packages with the same rise and fade: sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
+      "limitations": [
+        "The load on the unit is not measured."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the submitter's Model:Cycles (OS 1.13, base 50a44d75): linked into the image, Amp Attack on the display and the attack stay through a power cycle; with GATE on a short note decays from where its rise got to; sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Pick a track with a long sound, for example TONE with a long DECAY.",
+          "Hold MACHINES and turn DECAY to about 90. The notes now fade in slowly.",
+          "Turn it back to 0 to switch Attack off."
+        ]
+      },
+      "screenshots": [
+        "media/amp-attack-0.png",
+        "media/amp-attack-64.png",
+        "media/amp-attack-127.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by durchgemacht and Claude, the display's envelope pictures included (drawn by src/gen_pictures.py). It reads and writes the OS 1.13 voice through the offsets the base's voice hooks document; it patches no stock code."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Attack: a note swells in over a set rise time instead of starting at once",
+      "alt": "A stock envelope that jumps up at once, beside one that rises slowly before it decays, labelled ATK",
+      "credit": "durchgemacht",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/amp-attack-0.png",
+      "kind": "screenshot",
+      "caption": "Hold MACHINES and turn DECAY. At 0, Attack is off.",
+      "alt": "Display: Amp Attack, an envelope with an upright rise, the value 0",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8673fc0d96f913d2aab0009e47a505a2735acbd64ccd7f44bf2ca5f46e508bf2",
+        "setup": "The submitter's Model:Cycles on OS 1.13 with Modwerk's Model:Cycles base 9192a8ce flashed (image AT04), and this folder's Attack 0.1.0-experimental loaded over USB and kept (package fc785e1f..., mc_link.py try --keep). The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    },
+    {
+      "path": "media/amp-attack-64.png",
+      "kind": "screenshot",
+      "caption": "At 64, the attack takes about half a second.",
+      "alt": "Display: Amp Attack, an envelope with a slanted rise, the value 64",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8673fc0d96f913d2aab0009e47a505a2735acbd64ccd7f44bf2ca5f46e508bf2",
+        "setup": "The submitter's Model:Cycles on OS 1.13 with Modwerk's Model:Cycles base 9192a8ce flashed (image AT04), and this folder's Attack 0.1.0-experimental loaded over USB and kept (package fc785e1f..., mc_link.py try --keep). The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    },
+    {
+      "path": "media/amp-attack-127.png",
+      "kind": "screenshot",
+      "caption": "At 127, it takes 3 seconds.",
+      "alt": "Display: Amp Attack, an envelope with a long shallow rise, the value 127",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8673fc0d96f913d2aab0009e47a505a2735acbd64ccd7f44bf2ca5f46e508bf2",
+        "setup": "The submitter's Model:Cycles on OS 1.13 with Modwerk's Model:Cycles base 9192a8ce flashed (image AT04), and this folder's Attack 0.1.0-experimental loaded over USB and kept (package fc785e1f..., mc_link.py try --keep). The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    }
+  ]
+}

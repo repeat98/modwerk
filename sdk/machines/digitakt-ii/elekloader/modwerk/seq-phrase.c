@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "seq-phrase.h"
+#include "runtime-rows.h"
 #include "mk2/core.h"
 
 enum {
@@ -172,6 +173,36 @@ static int notes_fit(const struct dt2_seq_grid_window *window,
     return 1;
 }
 
+/* The i-th phrase handler: the linked ones, then the runtime packages' (runtime-rows.h); 0 past the last. */
+static dt2_seq_phrase_handler phrase_handler(unsigned int i)
+{
+    unsigned int n = 0;
+    for (; n < DT2_SEQ_PHRASE_HANDLERS && ev_seq_audio_phrase[n]; ++n) {
+        if (n == i) {
+            return ev_seq_audio_phrase[n];
+        }
+    }
+    const uintptr_t volatile *const row = mw_runtime_row(MW_ROW_SEQ_AUDIO_PHRASE);
+    for (unsigned int k = 0; row[k]; ++k) {
+        if (n + k == i) {
+            return (dt2_seq_phrase_handler)row[k];
+        }
+    }
+    return 0;
+}
+
+/* Still a handler? A runtime package's may have gone since the carry took it. */
+static int phrase_listed(dt2_seq_phrase_handler handler)
+{
+    dt2_seq_phrase_handler h;
+    for (unsigned int i = 0; (h = phrase_handler(i)); ++i) {
+        if (h == handler) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void core_seq_phrase_empty(unsigned int track)
 {
     if (track >= 16 || !carries[track].handler) {
@@ -180,7 +211,7 @@ void core_seq_phrase_empty(unsigned int track)
     struct phrase_carry *const carry = &carries[track];
     struct dt2_seq_grid_window window = core_seq_phrase_windows[track];
     if (!window.length || carry->pattern != window.pattern ||
-        carry->epoch != window.transport_epoch) {
+        carry->epoch != window.transport_epoch || !phrase_listed(carry->handler)) {
         carry->handler = 0;
         return;
     }
@@ -270,11 +301,12 @@ int core_seq_phrase_replace(uint8_t *source, uint32_t deadline)
     }
 
     struct dt2_seq_phrase_note notes[DT2_SEQ_PHRASE_MAX_NOTES];
-    for (unsigned int i = 0; i < DT2_SEQ_PHRASE_HANDLERS && ev_seq_audio_phrase[i]; ++i) {
+    dt2_seq_phrase_handler handler;
+    for (unsigned int i = 0; (handler = phrase_handler(i)); ++i) {
         for (unsigned int n = 0; n < DT2_SEQ_PHRASE_MAX_NOTES; ++n) {
             notes[n].velocity = 0;
         }
-        const uint32_t result = ev_seq_audio_phrase[i](&window, pitch, velocity, notes);
+        const uint32_t result = handler(&window, pitch, velocity, notes);
         const int keep = result != DT2_SEQ_PHRASE_REST && (result & DT2_SEQ_PHRASE_CARRY);
         const uint32_t count = result & ~DT2_SEQ_PHRASE_CARRY;
         const int rest = result == DT2_SEQ_PHRASE_REST || (keep && !count);
@@ -301,7 +333,7 @@ int core_seq_phrase_replace(uint8_t *source, uint32_t deadline)
                 return 0;
             }
             if (keep) {
-                carry->handler = ev_seq_audio_phrase[i];
+                carry->handler = handler;
             }
             return 1;
         }

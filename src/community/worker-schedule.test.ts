@@ -12,14 +12,15 @@ it('runs every hourly task when one fails and names the failed task',async()=>{
   expect(ran).toEqual(['first','last'])
   expect(failed).toEqual(['broken'])
   expect(error).toHaveBeenCalledTimes(1)
-  expect(error.mock.calls[0][0]).toContain('Hourly task "broken" failed: Error: table is missing')
+  expect(error.mock.calls).toEqual([[{ event: 'hourly_task_failed', task: 'broken' }]])
 })
-it('reports an unexpected request failure with its method and path only',()=>{
+it('retains the method and route group without logging identifiers, credentials or exception text',()=>{
   const error=vi.spyOn(console,'error').mockImplementation(()=>{})
-  reportFailure(new Request('https://api.example.test/api/forum/threads?token=secret',{method:'POST'}),new Error('no such column'))
-  expect(error).toHaveBeenCalledTimes(1)
-  const line=String(error.mock.calls[0][0])
-  expect(line).toContain('POST /api/forum/threads')
-  expect(line).toContain('no such column')
-  expect(line).not.toContain('secret')
+  reportFailure(new Request('https://api.example.test/api/forum/threads/secret?ticket=secret',
+    {method:'POST',headers:{'X-Modwerk-Developer':'secret'}}),new Error('secret'))
+  reportFailure(new Request('https://api.example.test/api/secret'),new TypeError('secret'))
+  expect(error.mock.calls).toEqual([
+    [{ event:'request_failed', method:'POST', route:'forum', kind:'internal' }],
+    [{ event:'request_failed', method:'GET', route:'other', kind:'type' }],
+  ])
 })

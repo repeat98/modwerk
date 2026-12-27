@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 2,
+  "id": "verberation",
+  "key": "VERBERATION",
+  "name": "Verberation",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "sambanks",
+    "name": "Sam Banks",
+    "contributors": [
+      {
+        "github": "yvesrosius",
+        "name": "Yves Rosius"
+      },
+      {
+        "github": "Zac-Kyoti",
+        "name": "Zac Kyoti"
+      }
+    ],
+    "credits": [
+      "Sam Banks (sambanks): VERBERATION's design, DSP56300 code, float model and gates in octabam",
+      "Yves Rosius (yvesrosius): the bit-identical tap passes (octabam, 19 Nov 2026)",
+      "Zac Kyoti (Zac-Kyoti): sized the ring to 15,862 words, scale 0.9682 (octabam, 18 Oct 2026)",
+      "Émilie Gillet, Mutable Instruments: the Clouds reverb (clouds/dsp/fx/reverb.h, MIT) the algorithm follows; no code carried",
+      "Modwerk port: the base's stop-kill hook, the dsp_gate harness, one module without octabam's alias rows"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "VERBERATION",
+    "family": "Reverb",
+    "summary": "A reverb for rooms to halls after Mutable Instruments Clouds' plate, with a desk-style gate and four types: ROOM, PLATE, HALL and 80S.",
+    "overview": "Clouds' Griesinger plate in 24-bit fixed point on the DSP: four input allpasses into a loop of two halves, a smeared first allpass and a modulated long delay. TYPE picks ROOM (early reflections), PLATE (Clouds' reverb), HALL (a second swung line) or 80S (a gate keyed on hits) and lands the knobs on that type's voicing. SIZE, PRE, MOD, RATE and HP shape the tank; MIX keeps the dry at unity up to 64, then fades it out.",
+    "highlights": [
+      "Four types on one effect: ROOM, PLATE, HALL and the gated 80S snare",
+      "GATE: hold the tail 52-784 ms after the input goes quiet, then a desk gate's release",
+      "SIZE, PRE, MOD and RATE on the SETUP page; HP and LP inside the tank",
+      "STOP, STOP, STOP cuts the tail as it cuts the stock reverbs'",
+      "MIX 0 is the exact dry signal"
+    ],
+    "usage": [
+      "Choose Verberation in FX2 SETUP: hold FUNC, press FX2, turn LEVEL to it and press YES.",
+      "Turn TYPE on the SETUP page to pick ROOM, PLATE, HALL or 80S; the other knobs land on that type's values.",
+      "On the main page: TIME, DIFF and GATE above HP, LP and MIX."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 82,
+      "count": 128,
+      "doc": "decay: loop gain 0.35 to 0.98",
+      "labels": null
+    },
+    {
+      "name": "DIFF",
+      "default": 100,
+      "count": 128,
+      "doc": "diffusion; 100 matches Clouds",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 0,
+      "count": 128,
+      "doc": "0 off; holds the tail 52-784 ms after the input goes quiet, then a desk-gate release",
+      "labels": null
+    },
+    {
+      "name": "HP",
+      "default": 20,
+      "count": 128,
+      "doc": "high-pass inside the tank: 0 off, up to about 1 kHz at 127 (250 Hz at 64)",
+      "labels": null
+    },
+    {
+      "name": "LP",
+      "default": 90,
+      "count": 128,
+      "doc": "damping low-pass: lower is darker; 90 matches Clouds",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 35,
+      "count": 128,
+      "doc": "mix: to 64 the wet rises to full over the dry; past 64 the dry fades out; 0 is exactly dry",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 1,
+      "count": 4,
+      "doc": "the algorithm: ROOM early reflections, HALL a second swung line, 80S a gate keyed on hits",
+      "labels": [
+        "ROOM",
+        "PLAT",
+        "HALL",
+        "80S"
+      ]
+    },
+    {
+      "name": "SIZE",
+      "default": 127,
+      "count": 128,
+      "doc": "room size: the tank's delays from 20 % (0) to full (127); 127 is the original",
+      "labels": null
+    },
+    {
+      "name": "PRE",
+      "default": 0,
+      "count": 128,
+      "doc": "predelay, 0 to 69 ms; past the room SIZE leaves it shortens the long delay a little",
+      "labels": null
+    },
+    {
+      "name": "MOD",
+      "default": 64,
+      "count": 128,
+      "doc": "depth of the long delay's modulation: 0 static, 64 the original, 127 about four times it",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 64,
+      "count": 128,
+      "doc": "speed of both modulation LFOs: 0 frozen, 64 the original, 127 about four times it",
+      "labels": null
+    },
+    {
+      "name": "GAIN",
+      "default": 51,
+      "count": 128,
+      "doc": "input gain; 51 matches the original Clouds reverb",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Run on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); not yet listened to on a unit. verify.py renders it in dsp_host against the float model.",
+      "FX2 only: the tank is a 14,366-word ring in the FX2 instance buffer.",
+      "The stop kill needs a base with the ev_tail_kill event, and the subscriber names effect id 0x22, so the package keeps that id (pinned): a set where another module holds 0x22 is refused.",
+      "SIZE, PRE, MOD, RATE and GAIN are on the SETUP page: the OS does not lock, modulate or scene them.",
+      "octabam's VERB PLATE, ROOM and HALL rows and VERB PARTS are not ported: a Part saved with a stock reverb stays on that reverb."
+    ],
+    "effectId": 34
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "822 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package cfd77ecd: 822 program words on each DSP core it runs on; 132 words of state per instance; 14366 delay-buffer words; 840 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "281 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst 280.5 executed instructions a sample (static floor 257), against PLATE REV 218.25 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 12.2 points with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 77.5 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.7 % on T1 FX2; CPU meter 53.5 % before, 53.5 % at rest, 53.6 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 77.5 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.7, each 0.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "280.5 executed instructions a sample worst case, 1.29 of PLATE REV (218.25) and 0.85 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "351258 bytes at 8 instances, 14366 delay-buffer words each in Y memory (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 280.5 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "32fdc700852a21454cbd8e6f18616a28d770e60d1bfb86a58549e09a860c905d",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 281,
+          "maxConfiguration": 1124,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Static floor 257 a sample from the perf:audit record; measured 280.5 at the dearest case. The measured worst (280.5, the per-call setup and a trig split included) is above the per-sample floor, so the worst case takes it, rounded up to 281. static: sdk/octabam/tools/build/cycle_count.py's measure() run on this draft's source (the draft is not in octabam's registry, so its .asm was put in the tool's source map): the per-sample loop (do n7,>gv_end) is 255 words, straight-line; the two one-word LFO phase loops before it (gv_p29, gv_p2a) run every call and add 1 each, 257 a sample (cycle_count.py prices the three loops as alternatives and reports 255). The 22-call ring clear at init and at the stop kill (653 words a call) replaces the reverb's output with dry while it runs. Measured exceeds this floor by the per-call setup (knob decode, smoothing, the gate), which a split runs twice a block. One cycle a word for straight-line code; per-call setup (knob decode, the per-block work) is outside this floor and do/bsr overhead and stalls are not modelled. measured: executed instructions a sample, worst block, from dsp_host's meter through sdk/octatrack/tools/dsp_gate.py, one instance on core 0 of the synthetic image (Y:$4000 from the allocator for its 14,366-word ring), 4,096 blocks of 16 frames, two inputs (stereo noise at 0.7 and decaying full-scale noise bursts): the defaults, the manifest's dearest setting, the dearest setting with each other TYPE, the dearest setting with a stop kill (TYPE's field at 127 for one block) every 512 blocks, and a moving pattern (continuous knobs swept by triangles a quarter turn apart and jumped at random every 37 blocks, selects stepped through every value every 23 blocks), each unsplit and with a trig split at every position 1-15: 256 renders. Worst 280.50 with a split (any position 1-15), unsplit 256.80, in the defaults and the moving pattern alike; the manifest's dearest and each TYPE read 280.40 (256.70). The ring clear at init and after a stop kill did not raise the worst block. The harness's null stub (init and proc only return) reads 0.1 a sample and is not subtracted. Executed instructions in dsp_host, not chip cycles; no stalls modelled. Private script and logs: perf.py measure, not in the repository.",
+            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
+            "modeSwitching": "The measured run rendered every TYPE, a stop kill every 512 blocks, and the moving pattern stepped TYPE through every value every 23 blocks. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 281 = 1124 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
+            "inputConditions": "The measured run: stereo noise at 0.7 and decaying full-scale noise bursts, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 822,
+            "wordBits": 24,
+            "bytes": 2466,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 840,
+            "wordBits": 8,
+            "bytes": 840,
+            "scope": "shared"
+          },
+          {
+            "name": "Delay buffer per instance, in Y memory",
+            "space": "dsp-y",
+            "words": 14366,
+            "wordBits": 24,
+            "bytes": 43098,
+            "scope": "instance"
+          }
+        ],
+        "perInstanceBytes": 43494,
+        "sharedBytes": 3306,
+        "maxInstances": 8,
+        "totalBytes": 351258,
+        "conditions": "From the header of the USB package cfd77ecd (ABI 8). Its tank is a delay buffer of 14366 words in Y memory per instance (listed below the header's regions); everything else is in its state. It calls no subroutine and reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "cfd77ecd1d37b96d7ded457554c712ebc6d8a88c047989f678b9b8f9952a0a28",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "cfd77ecd1d37b96d7ded457554c712ebc6d8a88c047989f678b9b8f9952a0a28",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package cfd77ecd built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0 % of a frame, the instance curve first 0.7, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
+          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
+          "Not done: how it sounds, by ear (the owner's step 12).",
+          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
+          "Not done: it beside other modules installed on a unit.",
+          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX2 (its only slot) (step 11); two instances with different settings were not compared.",
+          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put Verberation on FX2 of a drum track and play the pattern: you hear PLATE at MIX 35.",
+            "On FX2 SETUP, turn TYPE to 80S: the knobs land on the gated snare. Turn GATE to hear the hold get longer or shorter.",
+            "Turn TYPE back to PLAT, or MIX to 0 for the exact dry track."
+          ]
+        },
+        "screenshots": [
+          "media/verberation-fx2-setup.png",
+          "media/verberation-fx2-page.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Sam Banks' VERBERATION from sambanks/octabam (MIT, with its octamax notice) in full; the algorithm follows Mutable Instruments Clouds' reverb.h (MIT, Copyright 2014 Emilie Gillet), whose notice is kept too; no Clouds code is carried. No Elektron firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/verberation-fx2-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX2, turn LEVEL to Verberation and press YES. Its SETUP page holds TYPE (labelled with the type it is set to, PLAT here), SIZE, PRE, MOD, RATE and GAIN.",
+      "alt": "Octatrack FX2 SETUP: the effect list with Verberation selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Verberation ran alone as a 150-second RAM trial of package cfd77ecd, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/verberation-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for its page. TIME (A), DIFF (B) and GATE (C) shape the tail, HP (D) and LP (E) filter it, MIX (F) sets dry and wet.",
+      "alt": "Octatrack FX2 page of Verberation on track 2, pattern C02: TIME, DIFF, GATE, HP, LP and MIX at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Verberation ran alone as a 150-second RAM trial of package cfd77ecd, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX2 SETUP: Verberation in the effect chooser.",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open FX2 SETUP.",
+      "Turn LEVEL to Verberation and press YES; TYPE, SIZE, PRE, MOD, RATE and GAIN appear on the SETUP page.",
+      "Press FX2 for the main page: TIME, DIFF and GATE above HP, LP and MIX."
+    ],
+    "screenshots": [
+      "media/verberation-fx2-setup.png",
+      "media/verberation-fx2-page.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/verberation"
+  }
+}

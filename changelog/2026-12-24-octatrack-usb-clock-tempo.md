@@ -1,0 +1,1 @@
+Fix: the Octatrack keeps a steady tempo when a computer sends it MIDI clock over USB and the project is heavy. Before, clock ticks that had to wait made the tempo jump: 120 BPM could read as 157, and the Octatrack ran ahead of the computer. MIDI clock on the MIDI IN socket works as before. Checked in the emulator; not yet run on a unit. Ships with the next base.

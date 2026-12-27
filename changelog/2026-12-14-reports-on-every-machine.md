@@ -1,0 +1,1 @@
+Report an issue works again for Digitakt II modules, and for the Analog Rytm, Analog Four, Model:Cycles and Zoom modules too. Posting a report from these module pages stopped with "The report belongs to a different machine." because the site only took reports for Digitakt and Digitone modules.

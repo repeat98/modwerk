@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 3,
+  "id": "dice-lock",
+  "name": "Dice Lock",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "DICE LOCK",
+    "family": "Modulation",
+    "summary": "Random movement that rides on your knob: hold a knob, turn LEVEL, let go when the bar sounds right. On TUN it keeps to the pad scale.",
+    "overview": "Hold any knob on a sound page and turn LEVEL. Right gives steps that jump, left gives steps that glide; the further you turn, the wider each step swings around where the knob is. While you hold, the dice keep rolling, a new bar each time round. Let go when you hear one you like and it stays. Then play the knob as usual: the whole movement follows it. On TUN every note keeps to the pattern's PAD SCALE. Up to eight parameters keep their own dice at once. Everything is written as ordinary p-locks in your pattern, on every step, so it plays and saves like any other lock.",
+    "highlights": [
+      "One gesture: hold a knob, turn LEVEL, let go.",
+      "Right for stepped jumps, left for smooth glides.",
+      "Keeps rolling while you hold; freezes when you let go.",
+      "The movement follows the knob afterwards.",
+      "TUN keeps to the pattern's PAD SCALE.",
+      "Plain p-locks: nothing hidden, saved with the pattern."
+    ],
+    "usage": [
+      "Play a pattern with a synth sound and open FLTR.",
+      "Hold the cutoff knob and turn LEVEL a few clicks right: the DICE LOCK window shows STEPPED and the cutoff jumps on every step.",
+      "Keep holding until a bar grabs you, then let go: it stays. Turn the cutoff knob: the whole movement moves with it.",
+      "Set TRACK menu > PAD SCALE, then on SRC hold TUN and turn LEVEL left: a gliding melody in the scale.",
+      "Back on FLTR, hold YES and press the cutoff knob for new dice; hold NO and press it to take DICE LOCK off."
+    ]
+  },
+  "access": {
+    "location": "Any knob on the SRC, SMPL, FLTR, AMP and LFO pages, held while you turn LEVEL.",
+    "steps": [
+      "Hold a knob on a sound page and turn LEVEL: the DICE LOCK window opens.",
+      "Turn LEVEL right for STEPPED, left for SMOOTH; back to the centre for none.",
+      "Let go of the knob to keep the bar you hear. Press NO while still holding to undo.",
+      "With the window closed: YES + press the knob rolls again, NO + press the knob removes it."
+    ],
+    "screenshots": [
+      "media/window-stepped.png",
+      "media/window-tun.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Knob held + LEVEL",
+      "default": null,
+      "doc": "Opens DICE LOCK for that parameter. Right: stepped, left: smooth, eight squares each way, two clicks a square. The centre takes four clicks to leave, so it is easy to find.",
+      "labels": null
+    },
+    {
+      "name": "Let go of the knob",
+      "default": null,
+      "doc": "Freezes the bar you hear. The movement then follows the knob, also from snapshots and kit reloads.",
+      "labels": null
+    },
+    {
+      "name": "NO while holding",
+      "default": null,
+      "doc": "Undoes this hold: the locks go back to what they were.",
+      "labels": null
+    },
+    {
+      "name": "YES + knob press",
+      "default": null,
+      "doc": "New dice at the same depth.",
+      "labels": null
+    },
+    {
+      "name": "NO + knob press",
+      "default": null,
+      "doc": "Removes DICE LOCK from that parameter and puts back the locks it replaced.",
+      "labels": null
+    },
+    {
+      "name": "PAD SCALE (TRACK menu)",
+      "default": null,
+      "doc": "On TUN, every value DICE LOCK writes keeps to the pattern's scale and key. CHROMATIC uses every semitone.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "After a power cycle or a pattern change the locks stay, but they no longer follow the knob, and YES and NO + knob no longer reach them.",
+      "Up to eight parameters at once; a ninth takes the oldest one's slot, whose locks stay but stop following.",
+      "SMOOTH uses the step's parameter slide, which glides every locked parameter of that track on that step; on TUN the glide passes notes outside the scale.",
+      "On TUN the scale is counted with the trig playing its own note: a trig with a note of its own can land outside it. Locks keep the scale they were rolled in until YES + knob or a new hold, and SRC TUN plus SMPL TUN can sum outside it.",
+      "Tried on 16- and 64-step patterns, at 1X and 2X track speed; other speeds not tried.",
+      "On a knob that can't be p-locked (sample-layer's TRANSIENT knobs) the window stays shut."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "ui:knob held + LEVEL on the sound pages (DICE LOCK window)",
+      "ui:NO while a knob is held and the DICE LOCK window shows",
+      "ui:YES or NO held + knob press on the sound pages"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 11418,
+    "fastBytes": 0,
+    "load": {
+      "display": "About 0.04 % of the CPU with eight parameters following; about 3.5 % while a knob is held and the window shows",
+      "method": "hardware",
+      "conditions": "DMA timer 0 read around every UI tick and window draw on one MKII, OS 1.74, build DL28 RAM-booted on the development base, pattern playing (3 December 2026). Share of elapsed time: no slots 0.140 %, eight parameters following 0.180 % (the module's own share about 0.04 %), a knob held and rolling 0.44 % in the tick plus 3.04 % drawing the window, a followed knob turning 0.44 %. The figures include any interrupt that ran during a call, so they are upper bounds. Nothing runs in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "10635a219ec40ad1f9ed69ded4665b3f155bb360c424ac7fcf15700a0b35667e",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-05",
+      "tester": "chevyone",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the development base (DL08 to DL40). DL40 links this source beside sample-layer, lfo-rnd, quick-velocity-aftertouch-assign and ctrl-all; DL41 links the pinned package instead and gives the same image SHA-256 (c6b294dc…). On DL40: the three rytm_test cases pass (hold and undo, two parameters, beside the other modules); TUN in F Mixolydian, then CHROMATIC after a scale change, values read over the link; no window on sample-layer's TRANSIENT knobs. Earlier: 64 steps and 2X on DL37/DL39, a project save and power cycle with the locks byte for byte on DL39. CPU by DMA timer 0 on DL28: 0.18 % with eight parameters following against 0.14 % with none, 0.44 % plus 3.0 % for the window while a knob is held.",
+      "limitations": [
+        "Ran from RAM on a development base with a USB test link, not the published base.",
+        "Not run: LOCK MEM FULL!, the screen saver, a pattern change while slots follow, track speeds other than 1X and 2X, SMOOTH on TUN and SRC with SMPL TUN by ear."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Unit (author's MKII, RAM boot over the development link): DL40, image identical to the pinned package's DL41, passes dice-lock-hold-undo, dice-lock-two-params and dice-lock-beside beside four other Rytm modules, TUN in a scale and in CHROMATIC, the locks keeping their scale until rolled again, no window on knobs without a lock word; DL37 and DL39: 64 steps, 2X, power cycle. rytm-emu: the three cases pass on DL37 and DL38. CPU 0.18 % with eight parameters following, 3.5 % while a knob is held.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Play a pattern with a synth sound and open FLTR.",
+          "Hold the cutoff knob and turn LEVEL a few clicks right: the DICE LOCK window shows STEPPED and the cutoff jumps on every step.",
+          "Keep holding until a bar grabs you, then let go: it stays. Turn the cutoff knob: the whole movement moves with it.",
+          "Set TRACK menu > PAD SCALE, then on SRC hold TUN and turn LEVEL left: a gliding melody in the scale.",
+          "Back on FLTR, hold YES and press the cutoff knob for new dice; hold NO and press it to take DICE LOCK off."
+        ]
+      },
+      "screenshots": [
+        "media/window-stepped.png",
+        "media/window-tun.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: no code, samples or tables from any instrument. The scale intervals are music theory, written out in the source."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "DICE LOCK",
+      "alt": "Random step values around a dashed knob line: jumps on the left, glides on the right.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    },
+    {
+      "path": "media/window-stepped.png",
+      "kind": "screenshot",
+      "caption": "On FLTR, hold the cutoff knob and turn LEVEL right: the cutoff jumps every step; let go when the bar sounds right.",
+      "alt": "A box over the FREQUENCY page titled DICE LOCK FRQ, eight squares each side of a centre bar with four filled on the right, and STEPPED below.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "a598dc90ac6a9cf1bf3ecf26ee57b7b2e288658318faeae7b032d9fd111c7445",
+        "setup": "The author's Analog Rytm MKII running DL29 from RAM: the Modwerk development base (plain variant, main 7e55ba8ac) and this folder's DICE LOCK 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/window-tun.png",
+      "kind": "screenshot",
+      "caption": "On SRC, hold TUN and turn LEVEL: the dice write a melody that keeps to the pattern's PAD SCALE.",
+      "alt": "A box over the TUNE page titled DICE LOCK TUN, four squares filled to the right, STEPPED below.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "a598dc90ac6a9cf1bf3ecf26ee57b7b2e288658318faeae7b032d9fd111c7445",
+        "setup": "The author's Analog Rytm MKII running DL29 from RAM: the Modwerk development base (plain variant, main 7e55ba8ac) and this folder's DICE LOCK 0.1.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "scat-johnson",
+  "version": "0.3.0-experimental",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-20",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "sourceSha256": "21d3bb9f5be925d1b42b3b4ef090c87f0f9e7ee256e38e0bd715c5474a314dcf",
+  "ownerStatement": "Approve 0.3.0-experimental with those gaps disclosed",
+  "reason": "The owner approved this experimental release subject to passing automated checks. The MKII showed the repeat map and the 1–64 endpoints, with independent cycles on tracks 1 and 5. Personal listening, project save and reload and a physical restart with this update installed remain unverified."
+}

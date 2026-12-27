@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "recorded": "2026-12-11T17:02:18.141Z",
+  "version": "0.0.26-experimental",
+  "evidenceType": "read-only-device-identity-and-whole-set-reconstruction",
+  "base": {
+    "version": "0.8.6",
+    "identity": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac",
+    "identitySource": "USB IDENTIFY",
+    "versionSource": "sdk/machines/octatrack/base-versions.json identity mapping"
+  },
+  "module": {
+    "id": "f36a496d",
+    "name": "MIDI MODE 2",
+    "version": "0.0.26-experimental",
+    "sha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17",
+    "bytes": 37524,
+    "versionSource": "Hash-verified candidate build receipt",
+    "installedIdentitySource": "Whole-set digest exactly reconstructed from all 15 hash-verified package files"
+  },
+  "setDigest": "e0b1e2b96b54075bc7ed9719e41e696863b7427279480331ca1910b7bbca787d",
+  "setDigestStable": true,
+  "method": "SHA256(MWS1 || BE32(count) || sorted(BE32(module ID) || 32-byte package SHA256))",
+  "packages": [
+    {
+      "module": "be4ff75a",
+      "name": "Play Modes",
+      "version": "0.2.1-experimental",
+      "sha256": "5656b2cdafd2e17ee57b6400bf98e098926c0d0a167427d1cd34e816a6fdaa22"
+    },
+    {
+      "module": "73bab3b1",
+      "name": "Mute Modes",
+      "version": "0.2.4-experimental",
+      "sha256": "7542f10c56b431761bdd9b4f44a7a3ccb6d4851f31e2c4bb519281dd5d0b6b8c"
+    },
+    {
+      "module": "c8d078f2",
+      "name": "beat-slicer",
+      "version": "0.1.68-experimental",
+      "sha256": "195d2b46e2620bd15118478aa02d626d6d803692e02c40db4f45a67f6927b643"
+    },
+    {
+      "module": "f36a496d",
+      "name": "MIDI MODE 2",
+      "version": "0.0.26-experimental",
+      "sha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17"
+    },
+    {
+      "module": "95cff696",
+      "name": "SIDECHAIN COMP",
+      "version": "0.2.2-experimental",
+      "sha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc"
+    },
+    {
+      "module": "caf158b5",
+      "name": "OUTPUT MATRIX",
+      "version": "0.2.0-experimental",
+      "sha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007"
+    },
+    {
+      "module": "4f5260d7",
+      "name": "SEQ",
+      "version": "0.1.2-experimental",
+      "sha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31"
+    },
+    {
+      "module": "5f161c91",
+      "name": "Scope",
+      "version": "0.2.0-experimental",
+      "sha256": "f8a1ffeb984ea5e62aa2ce37f0eebdac3fbeda9fe9f3a4a7a9699326092e0273"
+    },
+    {
+      "module": "d1a58510",
+      "name": "RLEN PLEN",
+      "version": "0.1.0-experimental",
+      "sha256": "0fdf318fed33a0cf6df2a4980e993359c50672d9e9b322d738b18b7076631d2c"
+    },
+    {
+      "module": "70dc6b4b",
+      "name": "Tuned Comb",
+      "version": "0.1.0-experimental",
+      "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d"
+    },
+    {
+      "module": "21a6ffd7",
+      "name": "MIDI Scenes",
+      "version": "0.3.1-experimental",
+      "sha256": "17f934ffa1110dc6d3a9f20caea3cee456234dd6b4b8124382673f1248b08563"
+    },
+    {
+      "module": "577d0d15",
+      "name": "ECHO HALL",
+      "version": "0.1.0",
+      "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
+    },
+    {
+      "module": "9d09a861",
+      "name": "VCA160",
+      "version": "0.1.0-experimental",
+      "sha256": "24d2a20b4aef75abef0fc0d29669d6c2dc222c7371d4dcbb5a4adda1095f1625"
+    },
+    {
+      "module": "445be54d",
+      "name": "VOID",
+      "version": "0.1.1-experimental",
+      "sha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff"
+    },
+    {
+      "module": "4fd229d0",
+      "name": "Loopbox",
+      "version": "0.1.1-experimental",
+      "sha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372"
+    }
+  ],
+  "functionalReport": {
+    "source": "Developer report, 10 December 2026, with later clarification that testing used base 0.8.6",
+    "model": "Octatrack MKII (developer-reported)",
+    "levelCC": "reported passed",
+    "keepInstalled": "reported passed",
+    "powerCycleRestoration": "reported passed",
+    "patternSelection": "reported passed",
+    "stepEntry": "reported passed"
+  },
+  "limitations": [
+    "This readback proves the current installed pairing; it does not independently reconstruct the earlier functional test session.",
+    "The base does not answer development transport-state requests; stopped/normal-project-screen conditions are operator supplied.",
+    "No session-specific historical installer receipt was found. The original build receipt, shasum-verified package and current whole-set identity agree.",
+    "No new performance/stack/latency, receiver-specific or broader configuration qualification is inferred."
+  ],
+  "actionsNotPerformed": [
+    "install",
+    "flash",
+    "reboot",
+    "project save",
+    "hands-on functional retest"
+  ]
+}

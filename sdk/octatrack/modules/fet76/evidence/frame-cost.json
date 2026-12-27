@@ -1,0 +1,55 @@
+{
+  "module": "fet76",
+  "version": "0.1.0-experimental",
+  "base": "development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 79.2 % with stock alone",
+  "seconds": 8,
+  "measuredAt": "2026-12-08T07:48:08.723Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 3.3,
+  "each": 0.1,
+  "points": [
+    78.3,
+    81.6,
+    77.3,
+    78.3,
+    78.4
+  ],
+  "adds": [
+    3.3,
+    -1,
+    0,
+    0.1
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 39.6,
+      "frame": 29.5,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 5,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 80.9,
+      "frame": 37.8,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

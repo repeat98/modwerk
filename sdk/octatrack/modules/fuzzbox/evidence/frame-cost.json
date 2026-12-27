@@ -1,0 +1,55 @@
+{
+  "module": "fuzzbox",
+  "version": "0.2.1-experimental",
+  "base": "development twin 117eb07f of base 0.8.5 (ddb56b72), the author's MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "seconds": 8,
+  "measuredAt": "2026-12-15T17:12:51.971Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 4.2,
+  "first": 0.9,
+  "each": 0.9,
+  "points": [
+    91.3,
+    87.8,
+    87.1,
+    92.2,
+    86.4
+  ],
+  "adds": [
+    -3.5,
+    -4.2,
+    0.9,
+    -4.9
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 37.4,
+      "frame": 28,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 87.8,
+      "frame": 52.9,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

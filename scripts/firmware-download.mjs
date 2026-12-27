@@ -5,6 +5,7 @@ import { basename, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Bridge } from '../src/engine/elektron/builder-bridge.ts'
 import { parseCatalog, planBuild } from '../src/engine/elektron/builder-catalog.ts'
+import { withoutBetaBases } from '../src/engine/elekloader/beta-bases.ts'
 import { readFirmwareBuildManifest, sha256 } from './firmware-build-manifest.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
@@ -85,7 +86,8 @@ export async function buildAndSave(value, { stockPath, outputDir, site = 'https:
   {
     const catalogBytes = await publicFile(base, 'elekloader/catalog.json')
     if (sha256(catalogBytes) !== localManifest.elekloader.catalogSha256) throw new Error('The published Elekloader catalog differs from the deployed builder fingerprint.')
-    const plan = planBuild(parseCatalog(JSON.parse(catalogBytes)), DEVICES[request.machine], request.os, request.moduleIds)
+    // the catalogue as site builds without the beta take it: never a beta base (beta-bases.ts)
+    const plan = planBuild(withoutBetaBases(parseCatalog(JSON.parse(catalogBytes))), DEVICES[request.machine], request.os, request.moduleIds)
     if (!plan.core || plan.missing.length) throw new Error('No compatible published packages for: ' + (plan.missing.join(', ') || 'core'))
     const modules = JSON.parse(await readFile(resolve(root, 'src/catalog/machine-modules.json'), 'utf8')).modules
     moduleVersions = verifyPublishedModules(inventory, modules, request.machine, libraryModuleIds(plan.mods.map(pin => pin.id), request.machine, root), request.expectedVersions)

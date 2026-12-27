@@ -19,13 +19,13 @@ function goToTopic(id: string) {
   heading?.focus({ preventScroll: true })
 }
 
-export function ModdingGuidelines({ activeTopic }: { activeTopic?: string }) {
+export function ModdingGuidelines({ activeTopic, embedded = false }: { activeTopic?: string; embedded?: boolean }) {
   const [indexOpen, setIndexOpen] = useState(false)
   useEffect(() => {
     if (activeTopic) goToTopic(activeTopic)
   }, [activeTopic])
   return <article className="guidelines-page">
-    <BackLink href="#library">Module library</BackLink>
+    {!embedded && <BackLink href="#library">Module library</BackLink>}
     <header className="guidelines-intro"><Markdown>{introduction}</Markdown></header>
     <div className="guidelines-reading">
       <nav className="guidelines-index" aria-label="Guideline topics">

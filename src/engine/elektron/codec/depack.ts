@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Earlier kit decompressor by Em D (Digikit), via Elekloader. See sdk/imports/DIGIKIT.md.
 // Modwerk's depacker for the LZ bit stream in Elektron firmware sections (the format the boot code
 // depacks, written by pack.ts).
 

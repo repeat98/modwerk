@@ -17,7 +17,7 @@ it('shows artwork without a title overlay on module thumbnails across devices', 
   ]
   for (const preview of previews) {
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(preview), 'text/html')
-    expect(doc.querySelector('.signal-art')).toBeTruthy()
+    expect(doc.querySelector('.signal-art, .module-sleeve')).toBeTruthy()
     expect(doc.querySelector('.preview-label')?.textContent ?? '').toBe('')
   }
 })

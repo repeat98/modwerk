@@ -30,7 +30,9 @@ struct ra_voice {
     int32_t gain[RA_NOTES];         /* each note's gate, Q31: STR opens them in turn */
     uint16_t wait[RA_NOTES];        /* blocks until each note opens */
     int32_t pitch;                  /* PCH's offset, octaves Q24: set at the hit, falling to 0 */
-    uint8_t attack, ready;
+    uint32_t inc[RA_NOTES], r[RA_NOTES];   /* each oscillator's step and its reciprocal, */
+    int32_t at[RA_NOTES], ratio;    /* kept while the pitch they came from holds */
+    uint8_t attack, ready, steps;   /* steps: inc and r are valid */
 };
 
 void ra_hit(struct ra_voice *s, const struct ra_knobs *k);

@@ -135,6 +135,12 @@ it('asks a new version for the test procedure\'s record on the package it ships,
   // A draft in sdk/drafts/ ships nothing yet.
   write('sdk/drafts/scope/octamod.module.json', JSON.stringify({ version: '0.1.0-experimental' }))
   expect(procedureRecordProblem({ root, base: main })).toBe(null)
+  // Two modules without a record are named in one run, each once, then the guide's pointer once.
+  write(ot + 'TESTING.md', 'Tested on a unit: 0.1.1.'); write(rytm + 'TESTING.md', '0.2.0: tested by hand.')
+  const both = procedureRecordProblem({ root, base: main })
+  expect(both).toMatch(/echo\/TESTING\.md has no record/)
+  expect(both).toMatch(/qperf\/TESTING\.md has no record/)
+  expect(both.match(/TEST_PROCEDURE\.md#where-the-record-goes/g)).toHaveLength(1)
 })
 
 it('keeps a qualified folder retained when only a measured CPU price and its readings were added, and nothing else', async () => {

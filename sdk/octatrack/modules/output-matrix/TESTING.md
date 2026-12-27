@@ -117,6 +117,152 @@ Each check dumps the (LEVEL, cue) pairs in several places: bank 1's working Part
 | STUDIO → MATRIX (template with `CUE_STUDIO_MODE=1`) | Every track has a LEVEL and a cue level, so all become M+C (3): bank 1, bank 10's saved Part 2, the live bytes |
 | Card after each switch | The other banks' `.work` files are rewritten in the background with the converted bytes (bank 8: `00`, then `03`). The current bank and `project.work` stay in RAM and CS1 until the project is saved, as stock keeps any unsaved edit. |
 
+## The CUE click in ot_emu and on the unit (2 Dec 2026)
+
+**In ot_emu, CUE loses a click sample now and then; on an MKII it does not.** Documentation only: no code changed.
+
+- **Emulator.** At the measured 4,532 instructions a sample, with MATRIX, the metronome on and nothing routed to CUE, 52 click samples came out as 0 on CUE in a 3,000-frame run, every one the first sample of a 16-sample block, at moments that moved with load timing; MAIN and PHONES kept every sample (0.1.1 and 0.2.0 alike). At 6,000 instructions a sample nothing is lost, and NORMAL loses nothing at 4,532.
+- **Why.** The frame starts when the output DMA is two samples from its ring half (DSR2 `$8070`/`$80f0`, P:$4b) and the mixdown runs first. The module mixes all 16 samples before stock packs the recorder and adds the click (P:$2d5, P:$2fe–$309), and the emulated DMA fetches a sample's word 0 one slot early, so on a late frame sample 0's CUE words go out before the click is added.
+- **Unit.** MKII, the six outputs recorded on an audio interface (48 kHz, 40 s, clicks only: all tracks muted, MATRIX, PHONES, CUE and MAIN VOLUME 47). CUE L fitted from PHONES L by a 64-tap filter leaves −50.5 dB inside the clicks, the worst 1 ms −39 dB; a lost sample near the click's peak would leave about −16 dB. 0.2.0 on the author's flashed base `d98e1b35` and a build that finishes each sample in the loop (below) measured the same (−50.6 / −39.1 dB): the unit's frames have the margin the emulator's lack.
+- **Not shipped.** A version that finishes each sample before the next (recorder pack as P:$55a, then the click, then the ring) removed the emulator's losses and matched 0.2.0 bit for bit where 0.2.0 is on time, but cost about 34 more instructions a sample on core 0 (5,449 against 4,908 a frame at the worst). With nothing to gain on the unit it was not released.
+- **For the gate.** `verify.py` compares click peaks, not samples, on CUE: a sample-exact comparison of CUE with PHONES fails in ot_emu on this emulator timing, not on the unit.
+
+## PHONES VOLUME (0.2.0, 1 Dec 2026, emulator only)
+
+**What was read.** From the stock 1.40C image: the CONTROL > METRONOME page (draw `0x40066ce8`, keys `0x40067028`, LEVEL `0x40066fd4`, entry `0x40066fb8` with eight rows), its label, getter and setter tables (`0x400b2850`, `0x400b2870`, `0x400b28f4`, each referenced only by the immediates the manifest repoints), the bytes `0x8000005b..62` (CUE VOLUME `0x5e`, MAIN VOLUME `0x5f`), the project parser and writer for the `METRONOME_*` keys, the defaults routine (CUE VOLUME 32, MAIN 0), and the level page: stock writes up to word `$36`, its DSP reads none above `$36`, so `$3c` is free. The project loader refuses a project holding an unknown key (`-51` at `0x40086d3a`) and skips a line starting with `#`.
+
+**Image.** OUTPUT MATRIX with the stock effects, SPRING REV given up, built with octabam's tools in a scratch checkout (the vendored tree's own native images did not start the DSP under either available `ot_emu`, baseline 0.1.1 included, so the older checkout that built the earlier records was used); `verify.py` runs against it. A 0.1.1 image built the same way is the control.
+
+| Check | Method | Result |
+| --- | --- | --- |
+| The page | LCD captures, NORMAL then MATRIX | Nine rows; PHONES VOLUME between PREROLL and CUE VOLUME; N/A outside MATRIX and LEVEL leaves it; in MATRIX it reads the value and LEVEL +5 turns 32 into 37; the list scrolls to PITCH |
+| Clicks per output | MATRIX, MASTER off, T1 OFF, click on, CUE and MAIN VOLUME 127; peaks over 3,000 frames | PHONES VOLUME 127: all three outputs peak at 8,258,048; 64: PHONES 2,097,152 = (64/127)²; 0: PHONES silent, CUE and MAIN unchanged; CUE VOLUME 0 with PHONES 127: CUE silent, PHONES clicks |
+| No valid record | the check byte cleared | PHONES clicks at CUE VOLUME, as 0.1.1 did |
+| Outside MATRIX | NORMAL and STUDIO, silent inputs, against the 0.1.1 control | All six outputs bit for bit the same; PHONES VOLUME 0 and 127 play the same |
+| MATRIX MAIN | the same | Bit for bit as 0.1.1 |
+| Load, no line | the fixture's project with METRONOME_CUE_VOLUME=100 | PHONES VOLUME 100 |
+| Load, with the line | `#METRONOME_PHONES_VOLUME=10` after MAIN VOLUME | PHONES VOLUME 10; stock 1.40C and 0.1.1 load the same file (LOAD PROJECT handled, CUE VOLUME 100) |
+| Save | PROJECT > SAVE with PHONES VOLUME 77 | `project.work` and `project.strd` hold `#METRONOME_PHONES_VOLUME=77` right after `METRONOME_MAIN_VOLUME`; 0.1.1 writes no such line |
+| Reload | that saved card, a fresh boot | PHONES VOLUME 77 |
+| Power cycle | CS1 of a run with 55, then `--cs1-in --no-post` | 55 kept, MATRIX kept |
+
+`verify.py` checks 12 and 13 run these; the whole gate passed on the final 0.2.0 source (1 Dec 2026, every check from 1 to 13, under the same `ot_emu`). The independent code review found the battery-RAM record missing from `battery-ram.json` (added), the record's two bytes written one at a time while the frame interrupt reads them (now one word), and two checks in `verify.py` that could fail by chance (fixed).
+
+**Found on the way, not from this change.** In MATRIX, with nothing routed to CUE, CUE sometimes drops the first sample of a 16-sample block during a click (48 samples over 3,000 frames in 0.1.1, about as many in 0.2.0, at moments that move with load timing). Not yet traced.
+
+**On the unit (1 Dec 2026, MKII, OS 1.40C).** Tester: Nathaniel Pavel, on their own Octatrack MKII. A private test base 0.8.6 (identity `d98e1b35…`, this branch's sources with the base's pins moved to them) was RAM-booted over USB from the flashed base `eb667962…`; it restored 13 of the 14 kept modules (the base-bound ones stay with their base). The 0.2.0 package (`1e692d54…`, 4,870 B, 30 sites) ran as a trial in RAM that was never kept. The project loaded was in MATRIX. Reported by the tester, by ear and on screen:
+- PHONES VOLUME is the row above CUE VOLUME and reads N/A when OUT CFG is not MATRIX.
+- In MATRIX, PHONES VOLUME sets the click in the headphones.
+- CUE VOLUME and MAIN VOLUME still set the click on CUE and MAIN, independently of PHONES VOLUME.
+
+The trial's own verdict: no crash, DSP stall, frozen UI or skipped track. The unit's log for that boot: CPU at most 100% and one UI pause of about a second (2,809 frames) in the first five minutes, the window the install ran in; 43% otherwise. When the 2-minute trial ended, its rollback was asked while the pattern played: the base pressed STOP itself and refused it as unsafe (its documented answer to a change asked while playing), so the module stayed until the power cycle. PLAY started the sequencer again.
+
+**Not run on the unit.** Saving and reloading the project, and a power cycle with the value kept (the emulator covers both); a flashed base; CPU price and performance records for 0.2.0.
+
+### Test procedure: output-matrix 0.2.0-experimental, 2026-12-08
+
+The package relinked against base 0.8.6 (`e05aee5b`, the release build), which moves its bytes; the unit results above were for earlier links of the same source.
+
+Build: revision `05cdd98be0f0` (the cycle-scan table regenerated, not yet committed), package `0.2.0-experimental.mwrm` SHA-256 `6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007`. `npm run test:procedure -- output-matrix --package public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --no-unit --no-emulator --out ~/.cache/modwerk-local/om-086`, 80 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- output-matrix` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- output-matrix` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-local/om-086/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-local/om-086/device-test.md ~/coding/modwerk/.claude/worktrees/release-086/public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try ~/coding/modwerk/.claude/worktrees/release-086/public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log ~/.cache/modwerk-local/om-086/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/om-086/part-start.json` |  |
+| 9 | Cost on the unit | unit | not run: a base-bound package: device:price leaves it out, since a development twin does not trust it |  |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/om-086/part-start.json` |  |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- boot and restore: PROJ held at power-on; the restore held back; a RAM boot back to the flashed base (docs/OCTATRACK_MODULE_EDGE_CASES.md#boot-and-power)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Relinked against base 0.8.6 `e05aee5b` | the package is base-bound: only its `requiredBase` and linked base addresses moved, its authored code did not | host steps 1-4 on the shipping package | passed; unit steps not run |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Not tested on a unit: left alone with --no-unit.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+### Test procedure: output-matrix 0.2.0-experimental, 2026-12-02
+
+Build: revision `72fea6b1936a`, package `0.2.0-experimental.mwrm` SHA-256 `ffbdef92560ee1335c916fe21812319127362e5e7a8d42595fe8eaa198898224`. `npm run test:procedure -- output-matrix --package public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --no-unit --no-emulator --out ~/.cache/modwerk-personal/om-procedure`, 7 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- output-matrix` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- output-matrix` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-personal/om-procedure/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-personal/om-procedure/device-test.md ~/dev/modwerk/.claude/worktrees/qperf-take-extend-4ef63c/public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try ~/dev/modwerk/.claude/worktrees/qperf-take-extend-4ef63c/public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log ~/.cache/modwerk-personal/om-procedure/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-personal/om-procedure/part-start.json` |  |
+| 9 | Cost on the unit | unit | not run: a base-bound package: device:price leaves it out, since a development twin does not trust it |  |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-personal/om-procedure/part-start.json` |  |
+| 11 | Agent by hand | unit | done separately: the METRONOME page by its steps in ot_emu (LCD captures in media/), and on the MKII the author's trial below |  |  |
+| 12 | Submitter's own stage | unit | done by the author on an MKII, 1 Dec 2026 ("On the unit" above): the row, N/A, the three clicks set independently; then the base flashed with 16 modules kept |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Project without the `#METRONOME_PHONES_VOLUME` line | must keep 0.1.1's sound | ot_emu, verify.py check 13 | pass: takes METRONOME_CUE_VOLUME |
+| Project with the line on stock 1.40C and on 0.1.1 | stock refuses unknown keys | ot_emu, LOAD PROJECT on both images | pass: loads, the line ignored |
+| Save, reload, power cycle | the writer and loader seams; battery RAM | ot_emu, verify.py check 13 | pass; on the unit not run (emulator only) |
+| NORMAL and STUDIO | must stay stock | ot_emu, bit for bit against 0.1.1 with silent inputs | pass |
+| The row outside MATRIX | must not act | MKII, by the author | pass: N/A, LEVEL leaves it |
+| CUE and MAIN VOLUME beside PHONES VOLUME | independence | MKII, by ear | pass |
+| Beside the author's 15 other modules | the set restored around it | MKII: the trial beside 13 restored modules, then 16 kept on the flashed base | pass: clean verdicts |
+| Module pool, DSP, loader, USB edge cases | unchanged DSP; ColdFire unit +636 B | not run: the DSP code runs the same instructions and the pool grows by 636 B | not run |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: the author's MKII run recorded above (base d98e1b35, package 1e692d54), and the CPU price on a development twin of base-next (f0e8ff53); the scripted steps 6 to 10 were left out on purpose (the author's call: only the tests this change needs).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
 ## Metronome and power cycle
 
 | Check | Method | Result |

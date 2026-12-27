@@ -1,10 +1,217 @@
 # Improved AMP: testing
 
-Improved AMP 0.1.2-experimental (0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
+Improved AMP 0.2.0-experimental in the first section, 0.1.3-experimental in the next (0.1.2-experimental from "0.1.2: stock's hold compare without a table" down, 0.1.1-experimental from "0.1.1: the UI task's functions built cold" down, 0.1.0-experimental from "The package's own image flashed: IA15" down), Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7) with the
 amp record hook. The sections from "Unit, ED02" down record the module's builds under its earlier name,
 Improved Envelopes (symbols `envelopes_*`, now `improved_amp_*`; HLD then read in ms). "ENV RESET AMP
 pre-fade" records the pre-fade's builds from before it moved into this module. The test builds' `.syx`
 files stayed on the tester's computer.
+
+## 0.2.0: one curve of round times, and two fixes, 22 Dec 2026
+
+Three changes. All other code, the AMP HLD curve and OVR's are as in 0.1.3.
+
+1. **The curve.** AMP ATK and DEC and FILTER ATK, DEC and REL read `tools/curves.json`: 0, then from each envelope's floor
+   0.1 ms steps to 3 ms, 0.2 to 5, 0.5 to 10, 1 to 20 and 2 to 30 ms, then equal ratios to 10 s. The tables and the knob
+   texts follow it.
+2. **Sample previews hold.** HLD 0 is stock's AUTO and no hold here. Stock's two preview routines (the sampler's and
+   GLOBAL > SAMPLES') lock AMP HLD to 0 and DEC to 16: as this module's values, no hold and a decay of about 3 ms, so a
+   preview was a blip of about 10 ms in every version before. Four sites now lock AUTO and the first DEC value no shorter
+   than stock's 16 (81 on this curve, looked up).
+3. **New sounds hold.** A new or cleared sound took stock's default HLD 0. The default is now 127, AUTO: one data site in
+   stock's parameter list. A project made with CREATE NEW starts on AUTO too; stock's PRESETS project is stored with HLD 0
+   and keeps it. Without the module, stock reads the stored 127 as a hold of about 16 s (README, Changes to stock flows).
+
+**Saved sounds.** A sound saved with 0.1.3 or earlier keeps its ATK, DEC and REL bytes and plays them on the new curve, so
+its times change: 127 was 30 s (ATK) or 45 s (FILTER DEC and REL) and is 10 s; 45 was 15 ms and is 9.5 ms (FILTER DEC and
+REL 14 ms). Nothing converts them and there is no switch: the author's decision.
+
+**The floors.** The track's filter at full resonance is the tone (7 to 10 kHz, nothing else sounding), recorded from the
+track's own output at 48 kHz, velocity 127, on BD and on SD with its machine on DISABLE. An attack's length is its 10 to
+90 % rise / 0.8, a decay's its fall from -1 to -40 dB x 60/39, a filter decay's or release's the 90 to 10 % of its pitch
+sweep x 3.144. The method read made-up tones of known length right from 0.2 ms (attacks), 0.8 ms (FILTER DEC), about
+0.6 ms (FILTER REL) and 1 ms (AMP DEC; between 0.5 and 0.8 ms within 0.07 ms). The rule, written down before any reading:
+a floor is the shortest value from which on, on both tracks, a position's length differs from the next by 2 standard
+deviations of single hits, moves by at least half of what the texts say, and is at most 25 % longer than its text.
+
+First 0.1.3's curve was recorded (ten hits at 29 positions from 0 to 15 ms). Neighbouring values were told apart well below
+the floors; what set them was the text, off by up to 0.4 ms. The new tables allow for that: AMP ATK is built 0.125 ms
+longer than its text and for 0.967x the OS's speed, AMP DEC 0.125 ms shorter, FILTER DEC and REL 0.25 ms shorter.
+
+**The new curve, on the author's MKII**, OS 1.74, from RAM, 22 Dec 2026, by the automated rig, in a private set of 45 modules
+(RHV3, image CRC `e6a05b21`) whose Improved AMP has these tables and texts; there the base points stock at them, not this
+package's `ptr` sites. Ten hits at 23 values of each knob, on BD and SD, none missing. Lengths in ms, BD / SD:
+
+| Envelope | At 0 | First value | 1.5 ms | 5 ms | 15 ms | 94 ms (FILTER DEC, REL 131) | 296 ms (FILTER DEC, REL 379) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AMP ATK | 0.46 / 0.45 | 0.5: 0.55 / 0.56 | 1.50 / 1.49 | 5.14 / 5.15 | 15.3 / 15.4 | 95.9 / 96.1 | 301.8 / 301.9 |
+| AMP DEC | under 0.6 (the method's limit) | 0.5: 0.53 / 0.52 | 1.48 / 1.48 | 4.92 / 4.94 | 14.9 / 15.0 | 94.0 / 94.3 | 294.8 / 295.8 |
+| FILTER ATK | 0.35 / 0.34 | 0.5: 0.57 / 0.56 | 1.49 / 1.48 | 4.93 / 4.96 | 15.0 / 15.0 | 94.2 / 94.2 | 296.1 / 295.4 |
+| FILTER DEC | 0.88 / 0.87 | 1.0: 1.23 / 1.21 | 1.62 / 1.60 | 4.91 / 4.84 | 14.8 / 14.7 | 130.1 / 129.6 | 377.0 / 374.1 |
+| FILTER REL | 0.87 / 0.86 | 1.0: 1.23 / 1.21 | 1.62 / 1.61 | 4.88 / 4.84 | 14.7 / 14.7 | 130.2 / 129.6 | 377.5 / 375.4 |
+
+- **The rule holds from the first value on, for all five knobs on both tracks**, at every value measured: 1 to 12, 15, 20,
+  26, 31, 36, 41, 46, 51, 74 and 87.
+- **The texts:** the first values are 4 to 15 % long (FILTER DEC and REL 21 to 23 %); from 0.8 ms (FILTER DEC and REL
+  1.9 ms) all are within 4 %. AMP ATK plays 2 to 4 % long from 2.4 ms on, the same on both tracks.
+- **AMP DEC's first value is the least certain:** the method is up to 0.07 ms off there, and on BD the step to 0.6 ms is just
+  over the rule's 2 deviations (2.1; on SD 30).
+- **Two older cases did not count:** `improved-amp-sound` and `improved-amp-sound-filter` need a BD that rings for 3 s. The BD
+  of the kit in use rang 235 ms, so their checks failed; the recordings above measure the same times.
+- **Long times**, one hit twice, BD / SD, the difference from the text: 
+
+| Envelope | 1.01 s (FILTER DEC, REL 1.19) | 3.19 s (3.45) | 8.39 s (8.49) |
+| --- | --- | --- | --- |
+| AMP ATK | +2.4 / +2.5 % | +3.6 / +3.6 % | +2.2 / +2.3 % |
+| AMP DEC | -0.8 / -0.5 % | -2.3 / -2.1 % | -5.5 / -5.5 % |
+| FILTER ATK | 0.0 / -0.2 % | +0.2 / 0.0 % | 0.0 / 0.0 % |
+| FILTER DEC | -0.4 / -0.9 % | -1.3 / -1.7 % | -2.6 / -3.3 % |
+| FILTER REL | -1.1 / -1.3 % | -0.8 / -1.0 % | -0.7 / -1.0 % |
+
+This replaces two older statements: that AMP DEC's values 1 to 8 all measured 1 to 2 ms because of the amp's own 0.8 ms
+slew (read from the main outs with a low looped tone, too slow to show less), and that FILTER DEC and REL under 15 ms were
+not resolved.
+
+**On this computer.** `tools/check_tables.py`: the source's tables are the scripts', and all 128 texts of the five knobs are
+their curve's times, none twice on a knob, at most 6 characters.
+
+**rytm-emu, this version alone.** On a development base (send-bus, 01c31caf), PU03: `improved-amp-times` and
+`improved-amp-filter-times` show 0, 0.5ms, 2.9ms, 9.5ms (ATK 0, 1, 25, 45), 0, 0.5ms, 2.9ms, 19ms, 353ms, 9.2s, INF (DEC 0,
+1, 25, 55, 89, 126, 127) and on the FILTER page 2.9ms (ATK 25), 3.8ms and 10.0s (DEC and REL 25 and 127), as the curve
+says; the HLD, OVR and ENV RESET cases show their pages as before. The two fixes, with a card holding two samples for
+GLOBAL > SAMPLES:
+
+| Case | 0.1.3 (PU01) | 0.2.0 (PU03) |
+| --- | --- | --- |
+| The sampler's preview, YES held: the voice's amp state | 3, decaying | 1, held |
+| GLOBAL > SAMPLES' preview, YES held | 3 | 1; 3 after YES is let go |
+| BD's sound cleared (TRK + PLAY), then a pad hit: the voice's HLD | 0 | 127 |
+| LOAD PROJECT > CREATE NEW: HLD of 9 stored sounds, and BD's voice after a pad hit | 0 | 127 |
+| AMP page cleared from HLD 20 (rig case `improved-amp-new-sound`) | 0 | 127 |
+
+On the published plain base (8c2aecf9), IA24 replays the three screenshots: HLD's and ENV RESET's byte for byte, DEC's with its
+new number.
+
+**On the unit, this version alone.** PU04 (image CRC `75db4982`, SHA-256 `c61a81b7…86ca`; the same code as PU03): this package's
+source on a development base with a USB test link (send-bus, 01c31caf), from RAM on the author's MKII, OS 1.74, 22 Dec 2026,
+20:49 to 21:06, by the automated rig, in a scratch project. Nobody listened. Ten hits at six values of each knob, lengths in ms,
+BD / SD:
+
+| Envelope | At 0 | First value | Value 11 | Value 20 | Value 36 | Value 74 |
+| --- | --- | --- | --- | --- | --- | --- |
+| AMP ATK | 0.45 / 0.45 | 0.5: 0.55 / 0.56 | 1.5: 1.50 / 1.49 | 2.4: 2.44 / 2.44 | 5: 5.13 / 5.15 | 94.2: 95.9 / 96.1 |
+| AMP DEC | under 0.6 (the method's limit) | 0.5: 0.53 / 0.52 | 1.5: 1.48 / 1.48 | 2.4: 2.36 / 2.36 | 5: 4.92 / 4.94 | 94.2: 94.0 / 94.3 |
+| FILTER ATK | 0.35 / 0.34 | 0.5: 0.57 / 0.56 | 1.5: 1.47 / 1.48 | 2.4: 2.39 / 2.37 | 5: 4.96 / 4.96 | 94.2: 94.2 / 94.1 |
+| FILTER DEC | 0.88 / 0.86 | 1.0: 1.23 / 1.21 | 2.0: 2.05 / 2.03 | 2.9: 2.88 / 2.85 | 7.5: 7.30 / 7.30 | 131: 130.3 / 129.4 |
+| FILTER REL | 0.87 / 0.86 | 1.0: 1.23 / 1.21 | 2.0: 2.04 / 2.03 | 2.9: 2.87 / 2.86 | 7.5: 7.37 / 7.30 | 131: 130.2 / 129.5 |
+
+- **Screens:** `improved-amp-times` and `-filter-times` show the 21 screens of the run above, pixel for pixel. `-hld`, `-hld-func`,
+  `-ovr` and `-env-reset` show what rytm-emu shows (HLD 0, 0.005 to 124 steps and AUTO, the FUNC stops 0.125 to 64, OVR 0, 1, 64 and
+  127, the four ENV RESET values); only the kit's own values beside them differ. The rig calls these cases errors, as no reference is stored.
+- **GLOBAL > SAMPLES, FUNC + YES:** held, the voice stays in its hold (HLD lock 127, DEC lock 81) and the sample sounds to its end;
+  let go after 150 ms, it stops 150 ms sooner.
+- **The sampler's preview of a take:** in its hold while YES is held, in its decay after.
+- **A cleared AMP page** (`improved-amp-new-sound`): HLD is AUTO.
+- **`improved-amp-save`:** HLD at 1 step and ENV RESET AMP, saved with the kit and changed, are back after the kit is reloaded.
+- **Not run on the unit for 0.2.0:** the published plain base, a flash, a project save and load, a power cycle, CREATE NEW, the audio
+  load (no code was added to the audio block), pads, a person's ear.
+
+### Test procedure, 0.2.0 (22 December 2026)
+
+Build: revision `bbdec99bbb9d`, package `IA24.syx` SHA-256 `b1ead12f5246dc2e8ed2ffb1529c4c0665d479d3f3503cb88dae83af63bdf448` (alone on the published plain base 8c2aecf9). `npm run test:procedure -- analog-rytm-mkii:improved-amp --no-unit --package IA24.syx`, 32 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- improved-amp`) |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; the curve ran on the unit beside 44 other modules (RHV3) |
+| 3 | Name the build | host | passed: IA24; the release package links to the same bytes |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | not run from the runner; the rig's cases ran in rytm-emu by hand on PU03, the screenshots on IA24 (above) |
+| 6, 7, 10 | Read the unit, scripted pass, put back | unit | not run from the runner (`--no-unit`); the rig ran the cases on PU04 by hand (step 11) and put the flashed build back |
+| 8 | Soak | unit | not run: no Rytm soak yet |
+| 9 | Cost on the unit | unit | not run: no code was added to the audio block, the tables have the same size |
+| 11 | Agent by hand | unit | PU04 alone from RAM: envelopes, screens, both previews, a cleared page, a kit saved and reloaded (above): passed |
+| 12 | Submitter's own stage | unit | the author's: not run by ear; the measured times stand for it by their decision |
+
+Edge cases for this change:
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| The first values after 0 | The hardware's own ends are as long as they are | Unit, alone and in the set, BD and SD, ten hits a value | pass: each is its own length, 4 to 23 % over its text |
+| The longest times | The rate words are coarsest there | Unit, in the set, BD and SD, 1 s to 8.5 s | pass: within 4 %, AMP DEC 5.5 % short at 8.4 s |
+| AMP DEC 127 | INF sits beside a curve that ends at 10 s | Unit, alone: the screen; rytm-emu: the preview's lookup | pass: reads INF; the lookup stops at 126 |
+| A preview let go early | It now has a hold to leave | Unit, alone: YES for 150 ms | pass: it stops |
+| A sound saved with 0.1.3 | Its bytes read the new curve | Read in the code; not run | not run: the bytes are kept, the times change |
+| Settings saved with the kit | HLD's default moved | Unit, alone: a kit saved, changed and reloaded | pass: HLD and ENV RESET are back |
+| A cleared page, a cleared sound, a new project | Stock's default HLD was 0 | Unit, alone: the page; rytm-emu: all three | pass: HLD is AUTO |
+| ENV RESET AMP's fade, the hold count | They follow the attack's records | Code review: they decode any rate word | not run on a unit for 0.2.0: that code is unchanged |
+
+## 0.1.3: ENV RESET AMP's fade at twice the rate, 4 Dec 2026
+
+The change: the pre-fade's rate words in `src/pre-fade.s` go from exponent 6 to exponent 5
+(`0xb006a7ec`/`0x3006a7ec` to `0xb005a7ec`/`0x3005a7ec`), twice the rate. Nothing else in the module
+reads them: `follow()` decodes any rate word, and the window (10 blocks, 6.7 ms) and the retrig
+half-spacing count blocks, not the ramp. Fingerprint (as below, the same seven files):
+`3fcc0ffa…c076`, `evidence.sourceSha256`. The test builds' `.syx` files stayed on the tester's
+computer.
+
+- **Why.** On 4 December 2026 the author's rig (Unit rig, below) put nine sequenced BD trigs 250 ms
+  apart on a voice still at the top of its hold (ATK 0, HLD 4 steps), ENV RESET AMP, on BD HARD
+  (stock), BD ANALOG (Analog BD 0.2.3) and a third BD machine. With 0.1.2's rate the voice was still 6
+  to 17 dB above silence when the next hit sounded (Hilbert envelope, 1 ms smoothing; the ramp took
+  about 7.5 ms from the top against the level model's 4 ms, longer than the window).
+- **Unit rig.** ER02 (sha256 `dcb0b1d6…fa30`, unpacked CRC `964f4d0c`): the same 25-module private set
+  as the run above on the development base with the USB test link (`22c40a35`), with this release's
+  fade and a private speed-up of the trig scan's idle path that is not in this release. Loaded to RAM on
+  the author's Analog Rytm MKII and run by the automated rig with the author's go, scratch project, the
+  main outputs recorded through an audio interface (inputs 11/12, 48 kHz). The same case, and two
+  retrig cases on BD HARD (four strikes a trig, HLD holding each into the next; 120 and 200 BPM).
+  - Peak level in 0.5 ms bins before every trig after the first, on all three machines: the voice falls
+    from the top to silence in about 2 ms, starting about 6.5 ms before the hit, and stays silent 4 to
+    5 ms. What remains there is a slow offset from the interface's input settling: with a straight
+    line taken out, the signal over the 3.5 ms before each hit is -93 to -103 dBFS (RMS) before every
+    later hit of every AMP take; at ENV RESET OFF it is -54 to -61 dBFS, the voice still sounding.
+  - The retrig cases: at AMP the same fall and gap before every strike after a pattern's first, 75
+    and 125 ms apart (-93 to -103 dBFS, 30 strikes); at OFF the voice still sounds there. Their own `dips` measure (a 30 dB fall of the peak) counts the
+    interface's offset as level, so it reads 9 of 15 and 0 of 9: a measure fault, not the module's.
+  - The attack stage (ATK 84, each hit still in its attack at the next trig): at AMP every hit
+    restarts the ramp, as for 0.1.2.
+- **Emulator.** IA20 (sha256 `578b518f…d745`: the Modwerk base's published plain variant `6dce8111`
+  and this release alone, linked by `scripts/link-image.mjs`) in rytm-emu `2ac0f1f` (the author's
+  local build): capture.json's two plans ran to 89 AMP page and 18 ENV RESET frames, and the three
+  committed captures came out byte for byte the same.
+- **Not run for 0.1.3:** this release alone on a unit (the rig ran it in the private set above), the
+  package flashed, a project save and load, a power cycle, the audio load (the fade's code is the
+  same size and runs the same instructions), pads and MIDI notes (no pre-fade, as before), a person
+  listening to the gap before each hit.
+
+## Test procedure, 0.1.3 (4 December 2026)
+
+Build: revision `d59de8c45c23` with this record's edits uncommitted (no source change), package `Rytm-IA20-os1.74.syx` SHA-256 `578b518f4adc9f4e633070b7bb7483222a06f9b28c100322e9f69f9377e3d745` (IA20, alone on the published plain base). `npm run test:procedure -- analog-rytm-mkii:improved-amp --no-unit --package ../amp-013/Rytm-IA20-os1.74.syx`, 30 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- improved-amp`) |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; on the unit the fade ran beside 24 other modules (ER02) |
+| 3 | Name the build | host | passed: IA20 |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | not run from the runner: IA20's published base has no USB test link for the rig's cases; capture.json's plans replayed on IA20 to the committed screens byte for byte |
+| 6, 7, 10 | Read the unit, scripted pass, put back | unit | not run from the runner (`--no-unit`); the rig's cases ran on ER02 by hand (step 11) |
+| 8 | Soak | unit | not run: no Rytm soak yet |
+| 9 | Cost on the unit | unit | not run: the fade's code is the same size and runs the same instructions; only two constants change |
+| 11 | Agent by hand | unit | ER02 from RAM, the rig's three cases (0.1.3, above): passed by the peak level and the signal before each hit; the rig's own `dips` measure fails on the retrig cases (the interface's offset) |
+| 12 | Submitter's own stage | unit | the author's: not yet |
+
+Edge cases for this change (the pre-fade's ramp at twice the rate):
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A trig on a voice at the top of its hold | The point of the change | Unit, ER02: nine trigs 250 ms apart, three BD machines, ENV RESET AMP and OFF | AMP: silent 4 to 5 ms before every later hit; OFF: still sounding |
+| A trig on a voice still in its attack | The ramp starts from wherever the attack is | Unit, ER02: ATK 84, each hit in its attack at the next trig | AMP: every hit restarts the ramp, as for 0.1.2 |
+| A retrig series (four strikes a trig) | Each strike's fade is its own | Unit, ER02: BD HARD at 120 BPM (125 ms apart) | AMP: silent before every later strike; OFF: still sounding |
+| A fast series (75 ms apart) | Less time between strikes | Unit, ER02: BD HARD at 200 BPM | AMP: silent before every later strike |
+| A roll faster than twice the fade | The code fades over half the spacing there | Not run on a unit | Not tested: a faster ramp only reaches silence sooner |
+| The level follower and the hold count | They read the fade record | Code review: `follow()` decodes any rate word; the hold count ignores the fade | Unchanged |
+| Pads and MIDI notes | No pre-fade, as before | Not run | Not tested; the code path is unchanged |
 
 ## 0.1.2: stock's hold compare without a table, 17 Nov 2026
 

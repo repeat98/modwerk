@@ -1,6 +1,6 @@
 import type { ModuleDocument } from './module-contract'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
-import { measuredActiveCpu, measuredDspLoad, measuredFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
+import { measuredActiveCpu, measuredDspLoad, measuredInUseCpu, measuredFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
 import { requireModuleResourceImpact } from './resource-impact'
 
 const packagesById = new Map(packageManifest.packages.map(entry => [entry.id, entry]))
@@ -45,6 +45,7 @@ export function moduleResourceIndicators(document: ModuleDocument) {
   const impact = requireModuleResourceImpact(document)
   const price = document.resources.cpuPrice
   const activeCpu = measuredActiveCpu(document)
+  const inUse = measuredInUseCpu(document)
   const dsp = dspIndicator(document)
   const dspLoad = measuredDspLoad(document)
   const memory = document.tests.qualification?.memory
@@ -59,11 +60,12 @@ export function moduleResourceIndicators(document: ModuleDocument) {
   const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
   return (['cpu', 'dsp', 'memory'] as const).map(id => {
     if (id === 'cpu' && booked) {
-      const value = booked.first + '%'
+      const first = Math.round((booked.first + booked.rest) * 10) / 10, value = first + '%' // its first track wakes the module: both, as module-cautions.ts
       return {
-        id, label: 'CPU', ariaLabel: 'CPU cost', value, score: booked.first, maximum: 100, fill: booked.first,
+        id, label: 'CPU', ariaLabel: 'CPU cost', value, score: first, maximum: 100, fill: first,
         status: 'Measured · first track',
-        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
+        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it'
+          + (booked.rest > 0 ? '. As long as any Part of the project uses it, ' + booked.rest + '% of that runs on all its other Parts too' : ''),
         description: 'The longest audio frame\'s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.measured,
         source: booked.source,
         sourceInModwerk: true,
@@ -75,15 +77,19 @@ export function moduleResourceIndicators(document: ModuleDocument) {
     }
     if (id === 'cpu' && price) {
       const perTrack = price.measure === 'machine-render'
-      const value = price.value + '%'
+      // A price is read at rest; the gauge spans it to what the module takes at work when that was measured higher.
+      const top = !perTrack && inUse && inUse.points > price.value ? inUse.points : undefined
+      const value = price.value + (top ? '–' + top : '') + '%'
       return {
-        id, label: 'CPU', ariaLabel: 'CPU price', value, score: price.value, maximum: 100, fill: price.value,
-        status: perTrack ? 'Frame budget · per track' : 'Measured · of frame',
+        id, label: 'CPU', ariaLabel: 'CPU price', value, score: price.value, maximum: 100, fill: price.value, fillTo: top,
+        status: perTrack ? 'Frame budget · per track' : top ? 'Measured · at rest to in use' : 'Measured · of frame',
         valueText: perTrack
           ? value + ' of an audio frame per playing track, budget based on hardware measurements'
-          : value + ' of an audio frame, measured on hardware',
+          : top ? price.value + '% of an audio frame at rest, up to ' + top + ' points of the CPU meter in use, measured on hardware'
+            : value + ' of an audio frame, measured on hardware',
         description: (perTrack ? 'The base budgets this share for one playing track.' : 'Added frame-interrupt time in the test.')
-          + ' Measured on ' + price.date + '. ' + price.conditions,
+          + ' Measured on ' + price.date + '. ' + price.conditions
+          + (top && inUse ? ' In use it took ' + top + ' points of the CPU meter: ' + inUse.method : ''),
         source: 'sdk/octatrack/modules/' + document.id + '/' + price.source,
         sourceInModwerk: true,
         benchmark: activeCpu ? {

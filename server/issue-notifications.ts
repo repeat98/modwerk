@@ -42,8 +42,9 @@ export function publicIssueReplyStatement(db: Database, issueId: string, deliver
     ) WHERE i.id=? AND i.public_json IS NOT NULL AND i.github_number IS NOT NULL AND i.github_url IS NOT NULL
     AND u.email_verified=1 AND u.suspended=0 AND u.username IS NOT NULL AND u.id IS NOT ?
     AND NOT EXISTS(SELECT 1 FROM social_pending_accounts p WHERE p.user_id=u.id)
-    AND NOT EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=u.github_id)
-    AND (? IS NULL OR (COALESCE(u.github_id,'')<>? AND NOT EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=?)))
+    AND NOT EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=u.id)
+    AND (? IS NULL OR (COALESCE(u.github_id,'')<>? AND NOT EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=?)
+      AND NOT EXISTS(SELECT 1 FROM developer_member_links l JOIN users d ON d.id=l.developer_id WHERE l.member_id=u.id AND d.github_id=?)))
     AND NOT EXISTS(SELECT 1 FROM github_webhook_deliveries WHERE id=?) ON CONFLICT DO NOTHING`)
-    .bind(actorId, githubActor, body.slice(0, 400), delivery, issueId, actorId, actorId, githubId, githubId, githubId, delivery)
+    .bind(actorId, githubActor, body.slice(0, 400), delivery, issueId, actorId, actorId, githubId, githubId, githubId, githubId, delivery)
 }
