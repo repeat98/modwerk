@@ -27,8 +27,10 @@ volatile uint8_t modwerk_controller_lease_seen;
  * have changed: the loader's owner epoch (every install, discard, reclaim, publish, restore and journal switch; never
  * kept from an odd epoch, a change under way) and the registry's last bound generation (every bind). A reserve that
  * reuses the slot zeroes its generation; the policy rows are constant. Every Begin still checks the stack, the
- * slot's state and jobs, the backend's per-call facts and the owner's own header (modwerk_runtime_owner_held); every
- * End the stack, the owner's header and the slot's state (still_allowed). */
+ * slot's state and jobs, the backend's per-call facts and the owner's own header (modwerk_runtime_owner_held); a line
+ * it had resolved that fails the owner check cancels its binding (cancel_line). Every End checks the stack and the
+ * slot's state, and trusts Begin's owner check for the same render while nothing it read can have changed
+ * (still_allowed). */
 #define DECIDED 8u
 enum { DECIDED_EMPTY, DECIDED_REFUSED, DECIDED_RESOLVED };
 struct decided {
@@ -105,6 +107,12 @@ static __attribute__((noinline)) struct decided *decide(uintptr_t entry,uint32_t
     }
     return d;
 }
+/* A resolved line whose owner fails its check: its binding is cancelled, the predecessor quarantined with it, when the
+ * slot still binds that owner (generations are unique: another binding is not ours). Out of line, as decide. */
+static __attribute__((noinline)) void cancel_line(const struct decided *d) {
+    struct mw_controller_slot *s=&modwerk_controller_registry.slots[d->slot];
+    if(s->binding.generation==d->owner.generation) (void)mw_controller_cancel(&modwerk_controller_registry,&s->binding);
+}
 /* The assembly entry captures the real return PC/SP. These internal functions
  * are not module imports; native fixtures substitute captured facts only. */
 static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)
@@ -130,9 +138,13 @@ static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_writ
     }
     if(d->kind==DECIDED_RESOLVED) {
         modwerk_controller_lease_seen|=(uint8_t)feature;
-        /* The slot's state first: a controller not yet (or no longer) writing costs no owner check. */
-        ok=mw_controller_slot_write_allowed(r,d->slot)==1 && modwerk_runtime_owner_held(&d->owner,&d->hint)==1 &&
-            (d->owned || r->backend->owns_image(r->context,&s->binding)==1);
+        /* The slot's state first: a controller not yet (or no longer) writing costs no owner check. The owner check
+         * here is the only one in the pair (End trusts it), so an owner or header changed since the last render, or
+         * during it, is refused here and its binding cancelled. */
+        if(mw_controller_slot_write_allowed(r,d->slot)==1) {
+            if(modwerk_runtime_owner_held(&d->owner,&d->hint)!=1) cancel_line(d);
+            else ok=d->owned || r->backend->owns_image(r->context,&s->binding)==1;
+        }
     }
     if(ok) {
         d->owned=1;
@@ -150,27 +162,22 @@ static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_writ
 out:
     modwerk_machine_unlock(irq);return ok;
 }
-/* Begin's decision still stands for the held record: unchanged ledger, registry and slot binding (Begin proved
- * owns_image under them), the owner intact, and the slot still writing. Otherwise the full query. */
+/* Begin's decision still stands for the held record: unchanged ledger, registry and slot binding (Begin proved the
+ * owner held and owns_image under them), and the slot still writing. Otherwise the full query. */
 static int still_allowed(void) {
     struct mw_controller_registry *r=&modwerk_controller_registry;
     const struct decided *d=writing.line;
     const struct mw_controller_slot *s=&r->slots[d->slot];
-    if(modwerk_runtime_owner_held(&d->owner,&writing.hint)!=1 || s->state==MW_CTL_EMPTY ||
-        s->binding.generation!=d->owner.generation) return 0; /* generations are unique: another binding is not ours */
-    /* Begin found the slot writing (its state, enable ACKs and jobs, the backend's resources_idle, writes_blocked and
-     * owns_image) under this same even epoch, registry generation and slot binding, and has held the stable lock
-     * since. What it read changes only in the board's tick (modwerk_controller_tick, under that lock) or in the
-     * engine task, neither of which runs before this End: only the slot's state is read again. The owner and its
-     * header are checked above on every End, as on every Begin; a moved epoch or registry takes the full query. */
+    if(s->state==MW_CTL_EMPTY || s->binding.generation!=d->owner.generation) return 0; /* another binding is not ours */
+    /* Begin found the owner held and the slot writing (its state, enable ACKs and jobs, the backend's resources_idle,
+     * writes_blocked and owns_image) under this same even epoch, registry generation and slot binding, and has held
+     * the stable lock since. What it read changes only in the board's tick (modwerk_controller_tick, under that lock)
+     * or in the engine task, neither of which runs before this End: only the slot's state is read again. The owner's
+     * header is not: one changed during this render is refused at the next Begin, which cancels the binding. A moved
+     * epoch or registry takes the full query, the owner's check included. */
     if(!(d->epoch&1u) && d->epoch==modwerk_runtime_owner_epoch() && d->bound==r->last_generation)
         return s->state==MW_CTL_PUBLISHING || s->state==MW_CTL_ACTIVE;
-    return mw_controller_control_write_allowed(r,&s->binding)==1;
-}
-/* quarantines predecessor too */
-static __attribute__((noinline)) void refuse_end(void) {
-    struct mw_controller_slot *s=&modwerk_controller_registry.slots[writing.line->slot];
-    if(s->binding.generation==writing.line->owner.generation) (void)mw_controller_cancel(&modwerk_controller_registry,&s->binding);
+    return modwerk_runtime_owner_held(&d->owner,&writing.hint)==1 && mw_controller_control_write_allowed(r,&s->binding)==1;
 }
 static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)
     __attribute__((used,noinline));
@@ -184,7 +191,7 @@ static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr
         pc==writing.line->end && still_allowed();
     const uint32_t *held=ok ? lease->opaque : writing.word,*word=writing.word;
     for(unsigned k=WORDS;k;--k) if(*held++!=*word++) ok=0;
-    if(!ok) refuse_end();
+    if(!ok) cancel_line(writing.line); /* quarantines the predecessor too */
     writing.active=0;
     modwerk_machine_unlock(irq);return ok;
 }
