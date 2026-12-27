@@ -46,7 +46,7 @@ The lower box shows the trim's waveform on the chosen channel, scaled to its lou
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - PLAY and STOP close the popup and drop a running scan, and so does NO at the stock question. Press STOP before you open it.
 - A start on a rise can still click. Nothing is saved on its own.
-- A scan adds about 14 points to the CPU meter while a pattern plays (on a MKII); no audio was skipped. The editor page itself already reads about 77 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
+- A scan adds about 15 points to the CPU meter while a pattern plays, and about 10 under heavy MIDI (on a MKII). No audio was skipped. The editor page itself already reads about 74 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
 - Tried by hand on a MKII only, not on the MKI. Installed to keep, it came back after a power cycle (27 December 2026). Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements
@@ -59,16 +59,16 @@ Original module by @jonathanwardle1992-beep, MIT ([LICENSE](LICENSE)). The popup
 
 ## Screens and audio
 
-Every screen was checked against this README on a MKII on 20 December 2026, and the + and % added in 0.1.3 on 25 December ([TESTING.md](TESTING.md)). The captures below are the unit's own LCD, read over USB on 25 and 26 December 2026 ([capture.json](media/capture.json)). The module makes no sound of its own.
+Every screen was checked against this README on a MKII on 20 December 2026, and the waveform added in 0.2.0 on 27 December ([TESTING.md](TESTING.md)). The captures below are the unit's own LCD, read over USB on 27 December 2026 ([capture.json](media/capture.json)). The module makes no sound of its own.
 
 ![The SLICE menu with CREATE THRESHOLD SLICES under the cursor, between DELETE ALL SLICES and CREATE SLICE GRID.](media/ot-threshold-slices-menu.png)
 
 Open the sample in AED, press AMP for SLICE and YES, then choose CREATE THRESHOLD SLICES.
 
-![The THRESHOLD SLICES popup with THR 100, GAP 400, CH L+R and 1% on the right.](media/ot-threshold-slices-scan.png)
+![The THRESHOLD SLICES popup with THR 40, GAP 50, CH L+R and 42% on the right. The waveform fills the left part of the lower box.](media/ot-threshold-slices-scan.png)
 
-Turn encoder A for THR and B for GAP; the percent on the right shows how far the scan is.
+Turn encoder A for THR and B for GAP; the percent and the waveform show how far the scan is.
 
-![The THRESHOLD SLICES popup with THR 90, GAP 400, CH L+R, CREATE and 37 SLICE.](media/ot-threshold-slices-result.png)
+![The THRESHOLD SLICES popup with THR 90, GAP 200, CH L+R, CREATE and 45 SLICE. Lines through the waveform mark where the slices would start.](media/ot-threshold-slices-result.png)
 
-When CREATE and a slice count show, press YES; try a lower THR for more slices.
+When CREATE and a slice count show, each line is a slice start. Press YES, or try a lower THR for more slices.
