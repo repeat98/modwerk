@@ -1,5 +1,11 @@
 # Threshold Slices testing
 
+Waveform popup, not released (still numbered 0.1.5 in the manifest), the owner's MKII, 27 December 2026: released base 0.8.10 (`0541c8f4`), 33 modules installed, two 900 s `device test` runs, both rolled back with no crash, stall, freeze or skipped track logged, and all 33 modules live afterwards. The screen was read over USB on change; the captures are not committed.
+
+- First run, package `f96d1e1d…` (waveform and slice lines): Amen loop, 9 slices at THR 40 GAP 50, 23 at THR 10, 31 at THR 10 GAP 10, the same counts as 0.1.5; CH turned mid-scan started a new waveform; 31 slices written. Then "Beat warp" (16.5 MB, Flex): its own waveform replaced the Amen's; THR 50 GAP 50 read the sample again from 0 and answered OVER64 at 14 %.
+- Second run, package `530bbfa0…` (threshold line, more waveform between close slices, OVER64 from the remembered hits): Beat warp at THR 50 GAP 50 went from 99 % to OVER64 with no second read; THR 90 answered CREATE 47 SLICE. Amen, GAP 10: THR 10 to 100 gave 31, 27, 17, 12, 9, 8, 6, 4 (THR 80), 0 (THR 100); slices replaced from the popup. The owner used the popup with a pattern playing and heard no dropouts.
+- Not measured: CPU load and tick time with the waveform. `evidence/performance.json` is 0.1.5's and does not cover this code.
+
 0.1.5-experimental: a cheaper scan. Package sha256 `cb319537…`, 6628 bytes of code and data and 4680 of bss.
 
 Timing run on the owner's MKII, 25 and 26 December 2026: the same twin `e9794944`, sample, page and pattern as the 0.1.4 run below, no other module, THR 100 GAP 400. `device test` runs of 900 s and 520 s, rolled back, no crash, stall, freeze or skipped render (notes only: the CPU at 90 % or more for 22 and 39.5 s). The Part's two copies were byte-identical before and after. Each run is 40 meter readings, one a second.
