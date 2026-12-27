@@ -45,7 +45,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - PLAY and STOP close the popup and drop a running scan, and so does NO at the stock question. Press STOP before you open it.
 - A start on a rise can still click. Nothing is saved on its own.
 - A scan adds a few points to the CPU meter (about 1 quiet and 3 to 4 under heavy MIDI on a MKII). The editor page itself already reads about 77 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
-- Tried by hand on a MKII only, never kept, and not on the MKI. Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
+- Tried by hand on a MKII only, not on the MKI. Installed to keep, it came back after a power cycle (27 December 2026). Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
 
 ## Tests and measurements
 

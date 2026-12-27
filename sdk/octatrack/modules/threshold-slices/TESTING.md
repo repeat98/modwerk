@@ -147,7 +147,7 @@ Build: revision `d3933462dfd4`, package SHA-256 `cb3195371bd7ca40f31b101b9676085
 | 9 | Cost on the unit | passed: +0 frame, -0.1 CPU at rest. The tool named the reading `ts` after the file; `evidence/cpu-price.json` has the id corrected by hand, the figures and package hash as read |
 | 10 | Put back | passed |
 | 11 | Agent by hand | the cases below, in four timed tests that rolled back (660, 780, 620 and 450 s) |
-| 12 | Developer's own stage | the hand trial below; no Keep and no power cycle with it kept |
+| 12 | Developer's own stage | the hand trial below; kept over a power cycle on 27 December, further below |
 
 | Case | How run | Result |
 | --- | --- | --- |
@@ -169,6 +169,16 @@ The same package, `cb319537`, on the owner's MKII, OS 1.40C, on the flashed rele
 - The log shows the popup opened three times, each scan finishing in about 4 s; the second went on to the stock question.
 - Verdict: no crash, stall, freeze or skipped track. Crash and stall records unchanged, 0 renders skipped, all 31 modules present afterwards.
 - The developer asked why LEVEL does not move the cursor in this menu. Stock's menu gives no encoder a handler; the module does not change that.
+
+### Kept over a power cycle: 0.1.5-experimental, 27 December 2026
+
+The same package, `cb319537`, on the owner's MKII, OS 1.40C, the flashed released base 0.8.10 `0541c8f4`, beside 32 installed modules. `node scripts/device.mjs install <package>` saved it to the card, then the developer switched the unit off and on.
+
+- After the start the base reported the card's set restored: 33 of 33 modules loaded, this one among them, none refused and none missing.
+- Then the developer used it by hand on a loop that already had slices, with the screen read over USB about once a second. Three writes went through REPLACE SLICES? and new markers were drawn: 9 slices (THR 40), 6 (THR 50) and 14 (THR 30), all at GAP 50, L+R. The pattern was played after the last one.
+- Results at GAP 50, by THR: 10 gave 23, 30 gave 14, 40 gave 9, 50 gave 6, 60 gave 5, 80 gave 3, 100 gave EMPTY 0 SLICE. At THR 10, GAP 100 gave 17 and GAP 10 gave 31.
+- Their report: "worked as expected". All 33 modules were still live afterwards. A released base answers no request for its crash and stall records, so those were not read.
+- Not done: the slices saved with the project and reloaded, and removal of the kept module.
 
 ### Test procedure: 0.1.2-experimental, 19 December 2026
 
