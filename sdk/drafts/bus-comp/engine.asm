@@ -33,7 +33,7 @@
 ;   LCMP: av follows log2(el)/32 (2 s, held while el is 12 dB or more under it; after 2 s of that
 ;   it falls 1 dB a second while el is over -60 dBFS, so a quieter part is found again);
 ;   gL = 2^(32 (m - gr)): gr 3:1 from av - 3 dB, at most 3 dB, m its running level; K = 0 when
-;   LCMP is OFF or SCHP is OFF; K ramps, its last 16 LSB snapped.
+;   LCMP is OFF or SCHP is OFF, and fades to 0 as el falls from -60 to -66 dBFS; K ramps, its last 16 LSB snapped.
 ;
 ; Levels and gains are in log2 / 32, so -32..0 octaves fit a fraction. The
 ; gain is kept / 8 (18 dB of headroom for MKUP) and restored by asl #3.
@@ -626,6 +626,24 @@ bc_scend:
         and     #>$7f0000,b
         tst     b
         teq     x0,a
+; the low-pass comes to rest up to 1711 LSB off zero (SCHP 60), so K fades with el: whole from
+; 2^-10 (-60 dBFS), 0 at 2^-11, or that rest would stay in the output as DC once the bass stops
+        move    a,x0
+        move    x:(r7+$11),b
+        move    #>$001000,y0            ; 2^-11 (manifest.py LC_REST)
+        move    #>$000000,y1
+        sub     y0,b
+        tmi     y1,b
+        cmp     y0,b
+        tgt     y0,b
+        asl     #$b,b,b                 ; 0 .. 1
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x1                    ; K, faded
+        move    x:(r7+$11),b
+        move    #>$002000,y0
+        cmp     y0,b
+        tlt     x1,a
 ; dK = (K - run) / 16; under 16 LSB the run takes K at once, so OFF lands exactly on 0
         move    a,y1
         move    x:(r7+$5),x0

@@ -295,6 +295,15 @@ def main():
     z = np.zeros(4096, dtype=int)
     L, R = render(z, z, knobs(MKUP=20, SAT=127, SCHP=4, LCMP=1))
     check("silence in, zeros out", not L.any() and not R.any())
+    for schp in (1, 2, 3, 4):
+        for f in (30, 55, 90):
+            x = tone(-1, 6 * FS, f)
+            x[2 * FS + 77:] = 0
+            x = np.array(q23(x))
+            for r in (x, -x, 0 * x):
+                L, R = render(x, r, knobs(THRS=40, MKUP=20, SCHP=schp, LCMP=1))
+                worst = max(abs(L[-FS:]).max(), abs(R[-FS:]).max())
+                check(f"SCHP {schp}, {f} Hz bass then silence, LCMP ON: exact zeros again", worst == 0, f"{worst} LSB")
 
     print("passthrough:")
     x = np.array(q23(tone(-3, 8192)))

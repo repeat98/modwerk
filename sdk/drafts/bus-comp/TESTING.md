@@ -78,7 +78,16 @@ Not tested: no side-by-side comparison of stock flows with and without the modul
 
 Elsewhere the engine is the same to the bit as the one before it: 40 renders each with random knobs and splits for SAT 0 with LCMP OFF, any SAT with the same left and right, and MIX 0, and an LCMP riff within reach of its level. At MKUP 0 LCMP's make-up can still lift a bass above −1 dBFS to full scale, as any gain does.
 
-Offline, on the DSP host (`verify.py`, 107 gates, all pass, 25 December 2026, with the schema of #3109): the compression curve for every ratio, attack and release; SCHP OFF passes the detector exactly; MIX 0 is the dry track exactly; silence stays silent; SAT 127 gives 2 to 8 % distortion at −12 dBFS; a 15 + 1 frame block split compresses the same as 16 (0.001 dB); LCMP OFF and SCHP OFF are exact, a steady bass keeps its level within 1.5 dB, a decaying riff's notes come closer by at least 1 dB without losing body or level, 2 kHz passes within 0.2 dB, and a steady 40 Hz tone stays under 0.4 % distortion.
+**Second code inspection, 27 December 2026,** by a session that had not written the code. No serious fault. Two were fixed on 28 December, and nothing of this has been on the unit yet:
+
+| Fault | Before (`4cb9e09f`) | After |
+|---|---|---|
+| With LCMP ON the output kept a constant offset after a bass stopped, since the low band's filter comes to rest a little off zero | −84 dBFS after a 55 Hz tone (SCHP 60, MKUP 0), −67 dBFS at MKUP +15 | exact zeros, for 30, 55 and 90 Hz at every SCHP |
+| The gain-reduction bar's drawing did not look again whether a window, another track or MIDI mode had come up since the last tick | possible for one tick in the code, not seen on a unit | it looks before it draws, and the page is drawn again when the bar goes |
+
+LCMP now fades out while the bass falls from −60 to −66 dBFS. Elsewhere the sound is the same: of 48 offline renders with random knobs the 24 with LCMP OFF are identical to the bit, and the 24 with LCMP ON differ by −132 dBFS at most.
+
+Offline, on the DSP host (`verify.py`, 143 gates, all pass, 28 December 2026, with the schema of #3109): the compression curve for every ratio, attack and release; SCHP OFF passes the detector exactly; MIX 0 is the dry track exactly; silence stays silent, also after a bass with LCMP ON; SAT 127 gives 2 to 8 % distortion at −12 dBFS; a 15 + 1 frame block split compresses the same as 16 (0.001 dB); LCMP OFF and SCHP OFF are exact, a steady bass keeps its level within 1.5 dB, a decaying riff's notes come closer by at least 1 dB without losing body or level, 2 kHz passes within 0.2 dB, and a steady 40 Hz tone stays under 0.4 % distortion.
 
 `npm run fx:audit` (23 December 2026): its signals rendered through the draft's engine in `dsp_host` at the dearest settings (THRS −40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON). One check failed, by 0.3 dB: aliasing of a 9102 Hz tone at −12 dBFS is −59.7 dBc against the audit's −60 dBc. The engine before the inspection's fixes gives the same renders to the byte; it comes from SAT's level make-up of 15 December:
 
@@ -110,9 +119,9 @@ Offline (`evidence/performance.json`, `npm run perf:audit -- check` passes, stam
 
 | Check | Result |
 |---|---|
-| Cycles | per-sample loop 174 words (`cycle_count.py`); measured 207.75 a sample unsplit, 245.5 worst with a trig split (`dsp_host -meter`, defaults and dearest, 32 renders); 4 a core = 982 of 3120 at worst |
+| Cycles | per-sample loop 174 words (`cycle_count.py`); measured 208.75 a sample unsplit, 247.5 worst with a trig split (`dsp_host -meter`, defaults and dearest, 32 renders); 4 a core = 990 of 3120 at worst |
 | Against stock | COMPRESSOR 67.44 (3.64x, justified in the record), SPRING REV 257.50, DJ EQ 293.38, the dearest: `benchmark_stock_dsp.py` on the author's OS 1.40C image |
-| Stress | eight instances, four a core, eight stems and trig splits, all twelve slots locked each sixteenth plus three LFOs, `-guard -guard-shared -dirty`, 2 s and a 2 s tail: exit 0, no stray write, no clobber, no hang; per-core peak 944.2 a sample |
+| Stress | eight instances, four a core, eight stems and trig splits, all twelve slots locked each sixteenth plus three LFOs, `-guard -guard-shared -dirty`, 2 s and a 2 s tail: exit 0, no stray write, no clobber, no hang; per-core peak 951.2 a sample |
 
 Written by `device:price --write --curve T1,T3,T6,T7` (package declaring 236 cycles, same twin, 14 December 2026, a second run): CPU price 0.1 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame +0.1, CPU meter +0.2; in use DSP +3.7 / +7.6 (peaks +2.5 / +6.9); admitted alone on the empty (49.6 %) and the medium pattern (90.3 %), nothing dropped. Its curve readings (−2.1, +3, −2.8, −3 points over 90.5–96.5 % of a frame) are within the readings' noise; the fit it wrote (`evidence/frame-cost.json`: first 3, each 0, rest 2) is that noise, and the first run's fit was first 0.1, each 0.1.
 

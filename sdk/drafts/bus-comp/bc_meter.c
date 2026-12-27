@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (C) 2026 Andrey-Sidorkin
  *
- * BUS COMP's gain-reduction meter (a personal build). The engine sends its own gain reduction
+ * BUS COMP's gain-reduction meter bar. The engine sends its own gain reduction
  * (gr32 >> 7, one halfword) every frame through the base's stream (ot_dsp_effects, stream_out;
  * bases with the stream channel, as the beta base). bc_take keeps the latest for each slot, so
  * the bar shows exactly what the engine applies, in FX1 or FX2, whatever MKUP, SAT, MIX or an
@@ -63,7 +63,10 @@ void bc_tick(void *api)
         uint32_t p = fw_page_desc(t, page);
         on = p && named(p, 0, "THRS") && named(p, 1, "MKUP");
     }
-    if (!on) { armed = 0; return; }
+    if (!on) {
+        if (armed) { armed = 0; SCRDIRTY = 1; }                         /* wipe what the last frame drew */
+        return;
+    }
     unsigned s = (unsigned)(page - 3) * 8u + (unsigned)t;
     if (!armed || t != arm_track || page - 3 != arm_slot) {
         arm_track = (uint8_t)t; arm_slot = (uint8_t)(page - 3);
@@ -127,7 +130,8 @@ static int text(uint8_t *f, int x, int y, const uint8_t *g, int n)
 
 void bc_draw(uint8_t *frame)
 {
-    if (!armed || PAGE != arm_slot + 3 || !on_param_page(frame)) return;
+    /* the screen can be composed before the next tick: look again at everything the tick armed on */
+    if (!armed || PAGE != arm_slot + 3 || ACTIVE != arm_track || MIDI_MODE || WINDOW || !on_param_page(frame)) return;
     for (int y = BAR_Y0; y <= BAR_Y1; ++y)            /* clear the whole column between stock's dotted */
         for (int x = 100; x <= 118; ++x)               /* divider at x 99 and its border at x 119: its */
             put(frame, x, y, 0);                       /* row divider at y 28 ran through here */

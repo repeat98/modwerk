@@ -13,8 +13,8 @@ Signal path (engine.asm has the detail):
              plus MKUP -> linear gain, ramped over the next block
   per sample out = dry + MIX x (soft-saturated(x * gain) - dry); SAT 0 = no saturation
 
-Page 1 keeps slots 2 and 5 (the right-hand column) free for a gain-reduction bar once the
-base can draw one; r7 $25 holds the gain reduction for it.
+Page 1 keeps slots 2 and 5 (the right-hand column) free for the gain-reduction bar (bc_meter.c);
+r7 $25 holds the gain reduction for it.
 
 LCMP splits the audio at the SCHP frequency (low = a Butterworth low-pass, high = the rest, so the
 two always sum to the input) and compresses the low band alone: 3:1 from 3 dB under its own
@@ -49,6 +49,7 @@ LC_HOLD_BELOW_DB = 12.0                  # this far under its running level, the
 LC_WAIT_S = 2.0                          # held this long on end, the level starts to fall ...
 LC_DROP_DB_S = 1.0                       # ... this fast ...
 LC_FLOOR_DBFS = -60.0                    # ... unless the bass is under this (silence holds it for good)
+LC_REST = 1 << 12                        # el (LSB) where LCMP is out: 2^-11; whole at twice that. Over the low-pass's rest
 LC_START_DBFS = -18.0                    # the running level at init (engine.asm, init)
 
 
@@ -150,7 +151,7 @@ LC_START = q23(db32(LC_START_DBFS))
 LC_WAIT = round(LC_WAIT_S * FS / 16)
 LC_DROP = q23(db32(LC_DROP_DB_S) * 16 / FS)
 LC_FLOOR = q23(db32(LC_FLOOR_DBFS))
-for _c in (LC_START, LC_WAIT, LC_DROP, LC_FLOOR):
+for _c in (LC_START, LC_WAIT, LC_DROP, LC_FLOOR, LC_REST, 2 * LC_REST):
     assert f"#>${_c:06x}" in open(__file__.replace("manifest.py", "engine.asm")).read(), f"{_c:06x}"
 
 THRS_LABELS = tuple(str(d) for d in range(-40, 1))
@@ -164,7 +165,7 @@ MODULE = Module(
     kind=Kind.HYBRID,
     doc="Bus compressor: threshold, ratio, attack, release, detector high-pass, parallel mix.",
     category=Category.TRACK, author="Andrey-Sidorkin", author_url="https://github.com/Andrey-Sidorkin",
-    proof=Proof.RENDER, proof_note="verify.py through dsp_asm and dsp_host; not on hardware yet",
+    proof=Proof.RENDER, proof_note="verify.py through dsp_asm and dsp_host; unit runs in TESTING.md",
 
     menu=MenuEntry(
         fx2_id=0x0a,
@@ -216,7 +217,7 @@ MODULE = Module(
         ptable=TABLE,
     ),
 
-    # The gain-reduction bar (personal build): engine.asm sends its own gain reduction every frame
+    # The gain-reduction bar: engine.asm sends its own gain reduction every frame
     # through the base's stream (ot_dsp_effects, a base built with --stream-channel, as the beta base);
     # bc_meter.c takes it and draws it in page 1's free column (runtime.json; gen_meter.py writes
     # bc_meter.s). The package must require the base's programs feature (loader ABI 9), as Scat Johnson's:
