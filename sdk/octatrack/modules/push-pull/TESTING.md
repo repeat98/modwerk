@@ -110,7 +110,7 @@ The developer, same trial, LBA 127 on that kick, as reported: all ok; it starts 
 
 Not run on this package on a unit: a Part saved with PUSH PULL's values and reloaded; a power cycle with it kept.
 
-## The current package 090c102b: gliding knobs, KPS as a switch (23 and 24 December 2026)
+## Package 090c102b: gliding knobs, KPS as a switch (23 and 24 December 2026)
 
 A code review by a fresh agent found that TUBE kept its DC blocker's memory while off (a -8.5 dBFS thump when set again over silence) and that HBA, HQ, KPS and TUBE stepped. The source now glides every setting, blocks DC on TUBE's harmonics alone and works the knobs out once a block. KPS is now stock's seven-position switch (`STEPPED`). Every hardware result above is of an earlier package; this one's is at the end of this section.
 
@@ -136,6 +136,15 @@ On the unit (26 December 2026, MKII, OS 1.40C, RAM-booted development twin 8d7ed
 - Bank F read before and after: all 16 patterns and four Parts the same.
 - Not run with this package on a unit: listening, every control by hand, `rec`, MIDI and scenes, other modules beside it, a saved Part or project reloaded, a Keep, a power cycle.
 
+## The current package 9fb521dd: the knobs once a block wherever a trig lands (27 December 2026)
+
+A second review by a fresh agent found one fault in 090c102b: when a trig moved a block's split from frames 9-15 to 1-7, one block worked its knobs out twice, about 416 instructions a sample where 366 are declared. The sound was right. The knobs are now worked out in a block's main call only (the dispatcher's flag). Every hardware result above is of an earlier package. **On a unit: not tested.**
+
+- `verify.py`: 76 checks pass. New: one working-out a block for all 256 pairs of an old and a new split; six renders where the split moves while knobs jump, bit for bit the model; their cost is that of a steady split.
+- Cycles (`-meter`): dearest setting 362.8 unsplit, 363.9 worst; defaults 296.3. 1484 program words, 92 state words, 6954 bytes.
+- Stress, eight instances on both cores (as under Performance): 0 stray writes, 0 clobbers, 0 hangs, peak 1454.6 a sample.
+- Simulated with the model: TUBE 127 with a 0.9 full-scale tone near 2.15 kHz, KPS 3, HBA 127, HQ 0 and OUT 20 passes full scale and leaves a folded product 45 dB below the tone; a 1 kHz tone, under -104 dB.
+
 ## Stock flows
 
 Not tested.
@@ -148,7 +157,7 @@ Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's pe
 
 ## Performance
 
-`evidence/performance.json` (24 December 2026, source 4696950fb1af…, stamped by `npm run perf:audit -- check sdk/octatrack/modules/push-pull/evidence/performance.json --stamp`). The stock figures are of 14 December:
+`evidence/performance.json` (27 December 2026, source d5e552faff24…, stamped by `npm run perf:audit -- check sdk/octatrack/modules/push-pull/evidence/performance.json --stamp`). The stock figures are of 14 December:
 
 | check | result |
 | --- | --- |
@@ -157,9 +166,9 @@ Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's pe
 | stock benchmark | 363.9 vs EQUALIZER 138 (2.64 x); the dearest stock effect is DJ EQ, 293.4; justified in the record |
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
 
-- Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 296.4 unsplit, 297.5 worst (split 1); dearest setting 362.8 unsplit, 363.9 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
+- Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 296.3 unsplit, 297.5 worst (split 1); dearest setting 362.8 unsplit, 363.9 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
 - Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1454.6 a sample (block 0, the inits).
-- CPU price of this package (`resources.cpuPrice`, `evidence/cpu-price.json`, `evidence/frame-cost.json`): the 26 December run above, 0 % of a frame.
+- CPU price of package 090c102b (`resources.cpuPrice`, `evidence/cpu-price.json`, `evidence/frame-cost.json`): the 26 December run above, 0 % of a frame.
 - The earlier package's, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame; at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
 - On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
 

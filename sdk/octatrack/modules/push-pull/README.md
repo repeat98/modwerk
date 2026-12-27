@@ -1,6 +1,6 @@
 # Push Pull
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, tried on the author's MKII (RAM trials, the test procedure's unit steps, a Keep and a power cycle, 13 and 14 December 2026); not released.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · developed and tried on the author's MKII; TESTING.md says which build ran where.
 
 ## Overview
 
@@ -11,7 +11,7 @@ A passive program EQ for any track's FX1 or FX2. Each side boosts and cuts at on
 Page 1:
 
 - **CPS** (20, 30, 60, 100, 150 Hz; default 60): the low corner. The dip sits about three octaves above.
-- **LBA** (0–127, default 0): low boost and cut together. Flat at 0, about +6.5 dB at 64 and +11.5 dB with a −5 dB dip above it at 127, evenly in dB along the knob.
+- **LBA** (0–127, default 0): low boost and cut together. Flat at 0, about +6 dB at 64 and +10 to +11.5 dB with a −5 dB dip above it at 127, evenly in dB along the knob.
 - **KPS** (a seven-position switch: 3, 4, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
 - **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
 - **HBA** (0–127, default 0): high boost with a gentle shelf cut above it. Flat at 0, a peak of about +12 dB at 127 (+18 to +20 dB with HQ sharp, +8 to +9 dB with it broad), evenly in dB along the knob.
@@ -41,7 +41,7 @@ Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and 
 - Needs Modwerk base 0.8.11. Bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.
 - Installs beside every other module and the base (`modules:compat`). Over USB the base gives it its effect id; there is no free id left for a card build.
 - Every knob glides to its new value within a few milliseconds, so locks, scenes and Part changes do not click. DELTA switches at once.
-- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds the 2nd and 3rd harmonics of the part below 3 kHz. A hot bass with LBA up drives it past full scale, where it clips and adds higher harmonics too: turn the track down before it for a cleaner tone.
+- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds the 2nd and 3rd harmonics of the part below 3 kHz. They hardly fold back, until a hot bass with LBA up drives it past full scale: there it clips and adds higher harmonics too: turn the track down before it for a cleaner tone.
 - Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.
 - No latency: DELTA and the dry path are aligned sample for sample.
 - DELTA plays everything PUSH PULL changes, not only the added bass: the dip's cut in the low mids, and the phase shift any analogue-style EQ puts around its corners, are heard too (at CPS 60 and LBA 64 the difference at 1 kHz is only 8 dB below the one at 60 Hz).
@@ -56,9 +56,9 @@ Original Modwerk code by Andrey-Sidorkin, under the licence in LICENSE. The curv
 
 ## Screens and audio
 
-The screens are above, under Getting there. No audio examples yet.
+The screens are above, under Usage. No audio examples yet.
 
 ## Develop
 
 - Hear it: `npm run module:dev -- push-pull` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `python3 verify.py` (the DSP bit for bit against reference.py), then `npm run module:doctor -- --draft push-pull`.
+- Check it: `python3 verify.py` (the DSP bit for bit against reference.py), then `npm run module:doctor -- push-pull`.
