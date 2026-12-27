@@ -83,7 +83,9 @@ Elsewhere the engine is the same to the bit as the one before it: 40 renders eac
 | Fault | Before (`4cb9e09f`) | After |
 |---|---|---|
 | With LCMP ON the output kept a constant offset after a bass stopped, since the low band's filter comes to rest a little off zero | −84 dBFS after a 55 Hz tone (SCHP 60, MKUP 0), −67 dBFS at MKUP +15 | exact zeros, for 30, 55 and 90 Hz at every SCHP |
-| The gain-reduction bar's drawing did not look again whether a window, another track or MIDI mode had come up since the last tick | possible for one tick in the code, not seen on a unit | it looks before it draws, and the page is drawn again when the bar goes |
+| The gain-reduction bar's drawing did not look again whether a window, another track or MIDI mode had come up since the last tick | in the emulator, 10 of 10 changes from T1 to T2 showed the bar for a moment over T2's FILTER page; not seen on a unit | 0 of 10; it looks before it draws, and the page is drawn again when the bar goes |
+
+Emulator with sound, 28 December, package `a82e4022` against `4cb9e09f`, each alone on the development image of the official base 0.8.12, BUS COMP on T1 FX1. *Silence:* a kick, SCHP 60, LCMP ON, MKUP +15, then STOP: the last second is exact zeros, before one 16-bit step of offset. *The bar:* 10 changes of track while playing, and the PART window opened 10 times: never over another page or the window; `4cb9e09f` failed only at the track change. Back on its page the bar returns.
 
 LCMP now fades out while the bass falls from −60 to −66 dBFS. Elsewhere the sound is the same: of 48 offline renders with random knobs the 24 with LCMP OFF are identical to the bit, and the 24 with LCMP ON differ by −132 dBFS at most.
 
