@@ -1593,8 +1593,8 @@
       "subscribe": [
         "ot_sample_editor_actions:ts_sample_action:60"
       ],
-      "version": "0.1.5-experimental",
-      "path": "octatrack-modules/threshold-slices/0.1.5-experimental.mwrm",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/threshold-slices/0.2.0-experimental.mwrm",
       "abi": 8,
       "features": 128,
       "sites": 0,
@@ -1602,8 +1602,8 @@
       "fills": 0,
       "name": "threshold-slice",
       "module": "768a69b3",
-      "bytes": 7628,
-      "sha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d"
+      "bytes": 9020,
+      "sha256": "b6e297c64d8f92494da25d05defae1b6c0542bce0383e2ac476f0c9c8c342ec6"
     }
   ],
   "usbAudio": {

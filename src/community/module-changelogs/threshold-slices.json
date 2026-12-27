@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-27",
+    "changes": [
+      "The popup draws the sample's waveform, with a line where each slice would start and a dotted line for the threshold.",
+      "Turn the threshold or the gap and the lines move at once, so you see the slices before you write any.",
+      "A long sample scans nearly three times faster: a 98 second loop took 1 minute 42 instead of 4 minutes 45 with the pattern stopped, on an MKII.",
+      "Known issue: a scan uses more CPU than before, about 14 points on the meter while a pattern plays. We heard no dropouts on an MKII."
+    ]
+  },
+  {
     "version": "0.1.5-experimental",
     "date": "2026-12-26",
     "changes": [
