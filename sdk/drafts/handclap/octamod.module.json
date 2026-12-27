@@ -126,7 +126,9 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Host prototype only. No device package or hardware qualification yet."
+      "Needs a base with ot_machine_starts. This draft has no measured CPU price.",
+      "The six SRC SETUP values live in track memory only, shared across Parts until the machine is left or reloaded.",
+      "TONE selects four textures. BODY, RES and AIR each select two levels."
     ],
     "effectId": null
   },
@@ -153,7 +155,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host reference checks only. Hardware qualification pending.",
+    "summary": "Host playback tests cover all controls, eight track indices and split frames. Hardware qualification pending.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
@@ -169,7 +171,7 @@
   },
   "media": [],
   "access": {
-    "location": "Track machine chooser and SRC SETUP (planned)",
+    "location": "Track machine chooser and SRC SETUP",
     "steps": [
       "Double-tap the audio track key, scroll to HANDCLAP and press YES.",
       "Press SRC for the six performance controls. Press FUNC + SRC for SRC SETUP."
