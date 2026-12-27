@@ -97,7 +97,7 @@ class Model:
         return r1 + n
 
     def freq(self, a):
-        """pp_freq: a (accumulator) -> cos $42, sin $43, G $44."""
+        """pp_freq: a (accumulator) -> cos $0a, sin $0b, G $0c."""
         if a > ld(C["LMAX"]):
             a = ld(C["LMAX"])
         if a < 0:
@@ -111,7 +111,7 @@ class Model:
         self.lerp(r1, r1 + 3, t, 3, 0x0a)
 
     def band(self, a, dst):
-        """pp_band: a = log2(f/F0)/16, q in $45 -> three words at dst."""
+        """pp_band: a = log2(f/F0)/16, q in $0d -> three words at dst."""
         self.freq(a)
         a = mpy(self.X(0x0b), self.X(0x0d))
         x0 = lim(a)
@@ -289,14 +289,14 @@ class Model:
         b = ld(X(s + 0x12)) if X(0x33) else 0
         return w56(ld(x1) - b)
 
-    def call(self, frames, words):
+    def call(self, frames, words, main=True):
+        """main: the dispatcher's flag, False for the split call before a block's main one. self.worked: it worked the knobs out."""
+        self.worked = False
         if self.X(0x35) == 1:
             self.W(0x35, 2)
-        elif self.X(0x35) and not self.X(0x23) and len(frames) <= 8:
-            self.W(0x23, 1)
-        else:
-            self.W(0x23, 0)
+        elif main or not self.X(0x35):
             self.setup(words)
+            self.worked = True
         out = []
         for l, r in frames:
             for i in range(15):
@@ -323,7 +323,8 @@ def full_row(k):
 
 
 def render(left, right, knob_rows, frames=16, split=0, pwords=None):
-    """dsp_host's schedule: blocks of `frames`, a knob row per block, a split call first when split > 0."""
+    """dsp_host's schedule: blocks of `frames`, a knob row per block, a split call first when split > 0.
+    split: a number, or a function of the block (a trig moves it)."""
     m = Model()
     out_l, out_r = [], []
     cur = dict(KNOB_DEFAULTS)
@@ -333,9 +334,10 @@ def render(left, right, knob_rows, frames=16, split=0, pwords=None):
         words = knob_words(cur, pwords)
         lo_ = blk * frames
         fr = list(zip(left[lo_:lo_ + frames], right[lo_:lo_ + frames]))
-        parts = [fr[:split], fr[split:]] if split else [fr]
-        for part in parts:
-            for l, r in m.call(part, words):
+        sp = split(blk) if callable(split) else split
+        parts = [(fr[:sp], False), (fr[sp:], True)] if sp else [(fr, True)]
+        for part, main in parts:
+            for l, r in m.call(part, words, main):
                 out_l.append(l)
                 out_r.append(r)
     return out_l, out_r, m

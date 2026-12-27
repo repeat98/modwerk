@@ -72,9 +72,43 @@ def gate(name, ok, detail=""):
         failures.append(name)
 
 
-def assemble(work):
+# A trig moves a block's split and dsp_host's -split cannot: this calls init and proc itself, as the dispatcher does,
+# with the split SPLIT_A until block SPLIT_AT and SPLIT_B from it on.
+MOVING = """
+mv_init:
+        clr     a
+        move    #>$7f0,r1
+        move    a,x:(r1)
+        bsr     init
+        rts
+mv_proc:
+        move    #>$7f0,r1
+        move    x:(r1),a
+        add     #>1,a
+        move    a,x:(r1)+
+        move    #>SPLIT_AT,x0
+        cmp     x0,a
+        move    #>SPLIT_A,b
+        move    #>SPLIT_B,x0
+        tgt     x0,b
+        move    b,x:(r1)
+        move    b,n7
+        clr     a
+        bsr     proc
+        move    #>16,a
+        move    #>$7f1,r1
+        move    x:(r1),x0
+        sub     x0,a
+        move    a,n7
+        move    #>$010000,a
+        bsr     proc
+        rts
+"""
+
+
+def assemble(work, wrap=""):
     asm, blob, sym = work / "m.asm", work / "m.bin", work / "m.sym"
-    asm.write_text((HERE / "push-pull.asm").read_text().replace("$fab1e0", f"${TABLE_AT:x}"))
+    asm.write_text((HERE / "push-pull.asm").read_text().replace("$fab1e0", f"${TABLE_AT:x}").replace("\ninit:\n", wrap + "\ninit:\n", 1))
     r = subprocess.run([str(DSP_ASM), "-in", str(asm), "-org", f"{ORG:x}", "-out", str(blob), "-sym", str(sym)],
                        capture_output=True, text=True)
     if r.returncode:
@@ -354,6 +388,36 @@ def main():
                           for at in range(1, 16))
         gate("6 the dearest setting with any trig split stays inside the base's budget for one slot (414)",
              worst_split <= 414, f"({worst_split})")
+        # 7. a trig that moves the split: the knobs once a block, for every pair of an old and a new split
+        def setups(p, q):
+            mdl, out = R.Model(), []
+            words = R.knob_words(R.KNOB_DEFAULTS)
+            for blk in range(8):
+                sp, c = (p if blk < 4 else q), 0
+                for n_, main_ in ((sp, False), (16 - sp, True)) if sp else ((16, True),):
+                    mdl.call([(0, 0)] * n_, words, main_)
+                    c += mdl.worked
+                out.append(c)
+            return out
+        odd = [(p, q) for p in range(16) for q in range(16)
+               if max(setups(p, q)) > 1 or min(setups(p, q)[2:]) < 1]
+        gate("7 the knobs are worked out once a block for all 256 pairs of an old and a new trig split", not odd, f"{odd[:6]}" if odd else "")
+        at, nm = 100, 16 * 200
+        ml, mr = nl[:nm], nr[:nm]
+        rows = {0: DEAR, at: {"KPS": 0, "TUBE": 20}, at + 3: {"LBA": 10, "CPS": 1}}
+        costs = []
+        for p, q in ((11, 5), (15, 1), (9, 7), (5, 11), (1, 15), (5, 5)):
+            wrap = MOVING.replace("SPLIT_AT", str(at)).replace("SPLIT_A", str(p)).replace("SPLIT_B", str(q))
+            sub = work / f"mv{p}-{q}"
+            sub.mkdir()
+            b2, s2 = assemble(sub, wrap)
+            m2 = sub / "m.mem"
+            write_mem(b2, m2)
+            s2 = dict(s2, init=s2["mv_init"], proc=s2["mv_proc"])
+            (got,), cost, _ = run(sub, m2, s2, [(ml, mr, rows)], tag="mv")
+            same(f"7 split {p} then {q}, knobs jump with the trig", got, ml, mr, rows, split=lambda blk: p if blk < at else q)
+            costs.append(run(sub, m2, s2, [(ml, mr, {0: DEAR})], tag="mvc")[1])
+        gate("7 a moving split costs no more than a steady one", max(costs) - costs[-1] < 1, f"({costs}, the last one steady)")
         print(f"[INFO] cycle meter: {meter_def} a sample at the defaults, {meter_hot} at the dearest setting")
     if failures:
         sys.exit(f"[FAIL] {len(failures)}: {', '.join(failures)}")

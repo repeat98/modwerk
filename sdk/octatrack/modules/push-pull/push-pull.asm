@@ -12,7 +12,7 @@
 ;
 ; Fixed point. The path runs at 1/16 scale (x/16, 24 dB above full scale
 ; before anything clips); OUT brings it back. One-pole states are 48 bits.
-; Each call turns the knobs into the coefficient block X $20..$2f once:
+; Each block turns the knobs into the targets X $14..$22 once:
 ; a knob's two neighbouring table rows (P table, tables.py) are blended by
 ; its position, a frequency's cos, sin and G read from FREQ at 1/8 octave
 ; and blended, and each biquad's 1/a0 found by three Newton steps from a
@@ -33,7 +33,7 @@
 ;     then $00..$0e the glides' steps, ceil(target / 64), for the frame loop
 ;   $14..$22 the targets, in the order pp_chan reads them:
 ;     G(low shelf) LS, dip k/2 c/a0 -a2/2 g, peak k/2 c/a0 -a2/2 g, G(high shelf) SH, c2/16 c3/16 (TUBE:
-;     harmonics added to the part below 3 kHz), OUT        $23 the last call kept its settings
+;     harmonics added to the part below 3 kHz), OUT        $23 unused
 ;   $24..$32 the same fifteen as they run, each gliding 1/64 a sample. A band between two settings stays
 ;     stable: the stable (c, a2) pairs form a triangle, and a glide moves on the line between two of them
 ;   $33 DELTA   $34 TUBE runs (0: skipped)   $35 calls seen: 0, 1, 2 (more)
@@ -53,39 +53,32 @@ pp_zero:
         rts
 
 proc:
+        move    a1,y0                           ; the dispatcher's flag
         move    #>$ffffff,m1
         move    #>$ffffff,m2
         move    #>$ffffff,m3
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         move    #>$fab1e0,r2
-; A trig splits a block into two calls. A call of 8 frames or fewer goes on gliding to the targets it has and
-; leaves the knobs to the next call, so the arithmetic below runs once a block, not twice: at most 8 samples
-; late, inside the glide. Never on the first call, and never twice running. The second call ever keeps them
-; too, so the first block costs no more than the rest.
+; A trig splits a block into two calls. The dispatcher's flag is nonzero for a block's main call and 0 for the
+; split call before it, which goes on gliding to the targets it has: the arithmetic below runs once a block
+; wherever the trigs land, at most 15 samples late, inside the glide. The first call ever works them out in
+; either case; the second ever keeps them (up to 16 samples more), so the first block costs no more than the rest.
         move    x:(r7+$35),a
         tst     a
         beq     pp_knobs
         move    #>2,x0
         cmp     x0,a
         blt     pp_second
-        move    x:(r7+$23),a
+        move    y0,a
         tst     a
         bne     pp_knobs
-        move    n7,a
-        move    #>8,x0
-        cmp     x0,a
-        bgt     pp_knobs
-        move    #>1,x0
-        move    x0,x:(r7+$23)
         bra     pp_run
 pp_second:
         move    x0,x:(r7+$35)
         bra     pp_run
 pp_knobs:
-        clr     a
-        move    a,x:(r7+$23)
-; ---- LOW: CPS's base (CPSL, table word 264) to $49 ----
+; ---- LOW: CPS's base (CPSL, table word 264) to $10 ----
         move    x:(r6+$0),a
         and     #>$7f0000,a
         asr     #16,a,a
@@ -128,7 +121,7 @@ pp_knobs:
         lua     (r7+$00),r4
         move    #>5,n0
         bsr     pp_blend
-; $38 LS  $39 shelf ratio  $3a dip A/4  $3b dip q  $3c dip ratio; g = (A/4)^2 - 1/16 = (A^2 - 1)/16
+; $00 LS  $01 shelf ratio  $02 dip A/4  $03 dip q  $04 dip ratio; g = (A/4)^2 - 1/16 = (A^2 - 1)/16
         move    x:(r7+$10),a
         move    x:(r7+$01),x0
         add     x0,a
@@ -149,7 +142,7 @@ pp_knobs:
         mpy     x0,y1,a
         sub     #>$080000,a
         move    a,x:(r7+$19)
-; ---- HIGH: KPS's row (KPSL, table word 269): base $49, Q trim $4a, group offset ----
+; ---- HIGH: KPS's row (KPSL, table word 269): base $10, Q trim $11, group offset ----
         move    x:(r6+$3),a
         and     #>$7f0000,a
         asr     #16,a,a
@@ -171,7 +164,7 @@ pp_knobs:
         move    x0,x:(r7+$11)
         move    p:(r1),x0
         move    x0,x:(r7+$13)
-; HQ: pos/4 = k/128 x POS2, limited below row 2; row j = pos/4 >> 21, u = the rest x 4 to $4b
+; HQ: pos/4 = k/128 x POS2, limited below row 2; row j = pos/4 >> 21, u = the rest x 4 to $12
         move    x:(r6+$4),a
         and     #>$7fffff,a
         move    a1,x0
@@ -233,7 +226,7 @@ pp_knobs:
         lua     (r1+5),r3
         lua     (r7+$05),r4
         bsr     pp_blend
-; between the two HQ rows: v = a + u (b - a), into $38..$3c
+; between the two HQ rows: v = a + u (b - a), into $00..$04
         move    x:(r7+$12),y1
         lua     (r7+$00),r1
         lua     (r7+$05),r3
@@ -247,7 +240,7 @@ pp_knobs:
         move    a,x:(r1)+
 pp_hq:
         nop
-; $38 peak A/4  $39 peak q  $3a peak ratio  $3b SH  $3c the shelf's frequency
+; $00 peak A/4  $01 peak q  $02 peak ratio  $03 SH  $04 the shelf's frequency
         move    x:(r7+$01),x0
         move    x:(r7+$11),y1
         mpy     x0,y1,a
@@ -409,7 +402,7 @@ pp_frameend:
         nop
         rts
 
-; A band at a = log2(f / F0)/16 with q = 1/(2 Q A)/4 in $45 -> k/2, c/a0, -a2/2 at x:(r5)+.
+; A band at a = log2(f / F0)/16 with q = 1/(2 Q A)/4 in $0d -> k/2, c/a0, -a2/2 at x:(r5)+.
 ; u = sin w x q = alpha/(4A), d = a0/4 = 1/4 + u, r = 1/(8d) = 1/(2 a0).
 pp_band:
         bsr     pp_freq
@@ -455,7 +448,7 @@ pp_newton:
         move    a,x:(r5)+
         rts
 
-; a = log2(f / F0)/16, limited to the table -> cos $42, sin $43, G $44 (FREQ, table word 0)
+; a = log2(f / F0)/16, limited to the table -> cos $0a, sin $0b, G $0c (FREQ, table word 0)
 pp_freq:
         move    #>$56ffbe,x0
         cmp     x0,a
@@ -578,7 +571,7 @@ pp_chan:
         sub     a,b
         move    b,x1
 ; TUBE: the part below 3 kHz (a one-pole low-pass at KTUBE, its state at +e) through the curve, the rest
-; past it, so the harmonics of the highs do not fold back. r4 reads on into $30, $31.
+; past it, so the highs make no harmonics that fold back. r4 reads on into $30, $31.
         move    x:(r7+$34),a
         tst     a
         beq     pp_dry

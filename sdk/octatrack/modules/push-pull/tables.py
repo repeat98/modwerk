@@ -259,7 +259,7 @@ def high_words(g, j, i):
             (math.log2(1000 / F0) + p4) / 16)
 
 
-TUBE_H2 = 0.56      # TUBE 127: a full-scale bass gets its 2nd harmonic at -12 dBc
+TUBE_H2 = 0.56      # TUBE 127: a full-scale bass gets its 2nd harmonic at about -10.5 dBc
 TUBE_H3 = -1 / 8    # the 3rd at an eighth of the 2nd's coefficient, its sign taking a hair off the fundamental
 
 

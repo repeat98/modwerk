@@ -12,7 +12,7 @@ numbers are kept. verify.py holds the assembly to reference.py's model bit
 for bit. Run on an MKII unit over USB (TESTING.md).
 
 The FX2 id: the card's 32 ids are all taken (docs/OCTATRACK_MORE_EFFECT_IDS.md),
-so this draft keeps 0x0a as the scaffold left it. Over USB the base assigns
+so it keeps 0x0a as the scaffold left it. Over USB the base assigns
 the live id; a card build waits for the owner.
 """
 from pathlib import Path
@@ -31,7 +31,7 @@ MODULE = Module(
     kind=Kind.DSP_EFFECT,
     doc="A passive program EQ: low boost-and-cut at CPS, a high peak at KPS with a shelf cut, tube and DELTA.",
     category=Category.TRACK, author="Andrey-Sidorkin", author_url="https://github.com/Andrey-Sidorkin",
-    proof=Proof.HARDWARE, proof_note="the author's MKII, OS 1.40C, development twin 355cfdfa of base 0.8.6 and flashed base 0.8.6, 13 and 14 December 2026 (TESTING.md); verify.py renders it in dsp_host bit for bit against the model",
+    proof=Proof.HARDWARE, proof_note="earlier packages on the author's MKII, OS 1.40C, 13 to 26 December 2026; which build ran where is in TESTING.md; verify.py renders it in dsp_host bit for bit against the model",
 
     menu=MenuEntry(
         fx2_id=0x0a,                  # no card id is free; the base assigns the live one over USB
@@ -46,7 +46,7 @@ MODULE = Module(
               doc="Low corner in Hz: 20, 30, 60, 100 or 150; the dip sits about three octaves above"),
         BLANK,
         Param(b"LBA", 0, 128, active=True, formatter=P,
-              doc="Low boost and cut together, even in dB along the knob: flat at 0, about +6.5 dB at 64, +11.5 dB at the corner with a -5 dB dip above at 127"),
+              doc="Low boost and cut together, even in dB along the knob: flat at 0, about +6 dB at 64, +10 to +11.5 dB at the corner with a -5 dB dip above at 127"),
         Param(b"KPS", 4, 7, active=True, formatter=S, labels=_T["KPS_NAMES"],
               doc="High peak in kHz: 3, 4, 5, 8, 10, 12 or 16; the shelf cut above it follows"),
         Param(b"HQ", 64, 128, active=True, formatter=P,
