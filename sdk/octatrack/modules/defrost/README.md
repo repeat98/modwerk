@@ -1,6 +1,6 @@
 # Defrost
 
-Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the fades of 0.2.0 recorded on one MKII at 65, 120 and 180 BPM with an earlier build. The current build ran in the emulator only; the one before it passed the test procedure on the MKII and a short listening trial of STOP and PLAY there (TESTING.md).
+Version 0.2.0-experimental · by @Andrey-Sidorkin · 0.1.0 tested on one Octatrack MKI over USB; the fades of 0.2.0 recorded on one MKII at 65, 120 and 180 BPM with an earlier build. The current build passed the test procedure on the MKII, with FB read and one case recorded; the one before it was also heard there, at STOP and PLAY (TESTING.md).
 
 ## Overview
 
