@@ -1,6 +1,6 @@
 # Bus Comp
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · on the author's MKII since 15 December 2026 (base 0.8.6).
+Version 0.1.0-experimental · by @Andrey-Sidorkin · kept on the author's MKII since 15 December 2026 in earlier builds; package `4cb9e09f` since 25 December, on the author's own build of base 0.8.11.
 
 ## Overview
 
@@ -34,7 +34,7 @@ On an audio track (T8 when it is the master), hold FUNC and press FX1 or FX2, tu
 
 ## Compatibility and limitations
 
-- Stereo-linked: one gain for both channels, driven by (L + R) / 2, so the image does not shift.
+- Stereo-linked: one gain for both channels, driven by (L + R) / 2, so the image does not shift. A sound on one side only is therefore compressed less than the same sound in the middle, and one whose sides cancel (left the inverse of right) not at all; MKUP still lifts both.
 - No buffer and nothing outside its own state block: it runs beside any other module and the stock effects. The effect id is assigned by the Modwerk base at install.
 - The release follows the project tempo, read every block; the module keeps no clock of its own.
 - MKUP has 21 values, not 128, so an LFO reaches both ends quickly: DEP 127 spends most of its time at −5 or +15 dB. For a tremolo use a small DEP, about 10, with MKUP in the middle. THRS has 41 values: use a DEP of about 20 or less. Both glide between the whole dB, under a scene and the crossfader too. ATK and REL step from one value to the next.

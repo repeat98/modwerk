@@ -4,7 +4,7 @@ Only what was run is recorded here, with the build and unit it ran on. Everythin
 
 ## On the unit
 
-Unit: the author's Octatrack MKII, OS 1.40C. Every run was a RAM trial, rolled back afterwards; nothing was kept.
+Unit: the author's Octatrack MKII, OS 1.40C. The runs up to 14 December were RAM trials, rolled back afterwards. Later builds were kept (below).
 
 **The author's listening trials** (flashed base e05aee5b, packages built from the draft with `--cycles 212 --cycles-kind executed`, BUS COMP picked by hand on T8 FX1), 13 and 14 December 2026, as reported by the author:
 
@@ -40,6 +40,8 @@ Unit: the author's Octatrack MKII, OS 1.40C. Every run was a RAM trial, rolled b
 **Step 11 by hand** (package `e9691c1f`, declaring 236 cycles, twin `355cfdfa`, a 120 s RAM trial, 14 December 2026): the trial's own pick (`--pick T1:FX1:BUS COMP`) did not take (#2550), so BUS COMP was picked by the README's steps over the panel: T1, FUNC + FX1, LEVEL to BUS COMP (the last row of the chooser), YES. The SETUP page shows RAT (a four-position switch on 4), SCHP (the select icon), MIX, SAT and LCMP (a two-position switch on OFF); FX1 shows THRS, MKUP, ATK and REL with the right-hand column empty, and the footer FX1›BUS COMP. All as the README says. MAIN and CUE over USB: not recorded, since USB Audio was not installed beside it in this trial.
 
 The first twin boot did not come back on USB (the unit played on, the computer did not see it); a power cycle and a second boot worked.
+
+**Kept on the unit.** An earlier build was kept on 15 December 2026 (base 0.8.6). On 25 December package `4cb9e09f` was kept with ten other modules on the author's own build `cf0e6ea6` of base 0.8.11, and all eleven were there after a cold start. The author's video of that evening (T8 as master, FX2, 70 BPM, RAT 4, LCMP ON, REL AUTO) shows the gain-reduction bar following ATK: about 2 dB at 100 ms and 10 dB at 0.1 ms, the loudness falling with it. The test procedure and the CPU price have not been run with this package.
 
 ## In the emulator
 
@@ -92,7 +94,7 @@ Offline, on the DSP host (`verify.py`, 107 gates, all pass, 25 December 2026, wi
 | 9102 Hz −1 | −6.2 | −139.7 | −65.8 | −89.4 | −133.9 | 0 |
 
 - DC: −60 dBFS in gives −49.6 dBFS after 1.5 s alone (limit −45) and −63.7 dBFS under a tone.
-- After the input stops: 1 LSB of activity (peak −126.4 dBFS), a note, not a failure.
+- After the input stops: 1 LSB of activity (peak −126.4 dBFS), a note, not a failure. That run had SCHP at 500.
 - Aliasing is the saturator's at SAT 127; at SAT 0 there is no waveshaper in the path.
 
 ## Performance
@@ -114,4 +116,4 @@ Offline (`evidence/performance.json`, `npm run perf:audit -- check` passes, stam
 
 Written by `device:price --write --curve T1,T3,T6,T7` (package declaring 236 cycles, same twin, 14 December 2026, a second run): CPU price 0.1 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame +0.1, CPU meter +0.2; in use DSP +3.7 / +7.6 (peaks +2.5 / +6.9); admitted alone on the empty (49.6 %) and the medium pattern (90.3 %), nothing dropped. Its curve readings (−2.1, +3, −2.8, −3 points over 90.5–96.5 % of a frame) are within the readings' noise; the fit it wrote (`evidence/frame-cost.json`: first 3, each 0, rest 2) is that noise, and the first run's fit was first 0.1, each 0.1.
 
-The trial packages declared 212 executed cycles (the unsplit figure); a release declares at least 236, the worst with a split. `evidence/cpu-price.json`: not written yet (the unit readings above are from `device:price` without `--write`).
+The trial packages declared 212 executed cycles (the unsplit figure); a release declares at least 236, the worst with a split. The package now declares 250. The unit readings above are of builds from 14 December, not of `4cb9e09f`.
