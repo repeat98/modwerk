@@ -52,7 +52,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "80000 cycles/event",
+      "display": "85000 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "static",
