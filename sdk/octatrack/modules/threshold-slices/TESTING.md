@@ -38,7 +38,16 @@ Same twin, no other module, a 16.5 MB Flex sample on the AED SLICE page, pattern
 |---|---|
 | A scan under heavy MIDI | above |
 | Beside a large set | 33 modules, the hand trial below |
-| PLAY or STOP with the page open; page open when the test ends; Part or bank change with the page open; module pool nearly full; project save and reload; keeping and removing this version | not run on this version |
+| PLAY, STOP or pausing with the popup open, scanning | the popup closes, the scan is dropped, the transport does what the key asked; opened again it starts at 0 % |
+| PLAY with a finished OVER64 result | the popup closes, nothing is written |
+| PLAY, then STOP, at CREATE SLICES? | the question stays open; YES afterwards wrote the 45 slices, cleared with DELETE ALL SLICES |
+| Part change with the popup open, stopped and playing | PART closes the popup and the editor, then the Part changes |
+| Pattern or bank key with the popup open | the popup closes, the editor stays |
+| A queued bank change arriving under the open popup | once: the popup stays and the scan goes on, same sample |
+| The test ended with the popup scanning, stopped and playing | the popup closes, the editor is usable, the menu row is gone; the transport had stopped |
+| Module pool nearly full; project save and reload; keeping and removing this version | not run on this version |
+
+The popup rows above: the same package on the owner's MKII, twin `618011e0`, 27 December 2026, driven over USB with the Flex sample above, two `device test` runs, rolled back. Longest frame 57.4 %, none skipped, no stall or error, crash and stall records unchanged. The CPU meter was at 90 % or more for up to 23 s while playing. The Part's two copies were byte-identical before and after.
 
 ### Before the release
 
