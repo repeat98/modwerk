@@ -15,10 +15,10 @@
   "presentation": {
     "label": "BUS COMP",
     "family": "Dynamics",
-    "summary": "Bus compressor for the master or any track: threshold, ratio, attack, release, a detector high-pass so the bass passes, parallel mix.",
+    "summary": "Bus compressor for the master or any track: threshold, ratio, attack, release, a detector high-pass so the bass does not trigger it, parallel mix.",
     "overview": "A stereo-linked feed-forward compressor. Its detector listens through its own high-pass (SCHP), so the kick and bass do not pump the whole mix. Threshold in dB, four ratios, seven attack times, six release notes at the project tempo and AUTO, make-up gain, soft saturation, a bass compressor (LCMP) and a parallel MIX; MIX 0 is an exact passthrough.",
     "highlights": [
-      "Detector high-pass: the bass passes uncompressed",
+      "Detector high-pass: the bass does not trigger the compressor",
       "Threshold and make-up in dB; release in notes at the tempo, or AUTO",
       "Parallel MIX and soft SAT"
     ],
@@ -153,7 +153,7 @@
       "name": "SCHP",
       "default": 0,
       "count": 5,
-      "doc": "Detector high-pass in Hz (OFF, 60, 150, 250, 500): the bass below it does not push the compressor, but still passes through",
+      "doc": "Detector high-pass in Hz (OFF, 60, 150, 250, 500): the bass below it does not trigger the compressor, but is turned down and made up together with the rest",
       "labels": [
         "OFF",
         "60",

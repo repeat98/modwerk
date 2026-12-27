@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" role="img" aria-labelledby="title desc">
-<title id="title">Bus Comp</title><desc id="desc">A mix passes through a compressor whose detector listens through a high-pass, so the loud peaks are held at the threshold while the bass passes.</desc>
+<title id="title">Bus Comp</title><desc id="desc">A mix passes through a compressor whose detector listens through a high-pass, so the loud peaks are held at the threshold while the bass does not trigger it.</desc>
 <rect width="320" height="192" rx="8" fill="#24212e"/>
 <g fill="none" stroke="#b5a0ff" stroke-width="1" opacity=".12"><path d="M20 52H300M20 97H300M20 142H300M64 33V163M128 33V163M192 33V163M256 33V163"/></g>
 <g fill="none" stroke="#b5a0ff" stroke-linecap="round" stroke-linejoin="round">

@@ -15,7 +15,7 @@ BUS COMP is a stereo-linked bus compressor for the master track or any track's F
 | 1 | ATK | 0.1, 0.3, 1, 3, 10, 30, 100 ms; default 10 | Attack, a 7-position switch |
 | 1 | REL | 1/32, 1/16, 1/8, 1/4, 1/2, 1BAR, AUTO; default AUTO | Release as a note at the project tempo, so the compressor lets go in time with the music. AUTO lets go quickly after short peaks and more slowly after long ones |
 | 2 | RAT | 1.5, 2, 4, 10; default 4 | Ratio above the threshold (1.5:1 to 10:1) |
-| 2 | SCHP | OFF, 60, 150, 250, 500 Hz; default OFF | Detector high-pass: the bass below it does not push the compressor, but still passes through |
+| 2 | SCHP | OFF, 60, 150, 250, 500 Hz; default OFF | Detector high-pass: the bass below it does not trigger the compressor, but is turned down and made up together with the rest |
 | 2 | MIX | 0–127, default 127 | Parallel mix: 0 = the dry track exactly, 127 = the compressed track only |
 | 2 | SAT | 0–127, default 0 | Soft saturation after the compressor, above about 150 Hz only, so the low end stays clean; its level is made up for each side, so turning it up neither makes the track quieter nor moves the stereo image. 0 = off |
 | 2 | LCMP | OFF, ON; default OFF | Bass compressor for the low band, up to about an octave above SCHP: it pulls loud bass notes down quickly (at most 3 dB) and gives the level back slowly, so the bass gets more even and keeps its loudness. Needs SCHP on |
