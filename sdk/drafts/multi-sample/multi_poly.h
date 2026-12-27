@@ -15,9 +15,8 @@ extern int8_t ms_oct[8];
 struct region { uint16_t at, stride, len; };
 static const struct region regions[9] = {{0x22, 1, 1}, {0x00, 1, 1}, {0x08, 1, 1}, {0x12, 2, 2}, {0x2a, 30, 30},
     {0x1da, 30, 30}, {0x11a, 24, 24}, {0x2f2, 30, 30}, {0x2ca, 5, 5}};
-#define SAVED_LEN 124u
+_Static_assert(1u + 1u + 1u + 2u + 30u + 30u + 24u + 30u + 5u == KEEP_DATA, "regions");
 #define SCENES 0x662u
-static struct { uint8_t stamp, data[SAVED_LEN], scenes[512]; } saved[8] __attribute__((section(".data"))) = {{1, {0}, {0}}};
 static uint8_t settle[8] __attribute__((section(".data"))) = {0}, want[8] __attribute__((section(".data"))) = {0};
 static uint8_t broken[8] __attribute__((section(".data"))) = {0}, next_voice[8] __attribute__((section(".data"))) = {0};
 static uint32_t age[8] __attribute__((section(".data"))) = {0}, age_clock, mutes_seen, poly_bank;
@@ -56,15 +55,16 @@ static void live1(unsigned t, unsigned flat, uint8_t v)
     U32(0x80000db4u + 32u * t + (flat & ~3u)) = 0xa0u;
     U8(1187501780u + 32u * t + flat) = 0;
 }
-static void keep_copy(unsigned pi, unsigned t)
+static unsigned keep_copy(unsigned pi, unsigned t)            /* the stamp, 0 with no room */
 {
+    static struct keep now;
     const volatile uint8_t *p = part_at(pi);
-    uint8_t *d = saved[t].data;
+    uint8_t *d = now.data;
     for (unsigned r = 0; r < 9u; ++r)
         for (unsigned k = 0; k < regions[r].len; ++k) *d++ = p[regions[r].at + regions[r].stride * t + k];
     for (unsigned s = 0; s < 16u; ++s)
-        for (unsigned k = 0; k < 32u; ++k) saved[t].scenes[32u * s + k] = p[SCENES + 32u * (8u * s + t) + k];
-    saved[t].stamp = (uint8_t)(U32(0xfc07c00cu) % 127u + 1u);
+        for (unsigned k = 0; k < 32u; ++k) now.scenes[32u * s + k] = p[SCENES + 32u * (8u * s + t) + k];
+    return keep_take(&now, t);
 }
 static int shared(unsigned m, unsigned t) { return (m >> 2) == (t >> 2); }
 static uint8_t mark_byte(unsigned m, unsigned t, unsigned k) { return k == 0u ? 0x5au : k == 1u ? 0x25u : k == 2u ? (uint8_t)(t - m) : 0u; }
@@ -78,12 +78,14 @@ static void strip_fx(unsigned pi, unsigned m, unsigned t)
     for (unsigned k = 0; k < 3u; ++k)
         if (p[0x2f2u + 30u * m + k] >= 18u) put(pi, 0x11au + 24u * t + 3u + k, 0);
 }
-static void adopt(unsigned pi, unsigned m, unsigned t)
+static int adopt(unsigned pi, unsigned m, unsigned t)        /* 0: the original has no room, nothing changed */
 {
     const volatile uint8_t *p = part_at(pi);
     unsigned old = p[0x22u + t], mark = NB_CLONE | (t - m);
-    if (ours(p, t) && p[NB_VOICE + 30u * t] == mark) return;
-    if (!(ours(p, t) && p[NB_VOICE + 30u * t] > NB_CLONE && saved[t].stamp == p[NB_STAMP + 30u * t])) keep_copy(pi, t);
+    if (ours(p, t) && p[NB_VOICE + 30u * t] == mark) return 1;
+    unsigned stamp = p[NB_STAMP + 30u * t];
+    if (!(ours(p, t) && p[NB_VOICE + 30u * t] > NB_CLONE && keep_find(t, stamp))) stamp = keep_copy(pi, t);
+    if (!stamp) return 0;
     for (unsigned r = 0; r < 9u; ++r)
         for (unsigned k = 0; k < regions[r].len; ++k) {
             uint8_t v = p[regions[r].at + regions[r].stride * m + k];
@@ -91,25 +93,26 @@ static void adopt(unsigned pi, unsigned m, unsigned t)
             put(pi, regions[r].at + regions[r].stride * t + k, v);
         }
     put(pi, NB_VOICE + 30u * t, (uint8_t)mark);
-    put(pi, NB_STAMP + 30u * t, saved[t].stamp);
+    put(pi, NB_STAMP + 30u * t, (uint8_t)stamp);
     for (unsigned s = 0; s < 16u; ++s)
         for (unsigned k = 0; k < 32u; ++k) put(pi, SCENES + 32u * (8u * s + t) + k, p[SCENES + 32u * (8u * s + m) + k]);
     if (shared(m, t)) strip_fx(pi, m, t);
     if (old) ((void (*)(unsigned, unsigned, unsigned))(uintptr_t)0x400972fcu)(pi, t, old);
     reload(pi, t);
     ms_oct[t] = ms_oct[m];
+    return 1;
 }
 static void let_go(unsigned pi, unsigned t)
 {
     const volatile uint8_t *p = part_at(pi);
-    uint8_t stamp = p[NB_STAMP + 30u * t];
-    if (stamp && saved[t].stamp == stamp) {
-        const uint8_t *d = saved[t].data;
+    struct keep *kept = keep_find(t, p[NB_STAMP + 30u * t]);
+    if (kept) {
+        const uint8_t *d = kept->data;
         for (unsigned r = 0; r < 9u; ++r)
             for (unsigned k = 0; k < regions[r].len; ++k) put(pi, regions[r].at + regions[r].stride * t + k, *d++);
         for (unsigned s = 0; s < 16u; ++s)
-            for (unsigned k = 0; k < 32u; ++k) put(pi, SCENES + 32u * (8u * s + t) + k, saved[t].scenes[32u * s + k]);
-        saved[t].stamp = 0;
+            for (unsigned k = 0; k < 32u; ++k) put(pi, SCENES + 32u * (8u * s + t) + k, kept->scenes[32u * s + k]);
+        keep_back(kept);
         if (p[0x22u + t]) ((void (*)(unsigned, unsigned, unsigned))(uintptr_t)0x400972fcu)(pi, t, 0);
         reload(pi, t);
     } else {
@@ -215,7 +218,7 @@ static void drop_orphans(const volatile uint8_t *p)
 }
 static void poly_tick(void)
 {
-    if (!bank_ok()) return;
+    if (!bank_ok() || !kp.loaded) return;                   /* a project is loading: its originals come first */
     if (U32(BANK) != poly_bank) {
         poly_bank = U32(BANK); mutes_known = 0;
         for (unsigned t = 0; t < 8u; ++t) settle[t] = broken[t] = 0;
@@ -239,7 +242,12 @@ static void poly_tick(void)
             if (want[t] != b) settle[t] = 1;
             if (--settle[t]) continue;
             if (want[t] != b) continue;
-            for (unsigned k = 1; k <= b && k < room_for(t); ++k) adopt(pi, t, t + k);
+            unsigned got = 0;
+            for (unsigned k = 1; k <= b && k < room_for(t) && adopt(pi, t, t + k); ++k) got = k;
+            if (got < b) {
+                put(pi, NB_VOICE + 30u * t, (uint8_t)got);
+                ((void (*)(const char *, int))(uintptr_t)0x4005a2b8u)(kp.nowrite ? "MULTI FILE ERROR" : "NO ROOM FOR VOICES", 0x3c);
+            }
             edited(pi);
         }
         unsigned n = voices_of(p, t);
@@ -310,13 +318,21 @@ unsigned multi_poly_track(unsigned track, unsigned key, unsigned edge)
     age[t] = ++age_clock;
     if (pick) {
         ms_oct[t] = ms_oct[track];
-        U8(0x100b14ebu) = (uint8_t)((U8(0x100b14ebu) & ~(1u << t)) | (U8(0x100b14ebu) >> track & 1u) << t);
     }
     return t;
 }
-__asm__(".text\n\t.even\n\t.global multi_poly_entry\nmulti_poly_entry:\n"
-    "\tmove.l 12(%sp),-(%sp)\n\tmove.l 12(%sp),-(%sp)\n\tmove.l 12(%sp),-(%sp)\n\tjsr multi_poly_track\n\tlea 12(%sp),%sp\n"
-    "\tmove.l %d0,4(%sp)\n\tlea -16(%sp),%sp\n\tmovem.l %d2-%d4/%a2,(%sp)\n\tjmp 0x4004fb9c\n");
+/* The base's hooks inside the CHROMATIC key handler (unit.s). A key belongs to the master; its voices are the next tracks. */
+unsigned multi_poly_pick(unsigned track, unsigned key) { return multi_poly_track(track, key, 1); }
+unsigned multi_poly_held(unsigned track, unsigned key)        /* a voice after the master holds this key: its track, or 0 */
+{
+    unsigned t = multi_poly_track(track, key, 0);
+    return t != track ? t : 0;
+}
+int multi_poly_master(unsigned track)
+{
+    return track < 8u && !U32(0x80000012u) && bank_ok() && voices_of(part_at(U8(0x100b14cfu) & 3u), track) > 1u;
+}
+int multi_track(unsigned track) { return track < 8u && bank_ok() && ours(part_at(U8(0x100b14cfu) & 3u), track); }
 static int voice_step(int slot, int detents, int value)
 {
     (void)slot;

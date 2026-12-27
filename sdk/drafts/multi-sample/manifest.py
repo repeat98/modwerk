@@ -1,4 +1,9 @@
-"""MULTI SAMPLE: CHROMATIC keys pick a slice by note ."""
+"""MULTI SAMPLE: a multisample track machine. CHROMATIC keys pick the sample that belongs to the note.
+
+The keyboard goes through the base's ev_chromatic_* take hooks (runtime.json); the detours below are stock sites no hook
+or other module uses: the sample loader, the pool, CLEAR TRACK and its undo. The tracks VOIC borrows are kept in
+multi.work in the project folder (multi_keep.h).
+"""
 
 from remix.stock_guard import stock_guard
 from remix.schema import Category, Detour, Kind, Linked, Module, Proof
@@ -12,11 +17,7 @@ MODULE = Module(
     proof=Proof.HARDWARE, proof_note="Used by the author on one MKI (TESTING.md).",
     linked=(Linked("multi_sample", "modules/multi-sample/unit.s", cpu="5475", dram=True),
             Linked("multi_machine", "modules/multi-sample/multi_core.s", cpu="5475", dram=True)),
-    detours=(Detour(0x4004fb94, stock_guard(0x4004fb94, 8, "efa23c0a55aebcd8ffb29c8ba97d3970d8e88ed9c16272d7b5ea0b4e8309ecf5"), "multi_machine", "multi_poly_entry",
-                    "VOIC: the next voice's track answers the CHROMATIC key", pad_to=8),
-             Detour(0x4004fd1a, stock_guard(0x4004fd1a, 6, "db39b71960f4c092034f009bc40443c71f1ce303735d9d4fc0410fc04bfbbc32"), "multi_sample", "ms_rec",
-                    "a recorded CHROMATIC key also locks its slice"),
-             Detour(0x4005f002, stock_guard(0x4005f002, 6, "c795d15df98294757622dce661b8b8c3b342919053a2a35af8466708fa1107dd"), "multi_machine", "multi_undo_all_entry",
+    detours=(Detour(0x4005f002, stock_guard(0x4005f002, 6, "c795d15df98294757622dce661b8b8c3b342919053a2a35af8466708fa1107dd"), "multi_machine", "multi_undo_all_entry",
                     "undo CLEAR TRACK on the voices too", pad_to=6),
              Detour(0x4005f0da, stock_guard(0x4005f0da, 6, "7c1382cc602c300f1dfc786efb14b1264355aa8f7ea4a326ebf9dca9ed65a975"), "multi_machine", "multi_undo_entry",
                     "undo CLEAR TRACK TRIGS on the voices too", pad_to=6),

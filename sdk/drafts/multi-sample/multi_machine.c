@@ -25,6 +25,7 @@ static int ours(const volatile uint8_t *p, unsigned t)
     const volatile uint8_t *s = p + 60u + 30u * t;
     return t < 8 && p[0x22u + t] == 0 && s[0] == 'M' && s[1] == 'S' && s[2] == 1;
 }
+#include "multi_keep.h"
 #include "multi_poly.h"
 #include "multi_sfz.h"
 static int no_step(int slot, int detents, int value) { (void)slot; (void)detents; return value; }
@@ -187,6 +188,7 @@ static void multi_ui_tick(void)
         else if (cur < 8u && bank_ok() && !ours(part_at(U8(0x100b14cfu) & 3u), cur)) win_track = (uint8_t)cur;
     }
     if (pool_direct && !pool_ours()) pool_direct = 0;
+    keep_tick();
     poly_tick();
 #ifndef HOST
     sf_tick();
@@ -197,5 +199,5 @@ const struct modwerk_machine_setup multi_machine = {.machine = {
     .flags = MODWERK_MACHINE_POOL | MODWERK_MACHINE_SETUP_ALL | MODWERK_MACHINE_SETUP_PAGE,
     .assign = multi_assign, .chooser_type = multi_chooser, .track_page = multi_page, .ui_tick = multi_ui_tick,
     .pool_open = multi_pool_open, .pool_left = multi_pool_left,
-    .reserved = {1, 1},
+    .reserved = {6, 0},
 }, .page = multi_setup_page, .knob = multi_setup_knob};

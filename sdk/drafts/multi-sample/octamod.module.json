@@ -10,8 +10,8 @@
     "name": "A Force Truly Evil",
     "credits": [
       "A Force Truly Evil, with Claude (Anthropic) as programming assistant (MIT).",
-      "Tim Hastie: the scale quantizer's extended octaves (MIT).",
-      "Grain and AMIGA (MIT): sample pool handling."
+      "Tim Hastie: the Scale Quantizer's extended octaves (MIT).",
+      "Jannik Aßfalg: AMIGA's connection to stock's Flex voice (MIT)."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -75,12 +75,17 @@
     "firmware": "1.40C",
     "location": "Track machine",
     "conflicts": [],
-    "uiClaims": [],
+    "uiClaims": [
+      "key:TRIG@CHROMATIC",
+      "key:FUNC+LEFT@CHROMATIC",
+      "key:FUNC+RIGHT@CHROMATIC"
+    ],
     "limitations": [
       "Experimental. Tried on one MKI; not on an MKII.",
       "Shared effects for the extra voices need a base change that is not in this pull request.",
       "One velocity layer is loaded at a time, for the whole instrument. Up to 512 zones across loaded instruments.",
-      "Each extra voice takes a track."
+      "Each extra voice takes a track. What the track held is kept in multi.work in the project folder, and comes back at one voice.",
+      "The keys do not follow Scale Quantizer or FOLD."
     ],
     "effectId": null
   },
@@ -101,7 +106,16 @@
       "value": null,
       "unit": "unknown",
       "method": "unmeasured",
-      "conditions": "The author compared one voice with a stock Static track on one MKI, before SFZ reading was added.",
+      "conditions": "One voice against a stock Static track on one MKI, before SFZ reading was added.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 6,
+      "unit": "percent-of-frame",
+      "measure": "machine-render",
+      "tool": "npm run device -- do (guard)",
+      "date": "2026-12-16",
+      "conditions": "MKI 1.40C, 16 December 2026, an earlier build of the same render path, before SFZ reading. Mean frame interrupt with the unit empty 23.7%, one Multi voice playing a sliced sample 29.3%, one stock Static track with the same slices 29.0%. One voice; each further voice is one more track. To be repeated with this package while an SFZ instrument streams.",
       "source": "TESTING.md"
     }
   },

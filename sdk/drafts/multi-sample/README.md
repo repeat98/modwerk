@@ -21,7 +21,7 @@ Planned for later: recording melodies from an external keyboard, with velocity.
 ## Usage
 
 Choose MULTI on a track and load an instrument into a Static slot. Each key plays the sample that belongs to that note. Multi reads SFZ
-instruments, and it also supports Elektron Tonverk multisample files (.elmulti). It also plays a sliced sample, one slice per key.
+instruments and .elmulti multisample files. It also plays a sliced sample, one slice per key.
 
 ## Voices
 
@@ -33,7 +33,7 @@ recorded on its own track's sequencer.
 - Every note keeps its own amp envelope.
 - Everything runs through the master track's effects (with the base change mentioned below).
 - Clear the master's trigs and the voices are cleared with it, with undo.
-- Go back to one voice and the borrowed tracks get their old contents back.
+- Go back to one voice and the borrowed tracks get their old contents back, also after a power cycle.
 
 Four voices is the limit: the voices share the DSP core that runs the effects. Put the master on track 1 or 5 to use all four with shared effects.
 
@@ -48,7 +48,12 @@ Four voices is the limit: the voices share the DSP core that runs the effects. P
 - Experimental. Tried on one MKI; not on an MKII.
 - Shared effects for the extra voices need a base change that is not in this pull request.
 - One velocity layer is loaded at a time, for the whole instrument. Up to 512 zones across loaded instruments.
-- Each extra voice takes a track.
+- Each extra voice takes a track. What it held is kept in `multi.work` in the project folder (`multi.strd` after SAVE PROJECT).
+  Multi writes it by itself, two seconds after you stop and let go of the keys. Turned off before that, the last borrowed tracks
+  cannot come back.
+- 64 borrowed tracks fit in a project. With none free the unit says NO ROOM FOR VOICES and borrows nothing. MULTI FILE ERROR
+  means the file is damaged: Multi leaves it alone and borrows nothing.
+- The keys do not follow Scale Quantizer or FOLD.
 
 ## Tests and measurements
 
@@ -64,4 +69,5 @@ To add.
 
 ## Develop
 
-Sources in this folder; unit.s and multi_core.s are the linked units.
+`multi_core.s` is generated from `multi_machine.c` and its headers: `python3 -B generate.py`, or `--check`. `unit.s` is written by hand.
+`python3 -B test_multi_keep.py` tests the borrowed tracks and their file on the host.
