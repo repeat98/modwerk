@@ -58,7 +58,7 @@ The formatter decides how the panel draws a knob, so pick it by what the knob ho
 | exactly seven choices, read like a switch | `STEPPED`, a word for each | stock's 7-position switch (`0x40047084`, 7:30 to 4:30). Needs base 0.8.11: bases 0.8.7 to 0.8.10 drop the effect from the FX list ([#3115](https://github.com/repeat98/modwerk/issues/3115)) | PUSH PULL's KPS |
 | six or more named choices | `WIDE_STEPPED`, a word for each | a dial that prints the word | CHRD, TYPE, SCALE |
 
-Three or four choices could use their switch's whole travel with `widget_word=0x40046c28`, stock's 3–4 position switch, and keep their words, but not yet: Octatrack bases 0.8.7 and later drop such an effect from the FX lists, so it waits for a base whose FX page check accepts it ([#3115](https://github.com/repeat98/modwerk/issues/3115)). Until then `module:doctor` refuses it; leave `widget_word` out.
+Three or four choices can use their switch's whole travel: `STEPPED`, a word for each and `widget_word=0x40046c28`, stock's 3–4 position switch (Bus Comp's RAT). It needs base 0.8.11: bases 0.8.7 to 0.8.10 drop the effect from the FX lists ([#3115](https://github.com/repeat98/modwerk/issues/3115)). `module:doctor` refuses any other `widget_word` on a `STEPPED` knob.
 
 - **A mode select names itself.** The `mode_slot` knob shows its value's word in place of its name (`mode_names.with_selfname`), so its words say what each mode is, in at most five letters (the name field's width): FREE / BEAT, NOTE / COLUN; STUDIO showed as STUDI. OFF / ON leaves a switch without a name (Resonator, 24 November 2026).
 - **Distinct things are a select.** Use a knob only where the steps between values make sense to turn through.
