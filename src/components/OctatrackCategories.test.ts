@@ -23,4 +23,11 @@ describe('Octatrack categories page', () => {
     expect(html.match(/1 selected/g)).toHaveLength(1)
     expect(html.indexOf('1 selected')).toBeLessThan(html.indexOf('href="#octatrack/sequencing"'))
   })
+  it('marks Machines, and no other category, as Experimental', () => {
+    const html = renderToStaticMarkup(createElement(OctatrackCategories, { modules: [
+      { id: 'echo', name: 'Echo', category: 'effects' }, { id: 'synth', name: 'Synth', category: 'machines' },
+    ] }))
+    expect(html.match(/Experimental/g)).toHaveLength(1)
+    expect(html.split('href="#octatrack/machines"')[1]).toContain('Experimental')
+  })
 })

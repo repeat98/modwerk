@@ -4,9 +4,10 @@ These files hold the board-only lifetime contract for the resident Sidechain,
 Output Matrix and Analog BD engines. `controller_board.c` binds their packages
 to it from the compiled trust rows (empty by default; the beta base's are
 `module-adapters/controller-policies.json`). Analog BD's reset restores its
-engine's authored boot record (its tables) rather than zeros. The strong
-buffer-policy bridge has zero entries and refuses every buffer and
-fixed-resource claim.
+engine's authored boot record (its tables) rather than zeros. `controller_policy.c`
+holds the reviewed buffer extents: one row for every shipped package that reads a
+delay buffer, but Air Chorus, which uses its whole block. Add a row with each new
+release of such a module (`test_controller_policy.py` fails without it).
 
 `controller_association` accepts a trusted compiled declaration and keeps the
 encoded package SHA256, source-policy SHA256, module and policy/state/parameter

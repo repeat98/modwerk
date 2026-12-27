@@ -87,12 +87,12 @@ HOLDS = (
     (1,1,1,1,3,3,5,5,9,12,16,24,32,45,60,78),
     (6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6),
 )
+# SHFT's two chains of five all-pass sections, in turn.
+ALLPASS = (0x805b2f, 0x814be2, 0x830d48, 0x86aaa3, 0x8e220d, 0x9cf2ad, 0xb7ef57, 0xe28041, 0x19f0cf, 0x59405c)
 VOWELS = tuple(coefficients())
-assert len(VOWELS) == 544
-TABLE = (VOWELS + tuple((0xffffff << (24-b)) & 0xffffff for b in BITS)
-         + tuple(1 << (23-b) for b in BITS)
+assert len(VOWELS) == 544 and HOLDS[6] == (6,)*16
+TABLE = (ALLPASS + VOWELS + tuple(1 << (23-b) for b in BITS)
          + tuple(round(f * (1<<24)/44100) & 0xffffff for f in SHIFTS+CARRIERS)
-         + tuple(round(0x7fffff*math.sin(2*math.pi*i/256)) & 0xffffff for i in range(257))
-         + tuple(n for path in HOLDS for n in path)
-         + tuple(min(0x7fffff,round((1<<23)/n)) for n in range(1,129)))
-assert len(TABLE) == 1069
+         + tuple(a | b<<7 | c<<14 for a,b,c in zip(*HOLDS[:3]))
+         + tuple(a | b<<7 | c<<14 | d<<21 for a,b,c,d in zip(*HOLDS[3:])))
+assert len(TABLE) == 607

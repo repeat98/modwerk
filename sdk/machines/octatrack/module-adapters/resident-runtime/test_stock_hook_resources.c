@@ -13,8 +13,7 @@ static void start(struct dl_buffers *b,unsigned map,uint8_t running[16],uint8_t 
     mw_stock_hooks_init(&leases); dl_buffers_init(b,map);
     memset(running,0,16); memset(ids,0,16); memset(reads,0,MODWERK_FX_IDS);
     memset(claims,0,sizeof claims);
-    claims[32]=(struct mw_hook_buffer_claim){16384u,1,0}; reads[32]=1; /* exact full-ring claim, no head shadow */
-    claims[33]=(struct mw_hook_buffer_claim){16384u,1,1}; reads[33]=1; /* independently proved head shadow */
+    claims[32]=(struct mw_hook_buffer_claim){16384u,1}; reads[32]=1; /* a full ring */
 }
 static void commit(struct dl_buffers *b) {
     uint32_t value; int index;
@@ -27,11 +26,12 @@ static void no_release(unsigned c) { (void)c; }
 int main(void) {
     struct dl_buffers b; uint8_t running[16],ids[16],reads[MODWERK_FX_IDS];
     for(unsigned core=0;core<2;++core) for(unsigned map=0;map<2;++map) {
-        start(&b,map,running,ids,reads); unsigned first=core ? 8u : 12u,capacity=map ? 2u : 3u;
+        start(&b,map,running,ids,reads); unsigned first=core ? 8u : 12u,capacity=map ? 3u : 4u;
         for(unsigned n=0;n<capacity;++n) ids[first+n]=32;
         assert(dl_buffers_prepare(&b,running,ids,reads)==DL_BUF_OK);
-        for(unsigned n=0;n<capacity;++n) assert(b.target[first+n]!=2 && (!map || b.target[first+n]!=1));
+        for(unsigned n=0;n<capacity;++n) assert(!map || b.target[first+n]!=1);
         commit(&b); memcpy(running,ids,16);
+        if(!map) continue; /* a block for each of the core's four slots, stock's staging block included */
         ids[first+capacity]=32;
         assert(dl_buffers_prepare(&b,running,ids,reads)==DL_BUF_MEMORY && !b.open);
         /* Removing an outgoing instance does not free its ring before ACKed retirement. */
@@ -43,7 +43,7 @@ int main(void) {
         assert(dl_buffers_prepare(&b,running,ids,reads)==DL_BUF_OK); commit(&b);
     }
     start(&b,0,running,ids,reads);
-    for(unsigned i=8;i<16;++i) ids[i]=33;
+    for(unsigned i=8;i<16;++i) ids[i]=32;
     assert(dl_buffers_prepare(&b,running,ids,reads)==DL_BUF_OK); commit(&b); memcpy(running,ids,16);
     assert(b.live[10]==2 && b.live[14]==2);
     assert(mw_stock_hooks_reset_begin(&leases,1,17,23)==MW_HOOK_PENDING);
@@ -59,22 +59,21 @@ int main(void) {
     assert(mw_stock_hooks_retire(&leases,1,17,24,1)==MW_HOOK_OWNER);
     assert(mw_stock_hooks_retire(&leases,1,17,23,1)==MW_HOOK_OK);
     assert(dl_buffers_prepare(&b,running,ids,reads)==DL_BUF_OK); dl_buffers_cancel(&b);
-    claims[33].complete=0;
+    claims[32].complete=0;
     assert(dl_buffers_prepare(&b,running,ids,reads)==DL_BUF_MEMORY);
     /* Whole-block claims (no exact declaration) against an explicit held mask: leases | board controllers. */
-    const struct mw_hook_buffer_claim fx1w={3072u,1,0},fx2w={16384u,1,0},fx2head={16384u,1,1};
+    const struct mw_hook_buffer_claim fx1w={3072u,1},fx2w={16384u,1};
     for(unsigned c=0;c<2;++c) for(unsigned k=0;k<4;++k) {
         assert(mw_hook_buffer_permitted_held(0,c,0,k,&fx1w));
-        assert(mw_hook_buffer_permitted_held(0,c,1,k,&fx2w)==(k!=2)); /* FX2 block 2 needs a head proof */
+        assert(mw_hook_buffer_permitted_held(0,c,1,k,&fx2w)); /* block 2 too: stock puts its head back before an effect runs */
         assert(mw_hook_buffer_permitted_held(MW_HOOK_MATRIX|MW_HOOK_ANALOG_BD,c,0,k,&fx1w)); /* Y below 0x1000; AB is X */
     }
-    assert(mw_hook_buffer_permitted_held(0,0,1,2,&fx2head));
-    assert(!mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,0,1,2,&fx2head)); /* SC's shared Y at 0x33dfe */
-    assert(!mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,1,1,2,&fx2head)); /* and its alias seen from core 1 */
+    assert(!mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,0,1,2,&fx2w)); /* SC's shared Y at 0x33dfe */
+    assert(!mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,1,1,2,&fx2w)); /* and its alias seen from core 1 */
     assert(mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,0,1,3,&fx2w)); /* 0x34000 starts where SC's span ends */
     assert(!mw_hook_buffer_permitted_held(MW_DSP_FEATURES+1u,0,0,0,&fx1w)); /* an unknown held bit refuses */
     /* The key bus (dsp_ledger.h): the window both cores see, and Y $800..$9ff on each core; Sidechain holds it too. */
-    assert(!mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,0,1,2,&fx2head) && !mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,1,1,2,&fx2head));
+    assert(!mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,0,1,2,&fx2w) && !mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,1,1,2,&fx2w));
     assert(mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,0,1,3,&fx2w) && mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,1,0,0,&fx1w));
     { const struct mw_hook_buffer_claim stock=mw_hook_default_claim(1,1); /* stock stops before the window, as with SC */
       assert(mw_hook_buffer_permitted_held(MW_DSP_KEYBUS,0,1,2,&stock)); }
@@ -109,13 +108,13 @@ int main(void) {
     span.address=0x3ffff; span.words=2; assert(!mw_hook_ranges_idle(1,&span,1,0,0,3));
     span.address=0x2ffff; assert(!mw_hook_ranges_idle(1,&span,1,0,0,3));
     assert(!mw_hook_ranges_idle(3,0,0,0,0,3));
-    /* Default claims: stock's own effect stops at +0x3DA2 and shares the head as stock does; anything else is whole. */
+    /* Default claims: stock's own effect stops at +0x3DA2; anything else is whole. */
     const struct mw_hook_buffer_claim stock2=mw_hook_default_claim(1,1),other2=mw_hook_default_claim(1,0),stock1=mw_hook_default_claim(0,1);
-    assert(stock2.words==0x3da3u && stock2.complete==1 && stock2.head_safe==1);
-    assert(other2.words==16384u && other2.complete==1 && !other2.head_safe && stock1.words==3072u);
+    assert(stock2.words==0x3da3u && stock2.complete==1);
+    assert(other2.words==16384u && other2.complete==1 && stock1.words==3072u);
     assert(mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN|MW_HOOK_MATRIX|MW_HOOK_ANALOG_BD,0,1,2,&stock2));
     assert(mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,1,1,2,&stock2));
-    assert(!mw_hook_buffer_permitted_held(0,0,1,2,&other2) && mw_hook_buffer_permitted_held(0,0,1,3,&other2));
+    assert(!mw_hook_buffer_permitted_held(MW_HOOK_SIDECHAIN,0,1,2,&other2) && mw_hook_buffer_permitted_held(0,0,1,2,&other2));
     for(unsigned c=0;c<2;++c) {
         span=(struct mw_hook_span){c ? 0x38000u : 0x30000u,stock2.words,(uint8_t)c,MW_HOOK_Y};
         assert(mw_hook_ranges_idle(1,&span,1,&span,1,3));
@@ -141,7 +140,7 @@ int main(void) {
     /* Buffers keep clear of live claims: FX1 block 0 is Y $1000 on each core, FX2 block 2 core 0 holds $33dfe. */
     struct mw_hook_span live2[2]={{0x1000,1,1,MW_HOOK_Y},{0x33e00,4,1,MW_HOOK_Y}};
     assert(!mw_hook_buffer_clear_of(1,0,0,&fx1w,live2,2) && mw_hook_buffer_clear_of(0,0,0,&fx1w,live2,2));
-    assert(!mw_hook_buffer_clear_of(0,1,2,&fx2head,live2,2) && mw_hook_buffer_clear_of(1,1,2,&fx2head,live2,2));
+    assert(!mw_hook_buffer_clear_of(0,1,2,&fx2w,live2,2) && mw_hook_buffer_clear_of(1,1,2,&fx2w,live2,2));
     assert(mw_hook_buffer_clear_of(0,1,2,&stock2,live2,2) && mw_hook_buffer_clear_of(1,0,1,&fx1w,live2,2));
     assert(!mw_hook_buffer_clear_of(2,0,0,&fx1w,live2,0) && mw_hook_buffer_clear_of(0,0,0,&fx1w,0,0));
     return 0;

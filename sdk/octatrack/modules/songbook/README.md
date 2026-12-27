@@ -56,8 +56,10 @@ the song's place (`|≡ 2/6`) under it, and the next song's name after the playi
 
 A book never used starts as 8 empty arrangements. Each book comes back on the arrangement you last chose in it (a
 book not visited yet on arrangement 1), with the list's cursor on it; after a power cycle or a project load every book
-but the one in use starts on arrangement 1 again. Switching takes about 0.2 s: it writes only the
-arrangements, through stock's own card job for them, with no SYNCING or NOW SAFE TO EJECT! message. Edits to the
+but the one in use starts on arrangement 1 again. Switching writes only the arrangements
+that changed, through stock's own card job for them, with no SYNCING or NOW SAFE TO EJECT! message. After switching on
+or loading a project, Songbook saves the book you are in once, as you open ARR > BOOKS with the transport stopped. If
+you choose another book meanwhile, it opens right after. Edits to the
 project and its banks stay in memory until your own SYNC TO CARD or SAVE PROJECT, as without the module. Without a
 project loaded it says NO PROJECT; while the card is busy, CARD BUSY. If an
 arrangement file does not read, it says BOOK FILE ERROR, that arrangement shows empty, and its file is left as it is
@@ -145,7 +147,7 @@ unless you edit that arrangement.
   book 1.
 - **Switch back to book 1 before removing the module.** Without the module, stock's next save writes whatever book is
   in its 8 slots into arr01 to arr08. Leaving book 1 always keeps a backup of it (`arr01.bak` to `arr08.bak`, stock
-  files too), and arriving at book 1 loads that backup and writes it back into arr01 to arr08.
+  files too), and so does that first save as ARR > BOOKS opens. Arriving at book 1 loads that backup and writes it back into arr01 to arr08.
   If a save without the module put another book over book 1, Songbook shows BOOK 1 LOST: OPEN IT once it is back:
   open book 1 and it returns from its backup. It can tell only if that other book has at least 3 named arrangements.
 - **Saved with the project.** SAVE PROJECT copies arr09 to arr128 to their `.strd` copies as stock does for arr01 to

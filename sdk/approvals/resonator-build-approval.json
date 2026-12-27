@@ -1,13 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "resonator",
-  "version": "0.1.2-experimental",
-  "sourceSha256": "c2568ea384bac199cb4faf8cbcf08ae01f8d7fbebbf34f4740166f8833609fd5",
+  "version": "0.1.3-experimental",
+  "sourceSha256": "48bd2d0b2a3de453499d690348c4cc1dbff0c08b6e5579e93b7764aeef04a186",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-25",
+  "approvedOn": "2026-12-26",
   "waived": [
     "current-build-hardware"
   ],
-  "ownerStatement": "Approved by repeat98 in chat on 25 Dec 2026 (\"bring everything live that we worked on\"), after a report of 24 Dec that named this update and that it still needed a run on the unit, and \"you can also do hardware runs for the module updates, make sure they sound the same if possible\". The runs followed the same day; the owner has not listened to this version.",
-  "reason": "0.1.2 does the same sound with fewer DSP cycles. This package ran on the owner's MKII on 25 Dec: priced, one instance on every track that takes it, 150 Part changes and recorded against 0.1.1, without a stop or a skipped frame. The recordings match at the default settings. Not tested: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure."
+  "ownerStatement": "Approved by repeat98 in chat on 26 Dec 2026 (\"Approve and open PR\"), in answer to: \"Do you approve Johnson Johnson 0.1.2 and Resonator 0.1.3 for release without having listened to them, and should I push them with base 0.8.12 as a pull request?\" The report above that question listed the unit runs and what was not tested. The owner has not listened to this version.",
+  "reason": "0.1.3 has the same sound in 973 instead of 1,480 program words. This package ran on the owner's MKII on 25 and 26 Dec: priced, 16 copies at once, 150 Part changes and recorded against 0.1.2 in four settings, without a stop or a skipped frame. The recordings match as closely as two takes of 0.1.2. Not tested: listening by ear, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the full test procedure as one run."
 }

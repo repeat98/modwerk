@@ -77,8 +77,8 @@ MODULE = Module(
     harness=Harness(layout_char=None, is_server=False),
 
     gates=(Gate("modules/resonator/verify.py", remix_arg=False),),
-    # The sample loop's work is fixed; the dearest block retunes a voice of a
-    # four-voice chord snapped to Colundi (the binary search), with a trig split.
-    dear={"PTCH": 60, "CHRD": 6, "DCAY": 127, "TONE": 127, "GAIN": 127, "MIX": 127, "COLUN": 1, "TYPE": 6,
-          "VOIC": 3, "SCALE": 0},
+    # The sample loop's work is fixed; the dearest block retunes a note snapped
+    # into a key (dearer than the Colundi search), with a trig split.
+    dear={"PTCH": 60, "CHRD": 6, "DCAY": 127, "TONE": 127, "GAIN": 127, "MIX": 127, "COLUN": 0, "TYPE": 6,
+          "VOIC": 3, "SCALE": 1},
 )
