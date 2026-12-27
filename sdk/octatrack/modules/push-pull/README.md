@@ -41,7 +41,7 @@ Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and 
 - Needs Modwerk base 0.8.11. Bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.
 - Installs beside every other module and the base (`modules:compat`). Over USB the base gives it its effect id; there is no free id left for a card build.
 - Every knob glides to its new value within a few milliseconds, so locks, scenes and Part changes do not click. DELTA switches at once.
-- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds the 2nd and 3rd harmonics of the part below 3 kHz. They hardly fold back, until a hot bass with LBA up drives it past full scale: there it clips and adds higher harmonics too: turn the track down before it for a cleaner tone.
+- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds the 2nd and 3rd harmonics of the part below 3 kHz. They hardly fold back, until a hot bass with LBA up drives it past full scale: there it clips and adds higher harmonics too. Turn the track down before it for a cleaner tone.
 - Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.
 - No latency: DELTA and the dry path are aligned sample for sample.
 - DELTA plays everything PUSH PULL changes, not only the added bass: the dip's cut in the low mids, and the phase shift any analogue-style EQ puts around its corners, are heard too (at CPS 60 and LBA 64 the difference at 1 kHz is only 8 dB below the one at 60 Hz).
