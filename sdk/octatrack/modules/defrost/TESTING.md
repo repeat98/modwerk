@@ -189,7 +189,7 @@ Without Defrost the same muted row rings on at full level. On the MKI with base 
 
 ## Host gate
 
-`python3 -B verify.py`: 183 checks pass with the current 0.2.0 (52 with `4228d174`, 35 with 0.1.0: STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
+`python3 -B verify.py`: 187 checks pass with the current 0.2.0 (183 with `ccc7ce15`, 52 with `4228d174`, 35 with 0.1.0: STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
 
 ## On the unit
 

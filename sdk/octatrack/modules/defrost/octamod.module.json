@@ -85,14 +85,14 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "A 2.5 KB unit and 140 bytes of state.",
+        "rationale": "A 2.5 KB unit and 148 bytes of state.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 183 checks); ten takes with sound in the emulator, 24 December 2026. Package ccc7ce15 on the developer's MKII (OS 1.40C), development base cf0e6ea6 (0.8.11 with personal changes): STOP, PLAY and a second STOP heard on 25 December on base 80cbb6d4; on 26 December 24 Part changes while playing with a frozen echo, no fault, and npm run test:procedure steps 1-4 and 6-10 passed, 268 pattern changes in the soak. An earlier build of 0.2.0 (4228d174) was recorded there at 65, 120 and 180 BPM on 22 December. 0.1.0 was tested on an MKI with base 0.8.2. ccc7ce15 is kept on the MKII beside ten other modules since 25 December; all eleven came back after a power cycle.",
+    "summary": "Host gate (verify.py, 187 checks); ten takes with sound in the emulator on base 0.8.12. Package 94de7581 on the developer's MKII (OS 1.40C), development build of base 0.8.12 in RAM, no other module installed, 27 December 2026: npm run test:procedure steps 1-4 and 6-10 passed; STOP, another Part, PLAY keeps the first notes' echo; 24 Part changes while playing with a frozen echo, no fault; a note on the last step before a Part change recorded. Not judged by ear and not kept through a power cycle with this package: both were done with an earlier build of 0.2.0 on 25 December. 0.1.0 was tested on an MKI with base 0.8.2.",
     "hardwareStatus": "reported",
     "evidenceRevision": "ca62f03e1c8b1d70d4f0812c3ac62ef3a626dc85",
     "gates": [
@@ -104,8 +104,8 @@
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 80000,
-          "maxConfiguration": 80000,
+          "worstCase": 85000,
+          "maxConfiguration": 85000,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
@@ -114,7 +114,7 @@
             "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; an upper bound from the generated unit, not a count in the emulator (evidence/performance.json).",
             "parameterModulation": "Not applicable: no knobs, locks, LFO destinations or MIDI CCs of its own; a lock or knob on FX2 FB ends its hold on that track.",
             "modeSwitching": "24 Part changes by MIDI program change while playing on the unit (pattern mode), no hang; arranger mode in the emulator with this build and on the unit with the earlier 4228d174.",
-            "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame, read on a silent pattern.",
+            "maxLoad": "One instance; its work runs on the UI task's 60 Hz tick. In the frame interrupt it runs 11 instructions each audio frame (ev_audio_frame_prepare), to see which tracks start a voice. At rest 0.2 points of the frame interrupt, read on a silent pattern.",
             "inputConditions": "Not applicable: no audio path of its own; it writes FX2 FB values stock already plays with."
           },
           "report": "evidence/performance.json"
@@ -125,25 +125,25 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 2484,
+            "words": 2580,
             "wordBits": 8,
-            "bytes": 2484,
+            "bytes": 2580,
             "scope": "shared"
           },
           {
             "name": "ColdFire bss of the USB package",
             "space": "cpu-ram",
-            "words": 140,
+            "words": 148,
             "wordBits": 8,
-            "bytes": 140,
+            "bytes": 148,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 2624,
+        "sharedBytes": 2728,
         "maxInstances": 1,
-        "totalBytes": 2624,
-        "conditions": "The USB package ccc7ce15 as module:dev shows it: 2,484 bytes of ColdFire code and data, 140 bytes of bss. No DSP memory, no files, no stock tables.",
+        "totalBytes": 2728,
+        "conditions": "The USB package 94de7581 as module:dev shows it: 2,580 bytes of ColdFire code and data, 148 bytes of bss. No DSP memory, no files, no stock tables.",
         "report": "TESTING.md"
       },
       "imageSha256": "94de758151459687a15a91219eaa5f1b5b5f6b747cc5d574e6b50b12539bde5e",
