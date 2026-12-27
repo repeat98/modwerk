@@ -241,7 +241,7 @@ static void choose_matches_second_pass(void)
     static int32_t frames[N];
     static struct ts_scan one, two, moved;
     static const uint32_t gaps[4]={0,10,100,400};
-    uint32_t loop, i, seed=7u, percent, g, raised=0, placed=0;
+    uint32_t loop, i, seed=7u, percent, g, raised=0, placed=0, refused=0;
     for(loop=0;loop<12u;++loop) {
         uint32_t at=0, step=loop<6u?900u:6000u;
         for(i=0;i<N;++i)frames[i]=(int32_t)((i*2654435761u>>24)%20u);
@@ -258,11 +258,11 @@ static void choose_matches_second_pass(void)
         CHECK(one.phase==2u && one.measured && one.hits<=TS_HITS);
         if(one.floor_percent>TS_FLOOR)++raised;
         for(percent=1;percent<=100u;percent+=percent<10u?3u:10u)for(g=0;g<4u;++g) {
-            two=one;two.floor_percent=101u; /* nothing remembered counts: read again */
+            two=one;two.floor_percent=101u;two.hits=0; /* nothing remembered counts: read again */
             CHECK(ts_scan_choose(&two,percent,gaps[g]) && two.phase==1u);
             feed_windows(&two,frames,N,44u);
             CHECK(ts_scan_choose(&one,percent,gaps[g]));
-            if(one.phase==2u)++placed;
+            if(one.phase==2u){++placed;if(percent<one.floor_percent){CHECK(one.status==TS_TOO_MANY);++refused;}}
             else feed_windows(&one,frames,N,44u);
             CHECK(same_answer(&one,&two));
             ts_scan_begin(&moved,0,N,44100,90,0);
@@ -270,7 +270,8 @@ static void choose_matches_second_pass(void)
             CHECK(ts_scan_choose(&moved,percent,gaps[g]) && !moved.phase && moved.cursor==1u);
         }
     }
-    CHECK(raised && placed);
+    CHECK(raised && placed && refused);
+    printf("%u refused without a second pass\n",(unsigned)refused);
 }
 static void nothing_to_choose_from(void)
 {

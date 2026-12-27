@@ -48,6 +48,7 @@ static int wave_right(uint32_t begin,uint32_t end)
             if(stop<=from || at>=to)continue;
             for(f=at;f<stop;++f)if((uint32_t)audio[begin+f]>want)want=(uint32_t)audio[begin+f];
         }
+        want>>=wave_shift;
         if(wave[c]!=want){printf("column %u: %u, not %u\n",(unsigned)c,(unsigned)wave[c],(unsigned)want);return 0;}
     }
     return wave_filled==WAVE_COLUMNS;
@@ -55,7 +56,7 @@ static int wave_right(uint32_t begin,uint32_t end)
 #define CHECK(x) do { if(!(x)){ printf("FAIL %u\n",(unsigned)__LINE__); return 1; } } while(0)
 int main(void)
 {
-    uint32_t i,h,ticks,need=(N+44u*32u-1u)/(44u*32u),first;
+    uint32_t i,h,ticks,need=(N+44u*32u-1u)/(44u*32u),first,shifted=0;
     for(h=0;h<20u;++h)for(i=0;i<3000u;++i)audio[h*22050u+500u+i]=(int32_t)((3000u-i)*(h%2u?3u:9u));
     api.options.base.abi=MODWERK_SAMPLE_EDITOR_ABI;api.options.base.bytes=sizeof api;
     api.options.base.copy=fake_copy;api.options.base.confirm=fake_grid;api.options.base.replace=fake_grid;
@@ -88,10 +89,15 @@ int main(void)
     CHECK(wave_right(0,N));
     /* Trims at odd places, some shorter than a window a column. */
     for(i=0;i<200u;++i) {
+        /* Peaks over 16 bits in the middle of the run, and quiet ones again after. */
+        if(i==80u)for(h=0;h<N;++h)audio[h]*=300;
+        if(i==140u)for(h=0;h<N;++h)audio[h]/=300;
         trim_from=(i*7919u)%300000u;trim_to=trim_from+114u+(i<60u?i*97u:(i*104729u)%140000u);
         armed=left=0;ts_device_open(1,&api.options.base);run(100000);
         CHECK(active && scan.phase==2u && wave_right(trim_from,trim_to));
+        shifted+=wave_shift!=0;CHECK(i<140u || !wave_shift);
     }
+    CHECK(shifted);
     trim_from=0;trim_to=N;
     /* A source change ends the page and reads no more. */
     ts_device_open(1,&api.options.base);calls=0;stale_after=20;run(100000);

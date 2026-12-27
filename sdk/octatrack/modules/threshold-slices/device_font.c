@@ -62,6 +62,10 @@ void ts_device_column(unsigned char *frame,uint32_t x,uint32_t y,uint32_t last)
   frame[x*8u+7u-band]|=rows;
  }
 }
+void ts_device_dot(unsigned char *frame,uint32_t x,uint32_t y)
+{
+ if(frame)pixel(frame,x,y,1);
+}
 void ts_device_blank(union ts_device_popup *popup)
 {
  for(uint32_t i=0;i<256u;++i)popup->words[i]=0;

@@ -19,8 +19,17 @@ static const uint32_t levels[10]={10,20,30,40,50,60,70,80,90,100};
 static const uint32_t gaps[6]={10,20,50,100,200,400};
 static const struct modwerk_sample_editor_api *editor;
 static const struct modwerk_sample_editor_read_api *reader;
-static struct modwerk_sample_view view;
-static struct modwerk_sample_grid proposal;
+/* The slices the sample has already are never read, only counted, so the
+ * proposal for replace() is built in their place. */
+static union {
+    struct modwerk_sample_view view;
+    struct { uint32_t head[10]; struct modwerk_sample_grid proposal; } edit;
+} source;
+#define view source.view
+#define proposal source.edit.proposal
+typedef char ts_proposal_leaves_the_view[
+    __builtin_offsetof(struct modwerk_sample_view,records)==sizeof source.edit.head &&
+    sizeof source==sizeof(struct modwerk_sample_view)?1:-1];
 static struct ts_scan scan;
 static int32_t block[MODWERK_SAMPLE_READ_FRAMES];
 static uint32_t got_frames;
@@ -40,19 +49,22 @@ static uint32_t popup_shown; /* shown() of what popup holds; 0: nothing drawn ye
 #define WAVE_LAST 52u
 #define WAVE_MIDDLE 44u
 #define WAVE_HALF 8u
-static uint32_t wave[WAVE_COLUMNS],wave_filled; /* columns read so far */
+#define WAVE_NEAR 5u /* lines closer than this keep the waveform before the later one */
+static uint16_t wave[WAVE_COLUMNS]; /* peak >> wave_shift, which grows with the peak */
+static uint32_t wave_shift,wave_filled; /* columns read so far */
+static uint32_t wave_whole,wave_part; /* frames a column: whole, and 114ths left over */
 static void wave_reset(void)
 {
-    uint32_t i;
+    uint32_t i,length=view.trim_end-view.trim_start;
     for(i=0;i<WAVE_COLUMNS;++i)wave[i]=0;
-    wave_filled=0;
+    wave_filled=wave_shift=0;
+    wave_whole=length/WAVE_COLUMNS;wave_part=length%WAVE_COLUMNS;
     popup_shown=0; /* another sound can end in the same numbers */
 }
 /* The frame, from the trim start, where a column begins. No 64-bit helper. */
 static uint32_t wave_edge(uint32_t column)
 {
-    uint32_t length=view.trim_end-view.trim_start;
-    return column*(length/WAVE_COLUMNS)+column*(length%WAVE_COLUMNS)/WAVE_COLUMNS;
+    return column*wave_whole+column*wave_part/WAVE_COLUMNS;
 }
 /* The column a frame falls in, looking from one at or before it. */
 static uint32_t wave_column(uint32_t column,uint32_t into)
@@ -69,9 +81,15 @@ static void wave_add(uint32_t at,const int32_t *peaks,uint32_t count,uint32_t sp
     for(i=0;i<count && into<length;++i) {
         uint32_t peak=peaks[i]>0?(uint32_t)peaks[i]:0u;
         uint32_t end=length-into>span?into+span:length;
+        while(peak>>wave_shift>0xffffu) {
+            uint32_t c;
+            for(c=0;c<WAVE_COLUMNS;++c)wave[c]>>=1;
+            ++wave_shift;
+        }
+        peak>>=wave_shift;
         column=wave_column(column,into);
         for(;;) { /* a short trim has windows wider than a column */
-            if(peak>wave[column])wave[column]=peak;
+            if(peak>wave[column])wave[column]=(uint16_t)peak;
             if(column+1u>=WAVE_COLUMNS || wave_edge(column+1u)>=end)break;
             ++column;
         }
@@ -258,22 +276,34 @@ static uint32_t shown(void)
         (done?scan.status&7u:0u)<<12 | (done?reply&15u:0u)<<15 | (view.count?1u:0u)<<19 | (result&127u)<<20 |
         (!view.frames || view.trim_end<=view.trim_start?1u:0u)<<27 | 1u<<31;
 }
-/* The waveform, scaled to its loudest point, and a full-height line where each
- * proposed slice starts, with a dark column either side to set it off. */
+/* The waveform, scaled to its loudest point; a dotted line at the threshold,
+ * which a hit must pass; and a full-height line where each proposed slice
+ * starts, with a dark column either side to set it off where there is room. */
 static void compose_wave(unsigned char *frame)
 {
-    uint32_t i,column=0,before=0,unit=scan.peak/(WAVE_HALF+1u)+1u;
+    uint32_t i,column=0,before=0,unit=(scan.peak>>wave_shift)/(WAVE_HALF+1u)+1u;
     if(unsupported || !view.frames || view.trim_end<=view.trim_start)return;
     for(i=0;i<wave_filled;++i) {
         uint32_t half=wave[i]/unit;
         if(half>WAVE_HALF)half=WAVE_HALF;
         ts_device_column(frame,WAVE_X+i,WAVE_MIDDLE-half,WAVE_MIDDLE+half);
     }
-    if(scan.phase<2u || scan.status!=TS_OK || scan.count<2u)return;
+    if(scan.phase<2u)return;
+    if(scan.level) { /* 0 until the peak is known */
+        uint32_t half=(scan.level>>wave_shift)/unit;
+        if(half>WAVE_HALF)half=WAVE_HALF;
+        if(!half)half=1;
+        for(i=1;i<WAVE_COLUMNS;i+=4u) {
+            ts_device_dot(frame,WAVE_X+i,WAVE_MIDDLE-half);
+            ts_device_dot(frame,WAVE_X+i,WAVE_MIDDLE+half);
+        }
+    }
+    if(scan.status!=TS_OK || scan.count<2u)return;
     for(i=0;i<scan.count && i<TS_MAX;++i) {
         column=wave_column(column,scan.starts[i]-view.trim_start);
-        /* Left to right: never clear the line drawn just before this one. */
-        if(column && (!i || before+1u<column))ts_device_clear(frame,WAVE_X+column-1u,WAVE_TOP,1u,WAVE_LAST-WAVE_TOP+1u);
+        /* The sound before a start is the tail of the last hit; the dark
+         * column after a line is what sets it off from its own hit. */
+        if(column && (!i || before+WAVE_NEAR<=column))ts_device_clear(frame,WAVE_X+column-1u,WAVE_TOP,1u,WAVE_LAST-WAVE_TOP+1u);
         if(column+1u<WAVE_COLUMNS)ts_device_clear(frame,WAVE_X+column+1u,WAVE_TOP,1u,WAVE_LAST-WAVE_TOP+1u);
         ts_device_column(frame,WAVE_X+column,WAVE_TOP,WAVE_LAST);
         before=column;

@@ -17,5 +17,7 @@ void ts_device_copy(unsigned char *, const union ts_device_popup *);
 void ts_device_clear(unsigned char *, uint32_t, uint32_t, uint32_t, uint32_t);
 /* One column, rows y to last. */
 void ts_device_column(unsigned char *, uint32_t, uint32_t, uint32_t);
+/* One pixel turned over, so it shows on lit and dark alike. */
+void ts_device_dot(unsigned char *, uint32_t, uint32_t);
 void ts_device_dashed_box(unsigned char *, uint32_t, uint32_t, uint32_t, uint32_t);
 #endif
