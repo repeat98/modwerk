@@ -53,6 +53,15 @@ void ts_device_clear(unsigned char *frame,uint32_t x,uint32_t y,uint32_t w,uint3
   for(uint32_t column=x;column<x+w;++column)frame[column*8u+7u-band]&=keep;
  }
 }
+void ts_device_column(unsigned char *frame,uint32_t x,uint32_t y,uint32_t last)
+{
+ if(!frame || x>=128u || last>=64u || y>last)return;
+ for(uint32_t band=y/8u;band<=last/8u;++band) { /* a byte is eight rows */
+  uint32_t low=band==y/8u?y%8u:0u,high=band==last/8u?last%8u:7u;
+  unsigned char rows=(unsigned char)((255u<<low)&(255u>>(7u-high)));
+  frame[x*8u+7u-band]|=rows;
+ }
+}
 void ts_device_blank(union ts_device_popup *popup)
 {
  for(uint32_t i=0;i<256u;++i)popup->words[i]=0;

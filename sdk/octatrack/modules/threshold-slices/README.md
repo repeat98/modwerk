@@ -22,6 +22,8 @@ Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE TH
 
 The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SHORT, OVER64, CHECK, WAIT, REFUSED or NO READ. EMPTY means no hit peaked above the threshold, or the trim is empty. OVER64 means the result would pass 64 slices; raise the threshold or the gap. The slice count shows once a scan finishes with CREATE, REPLACE or EMPTY, and also beside WAIT or REFUSED when the scan itself finished; while scanning, and after OVER64, SHORT or CHECK, it is left blank. NO READ means this base cannot hand the module the waveform yet.
 
+The lower box shows the trim's waveform on the chosen channel, scaled to its loudest point. It fills in from the left as the scan reads. When the result is CREATE or REPLACE, a line marks where each proposed slice would start; turn THR or GAP to see the lines move before you write anything. Slices closer together than one column, a 114th of the trim, share a line, so count them by the number above. Slices the sample already has are not drawn.
+
 ## Usage
 
 1. Stop recording into the buffer you are editing. Press STOP before you open the popup: starting or stopping the pattern closes it.
