@@ -1,6 +1,6 @@
 # HANDCLAP 0.1.0-experimental
 
-## Loader only, 27 December 2026
+## Initial loader check, 27 December 2026
 
 Octatrack MKII, OS 1.40C, temporary development base 618011e04bb50ad5b51bc45d7886f5d744b644bdb90c67b426abd29031818aa0 built from upstream 218889cf6. Package SHA-256 `a40fc13f3cd74ee90b9444381fd01603533dccf8d2e8efaa792c157ee5f523c4`. The C loader reported 35,560 bytes of code and data, 540 bytes BSS, 59 relocations, three hooks and no stock-code sites.
 
@@ -10,10 +10,44 @@ The five-second timed USB test reported active each second, zero USB refusals an
 
 The draft doctor, compatibility check, package identification and cycle scan passed. The cycle scan does not measure this machine's CPU use. Run `python3 -B test_playback.py` beside build.py for all eight track indices, repeatable retriggers, split frame equivalence, output bounds, controls and extremes. Run `python3 -B verify.py` for the separate sound design reference.
 
-## Not tested
+## Playback on MKII, OS 1.40C, 27 December 2026
 
-No emulator rehearsal or on-unit playback. On a dedicated test bank check chooser scrolling beside other machines, both selection paths, all SRC and SETUP dials, rapid and muted trigs, locks returning to defaults, scenes, LFOs, neighbouring FLEX playback and switching both ways. Check the timer guard immediately, then measure CPU load, skipped renders on a busy pattern and the instance curve across both cores. Check USB audio, Part reload, missing machine fallback and recovery before qualification. SETUP persistence is not implemented.
+Same package and development base as above. MODTEST, bank A, Part 1, 120 BPM. Logs and audio stayed local. All module trials were temporary.
 
-## Restoration
+### Test procedure: handclap 0.1.0-experimental, 2026-12-27
 
-Returned via RAM boot to the same 0.8.12 base (369c74e1b37b6c3e). The before and after inventories matched byte for byte across all 36 modules. Status returned to normal, generation 0.
+Build: revision `fea0a5b2749f`, package `handclap.mwrm` SHA-256 `a40fc13f3cd74ee90b9444381fd01603533dccf8d2e8efaa792c157ee5f523c4`. `npm run test:procedure -- handclap --package handclap.mwrm --scene 'MODTEST A01 Part 1' --pick-pattern 2 --measure-pattern 1 --price-tracks T1,T3,T6,T7 --out run1`, 658 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft handclap` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out run1/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry run1/device-test.md handclap.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: back on A01 from A02, Part 1 on A01 reloaded, mutes back to none, T5 focused again; working = saved | `node scripts/device.mjs test handclap.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --log run1/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start run1/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out run1/price.json --scene 'MODTEST A01 Part 1' --curve T1,T3,T6,T7 --pick-pattern 2 --measure-pattern 1 handclap.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: Part 1 on A01 reloaded, T5 focused again; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start run1/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | partial, see below |  |  |
+| 12 | Submitter's own stage | unit | pending |  |  |
+
+
+### Readings
+
+- T1 and T5 separately peaked at 5.3% and 14.8% of a frame. Repeated auditions added 1.7 and 1.8 percentage points over quiet. Two simultaneous assignments succeeded, then T3 showed CPU FULL at the default 12% reservation per instance. T4–T8 were also refused in that run.
+- With the test allowance temporarily raised, peak frame use for zero through four instances was 70.1%, 77.3%, 78.7%, 81.9% and 81.9%. Back at 45% allowance, a single T1 instance passed on A02 and A01 with zero skips and stalls. Four instances under normal settings are unverified.
+- The MIDI stress run (seed 1410887240) completed 2,400 operations with 726 pattern changes and no reported failure. The USB refusal counter rose during polling. The timed transfer verdict logged no crash, stall, freeze or skipped track.
+- With USB Audio 0.4.3 in the temporary set, T1 playing the edited clap on A01 averaged 36.2% of a frame against 30.5% for STATIC in separate six-second windows without recording. Recording 20 USB channels during pattern playback peaked at 96.6%, with no skipped render or waited entry observed in that window. The trial logged a CPU meter warning. Repeat under load before setting a release price.
+
+### Panel and edge cases
+
+| Case | Observation |
+| --- | --- |
+| Selection | The double-tap track chooser listed HANDCLAP and YES selected it. SRC SETUP also selected it on T1 and T5. Both pages displayed the six planned controls. Encoder sweeps and an edited patch were exercised, without isolating every control by ear. |
+| Repeat and retrigger | USB captured five manual hits including a closer pair. With FIXD on, four aligned T1 attacks differed by at most 4.77e-7 full scale over their first half second. |
+| Routing and mute | A01 T1 onsets were 22,050 samples apart at 44.1 kHz. FUNC + T1 removed T1 from MAIN while T2 and T5 continued, then restored it. The pre-level stem continued. CUE + T1 sent both test hits to CUE and the cue bit was cleared afterward. No sustained loop was available for a conclusive click test. |
+| Part changes | All 12 automated Part changes ran their own effects. Reload returned A01 Part 1 to its original saved digest, T5 focused and no mutes. |
+| Removal and reconnect | Both timed sets rolled back. The USB Audio function reconnected. Returned to release base 0.8.12, normal generation 0, with all 36 inventory entries identical. |
+| Pending | No permanent install, missing-machine project, project reload, power cycle, forced USB interruption, pool exhaustion or rollback with a page open. SETUP persistence is absent. Locks, scenes, LFO response, fast sequencer retrigs, MKI and player listening remain unqualified. |
