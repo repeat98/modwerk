@@ -143,6 +143,7 @@ A second review by a fresh agent found one fault in 090c102b: when a trig moved 
 - `verify.py`: 76 checks pass. New: one working-out a block for all 256 pairs of an old and a new split; six renders where the split moves while knobs jump, bit for bit the model; their cost is that of a steady split.
 - Cycles (`-meter`): dearest setting 362.8 unsplit, 363.9 worst; defaults 296.3. 1484 program words, 92 state words, 6954 bytes.
 - Stress, eight instances on both cores (as under Performance): 0 stray writes, 0 clobbers, 0 hangs, peak 1454.6 a sample.
+- Emulator with sound (`ot_emu`, 28 December; not hardware evidence), on development twins of a 0.8.11 build (80cbb6d4) and of the released 0.8.12: in FX1 the recordings equal 090c102b's, flat and with the EQ up sample for sample, with TUBE 127 within -90 dB; FX2 sounds as FX1; LBA, HBA and KPS moved while playing left no sudden step; a saved Part came back whole after its knobs were moved, three times on 0.8.11 and once on 0.8.12. One earlier run stopped on a 20 s timeout after a Part save while the computer was overloaded; it did not recur. In the silent emulator on 80cbb6d4, beside eight other modules: after SAVE PROJECT and a power cycle the set, every knob value and a KPS lock were as before.
 - Simulated with the model: TUBE 127 with a 0.9 full-scale tone near 2.15 kHz, KPS 3, HBA 127, HQ 0 and OUT 20 passes full scale and leaves a folded product 45 dB below the tone; a 1 kHz tone, under -104 dB.
 
 ## Stock flows
