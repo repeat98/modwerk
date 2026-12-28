@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.1-experimental: the same grains for less DSP (26 December 2026)
 
-Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.0.
+Package `9c224ff076158750cb1dc58f28b62e145ed136d8a352dcb623751175f4cf6777`, built on 28 December 2026. Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.0.
 
 What changed:
 
