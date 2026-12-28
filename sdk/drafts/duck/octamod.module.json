@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "id": "duck",
+  "key": "DUCK",
+  "name": "Duck",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "louiskoehler",
+    "credits": [
+      "louiskoehler"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DUCK",
+    "family": "Dynamics",
+    "summary": "Duck a stereo track on the beat without a key track.",
+    "overview": "Each cycle lowers both channels together, then returns to unity with a smooth S-curve.",
+    "highlights": [
+      "Three track-relative rates",
+      "Attack and recovery as percentages of the cycle"
+    ],
+    "usage": [
+      "Try AMT 80, ATK 1 and REL 60 at 1/4 on a sustained bass."
+    ]
+  },
+  "controls": [
+    {
+      "name": "AMT",
+      "default": 80,
+      "count": 101,
+      "doc": "Gain reduction in percent. 0 passes dry.",
+      "labels": null
+    },
+    {
+      "name": "ATK",
+      "default": 1,
+      "count": 101,
+      "doc": "Percent of the interval to reach maximum reduction.",
+      "labels": null
+    },
+    {
+      "name": "REL",
+      "default": 60,
+      "count": 101,
+      "doc": "Percent of the interval for the S-curve return.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 1,
+      "count": 3,
+      "doc": "Repeat every two, four or eight track steps.",
+      "labels": [
+        "1/8",
+        "1/4",
+        "1/2"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Needs the Modwerk per-slot DSP stream. Hardware testing pending."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Clock and synthetic DSP tests are local. Hardware qualification pending.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original MIT-licensed effect by louiskoehler. Timing based on the documented Modwerk stream and sequencer records."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX1 or FX2",
+    "steps": [
+      "Hold FUNC and press FX1 or FX2. Turn LEVEL to DUCK, press YES, then press the same FX key."
+    ],
+    "screenshots": []
+  }
+}
