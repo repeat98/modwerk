@@ -48,10 +48,13 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.ORBITS) + list(R.SPARK_A) + list(R.SPARK_B) + list(R.SPARK_C) + [
+        # TIME's dividends: the first in the engine, each next one twice the last (asl by TIME).
+        first = R.TIME_DIVIDENDS[0][1]
+        self.assertEqual([(h << 24) | l for h, l in R.TIME_DIVIDENDS], [first << k for k in range(6)])
+        for w in [first] + list(R.T0) + list(R.ORBITS) + list(R.SPARK_A) + list(R.SPARK_B) + list(R.SPARK_C) + [
                 R.REVERSE, R.DETUNE, R.FEED, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
                 R.TAIL_RANGE, R.TAIL_END, R.THIRD]:
-            self.assertIn(f"#>${w:06x}", text)
+            self.assertRegex(text, rf"#>\${w:06x},|#\$0?{w >> 16:x}," if w & 0xffff == 0 else rf"#>\${w:06x},")   # or its short immediate
 
     def test_the_loop_and_a_chunk_fit_the_ring(self):
         self.assertLessEqual(2 * R.LMAX, R.FRESH_MAX)
@@ -274,10 +277,10 @@ class Behaviour(unittest.TestCase):
         # FDBK writes a share of the last sample's grains into the ring; the silence watch still hears only the input.
         m = R.Model()
         m.x[0x31], m.x[0x50] = 0x400000, R.FEED
-        m.x[0x2c] = 1
+        m.x[0x2c] = m.x[0x47] = 1
         before = m.x[0x02]
         m.sample(0, 0)
-        self.assertEqual(m.ring[before], R.lim(R.mpy(0x400000, R.FEED)))
+        self.assertEqual(m.writes, [(before, R.lim(R.mpy(0x400000, R.FEED)))])
         self.assertEqual(m.x[0x54], 0)
 
     def test_tone_darkens_the_grains(self):
@@ -300,10 +303,10 @@ class Behaviour(unittest.TestCase):
             out = m.call([(x[b + i], x[b + i]) for i in range(16)], R.pblock(knobs(act=127, time=1, mix=127, fdbk=k)))
             if b == 16 * 800:
                 frozen = (m.x[0x02], list(m.ring))
-        # Only the word the stopped writer rests on changes, and no head sounds there (each fades out within ZONE of it).
+        # Not one word changes, the one the stopped writer rests on included.
         self.assertEqual(m.x[0x02], frozen[0])
         changed = [i for i, (a, b) in enumerate(zip(m.ring, frozen[1])) if a != b]
-        self.assertTrue(set(changed) <= {frozen[0]}, changed[:5])
+        self.assertEqual(changed, [])
         self.assertTrue(any(l for l, _r in out))
 
     def test_a_texture_swells_in_at_tails_rate(self):
@@ -365,6 +368,23 @@ class Behaviour(unittest.TestCase):
             m.call([(x[b + i], x[b + i]) for i in range(16)], R.pblock(knobs(act=127, time=1, shap=shap)))
             if b > 16 * 2:
                 self.assertLessEqual(abs(m.x[0x16] - before), R.GLIDE)
+
+    def test_shap_glides_as_fast_with_trig_splits(self):
+        # A block a trig splits moves the grain by its 16 samples too, never faster than the writer runs.
+        x, ends = noise(32, 16 * 200), []
+        for split in (0, 1, 5, 15):
+            m, path = R.Model(), []
+            for b in range(200):
+                fr = [(x[16 * b + i], x[16 * b + i]) for i in range(16)]
+                p = R.pblock(knobs(act=127, time=0, shap=0 if b < 100 else 127))
+                for part in ([fr[:split], fr[split:]] if split else [fr]):
+                    before = m.x[0x16]
+                    m.call(part, p)
+                    if before:
+                        self.assertLessEqual(m.x[0x16] - before, len(part))
+                path.append(m.x[0x16])
+            ends.append(path[110])
+        self.assertEqual(len(set(ends)), 1, ends)
 
     def test_the_freeze_is_endless(self):
         # FDBK 127 at ACT 64: after the input stops, the frozen texture still plays every slice, well past 4 s.
