@@ -1,0 +1,65 @@
+{
+  "firmware": "1.40C",
+  "moduleVersion": "0.1.5-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-26",
+  "capturedBy": "jonathanwardle1992-beep",
+  "method": "hardware",
+  "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+  "baseIdentity": "e9794944569c9d7cddd9e0a8f597a6ff142def6977081a9fe48451ade7716c84",
+  "packageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+  "sourceRevision": "ec71df0e9dcd7a5fab45d61adba33b8b1eabf649",
+  "sourceDirty": false,
+  "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "plan": [
+    "T1 T1",
+    "UP",
+    "AED",
+    "AMP (SLICE)",
+    "PLAY",
+    "YES",
+    "DOWN x2",
+    "capture ot-threshold-slices-menu.png",
+    "YES",
+    "encoder A to THR 100, encoder B to GAP 400",
+    "capture ot-threshold-slices-scan.png",
+    "scan finished (EMPTY), encoder A to THR 90",
+    "capture ot-threshold-slices-result.png"
+  ],
+  "images": [
+    {
+      "path": "ot-threshold-slices-menu.png",
+      "sha256": "81e616953c8f254f9108c0d47026f0864799300d19a17e10f3bfe289a44548d2",
+      "scale": 2,
+      "page": "AED SLICE menu",
+      "state": "Open the sample in AED, press AMP for SLICE and YES, then choose CREATE THRESHOLD SLICES."
+    },
+    {
+      "path": "ot-threshold-slices-scan.png",
+      "sha256": "4d5d5700129ac1a9996a63c54e36e867db612739115f3d1371b6966beb814bc2",
+      "scale": 2,
+      "page": "CREATE THRESHOLD SLICES, scanning",
+      "state": "Turn encoder A for THR and B for GAP; the percent on the right shows how far the scan is."
+    },
+    {
+      "path": "ot-threshold-slices-result.png",
+      "sha256": "40d47727b2d4d581dd894ce0ba20b46a09b8e8bc3294a207fec6e61755b4f3e4",
+      "scale": 2,
+      "page": "CREATE THRESHOLD SLICES, finished",
+      "state": "When CREATE and a slice count show, press YES; try a lower THR for more slices."
+    }
+  ]
+}
