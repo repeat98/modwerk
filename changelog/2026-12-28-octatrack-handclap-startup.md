@@ -1,0 +1,1 @@
+- The Octatrack keeps HANDCLAP version 1 track settings during startup while it waits for the machine to load.
