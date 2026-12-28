@@ -3,7 +3,7 @@
   "id": "handclap",
   "key": "HANDCLAP",
   "name": "Handclap",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "machines",
   "author": {
     "github": "jason-timm",
@@ -30,8 +30,8 @@
     {
       "name": "TONE",
       "default": 74,
-      "count": 128,
-      "doc": "SRC A. Brightness of the impact.",
+      "count": 121,
+      "doc": "SRC A. Brightness, stored from 4 to 124 in the FLEX pitch slot. All four textures are available.",
       "labels": null
     },
     {
@@ -127,7 +127,7 @@
     "uiClaims": [],
     "limitations": [
       "Needs a base with ot_machine_starts. This draft has no measured CPU price.",
-      "The six SRC SETUP values live in track memory only, shared across Parts until the machine is left or reloaded.",
+      "SRC SETUP follows the Part. Older drafts did not save these six controls and open at defaults.",
       "TONE selects four textures. BODY, RES and AIR each select two levels."
     ],
     "effectId": null

@@ -15,7 +15,13 @@ Double-tap an audio track key, go to the machine list, select HANDCLAP and press
 | E | BODY chooses light or full resonance | TAIL sets the noise level after the final strike |
 | F | DEC controls the length of the tail | FIXD repeats timing and texture offsets |
 
-BODY, RES and AIR change at 64. TONE changes at 32, 64 and 96. CLPS and FIXD take effect on the next trig. SNAP, SPRD, RAND and TAIL take effect at the next relevant strike. Other controls affect the playing voice. The SETUP values are temporary per track and shared across Parts. Leaving the machine resets them. They are kept outside FLEX's playback settings.
+BODY, RES and AIR change at 64. TONE changes at 32, 64 and 96. CLPS and FIXD take effect on the next trig. SNAP, SPRD, RAND and TAIL take effect at the next relevant strike. Other controls affect the playing voice. TONE spans 4–124 to keep the backing FLEX pitch in range. All four textures keep their thresholds.
+
+## Saving a sound
+
+The six SRC SETUP knobs belong to the track in its Part. Save the Part with FUNC + PART → SAVE. RELOAD recalls the saved settings on the next hit. Save the project separately for storage on the card. Switching away from HANDCLAP and assigning it again starts a fresh voice at defaults. Tracks from 0.1.0 open with default SETUP values because their edits existed only in memory. Hardware verification of 0.1.1 is pending.
+
+Like VECTOR, HANDCLAP stores six 7-bit values in the inactive NEIGHBOR setup row. A tag in the FLEX sensitivity slot distinguishes a saved patch from a new assignment. Edits update both working copies and leave the saved Part to the instrument. The player reads the playing Part at each accepted trig, skips idle control reads and uses a wrapping phase accumulator.
 
 ## Hear and build the draft
 

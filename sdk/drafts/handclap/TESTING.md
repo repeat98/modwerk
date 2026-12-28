@@ -51,3 +51,7 @@ Build: revision `fea0a5b2749f`, package `handclap.mwrm` SHA-256 `a40fc13f3cd74ee
 | Part changes | All 12 automated Part changes ran their own effects. Reload returned A01 Part 1 to its original saved digest, T5 focused and no mutes. |
 | Removal and reconnect | Both timed sets rolled back. The USB Audio function reconnected. Returned to release base 0.8.12, normal generation 0, with all 36 inventory entries identical. |
 | Pending | No permanent install, missing-machine project, project reload, power cycle, forced USB interruption, pool exhaustion or rollback with a page open. SETUP persistence is absent. Locks, scenes, LFO response, fast sequencer retrigs, MKI and player listening remain unqualified. |
+
+## Player feedback, 27 December 2026
+
+During the temporary MKII trial of 0.1.0 package `a40fc13f3cd7` on base 0.8.12 alongside 36 existing modules, jason-timm reported “Sounds good to me”. Timing, individual controls and persistence were not rated. The trial rolled back.

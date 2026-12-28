@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // build.py supplies the offline texture bank, envelope coefficients and controls.
 #include <stdint.h>
+#include "part.h"
 
 typedef struct {
     unsigned phase, seed, remaining, gap, snap, tail, ticks, blocks;
@@ -8,21 +9,80 @@ typedef struct {
 } Voice;
 
 static Voice voices[8] = {{.seed=1}};
-static volatile uint8_t setup[8][6];
-static uint8_t ready[8], owned[8];
+// Initialized data uses the cached module mapping.
+static volatile uint8_t setup[8][6] = {{56}};
+static uint8_t owned[8];
 
-static void prepare(unsigned t)
+#ifndef HC_HOST
+#define REG(a) (*(volatile uint32_t *)(uintptr_t)(a))
+#define BYTE(a) (*(volatile uint8_t *)(uintptr_t)(a))
+static uintptr_t bank_base(void)
 {
-    if (ready[t]) return;
-    for (unsigned i=0; i<6; ++i) setup[t][i] = hc_default[6+i];
-    ready[t] = 1;
+    uintptr_t b=REG(0x46c82456u);
+    return b>=0x40000000u && b<0x47f00000u ? b : 0;
 }
+static volatile uint8_t *working(uintptr_t b,unsigned part)
+{
+    return b ? (volatile uint8_t *)(b+0x8ed80u+part*HC_PART_SIZE) : 0;
+}
+static unsigned ui_part(void) { return BYTE(0x100b14cfu)&3u; }
+static unsigned selected(void) { return BYTE(0x100b14ccu)&7u; }
+static const volatile uint8_t *playing_part(void)
+{
+    return working(bank_base(),BYTE(0x80000003u)&3u);
+}
+static void mark_dirty(uintptr_t b, unsigned p)
+{
+    BYTE(b+0x95048u)|=(uint8_t)(1u<<p);
+    BYTE(0x100b145eu)|=(uint8_t)(1u<<p);
+    REG(b+0x9b332u)=1;
+    REG(0x100f8598u)=1;
+}
+static volatile uint8_t *shadow_part(unsigned p)
+{
+    return (volatile uint8_t *)(uintptr_t)(0x100a4eceu+p*HC_PART_SIZE);
+}
+#endif
 
 static int trigger(unsigned t, unsigned sample, unsigned flags)
 {
     (void)sample; (void)flags;
     if (t < 8) voices[t].pending = 1;
     return 0;
+}
+
+// Keep the hot loop independent of envelope state so its pointers, rate
+// and phase stay in registers. Top ten bits index the texture, unsigned
+// overflow wraps it. Negative products round toward zero as in /128.
+static inline void copy_one(volatile uint32_t *out, const int8_t *pcm, unsigned phase, unsigned amp)
+{
+    int product=pcm[phase>>22]*(int)amp;
+    uint32_t word=(uint32_t)(product/128)<<16;
+    out[0]=word;
+    out[1]=word;
+}
+
+#ifdef __m68k__
+__attribute__((noinline,optimize("O2")))
+#endif
+static unsigned copy_span(volatile uint32_t *out, const int8_t *pcm, unsigned phase,
+                          unsigned rate, unsigned amp, unsigned n)
+{
+    while (n>=4) {
+        copy_one(out,pcm,phase,amp);
+        copy_one(out+2,pcm,phase+rate,amp);
+        copy_one(out+4,pcm,phase+2*rate,amp);
+        copy_one(out+6,pcm,phase+3*rate,amp);
+        phase+=4*rate;
+        out+=8;
+        n-=4;
+    }
+    while (n--) {
+        copy_one(out,pcm,phase,amp);
+        phase+=rate;
+        out+=2;
+    }
+    return phase;
 }
 
 // Only accepted STARTs reach here. One voice per track, never a free-running clock.
@@ -42,12 +102,12 @@ static void play(Voice *v, const uint8_t *src, const volatile uint8_t *s,
     }
     const unsigned index = (src[0]>>5) | ((src[4]>>6)<<2) | ((s[1]>>6)<<3) | ((s[3]>>6)<<4);
     const int8_t *pcm = bank[index];
-    unsigned phase = v->phase, rate = 128 + s[0]*2;
+    unsigned phase = v->phase, rate = (128u + s[0]*2u)<<14;
     // At most three spans: one envelope boundary and one new strike.
     while (frames) {
         if (!v->gap) {
             v->seed = 1664525u*v->seed + 1013904223u;
-            phase = v->seed >> 14;
+            phase = v->seed & 0xffffc000u;
             v->snap = 5200 + 180*src[3];
             if (v->remaining) {
                 --v->remaining;
@@ -64,13 +124,8 @@ static void play(Voice *v, const uint8_t *src, const volatile uint8_t *s,
         unsigned amp = v->snap + v->tail;
         if (amp > 31000) amp = 31000;
         // Copy one mono texture to the stereo Q16 packet with a block gain.
-        for (unsigned i=0; i<n; ++i) {
-            int sample = pcm[(phase>>8)&1023] * (int)amp;
-            uint32_t word = (uint32_t)(sample/128) << 16;
-            *out++ = word;
-            *out++ = word;
-            phase += rate;
-        }
+        phase=copy_span(out,pcm,phase,rate,amp,n);
+        out+=2*n;
         v->gap -= n;
         frames -= n;
         v->ticks += n;
@@ -80,7 +135,7 @@ static void play(Voice *v, const uint8_t *src, const volatile uint8_t *s,
             if (++v->blocks == 24) {
                 v->blocks = 0;
                 v->seed = 1664525u*v->seed + 1013904223u;
-                phase = v->seed >> 14;
+                phase = v->seed & 0xffffc000u;
             }
             v->snap -= (v->snap*25 + 255)>>8;
             v->tail -= (v->tail*loss[src[5]] + 65535)>>16;
@@ -93,7 +148,7 @@ static void play(Voice *v, const uint8_t *src, const volatile uint8_t *s,
 static void leave(unsigned t)
 {
     if (t >= 8) return;
-    owned[t] = ready[t] = voices[t].active = voices[t].pending = 0;
+    owned[t] = voices[t].active = voices[t].pending = 0;
 }
 
 int hc_increment(uint32_t *increment, unsigned t)
@@ -103,8 +158,31 @@ int hc_increment(uint32_t *increment, unsigned t)
     return 1;
 }
 
+// The selected Part can differ from the playing Part. Refresh the voice
+// only at an accepted trig, not on every frame or during a screen redraw.
+static void render_samples(unsigned t, const volatile uint16_t *fp,
+                           volatile uint32_t *out, unsigned n)
+{
+    Voice *v=voices+t;
+    if (v->pending) read_setup(playing_part(),t,setup[t]);
+    if (!v->pending && !v->active) {
+        for (unsigned i=0;i<2*n;++i) out[i]=0;
+        return;
+    }
+    uint8_t src[6]={0};
+    src[0]=(fp[0]>>8)&127;
+    src[4]=(fp[4]>>8)&127;
+    src[5]=(fp[5]>>8)&127;
+    // Only sample the attack controls if a strike can start here.
+    if (v->pending || v->gap<n) {
+        src[1]=(fp[1]>>8)&3;
+        src[2]=(fp[2]>>8)&127;
+        src[3]=(fp[3]>>8)&127;
+    }
+    play(v,src,setup[t],out,n);
+}
+
 #ifndef HC_HOST
-#define REG(a) (*(volatile uint32_t *)(uintptr_t)(a))
 static int render(unsigned t, unsigned ping, unsigned start, unsigned end)
 {
     (void)ping;
@@ -114,11 +192,7 @@ static int render(unsigned t, unsigned ping, unsigned start, unsigned end)
     volatile uint32_t *packet = (volatile uint32_t *)(uintptr_t)REG(0x80001c80u);
     packet[0]=n; packet[1]=start; packet[2]=0x04000000u; packet[3]=start<<26;
     if (n) {
-        prepare(t);
-        const volatile uint16_t *fp = (const volatile uint16_t *)(uintptr_t)REG(0x800062a8u);
-        uint8_t src[6];
-        for (unsigned i=0; i<6; ++i) src[i]=(fp[i]>>8)&127;
-        play(&voices[t], src, setup[t], packet+4, n);
+        render_samples(t,(const volatile uint16_t *)(uintptr_t)REG(0x800062a8u),packet+4,n);
     }
     REG(0x80001c80u)=(uint32_t)(uintptr_t)(packet+4+2*n);
     return 0;
@@ -130,23 +204,16 @@ static void strikes(char *out, int value)
     out[0] = (char)('1'+(value&3)); out[1]=0;
 }
 
-#ifndef HC_HOST
-static unsigned selected(void)
-{
-    return *(volatile uint8_t *)(uintptr_t)0x100b14ccu & 7u;
-}
-#endif
-
-// Keep experimental SETUP controls outside FLEX's playback flags.
 static unsigned edit(unsigned index, int delta)
 {
     if (index>=6) return 0;
-    unsigned t=selected();
-    prepare(t);
-    int v=setup[t][index]+delta;
-    if (v<0) v=0;
-    if (v>=hc_count[6+index]) v=hc_count[6+index]-1;
-    setup[t][index]=(uint8_t)v;
+    unsigned t=selected(), p=ui_part();
+    uintptr_t b=bank_base();
+    uint8_t scratch[6];
+    volatile uint8_t *part=working(b,p);
+    volatile uint8_t *live=part==playing_part() ? setup[t] : scratch;
+    if (store_setup(part,shadow_part(p),t,index,delta,live))
+        mark_dirty(b,p);
     return 1;
 }
 
@@ -157,9 +224,10 @@ static void setup_widget(uintptr_t x,int y,int slot,int value,unsigned flags,con
     (void)value;
     if ((unsigned)slot>=6) return;
     unsigned t=selected();
-    prepare(t);
+    uint8_t values[6];
+    read_setup(working(bank_base(),ui_part()),t,values);
     uintptr_t draw = slot==5 ? MODWERK_PAGE_SWITCH : 0x400479b4u;
-    ((Widget)draw)(x,y,slot,setup[t][slot],flags,fmt,surface);
+    ((Widget)draw)(x,y,slot,values[slot],flags,fmt,surface);
 }
 
 static uint8_t page[MODWERK_PAGE_BYTES] __attribute__((aligned(4)));
@@ -178,6 +246,9 @@ static void init_page(void)
         modwerk_page_control(page,i,hc_name[i],hc_default[i],hc_count[i],i==1 ? strikes : 0);
         if (i>=6) modwerk_page_put32(page,0x132+4*i,(uint32_t)(uintptr_t)setup_widget);
     }
+    defaults[11]=0;
+    // Keep the FLEX pitch byte valid even if HANDCLAP is absent at boot.
+    modwerk_page_put32(page,0xa2,4);
     modwerk_page_put32(page,0x1c6,0x11111111u);
     modwerk_page_put32(page,0x1c2,0x1111u);
     built=1;
