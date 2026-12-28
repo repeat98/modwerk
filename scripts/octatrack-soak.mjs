@@ -150,6 +150,19 @@ export function landed(patterns) {
   return n
 }
 
+/** Why a run that stayed healthy proves nothing, or null: it sent program changes to another pattern than the one it
+ * started on and the unit never left that pattern, so it ignored them and no transition was tested. `ops` are the
+ * operations sent. A run that sent none, or only the pattern it started on, has no change to show. */
+export function ignored(ops, patterns, pcChannel = 1) {
+  const start = patterns.find(Boolean)
+  if (!start || landed(patterns)) return null
+  const sent = ops.flatMap(op => op.send.map(([, words]) => words)).filter(words => /^c[0-9a-f]/.test(words)).map(words => parseInt(words.slice(2, 4), 16))
+  if (!sent.some(program => program !== start[0] * 16 + start[1])) return null
+  return `no program change landed: ${sent.length} sent on MIDI channel ${pcChannel}, and the pattern never changed. In PROJECT > MIDI > SYNC ` +
+    'switch on RECV under PROG CH and under TRANSP, and set the PROG CH RECV channel to the one the soak sends on ' +
+    '(--pc-channel, in test:procedure --soak-pc-channel; CH AUTO is the AUTO channel of MIDI > CHANNELS). Then run the soak again'
+}
+
 /** Achieved pace, pattern changes that landed and health-read times for the report. */
 export function summarize({ done, ms, reads, cpu, patterns = [] }) {
   const sorted = [...reads].sort((a, b) => a - b), at = q => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : null
@@ -228,7 +241,7 @@ async function play(run, { socket, midi, until = run.ops.length, settleMs = 2000
     const v = judge(await health(), Date.now())
     if (v) failure = { at: ops.at(-1)?.i ?? -1, after: true, ...v }
   }
-  return { failure, summary: summarize({ done, ms: Date.now() - start, reads, cpu, patterns }) }
+  return { failure, ignored: failure ? null : ignored(ops.slice(0, done), patterns, run.pcChannel), summary: summarize({ done, ms: Date.now() - start, reads, cpu, patterns }) }
 }
 
 /** Reads the unit's own records of what went wrong: the stall and crash records and the diagnostics log. */
@@ -289,7 +302,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else { const n = await shrink(count, fails); result = { status: 'shrunk', shortest: n, last: run.ops.slice(Math.max(0, n - 5), n), tries } }
   } else {
     const r = await play(run, { ...options, until })
-    result = { status: r.failure ? 'failed' : 'passed', failure: r.failure, summary: r.summary }
+    // Not in --shrink: a prefix without a landed change does not reproduce the failure it looks for.
+    const failure = r.failure ?? (r.ignored ? { reason: 'program changes ignored', detail: r.ignored } : null)
+    result = { status: failure ? 'failed' : 'passed', failure, summary: r.summary }
     if (r.failure) {
       result.operation = run.ops[r.failure.at] ?? null
       if (r.failure.reason !== 'link') result.evidence = await evidence(socket)
@@ -298,6 +313,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   midi.close()
   writeFileSync(logFile, JSON.stringify({ run, ...result, failure: result.failure }, null, 1) + '\n')
   console.log(JSON.stringify({ status: result.status, failure: result.failure, shortest: result.shortest, summary: result.summary }))
-  if (result.status === 'failed') console.error(`Failed at operation ${result.failure.at} (${result.failure.reason}). Replay: node scripts/octatrack-soak.mjs --replay ${logFile} ; shortest prefix: add --shrink --reset BUILD_DIR.`)
+  if (result.failure?.reason === 'program changes ignored') console.error(result.failure.detail)
+  else if (result.status === 'failed') console.error(`Failed at operation ${result.failure.at} (${result.failure.reason}). Replay: node scripts/octatrack-soak.mjs --replay ${logFile} ; shortest prefix: add --shrink --reset BUILD_DIR.`)
   process.exit(result.status === 'passed' || result.status === 'shrunk' ? 0 : 1)
 }
