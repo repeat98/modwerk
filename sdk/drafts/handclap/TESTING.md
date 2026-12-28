@@ -69,3 +69,11 @@ Revision `43957ab889b3`, package SHA-256 `038b5473f89dcfcdc02a676f1947eef090d415
 | Stress | Seed 1117086935 completed 2,400 operations including 725 pattern changes. USB refusals rose during polling. The soak reported no failure. |
 | Restore | Restored Part 2 from its verified identical Part 3 duplicate. Parts 1–3 working and saved digests matched their starting values before reboot. The timed set rolled back. Release 0.8.12 returned with all 36 inventory entries identical. Release mode does not expose Part memory for a second check. |
 | Untested | Project save and reload, power cycle, missing machine, permanent install, MKI, per-track recall beyond T1, loaded recording stress and player listening on this build. |
+
+### MKII power cycle on release base 0.8.12, 28 December 2026
+
+Installed the same 0.1.1 package `038b5473f89d` alongside the 37 modules present at the start of this separate test. Before and after the physical power cycle, USB reported HANDCLAP in Part 1 on T1 and T2, 38 live and saved modules and nothing missing.
+
+Jason reported saving HCTEST with different sounds on T1 and T2. After startup he confirmed all six SRC and six SRC SETUP settings on each track survived and both tracks sounded the same. The release base exposes the assignments over USB. Knob values and listening results are player observations. An explicit project RELOAD was not tested in this run.
+
+After Jason switched to MODTEST A01, USB showed HANDCLAP free for removal. Removal saved successfully. All 37 original inventory entries matched byte for byte, with 37 saved, 37 live and nothing missing.
