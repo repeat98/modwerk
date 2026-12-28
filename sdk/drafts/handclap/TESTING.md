@@ -55,3 +55,17 @@ Build: revision `fea0a5b2749f`, package `handclap.mwrm` SHA-256 `a40fc13f3cd74ee
 ## Player feedback, 27 December 2026
 
 During the temporary MKII trial of 0.1.0 package `a40fc13f3cd7` on base 0.8.12 alongside 36 existing modules, jason-timm reported “Sounds good to me”. Timing, individual controls and persistence were not rated. The trial rolled back.
+
+## 0.1.1-experimental on MKII OS 1.40C, 28 December 2026
+
+Revision `43957ab889b3`, package SHA-256 `038b5473f89dcfcdc02a676f1947eef090d41566ab8f5bc69cd264135c228bac`. Temporary development base `618011e04bb50ad5`, MODTEST A01. Draft doctor, build identification, cost model and hardware steps 6–10 passed. No emulator rehearsal. Partial manual pass. Player evaluation of this build pending.
+
+| Case | Observation |
+| --- | --- |
+| Part save and reload | On T1 Part 2, saved PITC, RES, RAND, AIR, TAIL and FIXD at 72, 45, 52, 85, 96 and 1. Changed them to 40, 85, 21, 34, 50 and 0. Only the working copy changed. RELOAD restored the entire saved Part byte for byte. Switching to Part 3 and back retained all six. |
+| Repeat after recall | With USB Audio 0.4.3, two aligned FIXD hits on T1 differed by at most 9.54e-7 full scale over the first 22,050 samples at 44.1 kHz. |
+| Load | On A01 with USB Audio idle, six-second playback means were 36.2% for the edited four-strike sound and 30.5% for STATIC. The 5.7 point difference was unchanged from 0.1.0. Automated T1 and T5 render peaks were 6.2% and 9.7%. Repeated hits added 2.0 points each over quiet. No consistent CPU saving measured. |
+| Multiple tracks | Two picks succeeded, T3–T8 were refused. With the test allowance raised, adding T1, T3, T6 and T7 increased peak frame use by 4.8, 9.2, 13.1 and 13.1 points cumulatively. The procedure returned the allowance to 45%. Keep the reservation pending further measurements. |
+| Stress | Seed 1117086935 completed 2,400 operations including 725 pattern changes. USB refusals rose during polling. The soak reported no failure. |
+| Restore | Restored Part 2 from its verified identical Part 3 duplicate. Parts 1–3 working and saved digests matched their starting values before reboot. The timed set rolled back. Release 0.8.12 returned with all 36 inventory entries identical. Release mode does not expose Part memory for a second check. |
+| Untested | Project save and reload, power cycle, missing machine, permanent install, MKI, per-track recall beyond T1, loaded recording stress and player listening on this build. |

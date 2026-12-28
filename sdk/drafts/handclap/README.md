@@ -19,7 +19,7 @@ BODY, RES and AIR change at 64. TONE changes at 32, 64 and 96. CLPS and FIXD tak
 
 ## Saving a sound
 
-The six SRC SETUP knobs belong to the track in its Part. Save the Part with FUNC + PART → SAVE. RELOAD recalls the saved settings on the next hit. Save the project separately for storage on the card. Switching away from HANDCLAP and assigning it again starts a fresh voice at defaults. Tracks from 0.1.0 open with default SETUP values because their edits existed only in memory. Hardware verification of 0.1.1 is pending.
+The six SRC SETUP knobs belong to the track in its Part. Save the Part with FUNC + PART → SAVE. RELOAD recalls the saved settings on the next hit. Save the project separately for storage on the card. Switching away from HANDCLAP and assigning it again starts a fresh voice at defaults. Tracks from 0.1.0 open with default SETUP values because their edits existed only in memory. Part reload and switching passed on MKII OS 1.40C. Project reload and power cycling remain untested.
 
 Like VECTOR, HANDCLAP stores six 7-bit values in the inactive NEIGHBOR setup row. A tag in the FLEX sensitivity slot distinguishes a saved patch from a new assignment. Edits update both working copies and leave the saved Part to the instrument. The player reads the playing Part at each accepted trig, skips idle control reads and uses a wrapping phase accumulator.
 
