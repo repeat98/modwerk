@@ -987,17 +987,17 @@
     {
       "id": "smart-reload",
       "octabam": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/smart-reload/0.1.0-experimental.mwrm",
-      "abi": 7,
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/smart-reload/0.2.0-experimental.mwrm",
+      "abi": 8,
       "features": 1,
-      "sites": 1,
+      "sites": 3,
       "copies": 0,
       "fills": 0,
       "name": "Smart Reload",
       "module": "35c9a4f1",
-      "bytes": 1062,
-      "sha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def"
+      "bytes": 1586,
+      "sha256": "1fcd881ca7590ac20568850b2a9895679a07f61d09786ff939d5840109994c80"
     },
     {
       "id": "void",
@@ -1083,17 +1083,17 @@
     {
       "id": "defrost",
       "octabam": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/defrost/0.1.0-experimental.mwrm",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/defrost/0.2.0-experimental.mwrm",
       "abi": 8,
-      "features": 0,
+      "features": 128,
       "sites": 0,
       "copies": 0,
       "fills": 0,
       "name": "Defrost",
       "module": "b564073e",
-      "bytes": 940,
-      "sha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a"
+      "bytes": 2932,
+      "sha256": "94de758151459687a15a91219eaa5f1b5b5f6b747cc5d574e6b50b12539bde5e"
     },
     {
       "id": "quick-fill-trig-condition",
@@ -1582,6 +1582,28 @@
       "module": "7d0c43be",
       "bytes": 14424,
       "sha256": "f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427"
+    },
+    {
+      "id": "threshold-slices",
+      "sources": [
+        "sdk/octabam/modules/threshold-slices/device_module.c",
+        "sdk/octabam/modules/threshold-slices/threshold.c",
+        "sdk/octabam/modules/threshold-slices/device_font.c"
+      ],
+      "subscribe": [
+        "ot_sample_editor_actions:ts_sample_action:60"
+      ],
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/threshold-slices/0.2.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "threshold-slice",
+      "module": "768a69b3",
+      "bytes": 9020,
+      "sha256": "b6e297c64d8f92494da25d05defae1b6c0542bce0383e2ac476f0c9c8c342ec6"
     }
   ],
   "usbAudio": {
