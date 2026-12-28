@@ -57,32 +57,52 @@ static int trigger(unsigned t, unsigned sample, unsigned flags)
 static inline void copy_one(volatile uint32_t *out, const int8_t *pcm, unsigned phase, unsigned amp)
 {
     int product=pcm[phase>>22]*(int)amp;
-    uint32_t word=(uint32_t)(product/128)<<16;
+    // |product| <= 128*31000 < 2^25. Its top seven bits are therefore
+    // exactly 127 for negative products and zero otherwise. Bias before
+    // dropping seven fractional bits to preserve truncation toward zero.
+    uint32_t x=(uint32_t)product;
+    uint32_t word=((x+(x>>25))>>7)<<16;
     out[0]=word;
     out[1]=word;
 }
 
+// Keep the accumulated phase instead of reconstructing it with a multiply.
 #ifdef __m68k__
-__attribute__((noinline,optimize("O2")))
+__attribute__((noinline,optimize("O2","no-tree-scev-cprop")))
 #endif
 static unsigned copy_span(volatile uint32_t *out, const int8_t *pcm, unsigned phase,
                           unsigned rate, unsigned amp, unsigned n)
 {
-    while (n>=4) {
-        copy_one(out,pcm,phase,amp);
-        copy_one(out+2,pcm,phase+rate,amp);
-        copy_one(out+4,pcm,phase+2*rate,amp);
-        copy_one(out+6,pcm,phase+3*rate,amp);
-        phase+=4*rate;
-        out+=8;
-        n-=4;
-    }
-    while (n--) {
+    volatile uint32_t *end=out+2*n;
+    if (n&1) {
         copy_one(out,pcm,phase,amp);
         phase+=rate;
         out+=2;
     }
+    while (out!=end) {
+        copy_one(out,pcm,phase,amp);
+        phase+=rate;
+        copy_one(out+2,pcm,phase,amp);
+        phase+=rate;
+        out+=4;
+    }
     return phase;
+}
+
+// The packet still needs both channels written when the voice is idle.
+static inline void silence(volatile uint32_t *out, unsigned frames)
+{
+    while (frames>=4) {
+        out[0]=0; out[1]=0; out[2]=0; out[3]=0;
+        out[4]=0; out[5]=0; out[6]=0; out[7]=0;
+        out+=8;
+        frames-=4;
+    }
+    while (frames--) {
+        out[0]=0;
+        out[1]=0;
+        out+=2;
+    }
 }
 
 // Only accepted STARTs reach here. One voice per track, never a free-running clock.
@@ -97,7 +117,7 @@ static void play(Voice *v, const uint8_t *src, const volatile uint8_t *s,
         if (s[5]) v->seed = 0;
     }
     if (!v->active) {
-        for (unsigned i=0; i<frames*2; ++i) out[i] = 0;
+        silence(out,frames);
         return;
     }
     const unsigned index = (src[0]>>5) | ((src[4]>>6)<<2) | ((s[1]>>6)<<3) | ((s[3]>>6)<<4);
@@ -166,7 +186,7 @@ static void render_samples(unsigned t, const volatile uint16_t *fp,
     Voice *v=voices+t;
     if (v->pending) read_setup(playing_part(),t,setup[t]);
     if (!v->pending && !v->active) {
-        for (unsigned i=0;i<2*n;++i) out[i]=0;
+        silence(out,n);
         return;
     }
     uint8_t src[6]={0};

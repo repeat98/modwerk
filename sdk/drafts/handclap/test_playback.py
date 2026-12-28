@@ -129,8 +129,39 @@ static unsigned run(unsigned split)
     } while(voices[track].active);
     return n;
 }
+// Compare against the original signed division for every legal gain
+// and every possible texture byte, including negative exact multiples.
+static void sample_path(void)
+{
+    int8_t pcm[256];
+    for (int i=0;i<256;++i) pcm[i]=(int8_t)(i-128);
+    volatile uint32_t pair[2];
+    for (unsigned amp=0;amp<=31000;++amp) {
+        for (unsigned i=0;i<256;++i) {
+            copy_one(pair,pcm,i<<22,amp);
+            uint32_t want=(uint32_t)((int)pcm[i]*(int)amp/128)<<16;
+            assert(pair[0]==want && pair[1]==want);
+        }
+    }
+    for (unsigned n=0;n<=16;++n) {
+        uint32_t buf[34];
+        memset(buf,0xff,sizeof buf);
+        unsigned phase=0xfff00000u, rate=382u<<14;
+        unsigned next=copy_span(buf+1,bank[7],phase,rate,31000,n);
+        for (unsigned i=0;i<n;++i) {
+            uint32_t want=(uint32_t)(bank[7][phase>>22]*31000/128)<<16;
+            assert(buf[1+2*i]==want && buf[2+2*i]==want);
+            phase+=rate;
+        }
+        assert(phase==next && buf[0]==UINT32_MAX && buf[1+2*n]==UINT32_MAX);
+        silence(buf+1,n);
+        for (unsigned i=0;i<2*n;++i) assert(buf[1+i]==0);
+        assert(buf[0]==UINT32_MAX && buf[1+2*n]==UINT32_MAX);
+    }
+}
 int main(void)
 {
+    sample_path();
     frame_path();
     persistence();
     uint32_t increment=42;
