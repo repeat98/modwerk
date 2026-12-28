@@ -44,7 +44,7 @@ Declared DSP cost, which the pedal adds up per patch: 160 of 225, ten times the 
 ## Saved patch through a power cycle
 
 - Development build (Weft 0.10, same knobs and effect ID): a stored patch with Ferric, Weft and a stock effect came back the same except one step on CUT, which the tester reports having touched. PASS.
-- This file: the same patch came back with T-Res in it, switched on, and seven of nine knobs the same. CUT read 41 instead of 42 and RESO +47 instead of +54. The tester had been asked to turn a knob before the reading and AUTO SAVE stores such changes, but it is not confirmed that these two were turned. The other 49 patches read the same. No clear result for this file.
+- This file: the same patch came back with T-Res in it, switched on, and seven of nine knobs the same. CUT read 41 instead of 42 and RESO +47 instead of +54. The tester reports having turned both after the restart, and AUTO SAVE stores such changes. The other 49 patches read the same. PASS.
 
 ## Test procedure: tres 1.0.0, 28 December 2026
 
@@ -61,7 +61,7 @@ Edge cases for this change:
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| Saved patch after a power cycle | the pedal finds an effect by its ID | a stored patch read over USB before and after | passed on the development build; two knobs differ on this file, see above |
+| Saved patch after a power cycle | the pedal finds an effect by its ID | a stored patch read over USB before and after | passed; the two knobs that differ were turned by the tester, see above |
 | Long chain | it is the heaviest of the listed effects | on the pedal, behind Ferric and before a stock effect | 28.8 % on average, longest block 44.0 %, no late block |
 | A knob turned quickly | TIME moves the delay lines | on the pedal over MIDI | late blocks, as with Ferric; not listened to |
 | Extreme RESO, WEAVE and CROSS | it howls by itself | `check.py` on the source | stays below full scale |
