@@ -3,7 +3,7 @@
  "unused": {
   "ev_bank_write": "added in #1564 for MIDI Scenes and Kits, which keep data per project, bank and Part; first module pending",
   "ev_project_reload": "added in #1564 for MIDI Scenes and Kits, which keep data per project, bank and Part; first module pending",
-  "ev_audio_step": "step hook at index 64 (#2271) for Play Modes, which patches its site today, and Seq Pos (draft, #2269); Play Modes subscribes at its next release, which ships with this base, Seq Pos once the hook is in a base",
+  "ev_audio_step": "step hook (#2271) for Play Modes, which patches its site today and subscribes at its next release, and Seq Pos (draft, #2269), which subscribes once a base has the hook",
   "ev_hook_reserved_66": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_67": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
