@@ -36,12 +36,10 @@ Add Ferric to your set and sync the set from the pedal page over USB, or install
 
 ## Compatibility and limitations
 
-- Not yet tested on a pedal in this exact file: 1.0.0 renames the build that was played and measured on an MS-70CDR.
 - A SYNC note longer than about 4 seconds plays at half its length: at 120 BPM that is 1/4 x8, at 60 BPM 1/4 x4 and up. A head beyond 4 seconds is silent.
 - The echo is mono: it takes the sum of left and right and plays the same on both sides. The dry signal stays stereo.
 - Switching the effect off does not stop repeats that build up by themselves. Turn F.B or MIX down.
-- Not yet tested on a pedal: tapping the tempo, and a saved patch after a power cycle.
-- Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP.
+- Tested on an MS-70CDR with MIDISTOMP 2.0.5. Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP.
 - DSP 70 of the patch's 225 (300 with MIDISTOMP 2).
 
 ## Tests and measurements
