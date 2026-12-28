@@ -229,10 +229,10 @@
   },
   "media": [
     {
-      "path": "media/thumbnail.svg",
+      "path": "media/thumbnail.png",
       "kind": "thumbnail",
       "caption": "Ferric thumbnail",
-      "alt": "Conceptual drawing of Ferric: two tape reels, three playback heads and fading repeats",
+      "alt": "Drawing of Ferric: a tape loop passing one record head and three playback heads, with a fading repeat under each",
       "credit": "Modwerk",
       "license": "MIT",
       "source": "Original illustration for Modwerk's library."
