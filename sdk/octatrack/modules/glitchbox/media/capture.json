@@ -1,22 +1,22 @@
 {
   "firmware": "1.40C",
   "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
-  "packageSha256": "9dec78808d1dcaec2b275ceb57782c2fcbc358cd566d02f9a67f7fb440de609c",
-  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Glitchbox (package 9dec7880) kept beside 25 modules; the author's project, pattern A01, a track's FX2 on Glitchbox with TYPE STUT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's captures on the same base.",
+  "packageSha256": "f3a0dc68a265a442c417038a0f4789c1efe1ea8b5fc73ccc96ed7d1f7859cba2",
+  "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Glitchbox 0.1.1 (package f3a0dc68) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX2 on Glitchbox at its defaults; transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after.",
   "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
   "screens": [
     {
       "path": "media/ot-location.png",
-      "sha256": "adde3e62627b7c351adf0acc65e8fe39bfafb168ae9e427d026823493192a18a",
+      "sha256": "d801bc9e39db1614a5f27c8c852a8271934ff0934df84f059215d345d003e909",
       "keys": "TRACK, FUNC+FX2",
       "shows": "FX2 SETUP: Glitchbox selected at the end of the effect list; TYPE (STUT), DIRT, VAR, WIDE, RAND and DGRD"
     },
     {
       "path": "media/ot-controls.png",
-      "sha256": "8e0e6438138f7fe5916f07486187041a71311b973af2803414fc651b28122b06",
+      "sha256": "fa9f0cb4b29be7b876481d6fe7cd7510ab2df9fb3be959cc181c7fc1e62cd509",
       "keys": "FX2",
       "shows": "FX2 main page: TIME, ACT, SHAP, RPT, MIX, TAIL"
     }
   ],
-  "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+  "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
 }
