@@ -218,12 +218,12 @@ class ColdFireTests(unittest.TestCase):
     def test_the_table(self):
         registry = json.loads((ROOT / 'sdk/machines/octatrack/events.json').read_text(encoding='utf-8'))
         table = next(e for e in registry['events'] if e['event'] == 'ot_envelope_tempo')
-        self.assertEqual((table['index'], table['kind'], table['record']), (93, 'table', 4))
+        self.assertEqual((table['index'], table['kind'], table['record']), (108, 'table', 4))
 
     @unittest.skipUnless(all(shutil.which('m68k-elf-' + t) for t in ('as', 'objdump')), 'no ColdFire binutils')
     def test_it_assembles_with_and_without_the_table(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for flags, calls in (((), 0), (('--defsym', 'MW_ENVELOPE_ROW=356'), 1)):
+            for flags, calls in (((), 0), (('--defsym', 'MW_ENVELOPE_ROW=416'), 1)):
                 out = tmp + '/e.o'
                 subprocess.run(['m68k-elf-as', '-mcpu=54455', *flags, str(KIT / 'envelope_tempo.s'), '-o', out], check=True)
                 code = subprocess.check_output(['m68k-elf-objdump', '-dr', out], text=True)
