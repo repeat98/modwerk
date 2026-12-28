@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "module": "smart-reload",
-  "version": "0.1.0-experimental",
-  "sourceSha256": "6c89ddbf42ae9f233083b8c86b4f4dc53e20f5d9fdb842a8096c7b0ef4fe82bd",
+  "version": "0.2.0-experimental",
+  "sourceSha256": "2f0b1b0c76215fcf4a89d415c248c957e1b891f427978630095b6e1ed2a767d9",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 19950000,
+    "measured": 42033,
     "budget": 26600000,
-    "method": "Timed on the developer's MKI (OS 1.40C, development twin 46c30886 of base 0.8.2, RAM-booted), package 86454243 in a 115 s trial over USB, arranger mode, stopped, 30 November 2026: five pairs of `npm run device -- do 'NO screen'` then `do 'FUNC+CUE screen'` calls, 303-353 ms and 372-398 ms; each FUNC+CUE screen already showed stock's reload message. Within each pair the press took 40-75 ms more: the press, stock's reload, the module's row scan and stock's redraw together took at most 75 ms, here counted as 75 ms x 266 MHz = 19,950,000 cycles, an upper bound that includes the USB link's jitter, not an instruction count. The row taken was row 0 (the developer's arrangement); the module's own scan for a row further down reads at most 256 rows of 22 bytes per side, a few thousand instructions. The same timing on package f6236768 (29 November) gave 366-377 against 302-310 ms. ot_emu did not reach the reload from FUNC+CUE (a watch on 0x4004aab4 saw no hit), so no emulator count."
+    "method": "Measured in ot_emu (emulator, not hardware) with sound, MKII panel, development build of a local combined base 0.8.11 (cf0e6ea6, identity 8d7eda73), package 1fcd881c alone, on a test card, 26 December 2026: executed ColdFire instructions, not chip cycles, from the entry of stock's reload (0x4004aab4, where the module steps in) to stock's message box (0x4005a2b8). The window holds stock's reload, the module's row scan and scene writes, and any interrupts. FUNC + CUE on arranger row 1, whose scenes the module put back: 24,288 to 42,033 over 27 presses, stopped and playing. Pattern mode, one press: 20,223. Not measured: a row far down a long arrangement (the scan reads at most 256 rows a side), and a Kit's reload beside Kits. 0.1.0's figure (19,950,000 cycles) was a time over USB on an MKI, an upper bound, and does not compare with this one."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "The developer's MKI, the same trial, arranger mode: 20 cycles of `do 'PLAY w600 FUNC+CUE w250 gap STOP w150 FUNC+MIDI w250 RIGHT YES w300 NO w100'` (FUNC+CUE while playing, STOP, a Part change through the MKI's Part window between presses). Every cycle answered; the longest gap between audio frames read after each press was 397-424 us (a frame is 362.8 us); `health` afterwards: errors 0, crash records 0, stall records 3 (as before the run), ticks advancing. Over half the deadline only because the bound counts the whole USB round trip's difference. The trial rolled back by itself; the unit was put back to Part 1 in pattern mode."
+    "method": "ot_emu, the same base, package and card, 26 December 2026: 20 cycles of PLAY in arranger mode, FUNC + CUE on row 1 (pattern A04, Part 4) while playing, STOP, then pattern A01 to Part 2 and back to Part 1. ROW SCENES RELOADED showed 20 times out of 20; at the end no stall, no crash record, no loader error, and the module was still installed. Not run on a unit with this version."
   }
 }

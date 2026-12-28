@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 3,
+  "id": "gloaming",
+  "name": "Gloaming",
+  "version": "1.0.0",
+  "machine": "zoom-ms-70cdr",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg: Gloaming",
+      "berbasoft: Ziddle's C effect SDK, whose runtime is in the file"
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "source": {
+    "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+    "revision": "e79ed1507ed71b80411489712760c5afe09d0d03",
+    "path": "src/custom/gloaming"
+  },
+  "presentation": {
+    "label": "GLOAMING",
+    "family": "Reverb",
+    "summary": "A lush, moving 1970s-style digital reverb with hall, plate, room and space, and a pre-delay that can follow the tapped tempo.",
+    "overview": "Gloaming is a stereo reverb in the manner of 1970s digital units: grainy at the start, then wide and slowly moving. Four modes run from a quick hall to a space that swells in, decay goes up to 30 seconds, and the lows can ring longer or shorter than the rest.",
+    "highlights": [
+      "Hall, plate, room and space",
+      "Decay from a fraction of a second to 30 seconds",
+      "Pre-delay in milliseconds or in fifteen note values that follow the tapped tempo",
+      "The tail rings out when you switch the effect off"
+    ],
+    "usage": [
+      "Add Gloaming to a patch from the Delay group and play a chord: you hear a three-second hall behind it.",
+      "Turn MODE to SPACE and DECAY up for a slow swell, and MOD for more movement in the tail.",
+      "Set SYNC to a note value and tap the tempo, so the reverb answers on the beat."
+    ]
+  },
+  "access": {
+    "location": "The pedal's effect list, Delay group, as Gloaming.",
+    "steps": [
+      "Add Gloaming to a patch from the effect list (Delay group).",
+      "Its knobs are on three pages: DECAY, MIX, MODE; PreD, TONE, MOD; BASS, SYNC."
+    ],
+    "screenshots": [
+      "media/gloaming-screen.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "DECAY",
+      "default": 50,
+      "doc": "Time for the sound to fade, 0.3 to 30 s (stored as 0 to 100, so the default 50 is 3 s).",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 35,
+      "doc": "The dry signal stays full up to 50; at 100 you hear the reverb only.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "doc": "HALL answers at once, PLATE is dense, ROOM fills up, SPACE swells in over a third of a second.",
+      "labels": [
+        "HALL",
+        "PLATE",
+        "ROOM",
+        "SPACE"
+      ]
+    },
+    {
+      "name": "PreD",
+      "default": 20,
+      "doc": "Pre-delay in milliseconds, 0 to 200, used while SYNC is off.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 60,
+      "doc": "Highs in the reverb.",
+      "labels": null
+    },
+    {
+      "name": "MOD",
+      "default": 40,
+      "doc": "Movement in the tail; 0 is still.",
+      "labels": null
+    },
+    {
+      "name": "BASS",
+      "default": 75,
+      "doc": "How long the lows ring: 0 is down to half as long, 50 the same as the rest, 100 up to twice.",
+      "labels": null
+    },
+    {
+      "name": "SYNC",
+      "default": 0,
+      "doc": "Pre-delay as a note value at the tapped tempo, or MIDI clock with MIDISTOMP. A note longer than about 3.25 seconds plays at half its length, or a quarter if half is still too long.",
+      "labels": [
+        "Off",
+        "1/16",
+        "1/8 triplet",
+        "1/16 dotted",
+        "1/8",
+        "1/4 triplet",
+        "1/8 dotted",
+        "1/4",
+        "1/4 dotted",
+        "1/4 x2",
+        "1/4 x3",
+        "1/4 x4",
+        "1/4 x5",
+        "1/4 x6",
+        "1/4 x7",
+        "1/4 x8"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "2.10"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Very short DECAY settings last longer than their number: 0.6 to 0.9 s at 0.5 s.",
+      "Held notes build up at long DECAY: a steady tone can come out more than 20 dB louder at 30 s. Turn MIX or the level down first. It always fades.",
+      "A SYNC note longer than about 3.25 seconds plays at half its length, or a quarter if half is still too long.",
+      "The tempo was tested on MIDI clock; tapping it with the footswitch is not tested on this effect.",
+      "Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP."
+    ]
+  },
+  "platform": {
+    "kind": "zdl",
+    "file": "GLOAMING.ZDL",
+    "effectId": {
+      "gid": 8,
+      "fxid": 443
+    },
+    "effectVersion": "1.00",
+    "dspCost": 80,
+    "binary": {
+      "sha256": "d5b87e425e986745568b2af1448229aafa8ac7327da0ab8ef645913e86a191e2",
+      "bytes": 19832,
+      "release": {
+        "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+        "tag": "gloaming-1.00",
+        "asset": "GLOAMING.ZDL"
+      }
+    },
+    "screen": "static",
+    "pedals": [
+      {
+        "machine": "zoom-ms-70cdr",
+        "firmware": "2.10",
+        "status": "confirmed",
+        "report": "TESTING.md"
+      }
+    ]
+  },
+  "resources": {
+    "memoryBytes": 19832,
+    "fastBytes": null,
+    "load": {
+      "display": "DSP 80 of 225 per patch",
+      "method": "static",
+      "conditions": "The cost Gloaming declares, ten times its measured load rounded up: 6.9 % on average at the defaults, 7.8 % at worst on an MS-70CDR with MIDISTOMP 2.0.5, measured on this file."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "1.0.0",
+    "sourceSha256": "d5b87e425e986745568b2af1448229aafa8ac7327da0ab8ef645913e86a191e2",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.5",
+      "testedOn": "2026-12-28",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The release file was installed over USB and read back identical. DSP load, the tails of all four modes and the synced pre-delay on MIDI clock were measured on the pedal; a saved patch came back after a power cycle.",
+      "limitations": [
+        "MIDISTOMP 2.0.5 on Zoom's 2.10, not Zoom's 2.10 alone.",
+        "The tempo was tested on MIDI clock; tapping it with the footswitch is not tested on this effect."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The release file was installed over USB and read back identical. DSP load, the tails of all four modes and the synced pre-delay on MIDI clock were measured on the pedal; a saved patch came back after a power cycle. The file has no code from Zoom's effects and passes Ziddle's loader check.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Add Gloaming to a patch from the Delay group and play a chord: you hear a three-second hall behind it.",
+          "Turn MODE to SPACE and DECAY up for a slow swell, and MOD for more movement in the tail.",
+          "Set SYNC to a note value and tap the tempo, so the reverb answers on the beat."
+        ]
+      },
+      "screenshots": [
+        "media/gloaming-screen.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND 0BSD",
+    "file": "LICENSE",
+    "declaration": "Gloaming is MIT (Jannik Aßfalg). The file also holds Ziddle's effect runtime (0BSD)."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.png",
+      "kind": "thumbnail",
+      "caption": "Gloaming thumbnail",
+      "alt": "Drawing of Gloaming: a low sun over water, with dotted rings thinning out around it",
+      "credit": "Modwerk",
+      "license": "MIT",
+      "source": "Original illustration for Modwerk's library."
+    },
+    {
+      "path": "media/gloaming-screen.png",
+      "kind": "screenshot",
+      "caption": "Gloaming's screen",
+      "alt": "Pedal screen of Gloaming: its name beside a low sun over water, and the DECAY, MIX and MODE dials",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Rendered by zoom-ms-emulator from this exact file.",
+      "capture": {
+        "type": "emulator",
+        "release": "2.10",
+        "moduleVersion": "1.0.0",
+        "imageSha256": "d5b87e425e986745568b2af1448229aafa8ac7327da0ab8ef645913e86a191e2",
+        "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and Gloaming alone in the patch at its defaults, page 1."
+      }
+    }
+  ]
+}

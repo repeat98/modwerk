@@ -24270,7 +24270,7 @@
       "id": "smart-reload",
       "key": "SMART RELOAD",
       "name": "Smart Reload",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "category": "scenes",
       "access": {
         "location": "Main screen, arranger mode: FUNC + CUE (RELOAD PART)",
@@ -24313,37 +24313,37 @@
         "uiClaims": [],
         "limitations": [
           "Only the Part in use is given the row's scenes: RELOAD from the Part menu for another Part is stock's.",
-          "Another module's own reload (Kits' RELOAD KIT, Temp Save's undo) stays stock's: the row's scenes come back only for stock's FUNC + CUE and the Part menu's RELOAD.",
+          "The row's scenes come back for FUNC + CUE, also where Kits reloads its Kit with it, and for the Part menu's RELOAD. A module's reload by any other way (RELOAD KIT and LOAD KIT in Kits' lists, Temp Save's undo) stays stock's.",
           "Stopped, the row is the one PLAY continues from; nothing changes when there is none.",
           "Tested on one MKI only (OS 1.40C); not on an MKII."
         ]
       },
       "resources": {
-        "recorded": "2026-11-30",
+        "recorded": "2026-12-25",
         "storage": {
           "label": "ColdFire code",
-          "display": "940 bytes",
+          "display": "1328 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 86454243: 900 bytes of ColdFire code and data, no bss, no battery RAM, no files.",
+          "conditions": "The USB package 1fcd881c: 1,324 bytes of ColdFire code and data, 4 bytes of bss, no battery RAM, no files.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "19950000 cycles/event",
+          "display": "42033 cycles/event",
           "value": null,
           "unit": "see display",
-          "method": "hardware",
-          "conditions": "The dearest FUNC + CUE timed on the developer's MKI: at most 75 ms for the whole press, USB round trip included, of a 100 ms target (evidence/performance.json); nothing runs between presses.",
+          "method": "emulator",
+          "conditions": "The dearest FUNC + CUE measured in ot_emu: executed ColdFire instructions from stock's reload to its message, of a 26,600,000-cycle target (evidence/performance.json); between presses the UI tick reads one word.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Nothing runs between reloads: no tick, frame or event hook.",
+          "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Between reloads the UI tick reads one word; no frame or event hook.",
           "cpu": {
             "level": "minimal",
             "basis": "source-estimate",
-            "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt or on any tick.",
+            "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt; the UI tick reads one word and shows one message after a Kit's reload.",
             "source": "TESTING.md"
           },
           "dsp": {
@@ -24353,9 +24353,9 @@
             "source": "TESTING.md"
           },
           "memory": {
-            "level": "minimal",
+            "level": "low",
             "basis": "source-estimate",
-            "rationale": "1,464 bytes of ColdFire code and data in one linked unit (the builder's report), 4 bytes of state; no battery RAM, no files.",
+            "rationale": "1,328 bytes in the USB package: 1,324 of ColdFire code and data, 4 of state; no battery RAM, no files.",
             "source": "TESTING.md"
           }
         },
@@ -24364,19 +24364,19 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-30",
-          "conditions": "MKI (OS 1.40C), the developer's project on D02 with its pattern playing in pattern mode; installed as a trial and used by no key press; base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 56.5 % before, 56.2 % installed and used nowhere; CPU meter 65.5 % before, 65.5 % at rest.",
+          "date": "2026-12-25",
+          "conditions": "ScRATCH, B16, Part 1, stopped; base Modwerk base 0.8.11, a local combined build (cf0e6ea6), development twin 8d7eda73, from RAM; 3 readings of 8 s a state. Frame interrupt 29.1 % before, 29.1 % installed and used nowhere; CPU meter 46 % before, 46.1 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 23 checks). On the developer's MKI (OS 1.40C), package 86454243: test:procedure steps 1-10 on a development twin of base 0.8.2, 20 presses while playing without a hang, cost at rest 0 % of a frame; kept beside Arr Rows and Songbook on the flashed base 0.8.2 and through a power cycle, RELOAD PART in arranger mode keeps and plays the current row's scenes, as the developer reported it.",
+        "summary": "Host gate (verify.py, 44 checks). On the developer's MKII (OS 1.40C), package 1fcd881c: test:procedure steps 1-4 and 6-10 on a development twin of base 0.8.11, cost at rest 0 points of a frame; the messages with and without a row's scenes beside Kits in a temporary trial, as the developer reported it. Message, scenes and sound also checked in ot_emu, 20 presses while playing without a hang.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "5c3c0463105df3db0f951d0d9a27cd3a354a1d1f",
+        "evidenceRevision": "125716429cbfeabab45030588a2016fc2dd6c8e9",
         "gates": [
           "Host gate: verify.py (smart_reload_host.c and the generated unit)",
-          "Hardware: test:procedure steps 1-10, a Keep beside Arr Rows and Songbook and a power cycle on package 86454243"
+          "Hardware: test:procedure steps 1-4 and 6-10 on package 1fcd881c, and a temporary trial beside Kits"
         ],
         "qualification": {
           "documentation": {
@@ -24385,66 +24385,76 @@
               "steps": [
                 "In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.",
                 "PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.",
-                "Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
+                "Press FUNC + CUE: ROW SCENES RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
               ]
             },
             "screenshots": [],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "dfbca68cbee499ca0d339ed277b4f991f1afa1369926ce9599ad1fd28c3996ff",
-          "imageSha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def",
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "d18d22c7643bbff9b7ccb840c7d905e61c20f6c1611df243696e3b5b145a82ea",
+          "imageSha256": "1fcd881ca7590ac20568850b2a9895679a07f61d09786ff939d5840109994c80",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 19950000,
-              "maxConfiguration": 19950000,
+              "worstCase": 42033,
+              "maxConfiguration": 42033,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
-              "method": "hardware",
+              "method": "emulator",
               "conditions": {
-                "parameterExtremes": "No parameters. The dearest press: FUNC + CUE in arranger mode, stock's reload, the module's scan of the current row and the rows above (at most 256 rows of 22 bytes, both sides) and two scene writes; timed on the unit as at most 75 ms for the whole press, USB round trip included (evidence/performance.json).",
-                "parameterModulation": "Not applicable: no knobs, locks or LFO destinations; the module acts once per RELOAD PART.",
-                "modeSwitching": "Pattern mode and arranger mode; 20 presses while playing with STOP and a Part change through the MKI's Part window between them, no hang.",
-                "maxLoad": "One instance; it runs on the UI task inside stock's reload, never in the frame interrupt; at rest 0 % of a frame (8 readings of 16 s).",
+                "parameterExtremes": "No parameters. The dearest press measured: FUNC + CUE on an arranger row with scenes, stock's reload, the row scan and two scene writes, 42,033 executed instructions in ot_emu (27 presses, evidence/performance.json). A row far down a long arrangement (the scan reads at most 256 rows a side) was not measured.",
+                "parameterModulation": "Not applicable: no knobs, locks or LFO destinations; the module acts once per reload.",
+                "modeSwitching": "Arranger mode and pattern mode; in ot_emu 20 presses while playing, each followed by STOP and a Part change, no hang.",
+                "maxLoad": "One instance; it runs on the UI task inside stock's reload, never in the frame interrupt. On the developer's MKII at rest it added 0 points of a frame and 0.1 of the CPU meter (3 readings of 8 s).",
                 "inputConditions": "Not applicable: no audio path."
               },
-              "report": "TESTING.md"
+              "report": "evidence/performance.json"
             }
           ],
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and data (one linked unit)",
-                "space": "sdram",
-                "words": 900,
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 1324,
                 "wordBits": 8,
-                "bytes": 900,
+                "bytes": 1324,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 4,
+                "wordBits": 8,
+                "bytes": 4,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 900,
+            "sharedBytes": 1328,
             "maxInstances": 1,
-            "totalBytes": 900,
-            "conditions": "The USB package f6236768 as its header shows it: 900 bytes of ColdFire code and data, no bss. No battery RAM, no files, no stock tables relocated.",
+            "totalBytes": 1328,
+            "conditions": "The USB package 1fcd881c as its header shows it: 1,324 bytes of ColdFire code and data and 4 bytes of bss. No battery RAM, no files, no stock tables relocated.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
-            "model": "MKI",
-            "testedOn": "2026-11-30",
+            "model": "MKII",
+            "testedOn": "2026-12-25",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "5c3c0463105df3db0f951d0d9a27cd3a354a1d1f",
-            "imageSha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def",
-            "summary": "On the developer's MKI (OS 1.40C), package 86454243: on a development twin 46c30886 of base 0.8.2, npm run test:procedure steps 1-10 passed (scripted unit pass, a 120 s soak, cost at rest, put back) and 20 FUNC + CUE presses while playing with STOP and a Part change between, no hang; on the flashed base 0.8.2, kept beside Arr Rows and Songbook and through a power cycle, RELOAD PART in arranger mode kept the row's scenes and everything else worked, as the developer reported it.",
+            "sourceRevision": "125716429cbfeabab45030588a2016fc2dd6c8e9",
+            "imageSha256": "1fcd881ca7590ac20568850b2a9895679a07f61d09786ff939d5840109994c80",
+            "summary": "On the developer's MKII (OS 1.40C), package 1fcd881c, base 0.8.11 (a local combined build, development twin 8d7eda73 in RAM), no other modules, 26 December 2026: npm run test:procedure steps 1-4 and 6-10 passed (scripted unit pass with 12 of 12 Part switches; a 122 s soak of 2,400 operations with 285 pattern changes, no crash or stall; at rest 0 points of a frame, 0.1 of the CPU meter; the unit put back). The day before, in a temporary trial beside Kits and nine other modules on base 80cbb6d4, a row with scenes gave ROW SCENES RELOADED, playing and stopped, and a row without scenes and pattern mode gave KIT RELOADED, as the developer reported it.",
             "limitations": [
-              "Tested on one MKI only; not on an MKII.",
-              "Beside Kits and Temp Save in a trial on the MKI, neither module's own keys worked there (Temp Save's FUNC + YES gave stock's ARM ALL, FUNC + MIDI opened stock's Part window instead of LOAD KIT), so their reloads beside Smart Reload were not run on a unit; the host test covers that a reload another module calls stays stock's.",
+              "0.2.0 ran on one MKII only; the MKI ran 0.1.0.",
+              "Not run with 0.2.0: a Keep and a power cycle, project save and reload, MIDI scene changes, recording with it.",
+              "The message beside Kits was tried on base 80cbb6d4, not on 0.8.11; without Kits it was checked in ot_emu only.",
+              "The procedure's emulator rehearsal (step 5) was left out: on this base it fails in ot_emu, for Songbook too.",
               "Only the Part in use takes the row's scenes: RELOAD of another Part from the Part menu is stock's.",
-              "The message stays stock's PART n RELOADED."
+              "ROW SCENES RELOADED does not name the Part's number, which stock's PART n RELOADED does."
             ],
             "report": "TESTING.md"
           }
@@ -24462,7 +24472,7 @@
       "id": "defrost",
       "key": "DEFROST",
       "name": "Defrost",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "category": "playback",
       "access": {
         "location": "No page: it acts on STOP and on a Part change.",
@@ -24485,11 +24495,11 @@
         "label": "DEFROST",
         "family": "Fixes",
         "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
-        "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
+        "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change that keeps DELAY on the track, by the pattern or by hand, it fades the same way, also on a track without a trig or muted in the arrangement. Nothing is saved; the track's own feedback comes back by itself.",
         "highlights": [
           "STOP ends a frozen echo like a normal tail",
           "PLAY brings the track's own feedback back",
-          "A Part change ends the echo in one clean repeat",
+          "A Part change fades the echo out too, even on a muted track",
           "No page, no setting, no key taken"
         ],
         "usage": [
@@ -24504,36 +24514,36 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "A Part change cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
-          "Removed during a hold (up to 20 s), the low FB stays on the track until FB is turned or a locked trig sets it."
+          "A Part change to another effect cannot fade: the DELAY is gone, and its echo with it.",
+          "Removed during a hold (20 s after STOP, 4 to 60 s after a Part change), the low FB stays on the track until FB is turned or a locked trig sets it."
         ]
       },
       "resources": {
-        "recorded": "2026-12-02",
+        "recorded": "2026-12-27",
         "storage": {
           "label": "ColdFire code",
-          "display": "912 bytes",
+          "display": "2728 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "npm run module:dev -- defrost --build-only: one ColdFire unit (792 bytes), 60 bytes of state, one runtime hook, no stock-code sites, no DSP code.",
+          "conditions": "npm run module:dev -- defrost --build-only: 2,580 bytes of code and data, 148 bytes of state, two runtime hooks, no stock-code sites, no DSP code.",
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "ColdFire worst tick",
-          "display": "30000 cycles/event",
+          "label": "ColdFire worst event",
+          "display": "85000 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "A few reads per track each 60 Hz UI tick; writes only while a hold ramps or ends. Nothing per sample or frame.",
+          "conditions": "A few reads per track each 60 Hz UI tick; writes only while a hold ramps or ends. Each audio frame reads two longs, to see which tracks start a voice.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "UI task: the 60 Hz module_tick.",
+          "conditions": "UI task: the 60 Hz module_tick; frame interrupt: about ten instructions.",
           "cpu": {
             "level": "minimal",
             "basis": "source-estimate",
-            "rationale": "A few compares per track per UI tick; the CPU meter did not move.",
+            "rationale": "A few compares per track per UI tick; the CPU meter did not move with the earlier build 4228d174.",
             "source": "TESTING.md"
           },
           "dsp": {
@@ -24543,27 +24553,27 @@
             "source": "manifest.py"
           },
           "memory": {
-            "level": "minimal",
+            "level": "low",
             "basis": "source-estimate",
-            "rationale": "An 0.8 KB unit and 60 bytes of state.",
+            "rationale": "A 2.5 KB unit and 148 bytes of state.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.2,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-02",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 46c30886 of base 0.8.2, MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 56.3 % before, 56.3 % installed and used nowhere; CPU meter 65.2 % before, 65.2 % at rest.",
+          "date": "2026-12-27",
+          "conditions": "ScRATCH, B16, Part 1, stopped; base development build of base 0.8.12 (identity 7a94a76d), booted to RAM; 3 readings of 8 s a state. Frame interrupt 29.3 % before, 29.5 % installed and used nowhere; CPU meter 46 % before, 46.1 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 35 checks). On the developer's MKI (OS 1.40C) over USB: the STOP tail, PLAY and Part changes heard over many trials on base 0.8.2 (twin and flashed). Release run, 2 December 2026: npm run test:procedure on package 76244f07, steps 1-10 passed on the development twin 46c30886 of base 0.8.2; a 20-cycle PLAY/STOP/Part-change stress run with no fault; a Part change to LOFI read and heard: nothing written once LOFI took FX2. The developer's own stage (package 50e1e0b4) reported working.",
+        "summary": "Host gate (verify.py, 187 checks); ten takes with sound in the emulator on base 0.8.12. Package 94de7581 on the developer's MKII (OS 1.40C), development build of base 0.8.12 in RAM, no other module installed, 27 December 2026: npm run test:procedure steps 1-4 and 6-10 passed; STOP, another Part, PLAY keeps the first notes' echo; 24 Part changes while playing with a frozen echo, no fault; a note on the last step before a Part change recorded. Not judged by ear and not kept through a power cycle with this package: both were done with an earlier build of 0.2.0 on 25 December. 0.1.0 was tested on an MKI with base 0.8.2.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
+        "evidenceRevision": "ca62f03e1c8b1d70d4f0812c3ac62ef3a626dc85",
         "gates": [
           "modules/defrost/verify.py"
         ],
@@ -24580,23 +24590,23 @@
             "screenshots": [],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "490e4eb49cec24ee90ad93dc3b52ac0ecd349ad13b725e7513d2665b2c09ef2c",
-          "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "f58e87db8fd9a753c4e41bf4bec6ce24b8909af2213600da1e2e6d95a98f6ad7",
+          "imageSha256": "94de758151459687a15a91219eaa5f1b5b5f6b747cc5d574e6b50b12539bde5e",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 30000,
-              "maxConfiguration": 30000,
+              "worstCase": 85000,
+              "maxConfiguration": 85000,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; bounded from the generated unit (evidence/performance.json).",
+                "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; an upper bound from the generated unit, not a count in the emulator (evidence/performance.json).",
                 "parameterModulation": "Not applicable: no knobs, locks, LFO destinations or MIDI CCs of its own; a lock or knob on FX2 FB ends its hold on that track.",
-                "modeSwitching": "Pattern mode and arranger mode; 20 PLAY/STOP/Part-change cycles while playing on the unit, no hang.",
-                "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame.",
+                "modeSwitching": "24 Part changes by MIDI program change while playing on the unit (pattern mode), no hang; arranger mode in the emulator with this build and on the unit with the earlier 4228d174.",
+                "maxLoad": "One instance; its work runs on the UI task's 60 Hz tick. In the frame interrupt it runs 11 instructions each audio frame (ev_audio_frame_prepare), to see which tracks start a voice. At rest 0.2 points of the frame interrupt, read on a silent pattern.",
                 "inputConditions": "Not applicable: no audio path of its own; it writes FX2 FB values stock already plays with."
               },
               "report": "evidence/performance.json"
@@ -24605,44 +24615,46 @@
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and data (one linked unit)",
-                "space": "sdram",
-                "words": 792,
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 2580,
                 "wordBits": 8,
-                "bytes": 792,
+                "bytes": 2580,
                 "scope": "shared"
               },
               {
-                "name": "ColdFire bss (state)",
-                "space": "sdram",
-                "words": 60,
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 148,
                 "wordBits": 8,
-                "bytes": 60,
+                "bytes": 148,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 852,
+            "sharedBytes": 2728,
             "maxInstances": 1,
-            "totalBytes": 852,
-            "conditions": "The USB package 50e1e0b4 as its header shows it: 792 bytes of ColdFire code and data, 60 bytes of bss, one hook. No DSP memory, no files, no stock tables.",
+            "totalBytes": 2728,
+            "conditions": "The USB package 94de7581 as module:dev shows it: 2,580 bytes of ColdFire code and data, 148 bytes of bss. No DSP memory, no files, no stock tables.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
-            "model": "MKI",
-            "testedOn": "2026-12-02",
+            "model": "MKII",
+            "testedOn": "2026-12-27",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
-            "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
-            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 76244f07: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (scripted pass, a 120 s soak, cost at rest 0 % of a frame, rolled back, Part put back); 20 PLAY/STOP/Part-change cycles with no fault; a Part change from a frozen DELAY to a Part with LOFI on that track (its trig on step 9): FB 0 while DELAY still ran, then LOFI took FX2 with the values stock gave it and nothing written (read in RAM, heard by the developer). Heard by the developer over many 120 s trials of earlier packages on the twin and the flashed base 0.8.2: a frozen echo dies away after STOP, PLAY freezes it again, a Part change ends it in one repeat; STOP after a Part change, an FB knob, a scene with FB on the crossfader, beside other modules and a Part RELOAD all as expected (package 50e1e0b4, which differs only in what happens once another effect takes FX2).",
+            "sourceRevision": "ca62f03e1c8b1d70d4f0812c3ac62ef3a626dc85",
+            "imageSha256": "94de758151459687a15a91219eaa5f1b5b5f6b747cc5d574e6b50b12539bde5e",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C), package 94de7581, no other module installed, development build of base 0.8.12 in RAM, 27 December 2026: npm run test:procedure passed its unit steps (6 to 10). STOP, another Part, PLAY: FB is back at 127 within 0.3 s in both runs, where the build before stayed at 60 in both (FB read, not recorded). 24 Part changes while playing: FB fell to 60 and came back in all 12 without a trig and stayed 127 in all 12 with one. A note on the last step before the change, recorded: its echo fades to silence in about a second in both takes and rings on without Defrost.",
             "limitations": [
-              "Not run: the emulator rehearsal.",
-              "Not tested on an MKII.",
-              "Never kept: project save and reload and a power cycle not tested (nothing is saved by design).",
-              "A bank change ending in one repeat was not heard (the new pattern's trig ended the echo); covered by the host gate.",
-              "MAIN and CUE not recorded over USB."
+              "The emulator rehearsal of the procedure was not run; the module's own ten takes with sound ran in the emulator on base 0.8.12.",
+              "The author has not judged this build by ear; the listening trial of STOP and PLAY was with the build before, ccc7ce15.",
+              "Not tested on the unit with this build: a Part chosen by hand while playing, arranger mode, MIDI control of FX2, scenes on the crossfader, recording on the unit, saving it with Keep and a power cycle, other modules beside it.",
+              "A track muted in MUTE MODE OTFX showed nothing on the unit: its echo drops at the Part change without Defrost too. It passed in the emulator.",
+              "The cost at rest was read on a silent pattern.",
+              "Removed or replaced during a hold, it can leave FB low until the knob is turned down and back.",
+              "Not tested on an MKI with this version."
             ],
             "report": "TESTING.md"
           }
@@ -28926,6 +28938,322 @@
             "moduleVersion": "0.1.3-experimental",
             "imageSha256": "0a68b17bb384a19cff63490b1829557f76188bf017769309400dbee85cf1048a",
             "setup": "Octatrack MKII, 20 December 2026. C02, MIDI track 1, stopped except for the playback view. Development twin c958a697 of base 0.8.9 in RAM with Motif alone, package f9943b6df0a80903f5e54a1c4028b6316c793ce7be481705373b812effbed427. The png step of device-send read the 256 × 128 LCD over USB."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "threshold-slices",
+      "key": "THRESHOLD",
+      "name": "Threshold Slices",
+      "version": "0.1.5-experimental",
+      "category": "system",
+      "access": {
+        "location": "AED → AMP (SLICE) → YES → CREATE THRESHOLD SLICES",
+        "steps": [
+          "Select a Flex or Static sample, or a finished recorder buffer. Stop recording into that buffer.",
+          "Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.",
+          "Set the threshold, the gap and the channel. When the popup shows CREATE or REPLACE, press YES, then YES at the stock question."
+        ],
+        "screenshots": [
+          "media/ot-threshold-slices-menu.png",
+          "media/ot-threshold-slices-scan.png",
+          "media/ot-threshold-slices-result.png"
+        ]
+      },
+      "author": {
+        "github": "jonathanwardle1992-beep",
+        "credits": [
+          "Original threshold detector and AED SLICE action.",
+          "Popup lettering adapted from Beat Slicer's device font by twwwy, MIT."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "THRESHOLD",
+        "family": "Sample workflow",
+        "summary": "Slice a sample where the level rises through a threshold you set.",
+        "overview": "CREATE THRESHOLD SLICES sits on the audio editor SLICE menu, under DELETE ALL SLICES and above CREATE SLICE GRID. With Beat Slicer installed it sits under CREATE BEAT GRID. It finds rises in the trim and writes slice starts through the stock create or replace question.",
+        "highlights": [
+          "Threshold sets how strong a rise must be, relative to the loudest point in the trim.",
+          "Gap is the shortest time between two slice starts.",
+          "Each slice runs to the next start. The last slice ends at the trim.",
+          "Left, right, or whichever is louder."
+        ],
+        "usage": [
+          "Select the sample, open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES.",
+          "Turn encoder A for the threshold and encoder B for the minimum gap. Encoder C picks the channel.",
+          "Wait until the popup shows CREATE or REPLACE, press YES, then YES at the stock question."
+        ]
+      },
+      "controls": [
+        {
+          "name": "THRESHOLD",
+          "default": 3,
+          "count": 10,
+          "doc": "Percent of the trim's own peak. A higher value keeps only the stronger hits.",
+          "labels": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        },
+        {
+          "name": "GAP",
+          "default": 2,
+          "count": 6,
+          "doc": "Minimum time between slice starts.",
+          "labels": [
+            "10 MS",
+            "20 MS",
+            "50 MS",
+            "100 MS",
+            "200 MS",
+            "400 MS"
+          ]
+        },
+        {
+          "name": "CHANNEL",
+          "default": 0,
+          "count": 3,
+          "doc": "Which side of a stereo sample the rises are taken from.",
+          "labels": [
+            "L+R",
+            "LEFT",
+            "RIGHT"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Flex / Static",
+        "conflicts": [],
+        "uiClaims": [
+          "screen:CREATE THRESHOLD SLICES"
+        ],
+        "limitations": [
+          "Needs a Modwerk base whose sample editor provides the peak read and tempo-free actions. An older base doesn't list the row.",
+          "At most 64 slices. A finer result is refused and the old slices stay.",
+          "Each slice ends at the next start. The last ends at the trim. The start sits about 2 ms before the rise.",
+          "Recording into the buffer being edited must be stopped. Other playback may continue.",
+          "Replacing slices can change the slice numbers that parameter locks use.",
+          "Tried on a MKII only. A long sample takes minutes to scan (about five and a half for 16.5 MB), and a scan adds a few points of CPU."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-26",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "11308 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package cb319537: 6628 bytes of ColdFire code and data and 4680 bytes of bss, from the package header. No DSP memory. The slice table it writes is the Part's own.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "8.6 ms, dearest UI tick",
+          "value": null,
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "The owner's MKII, 26 December 2026, development twin e9794944 of base 0.8.11, pattern playing. The dearest of 9,566 UI ticks timed one by one took 8.6 ms of 16.5 ms, wall-clock, so other tasks that ran meanwhile are in it. During a scan the mean was 0.59 to 0.75 ms, and 0.01 ms once it had finished. The CPU meter rose by about 1 point, and by 3.5 under 1,000 MIDI messages a second. Nothing runs with the popup closed.",
+          "source": "TESTING.md"
+        },
+        "impact": {
+          "conditions": "The CREATE THRESHOLD SLICES popup open and scanning a 16.5 MB Flex sample while a pattern played, no other module installed (the owner's MKII, 26 December 2026). With the popup closed nothing runs.",
+          "cpu": {
+            "level": "low",
+            "basis": "measured-comparison",
+            "rationale": "Only while its popup scans: 0.69 to 0.75 ms of each 16.5 ms UI tick on average (about 4.5 %), dearer than Beat Slicer's popup (0.2 ms). The CPU meter rose by about 1 point, and by 3.5 under heavy MIDI; the longest frame interrupt did not grow. A finished scan costs 0.01 ms a tick. The dearest single tick took 8.6 ms, other tasks included.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP code and no change to the DSP programs.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "11,308 bytes of ColdFire RAM from the package header: 6,628 of code and data and 4,680 of bss, of which 2,048 remember the hits and 1,024 hold the copied popup. The slice table it fills is the sample's own.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-26",
+          "conditions": "A01, Part 1, scratch project, its pattern playing during each reading; base development twin e9794944 of base 0.8.11, the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26 % before, 26 % installed and used nowhere; CPU meter 43.1 % before, 43 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On the owner's MKII, 25 and 26 December 2026, RAM-booted development twin e9794944 of base 0.8.11, package cb319537 (0.1.5): npm run test:procedure's unit steps passed, with four timed tests by hand. A scan ran to the end stopped and wrote 37 slices; the popup opened and closed 20 times while playing; a scan ran on under notes, CCs and clock. No crash, stall or skipped render. Then a 900 s hand trial of the same package on the flashed released base 0.8.10 beside 31 modules: worked as expected, no fault logged. On 27 December it was installed there to keep, beside 32 modules, came back after a power cycle and wrote slices. Not run on an MKI.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial: chop a loop on its hits",
+              "steps": [
+                "Press STOP. Pick a Flex or Static sample, or a finished recorder buffer that is not recording.",
+                "Open AED, press AMP for SLICE, then YES, and choose CREATE THRESHOLD SLICES. The scan starts and shows its progress.",
+                "Turn A for THR, B for GAP and C for CH. For example, raise GAP to 200 for fewer, longer slices.",
+                "When the popup shows CREATE or REPLACE and a count, press YES, then YES at the stock question. The markers appear on the waveform.",
+                "Press NO to leave without writing. DELETE ALL SLICES in the same menu clears them."
+              ]
+            },
+            "screenshots": [
+              "media/ot-threshold-slices-menu.png",
+              "media/ot-threshold-slices-scan.png",
+              "media/ot-threshold-slices-result.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.5-experimental",
+          "sourceSha256": "1b5ae19cb7a91dddfa7ee13e1241a4eff791e03bea4b03cc573b3ea736e73353",
+          "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 2263589,
+              "maxConfiguration": 2263589,
+              "maxInstances": 1,
+              "budget": 4356000,
+              "unit": "cycles/event",
+              "method": "hardware",
+              "conditions": {
+                "parameterExtremes": "THR 40, 50 and 90 and GAP 50, 200 and 400 ms were timed, L+R only. The block read in a tick does not depend on them; they decide which hits are kept, at most 64. Both ends of each knob, and CH on L or R, were not timed one by one.",
+                "parameterModulation": "Nothing can modulate it: no LFO, p-lock, scene or MIDI CC reaches the popup's three values. The equivalent path, the knobs, was turned during a scan and on a finished result, which starts a second read; those ticks are in the maximum.",
+                "modeSwitching": "The popup was opened and closed 20 times while playing, with STOP and a Part change between. PLAY and STOP close it and drop the scan. Those presses were checked for hangs, not timed tick by tick.",
+                "maxLoad": "One popup at a time, so one instance. Timed while pattern A01 played, no other module installed. The figure is wall-clock on the unit, so it includes the frame interrupt and other tasks. The notes, CC and clock stream ran in a separate test that was not timed tick by tick.",
+                "inputConditions": "One 16.5 MB Flex sample, start to end, with loud and quiet passages. Cost depends on the sound: the envelope follower divides twice on a frame where the level falls, and not on a rise. Silence, a steady full-scale tone, long decays and 24-bit samples were not timed on their own."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 6628,
+                "wordBits": 8,
+                "bytes": 6628,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 4680,
+                "wordBits": 8,
+                "bytes": 4680,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 11308,
+            "maxInstances": 1,
+            "totalBytes": 11308,
+            "conditions": "From the header of USB package cb319537 (ABI 8): code, data and bss, all shared, since only one popup exists. The bss holds the hits (2,048 bytes) and the copied popup (1,024). It allocates nothing at run time and uses no DSP memory. The slices are written to the sample's own stock table. Its use of the stock UI task's stack was not measured.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-26",
+            "tester": "jonathanwardle1992-beep",
+            "sourceRevision": "d3933462dfd4b6f14f3f0e54bcb30feddd7f8cfc",
+            "imageSha256": "cb3195371bd7ca40f31b101b96760855d896d4c61f04209937611d3e7a65b35d",
+            "summary": "On the owner's MKII, OS 1.40C, 26 December 2026: npm run test:procedure passed its unit steps on package cb319537 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). By hand: every tick of a scan timed; the popup opened and closed 20 times while playing; notes, CCs and 250 BPM clock during a scan; NO and YES at CREATE SLICES?, 37 slices written and cleared. Nothing crashed, stalled or skipped. Then the same package ran 900 s by hand on the flashed released base 0.8.10 (0541c8f4) beside 31 installed modules; the developer reports it works as expected.",
+            "limitations": [
+              "It was kept over one power cycle, on the released base 0.8.10 on 27 December 2026. Every earlier run on 0.1.5 was a timed test that rolls back. Removing the kept module was not tested.",
+              "Slices were judged by ear in one hand trial, reported only as working as expected. No audio was recorded.",
+              "PLAY or STOP while the popup is open closes it and loses a running scan.",
+              "Notes were sent during a scan, but a note left sounding was not ruled out.",
+              "The measurements were taken with no other module installed. The hand trial ran beside 31 modules, and the kept install beside 32.",
+              "Written slices were not saved and reloaded with the project on 0.1.5. They were cleared after the test.",
+              "Not run on an MKI, and not rehearsed in the emulator."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original threshold detector. Popup lettering adapted from Beat Slicer's MIT device font. No Elektron firmware, extracted routines, tables, samples or dumps."
+      },
+      "media": [
+        {
+          "path": "media/ot-threshold-slices-menu.png",
+          "captureType": "hardware",
+          "caption": "Open the sample in AED, press AMP for SLICE and YES, then choose CREATE THRESHOLD SLICES.",
+          "alt": "The SLICE menu with CREATE THRESHOLD SLICES under the cursor, between DELETE ALL SLICES and CREATE SLICE GRID.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AED SLICE menu",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.5-experimental",
+            "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
+          }
+        },
+        {
+          "path": "media/ot-threshold-slices-scan.png",
+          "captureType": "hardware",
+          "caption": "Turn encoder A for THR and B for GAP; the percent on the right shows how far the scan is.",
+          "alt": "The THRESHOLD SLICES popup with THR 100, GAP 400, CH L+R and 1% on the right.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "CREATE THRESHOLD SLICES, scanning",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.5-experimental",
+            "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
+          }
+        },
+        {
+          "path": "media/ot-threshold-slices-result.png",
+          "captureType": "hardware",
+          "caption": "When CREATE and a slice count show, press YES; try a lower THR for more slices.",
+          "alt": "The THRESHOLD SLICES popup with THR 90, GAP 400, CH L+R, CREATE and 37 SLICE.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "CREATE THRESHOLD SLICES, finished",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.5-experimental",
+            "imageSha256": "6b3e75de93514ab6efa36162d160e33f7dfa36fb149bb97ac2783a8b3634124c",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin e9794944 of Modwerk base 0.8.11 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as timed RAM trials of package cb319537, built from ec71df0e9; each trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 25 and 26 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
           }
         }
       ]

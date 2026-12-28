@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "sweepflt",
+  "moduleVersion": "1.0.0",
+  "imageSha256": "e4b20dd347f5936cd968f98ef611115191d1203c49c5fe381cb46e1d58b18c42",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/sweepflt-screen.png",
+      "sha256": "733a939fb383e4e9c48a53c037a2d3fd2ed7af6439d55411dfec890854fd1088",
+      "plan": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and SweepFlt alone in the patch at its defaults, page 1."
+    }
+  ]
+}
