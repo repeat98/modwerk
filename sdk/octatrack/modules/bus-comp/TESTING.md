@@ -1,10 +1,10 @@
 # Bus Comp testing
 
-Only what was run is recorded here, with the build and unit it ran on. Everything else says "not tested".
+Version 0.1.0-experimental; its package is `a82e4022`, the one in the library. Only what was run is recorded here, with the build and unit it ran on. Everything else says "not tested".
 
 ## On the unit
 
-**Package `a82e4022` on the author's MKII, 28 December 2026** (official base 0.8.12, development image `7a94a76d` booted into RAM, OS 1.40C; project ScRATCH, F06, Part 1; the only module loaded). `npm run test:procedure`: steps 1, 3, 4, 6, 7, 9 and 10 passed; step 8, the soak, changed no pattern in that run (TRANSPORT and PROG CH RECEIVE were off in the project) and was repeated the same day on the same base with both on: 122 s, 2,400 operations, 277 pattern changes, no failure. In the repeat the module was installed but on no track, and the Part was unchanged afterwards although the soak sends knob and level CCs, so it shows pattern changes, START and STOP, not knobs moved over MIDI; step 2 does not run for a draft, step 5 was left out (the emulator run is recorded below). By the agent, in a timed trial that rolled back:
+**Package `a82e4022` on the author's MKII, 28 December 2026** (official base 0.8.12, development image `7a94a76d` booted into RAM, OS 1.40C; project ScRATCH, F06, Part 1; the only module loaded). `npm run test:procedure -- bus-comp`: steps 1, 3, 4, 6, 7, 9 and 10 passed; step 8, the soak, changed no pattern in that run (TRANSPORT and PROG CH RECEIVE were off in the project) and was repeated the same day on the same base with both on: 122 s, 2,400 operations, 277 pattern changes, no failure. In the repeat the module was installed but on no track, and the Part was unchanged afterwards although the soak sends knob and level CCs, so it shows pattern changes, START and STOP, not knobs moved over MIDI; step 2 does not run for a draft, step 5 was left out (the emulator run is recorded below). By the agent, in a timed trial that rolled back:
 
 - BUS COMP picked on the master track's FX1: page 1, and page 2 (FUNC + FX1) with RAT, SCHP, MIX, SAT and LCMP, are drawn as in the README. Pressing FX1 a second time does not open page 2; the README said it did and is corrected.
 - F03 playing, THRS at −40: the bar and its number moved between 8 and 13 dB. At −20 they stayed at 0.0: this master is quiet.
@@ -12,6 +12,22 @@ Only what was run is recorded here, with the build and unit it ran on. Everythin
 - Afterwards the bank equalled the snapshot taken before; fault counters unchanged.
 
 **The author's listening, reported** (same day and base; F03, BUS COMP on T8 FX1, PUSH PULL `9fb521dd` on T1 FX2 at the same time): "listened to both modules, all ok" (translated from Russian). The steps offered were THRS, REL at 80 and 140 BPM, SCHP and LCMP, an LFO on MKUP, and the screens; the author gave no result for each step.
+
+Edge cases of this version, with the build each ran on:
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Two instances with different settings, FX1 and FX2, both DSP cores | each needs its own state | MKII, 14 December, earlier build `e9691c1f`; ot_emu, `358acaa5` | pass |
+| FX1 against FX2, note releases at two tempos | the tempo lies at another place on FX1 | ot_emu with sound, `4cb9e09f`, T1 and T8; the DSP emulator, `a82e4022` | pass (emulator); not measured on a unit |
+| LFO and scenes on THRS, MKUP, ATK and REL | values between and past the knob's positions | ot_emu with sound, builds `358acaa5` to `4cb9e09f` | pass (emulator); not measured on a unit |
+| Locks on steps, SYNC TO CARD, power cycle | stored knob bytes | ot_emu with sound, `358acaa5` | pass (emulator) |
+| Part saved and reloaded; removed and installed again | the saved effect must come back | MKII, 14 December, `e9691c1f` | pass |
+| Kept beside ten modules, restarts | the effect number and the set must come back | MKII, 28 December, `a82e4022`, the author's own build of base 0.8.11; three restarts | pass |
+| Pattern changes, START and STOP for two minutes | a fault that needs many changes | MKII, 28 December, `a82e4022`, 277 pattern changes; installed but on no track | pass |
+| Bass, then silence, LCMP ON | the low band's filter must come to rest | DSP emulator; ot_emu with sound, `a82e4022` | pass (emulator): exact zeros |
+| Track changed or a window opened on the bar's page | the bar must not be drawn over it | MKII, `a82e4022`, 5 track changes and 1 PART window; ot_emu, 10 of each while playing | pass |
+| All eight stream lanes taken | the bar gets no reading | not run: the limit is the base's own, which refuses the pick with STREAM FULL | not run: see left |
+| MAIN and CUE recorded, looking for dropouts | a dropout can be missed by ear | not run: the base offered the Mac no USB audio input, and no cable ran to the author's audio interface | not run: see left |
 
 **Kept, 28 December 2026** (reported by the session that did it with the author): `a82e4022` and ten other modules on the author's own build of base 0.8.11, `be884ac6`, not the official base. The first cold start and three more restarts that day brought the whole set back. Kits had an open fault of its own with a project's patterns after USB DISK MODE that day; nothing points to BUS COMP.
 

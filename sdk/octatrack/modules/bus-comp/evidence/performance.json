@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "bus-comp",
   "version": "0.1.0-experimental",
-  "sourceSha256": "82443b554810512661072a044e12266149bd8580c1f674576f12a7325fae0705",
+  "sourceSha256": "ae99874e4ba8f63af20ca7207cf2f60f173a6963ca47a45735b41bbae539ab11",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
