@@ -1382,6 +1382,9 @@ h1 { font-size: var(--text-xl); }
 .public-announcement-card.is-module { position: relative; padding: 0; overflow: hidden; }
 .public-announcement-sleeve { display: block; height: 132px; overflow: hidden; background: var(--sleeve-paper); }
 .public-announcement-sleeve img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }
+.public-announcement-sleeve.is-thumbnail { height: auto; aspect-ratio: 2; }
+.public-announcement-sleeve.is-thumbnail img { transform: none; }
+.public-announcement-sleeve[hidden] { display: none; }
 .public-announcement-card.is-module > .icon-button { position: absolute; top: 10px; right: 10px; border-radius: 50%; background: #1e1c1a; color: var(--sleeve-paper); }
 .public-announcement-card.is-module > .icon-button:hover { background: #000; color: #fff; }
 .public-announcement-body { padding: 14px 16px 16px; }

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "tres",
+  "moduleVersion": "1.0.0",
+  "imageSha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/tres-screen.png",
+      "sha256": "0b01ee8f14b18e3888d2227fbd474064c1f06c8ba7eb19306bc032702d1bad4f",
+      "plan": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and T-Res alone in the patch at its defaults, page 1."
+    }
+  ]
+}

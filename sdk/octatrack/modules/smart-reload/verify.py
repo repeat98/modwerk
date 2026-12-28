@@ -6,7 +6,7 @@
 1. smart_reload_host.c drives smart_reload.c (-DSR_HOST) against simulated memory and a stock RELOAD PART that copies
    the saved Part's scenes back: the row's scenes written after the reload as the arranger's row start writes them, a
    "--" side left to the Part, and every case that must stay stock's reload (pattern mode, no row, a REM row, another
-   bank or Part, nothing to reload).
+   bank or Part, nothing to reload); and which message the reload leaves for stock to show.
 2. smart_reload_core.s is what smart_reload.c generates, with no unresolved symbol and through the shared ColdFire guard.
 What only the firmware shows (the scenes heard and drawn after FUNC + CUE) is tested on a unit: TESTING.md.
 """

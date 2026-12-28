@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "flngr21",
+  "moduleVersion": "1.0.0",
+  "imageSha256": "5cc11fc3f1d595e2d96d8582a0e2416ffc57a980612c260ab0eda2ca596f5a21",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/flngr21-screen.png",
+      "sha256": "b911e7dea4aaec13cab92d016b9140ca2ab779decccec5ad6e578068e6b3ff98",
+      "plan": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and FLNGR-21 alone in the patch at its defaults, page 1."
+    }
+  ]
+}
