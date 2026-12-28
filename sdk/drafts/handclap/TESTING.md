@@ -85,3 +85,19 @@ Revision `8386a9751`, package SHA-256 `88412c968ded377d1ad9c247db460234e8de0a928
 - Compared the new gain operation with signed division for 256 texture byte values at all 31,001 gains. Both output channels matched. Tested phase wrap, stereo writes and silent buffer bounds for spans of 0–16 samples.
 - The four host reference patches matched byte for byte. A separate host comparison with 0.1.1 across 200,000 variable-length calls on eight tracks with changing controls and retriggers produced identical 13,598,112-byte stereo buffers.
 - ColdFire assembly has no sample-sign branches in the copy loop. The copy function saves six registers instead of ten. The silent loop clears eight output words per iteration. Code and data shrank from 36,460 to 36,216 bytes. These observations do not measure CPU time. The admission reservation is unchanged.
+
+### MKII OS 1.40C, MODTEST A01, temporary base 618011e04bb50ad5
+
+The same 0.1.2 package passed procedure steps 6–10 at revision a57a12b29. Manual comparison with USB Audio 0.4.3 followed. The CPU figures below are observations from one run per build.
+
+| Case | 0.1.1 | 0.1.2 |
+| --- | --- | --- |
+| T1 and T5 render peaks, % of frame | 6.2 / 9.7 | 5.7 / 9.5 |
+| T1 and T5 mean increase from quiet to repeated hits, percentage points | 2.0 / 2.0 | 1.6 / 1.5 |
+| Peak increases for 1–4 picks on T1, T3, T6, T7 with raised allowance, percentage points | 4.8 / 9.2 / 13.1 / 13.1 | 4.5 / 8.9 / 11.1 / 11.7 |
+| Six-second frame mean, four strikes vs STATIC, USB Audio idle | 36.2% vs 30.5% | 35.9% vs 30.5% |
+
+- The edited four-strike Part digest matched the earlier test. No skips or waited entries in the two manual windows. With the normal budget, two assignments succeeded and the third was refused. No increase in supported track count claimed.
+- Stress seed 290083039 passed 2,400 operations including 724 pattern changes.
+- Compared two T1 FIXD hits against the first 0.1.1 capture with identical controls. The first 22,050 aligned samples at 44.1 kHz differed by at most 1.08e-6 full scale. USB captures were close, not bit-identical.
+- Restored A01 Part 1 to its original digest, rolled back the timed set and returned to release 0.8.12 with all 37 inventory entries identical. No installation or project save. No 0.1.2 player listening, MKI test, project persistence or power cycle.
