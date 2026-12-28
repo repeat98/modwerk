@@ -38,6 +38,10 @@ Every arithmetic and every move the code uses has run in stock's code or a relea
 combinations of the two have not. No `rep` is used. Still to do on a unit: the stop kill while playing, a project
 saved with 0.1.2 and listening.
 
+### Test procedure: bbd 0.1.3-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `a180acd3bece067df4b00f962d9a60ae133f2550f69ab3c67491714ae34da877`. `npm run test:procedure -- bbd --package public/octatrack-modules/bbd/0.1.3-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.3, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

@@ -43,6 +43,10 @@ Instruction forms: every instruction, with its parallel move and registers, is i
 
 Open: 0.1.0 read above this model on a unit, for a reason nobody has shown. Eight copies of 0.1.1 on a core ran on the unit (below); its cycles a copy were not read there. Not done: listening.
 
+### Test procedure: cassettebox 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `f793b1edeb16e8327ee7d85cac35f1828055d52a1a79f29dd335691addb1b02e`. `npm run test:procedure -- cassettebox --package public/octatrack-modules/cassettebox/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.1, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

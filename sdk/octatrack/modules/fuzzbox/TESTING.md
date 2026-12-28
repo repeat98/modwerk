@@ -37,6 +37,10 @@ Instruction forms: every instruction, with its parallel move and registers, is i
 
 Not done: listening.
 
+### Test procedure: fuzzbox 0.2.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `a0d6c0063b87d839ab6a5dfb271b84799042a658981e9ac2ecc9753d9b75e574`. `npm run test:procedure -- fuzzbox --package public/octatrack-modules/fuzzbox/0.2.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.2.2, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

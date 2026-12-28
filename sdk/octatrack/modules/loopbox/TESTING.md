@@ -44,6 +44,10 @@ Before the first capture fills the ring, the loops can replay what the slot's bu
 
 Still to do on a unit: a project saved with 0.1.1 and listening.
 
+### Test procedure: loopbox 0.1.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `5a278f499a399b73f8407ba04256c3d17e364dcdb4a42619af1cb8c691626d89`. `npm run test:procedure -- loopbox --package public/octatrack-modules/loopbox/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.2, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

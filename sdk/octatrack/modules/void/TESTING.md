@@ -40,6 +40,10 @@ Compared with stock's DSP code, 32 other modules of this repository and 0.1.1, b
 - Moves: `x:(r5)+,b b,y1` (stock has `x:(r1)-,b b,y1`), `x:(r5),x0 a,y1` (Phaser has `x:(r1)+,x0 a,y1`), `p:(r5),x1` (Resonator).
 - With a parallel move: `asr a x1,x:(r)+`, `mac -y0,x0,b a,x1`, `mac x0,y1,a b,x0`, `mac x1,x0,b x:(r)+,a`, `mac y0,x0,a x:(r)+,b`, `mac y0,x0,b x:(r)+,a`, `mpy -x0,y1,a x:(r),x0`, `mpy y0,x0,a x:(r),x1`, `sub a,b x0,x:(r)+`, `sub x0,b x0,x:(r)+n`, `sub x1,b y1,x:(r)+`, `sub y1,b a,x:(r)+`, `tfr a,b x0,x:(r)+`, `tfr b,a x:(r)+,b`, `tfr x0,a a,y1`, `tfr x0,b x:(r)-,x0`, `tfr x1,a x:(r)+,x1`.
 
+### Test procedure: void 0.1.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `6d9b5883939760a1443806ca20dc26fb2f2f6b470fc836bb60b7dda9d85b6d31`. `npm run test:procedure -- void --package public/octatrack-modules/void/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.2, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

@@ -42,6 +42,10 @@ Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, b
 - Known operation and known parallel move, not seen together: `add a,b x:(r3)+,y0`, `asl a (r3)-n3`, `cmp y0,b n1,b`, `mac y0,x0,a #N,b`, `mac y0,x0,a x1,b`, `maxm a,b a,x:(r0)+`, `mpy x1,y0,b r5,a`, `mpy y0,x0,a n2,y0`, `mpy y0,x0,a n4,y1`, `sub x0,b n0,y0`, `sub y1,a r1,r5`, `sub y1,b x0,a`, `sub y1,b x1,a`, `tfr y1,b x0,a`.
 - Three nested `do` loops. Stock nests three as well.
 
+### Test procedure: ringbank 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `75a2753534feae75dde4e96496b52e51e5af5c8ab89ba7dba81b4d02d1040d5b`. `npm run test:procedure -- ringbank --package public/octatrack-modules/ringbank/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.1, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

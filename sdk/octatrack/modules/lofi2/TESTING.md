@@ -8,6 +8,10 @@ Recorded 12 and 13 October 2026. The import is based on `main` at `e9186eb3`, wh
 
 Everything below marked **here** was run for this import, in the emulator and `dsp_host` on a computer. 0.1.1 ran once over USB on the contributor's MKII (22 October 2026, by ear); it and the earlier sources' hardware runs are in [evidence/hardware.md](evidence/hardware.md) and [Hardware report](#hardware-report-13-october-2026). Everything marked **upstream** is the author's own report, quoted with attribution, and applies to his octabam images, not to this build.
 
+### Test procedure: lofi2 0.1.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `5eaddb92d606aad2c5bec35eabafaa657a0b50ac8bbdfb8b356644ccccc27b15`. `npm run test:procedure -- lofi2 --package public/octatrack-modules/lofi2/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.2, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

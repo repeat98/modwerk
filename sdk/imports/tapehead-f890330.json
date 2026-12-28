@@ -54,7 +54,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/TESTING.md",
       "sourceSha256": "23c1625ef1215147ad3ec33c38b2e97f6ad2c9cd9b97ef477db9e7052ac74020",
-      "vendoredSha256": "fa342982377740ae8ad730d3664c95bef397bfdec3daf79c8b7c677bb53afb07",
+      "vendoredSha256": "00eaa2381d4edb3a3e39780ffccd97990edf01ea4abe27f1571161ed1348473d",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {

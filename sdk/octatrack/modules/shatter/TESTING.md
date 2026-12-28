@@ -54,6 +54,10 @@ Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, b
 - The move `b,x:(r)+ b,y0` alone; stock runs it beside a `mac` and a `tfr`.
 - A `do` inside the sample loop that ends one instruction before it. Stock has the same.
 
+### Test procedure: shatter 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `4cc9c32dd1a0f5b2d2642967f32d02612830f632dae4affe5cd3fca8e19051b7`. `npm run test:procedure -- shatter --package public/octatrack-modules/shatter/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.1, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

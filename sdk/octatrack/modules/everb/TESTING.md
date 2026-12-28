@@ -97,6 +97,10 @@ reach 254.25.
 
 **Not done for 0.1.3:** trig locks and a power cycle on a unit, listening, `npm run fx:audit` and `func_stops.py` on the new image.
 
+### Test procedure: everb 0.1.3-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `75a6d775448d9fe0a1e82633399acc1c9c12d77626410674989e5a0b259d4b1a`. `npm run test:procedure -- everb --package public/octatrack-modules/everb/0.1.3-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.3, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

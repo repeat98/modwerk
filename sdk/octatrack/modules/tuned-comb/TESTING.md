@@ -34,6 +34,10 @@ Every instruction form in the new code has run in stock's code or a released mod
 
 Still to do on a unit: knob locks and LFOs with trigs, a project saved with 0.1.0, listening, and the cost reading with moving knobs.
 
+### Test procedure: tuned-comb 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `7d1115b629ecc61838b57b689d2d7de309123ef9a5097a836b8f0ef37ca8707f`. `npm run test:procedure -- tuned-comb --package public/octatrack-modules/tuned-comb/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.1, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

@@ -72,6 +72,10 @@ all TAPEHEAD gates passed
 
 `benchmark.py` (a composed image against SPRING REV) was not repeated.
 
+### Test procedure: tapehead 0.1.3-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `f73f948f7bceecde65ddd38ea1e0332dc5a4ea875d35fa6fba06a310e147839f`. `npm run test:procedure -- tapehead --package public/octatrack-modules/tapehead/0.1.3-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.3, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.

@@ -37,6 +37,10 @@ Against 0.1.0's assembled code in a composed image: `verify_ident.py`, 67 of 67 
 
 Instruction forms: every operation and every parallel move was looked up in the OS's own DSP code and in the released modules' sources. All of them are in one or the other. 52 whole pairs are new although both halves are known. An emulator cannot prove those; they ran on the unit (below).
 
+### Test procedure: fet76 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `51283ffd4f2b1c3ab72a5b3ffe1ead5c71f60b3784432f6c8507c73f7a9dd898`. `npm run test:procedure -- fet76 --package public/octatrack-modules/fet76/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
 ### On a unit, 0.1.1, 28 December 2026
 
 The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
