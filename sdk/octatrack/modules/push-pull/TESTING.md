@@ -191,6 +191,11 @@ Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's pe
 - The earlier package's, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame; at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
 - On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
 
-## Screenshots (14 December 2026, MKII, development twin 355cfdfa, package 83cfa048, a 110 s trial)
+## Screenshots
 
-Read over USB with `device screen --png` and kept as captured (no edits): `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row), `media/push-pull-setup.png` (FX1 SETUP: TUBE, OUT, DELTA). TUBE, OUT and DELTA sit on the SETUP page. A second FX1 press sent over USB left the FX1 page on screen; at the unit the author reports that a second FX1 press opens SETUP too (14 December 2026). The README and the access steps name both ways. `media/push-pull-page.png` (FX1 page) is an emulator capture of package 090c102b, 24 December 2026, since KPS is drawn differently now.
+Read over USB from the author's MKII and kept as captured (no edits).
+
+- `media/push-pull-chooser.png` (FX1 SETUP list, PUSH PULL its last row): 14 December 2026, development twin 355cfdfa of base 0.8.6, package 83cfa048, a 110 s trial.
+- `media/push-pull-page.png` (FX2 page) and `media/push-pull-setup.png` (FX2 SETUP: TUBE, OUT, DELTA): 28 December 2026, development twin 7a94a76d of base 0.8.12, package 9fb521dd, a timed trial, T1 FX2 at its defaults. Until that day the page picture was an emulator capture of package 090c102b.
+
+SETUP opens with FUNC and the FX key held together, or with a quick double press of the FX key. A second press a second later leaves the page as it is (28 December, over USB).

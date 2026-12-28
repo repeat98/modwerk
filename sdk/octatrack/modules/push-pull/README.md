@@ -27,8 +27,8 @@ SETUP page (press FX1 or FX2 twice quickly, or hold FUNC and press it):
 Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and press YES. Press FX1 (or FX2) for CPS, LBA, KPS, HQ and HBA; press it twice quickly (or hold FUNC and press it) for TUBE, OUT and DELTA on its SETUP page.
 
 ![FX1 SETUP list with PUSH PULL selected](media/push-pull-chooser.png)
-![FX1 page: CPS, LBA, KPS, HQ, HBA](media/push-pull-page.png)
-![FX1 SETUP page: TUBE, OUT, DELTA](media/push-pull-setup.png)
+![FX2 page: CPS, LBA, KPS, HQ, HBA](media/push-pull-page.png)
+![FX2 SETUP page: TUBE, OUT, DELTA](media/push-pull-setup.png)
 
 ## Quick tutorial
 
@@ -38,7 +38,7 @@ Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and 
 
 ## Compatibility and limitations
 
-- Needs Modwerk base 0.8.11. Bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.
+- Needs Modwerk base 0.8.11 or later. Bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.
 - Shares no patch, key or screen with any other module or the base (`modules:compat`). Beside Analog BD: not tested. Over USB the base gives it its effect id; there is no free id left for a card build.
 - **Beside Sidechain Compressor:** PUSH PULL takes a big piece of the DSP memory. If a project opens on a Part with it and several more effects on T5–T8, SIDECHAIN PAUSED / DSP MEMORY can appear: the sidechain stops and COMPRESSOR loses its KEY and MON. What brought it back on the author's MKII: with the sequencer stopped, stay about a minute on a pattern of a Part without PUSH PULL, then go back. It can return after a power cycle.
 - Every knob glides to its new value within a few milliseconds, so locks, scenes and Part changes do not click. DELTA switches at once.
