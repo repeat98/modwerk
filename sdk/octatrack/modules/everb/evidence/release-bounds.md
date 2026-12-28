@@ -15,7 +15,7 @@ cycles a sample at a cycle a word (`verify.py`, static cycles).
   instance and **33,184/core/block** against 49,920, leaving 16,736.
 - **With the chip's waits.** The rule above counts no interlock stalls. The model of
   `sdk/cycle-scan` puts the dearest block found, with a trig split, at 301.9 cycles a sample
-  (TESTING.md). Not tested on a unit.
+  (TESTING.md). On the unit, 28 December 2026, it added 5.8 points of DSP load on T1 at the defaults.
 - **Memory.** Per instance as in 0.1.2, 49,920 bytes: 131 of the 132 X words and the same 15,870 Y
   words. Shared: two 1,593-word P programs (9,558 bytes) and the 24-byte stack reservation, 416-byte
   descriptor and 52-byte REV formatter as before: **10,050 bytes**.

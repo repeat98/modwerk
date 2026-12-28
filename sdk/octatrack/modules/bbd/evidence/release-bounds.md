@@ -4,8 +4,8 @@ Native source: the released folder (`bbd.asm`, `stopkill.s`, `manifest.py`,
 `runtime.json`, `bbd_ref.py`). MAIN OS SHA-256 of the private native card build
 of BBD beside the stock effects, as `perf.py` builds it:
 `1716024f47b579a1859a398fdc89d0e05494a5d4c0fee771e09d37e0c1528ff6`.
-The USB package and the browser's match (`sdk/native-comparisons/bbd.json`) are
-still 0.1.2's; 0.1.3's are not built yet.
+The browser's match (`sdk/native-comparisons/bbd.json`) is still 0.1.2's; 0.1.3's
+USB package is built and ran on the unit on 28 December 2026 (TESTING.md).
 
 ## Software cycle upper bound
 

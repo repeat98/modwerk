@@ -20,7 +20,7 @@ Functional report by ear plus scripted procedure, 29–30 November 2026.
 
 ## Emulator UI vs USB package
 
-Screenshots in `media/` are from the MKII LCD over USB on dev twin `46a4d71d…` (29 Nov 2026). Procedure and price runs used the committed catalog `.mwrm` (`8ee6b57e…`).
+Screenshots in `media/` are from the MKII LCD over USB on dev twin `46a4d71d…` (29 Nov 2026); they were replaced on 28 December 2026 (`media/capture.json`). Procedure and price runs used the committed catalog `.mwrm` (`8ee6b57e…`).
 
 ## Frontend MCP (29 November 2026)
 

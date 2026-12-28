@@ -180,7 +180,7 @@
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 77.5 % with stock alone.",
+      "conditions": "One active instance at the dearest setting measured; on the owner's MKII (development twin 2db94123 of base 0.8.13, 28 December 2026) the frame-interrupt price on D01, Part 1, eight tracks playing samples, and on twin bb1b300c eight copies at once, four on each core (TESTING.md).",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",

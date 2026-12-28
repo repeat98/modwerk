@@ -120,7 +120,7 @@
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "One instance at the dearest setting in dsp_host; on the author's MKII (twin 117eb07f of base ddb56b72) the frame-interrupt price on the scratch project's test bank A, Part 1, and seven instances admitted at once while playing (device:test).",
+      "conditions": "One instance at the dearest setting in dsp_host; on the owner's MKII (development twin 2db94123 of base 0.8.13, 28 December 2026) the frame-interrupt price on D01, Part 1, eight tracks playing samples, and on twin bb1b300c sixteen copies at once, eight on each core (TESTING.md).",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",

@@ -61,7 +61,7 @@ Everything up to the unit table ran in `dsp_host` on a computer. Every section b
 
 The bench's stock figures repeat the record below to the hundredth. The cycle model of `sdk/cycle-scan` prices SHIFT at 283.9 cycles a sample with a split of 1 + 15 and 246.4 without (0.1.1: 701.5 with its dearest split and 654.2), RING at 215.9 and 176.9. Those are steady blocks; while a MODE change fades, SHIFT is 289.5 and 252.2. A model, not a measurement: 0.1.1 read 637 on the unit without a split. The code is 796 words (838), 1,312 with the table (1,354).
 
-**The figure to declare.** 221 executed instructions, 132 state words: `npm run module:dev -- lofi2 --cycles 221 --cycles-kind executed --state 132`. The base books executed instructions at 7/4, 387 cycles, so eight copies book 3,096 of 3,120. The built package ran on the unit on 28 December 2026 (below).
+**The figure to declare.** 221 executed instructions, 132 state words: `npm run module:dev -- lofi2 --cycles 221 --cycles-kind executed --state 132`. The base books executed instructions at 7/4, 387 cycles, so eight copies book 3,096 of 3,120. The built package ran on the unit on 28 December 2026 (above).
 
 **Stress.** `perf.py stress --seconds 32` (four copies a core on FX2 behind DJ EQ on every FX1, LFOs, every slot redrawn each sixteenth, splits, `-guard -guard-shared -dirty`): host exit 0, no hang, 16 guarded instances, LOFI2 0 stray write regions, 0 clobbers; per-core peak 2,164.1 and 2,163.2 instructions a sample with all sixteen effects (3,013.9 and 3,014.1 with 0.1.1).
 
