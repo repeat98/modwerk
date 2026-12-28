@@ -129,7 +129,7 @@
       "author": "Andrey-Sidorkin",
       "sources": {
         "modules/bus-comp/engine.asm": "81f540082db60f6c424c9fadb52dc6e3501933c190bb2e62d7c6c5e64d96b33d",
-        "modules/bus-comp/manifest.py": "7d2cbc476ff5d1aa5af3ddda6307d5b32eabee52b7a50aca3c09d04eeead36ef"
+        "modules/bus-comp/manifest.py": "605d337bf92f343d329e8cc40c37bacf1906d113982070fa1e36b5fda9c06af9"
       },
       "fxId": 10,
       "words": 1023,
