@@ -138,13 +138,24 @@ On the unit (26 December 2026, MKII, OS 1.40C, RAM-booted development twin 8d7ed
 
 ## The current package 9fb521dd: the knobs once a block wherever a trig lands (27 December 2026)
 
-A second review by a fresh agent found one fault in 090c102b: when a trig moved a block's split from frames 9-15 to 1-7, one block worked its knobs out twice, about 416 instructions a sample where 366 are declared. The sound was right. The knobs are now worked out in a block's main call only (the dispatcher's flag). Every hardware result above is of an earlier package. **On a unit: not tested.**
+A second review by a fresh agent found one fault in 090c102b: when a trig moved a block's split from frames 9-15 to 1-7, one block worked its knobs out twice, about 416 instructions a sample where 366 are declared. The sound was right. The knobs are now worked out in a block's main call only (the dispatcher's flag). Every hardware result above is of an earlier package; this one's are below.
 
 - `verify.py`: 76 checks pass. New: one working-out a block for all 256 pairs of an old and a new split; six renders where the split moves while knobs jump, bit for bit the model; their cost is that of a steady split.
 - Cycles (`-meter`): dearest setting 362.8 unsplit, 363.9 worst; defaults 296.3. 1484 program words, 92 state words, 6954 bytes.
 - Stress, eight instances on both cores (as under Performance): 0 stray writes, 0 clobbers, 0 hangs, peak 1454.6 a sample.
 - Emulator with sound (`ot_emu`, 28 December; not hardware evidence), on development twins of a 0.8.11 build (80cbb6d4) and of the released 0.8.12: in FX1 the recordings equal 090c102b's, flat and with the EQ up sample for sample, with TUBE 127 within -90 dB; FX2 sounds as FX1; LBA, HBA and KPS moved while playing left no sudden step; a saved Part came back whole after its knobs were moved, three times on 0.8.11 and once on 0.8.12. One earlier run stopped on a 20 s timeout after a Part save while the computer was overloaded; it did not recur. In the silent emulator on 80cbb6d4, beside eight other modules: after SAVE PROJECT and a power cycle the set, every knob value and a KPS lock were as before.
 - Simulated with the model: TUBE 127 with a 0.9 full-scale tone near 2.15 kHz, KPS 3, HBA 127, HQ 0 and OUT 20 passes full scale and leaves a folded product 45 dB below the tone; a 1 kHz tone, under -104 dB.
+
+### On the unit (28 December 2026, MKII, OS 1.40C, development twin 7a94a76d of base 0.8.12 in RAM, commit 4594c861)
+
+- `npm run test:procedure`: steps 1-4, 6, 7, 9 and 10 passed; step 5 (emulator) left out. PUSH PULL on six tracks at once (T4 and T7 refused by admission), 12 of 12 Part switches, longest frame 412 µs.
+- **The first soak does not count:** 2400 operations but 0 pattern changes. The test project had TRANSPORT and PROG CH RECEIVE off, so it ignored the MIDI; the tool still said "passed".
+- **Soak repeated** the same day with both on, after a MIDI START and a program change were seen to land: 122 s, 2400 operations, 314 pattern changes, no crash, stall, freeze or skipped track; CPU at most 662 per mille. The module was installed but on no track. The Part was unchanged afterwards, so the soak's knob and level messages did not land: it shows pattern changes, starts and stops only.
+- `device:price`, first run, 3 readings: at rest frame +0.3 % (longest +2.2), in use DSP +9.9; its readings at rest varied by up to 0.5. So it was repeated with 9 readings, and that run is the recorded price: at rest frame 0, CPU +0.1; in use frame -0.2, DSP +10.4. Admitted alone on the empty pattern (40 %) and the medium one (80.3 %), 0 dropped, 0 stalls.
+- By hand, on T1 FX2 and T5 FX1 with different settings: each kept its own values; all eight knobs reached both ends while playing; Part 1, 2 and 1 again while playing kept them; the main and SETUP pages looked as the README says. SETUP opens on a quick double press of the FX key; a second press a second later does not open it.
+- Listened to by the author on F03 (PUSH PULL on T1 FX2, Bus Comp on T8 FX1): "listened to both modules, all OK".
+- Afterwards the unit was as before: Parts of bank F byte for byte, no module left, no new crash or stall record.
+- Not tested with this package: MAIN and CUE recorded for dropouts (no USB audio on this base), MIDI control, scenes, recording, other modules beside it than Bus Comp, a Part or project saved and reloaded, a Keep and a power cycle.
 
 ## Stock flows
 
@@ -154,7 +165,7 @@ Not tested.
 
 The earlier package 83cfa048: The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
 
-Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's personal base 0.8.11; the released 0.8.11: not tested. It needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
+Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's personal base 0.8.11; the released 0.8.11: not tested. Package 9fb521dd ran on 28 December on the development twin of the released 0.8.12, loaded into RAM; that base flashed: not tested. It needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
 
 ## Performance
 
@@ -169,7 +180,7 @@ Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's pe
 
 - Cycles: dsp_host `-meter` through verify.py's `run`, one instance, 65,536 frames of 0.7-RMS stereo noise, every trig split 0-15. Defaults 296.3 unsplit, 297.5 worst (split 1); dearest setting 362.8 unsplit, 363.9 worst (split 1). Stock figures: `benchmark_stock_dsp.py` on the author's own OS 1.40C image (EQUALIZER 138.0, SPRING REV 257.5, DJ EQ 293.4).
 - Stress: dsp_host, both cores, eight instances, `-guard -guard-shared -dirty 0x5a`, 2 s and a 2 s tail: 0 stray write regions, 0 clobbers, 0 hangs; per-core peak 1454.6 a sample (block 0, the inits).
-- CPU price of package 090c102b (`resources.cpuPrice`, `evidence/cpu-price.json`, `evidence/frame-cost.json`): the 26 December run above, 0 % of a frame.
+- CPU price of package 9fb521dd (`resources.cpuPrice`, `evidence/cpu-price.json`, `evidence/frame-cost.json`): the run of 9 readings of 28 December above, 0 % of a frame (the run of 3 readings before it: 0.3 %). Package 090c102b, 26 December: 0 %.
 - The earlier package's, written by `npm run device:price -- --write --curve T1,T3,T6,T7` (package `83cfa048` declaring 366 executed cycles, development twin 355cfdfa of base 0.8.6, MKII, OS 1.40C, the bank and Part the unit was on, 14 December 2026): 0.2 % of a frame; at rest frame -0.2, CPU -0.2; in use frame +0.2, CPU +0, DSP +5.4 / +0.3. Curve on T1 T3 T6 T7: +0.8, -1.7, -2.3, -3.3 (first 0.8, each 0); admitted on the empty pattern (longest frame 93.7 %) and the medium one (98.2 %), 0 dropped, 0 stalls.
 - On the unit (test procedure, twin 355cfdfa): six instances at once, CPU 69.1 %, peak 70.3 %, longest frame 382 µs; `device:price` at rest: frame +0.1, CPU -0.1.
 

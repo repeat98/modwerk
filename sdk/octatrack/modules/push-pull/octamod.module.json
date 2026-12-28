@@ -117,7 +117,7 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-26",
+    "recorded": "2026-12-28",
     "storage": {
       "label": "DSP program / state",
       "display": "1484 words / 92-word state",
@@ -141,8 +141,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-26",
-      "conditions": "ScRATCH, F06, Part 1, stopped; base development twin 8d7eda73 of the author's personal base 0.8.11 (cf0e6ea6), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 39.5 % before, 39.5 % installed and used nowhere, 39.2 % on T1 FX2; CPU meter 59.9 % before, 59.6 % at rest, 55.5 % in use.",
+      "date": "2026-12-28",
+      "conditions": "ScRATCH, F06, Part 1, stopped; base development twin 7a94a76d of the released base 0.8.12, booted from RAM; 9 readings of 8 s a state. Frame interrupt 39.7 % before, 39.7 % installed and used nowhere, 39.5 % on T1 FX2; CPU meter 56.3 % before, 56.4 % at rest, 55.5 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -171,7 +171,7 @@
     "report": "TESTING.md",
     "summary": "MKII, 26 December 2026, the package before this one, 090c102b: test:procedure steps 1-4 and 6-10 passed on a development twin of base 0.8.11 (six instances, 12 Part switches, 122 s soak). Its sound, a Keep and a power cycle are checked in the emulator only. perf:audit worst 363.9 instructions a sample. The current package 9fb521dd has not run on a unit yet.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "0416f0ff5aa8b5021a2d7c5a7e671a2f0f39079d",
+    "evidenceRevision": "4594c8612c9ec1baaf083c047c153a10f9c6afac",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -179,7 +179,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "df8f76171ffa367f120ea639c3e8f42d3d6f29a4e30db0ec57f3f399dd9dcc90",
+      "sourceSha256": "eb172abd3e3061c21c58ebe07a34d754abb4860c7aa215be8afcc1a109417f22",
       "cycles": [
         {
           "processor": "dsp",
@@ -233,24 +233,24 @@
         "conditions": "From the package header (ABI 6): 1484 program words, 92 X state words, 924 bytes of ColdFire code. It reuses no stock block, keeps no delay or Y buffer and calls nothing, so it adds no stack beyond the host's call; it has no scratch outside its state words.",
         "report": "TESTING.md"
       },
-      "imageSha256": "090c102b7ec16b1e9168a9bbc2033877fcbd5cf3a3cd440aed1cde888ff93e26",
+      "imageSha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-26",
+        "testedOn": "2026-12-28",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "0416f0ff5aa8b5021a2d7c5a7e671a2f0f39079d",
-        "imageSha256": "090c102b7ec16b1e9168a9bbc2033877fcbd5cf3a3cd440aed1cde888ff93e26",
-        "summary": "Octatrack MKII, OS 1.40C, 26 December 2026, package 090c102b on a RAM-booted development twin (8d7eda73) of the author's personal base 0.8.11, the only module, trials only: test:procedure steps 1-4 and 6-10 passed. Picked on FX2 of T1 and T5, then on six tracks at once with two more refused by admission, longest frame 412 us, 12 of 12 Part switches; a 122 s soak of 2400 operations with 265 pattern changes, no crash, stall or skipped track; at rest frame +0. The bank's patterns and Parts read the same before and after.",
+        "sourceRevision": "4594c8612c9ec1baaf083c047c153a10f9c6afac",
+        "imageSha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857",
+        "summary": "On an Octatrack MKII, OS 1.40C, 28 December 2026, on the development twin of base 0.8.12 loaded into RAM, package 9fb521dd: the scripted unit pass, the cost measurement and the put back passed; six instances at once, 12 of 12 Part switches. The first soak landed no pattern change (the project ignored MIDI) and does not count; repeated with MIDI receive on it ran 2400 operations with 314 pattern changes, no crash, stall, freeze or skipped track. All eight knobs reached both ends on T1 FX2 and T5 FX1 while playing, with different settings on each, and the author listened to it beside Bus Comp and found it fine.",
         "limitations": [
-          "This record is of package 090c102b. The current package 9fb521dd works its knobs out once a block wherever a trig lands and is otherwise the same; it has not run on a unit yet.",
-          "Not run in this procedure: the emulator rehearsal (this package had its own emulator run on 24 December 2026, see TESTING.md).",
-          "Not heard on a unit: the gliding knobs, TUBE and HBA of this package. By-ear reports are of earlier packages.",
-          "Not run on a unit with this package: every control by the README's steps with screenshots, MAIN and CUE recorded for dropouts, MIDI, scenes and recording.",
-          "Not run on a unit with this package: two instances with different settings, and other modules beside it.",
+          "Not run in this procedure: the emulator rehearsal (this package had its own emulator run on 28 December 2026, see TESTING.md).",
+          "The soak played with the module installed but on no track, and its knob and level messages left the Part unchanged: it shows pattern changes, starts and stops, not knobs moved over MIDI.",
+          "Not run on a unit with this package: MAIN and CUE recorded for dropouts (no USB audio on the test base).",
+          "Not run on a unit with this package: MIDI control, scenes and recording.",
+          "Run beside Bus Comp only; beside the other modules: not run on a unit with this package.",
           "Not run on a unit with this package: a Part or project saved with it and reloaded, a Keep and a power cycle.",
-          "Not run on a released base 0.8.11, and not on an MKI."
+          "Run on the development twin of base 0.8.12, not on the released base flashed; not on an MKI."
         ],
         "report": "TESTING.md"
       },
