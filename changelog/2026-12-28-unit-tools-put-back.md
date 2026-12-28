@@ -1,0 +1,1 @@
+Octatrack test tools leave the unit as they found it in two more cases. `npm run test:procedure` puts the mutes and the focused track back when Track Mutes swaps the track keys, and `device:price -- --curve` clears the test pattern it recorded.
