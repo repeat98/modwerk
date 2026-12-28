@@ -1,0 +1,12 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-12-28",
+    "changes": [
+      "First release: two ladder filters that feed each other and a stereo delay, with eight programs from chorus to pipes and reverbs.",
+      "Near the ends of RESO, WEAVE and CROSS it howls by itself and gets loud: turn your monitors down first.",
+      "It needs most of a patch's DSP budget: 160 of 225, or of 300 with MIDISTOMP 2.",
+      "Add it to your set, sync the set from the pedal page over USB, then switch the pedal off and on."
+    ]
+  }
+]

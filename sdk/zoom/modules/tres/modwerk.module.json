@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 3,
+  "id": "tres",
+  "name": "T-Res",
+  "version": "1.0.0",
+  "machine": "zoom-ms-70cdr",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg: T-Res",
+      "berbasoft: Ziddle's C effect SDK, whose runtime is in the file"
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "source": {
+    "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+    "revision": "f6cd80a9edfa80a69275b62b4780d704f0620c96",
+    "path": "src/custom/tres"
+  },
+  "presentation": {
+    "label": "T-RES",
+    "family": "Filter delay",
+    "summary": "Two ladder filters that feed each other and a stereo delay network: from a soft filter echo to tuned pipes, metal and howling feedback.",
+    "overview": "T-Res puts two 24 dB ladder filters inside the feedback path of a stereo delay. The delay plays into the filters, the filters play back into the delay, and each filter can disturb the other, so a small turn can change everything. There is no dry/wet knob: you hear the filters.",
+    "highlights": [
+      "Eight delay networks: chorus, flanger, tuned pipes, delays and reverbs",
+      "Feedback through the filters in either phase, up to self-oscillation",
+      "Two filters that fight each other or shake each other's cutoff",
+      "One knob from an envelope-shaped LFO to a free one"
+    ],
+    "usage": [
+      "Add T-Res to a patch from the Delay group and turn your level down: near the ends of RESO, WEAVE and CROSS it gets loud.",
+      "Play a drum loop, set PROG to PIPE4 and turn TIME: the delay becomes a tuned pipe.",
+      "Turn WEAVE slowly past 80 until it howls, then play CUT and CROSS. Switch the effect off to stop it."
+    ]
+  },
+  "access": {
+    "location": "The pedal's effect list, Delay group, as T-Res.",
+    "steps": [
+      "Add T-Res to a patch from the effect list (Delay group).",
+      "Its knobs are on three pages: CUT, RESO, TIME; PROG, WEAVE, CROSS; SPLIT, MOD, RATE."
+    ],
+    "screenshots": [
+      "media/tres-screen.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "CUT",
+      "default": 62,
+      "doc": "Cutoff of both filters, 30 Hz to 16 kHz.",
+      "labels": null
+    },
+    {
+      "name": "RESO",
+      "default": 130,
+      "doc": "Right of centre: resonance, up to self-oscillation. Left: positive feedback, more bass and then a deep tone by itself. -100 to +100. Stored as 0 to 200 with 100 as the centre.",
+      "labels": null
+    },
+    {
+      "name": "TIME",
+      "default": 70,
+      "doc": "Delay time, pipe length, chorus or flanger rate, or reverb time, depending on PROG.",
+      "labels": null
+    },
+    {
+      "name": "PROG",
+      "default": 4,
+      "doc": "The delay network: chorus, flanger, four or six short tuned pipes, two delays, two reverbs.",
+      "labels": [
+        "CHOR",
+        "FLANG",
+        "PIPE4",
+        "PIPE6",
+        "DLY 1",
+        "DLY 2",
+        "REV 1",
+        "REV 2"
+      ]
+    },
+    {
+      "name": "WEAVE",
+      "default": 145,
+      "doc": "Delay into the filters and filters back into the delay, in phase (right) or against it (left). Howls by itself near the ends. -100 to +100. Stored as 0 to 200 with 100 as the centre.",
+      "labels": null
+    },
+    {
+      "name": "CROSS",
+      "default": 100,
+      "doc": "Right: each filter into the other in opposite phase, a narrow screaming band. Left: each filter shakes the other's cutoff. -100 to +100. Stored as 0 to 200 with 100 as the centre.",
+      "labels": null
+    },
+    {
+      "name": "SPLIT",
+      "default": 125,
+      "doc": "Moves the right side's cutoff up to 3 octaves and its time up to half or double. -100 to +100. Stored as 0 to 200 with 100 as the centre.",
+      "labels": null
+    },
+    {
+      "name": "MOD",
+      "default": 100,
+      "doc": "Left: envelope times LFO, restarted by each attack. Right: the LFO alone, moving the two filters apart. -100 to +100. Stored as 0 to 200 with 100 as the centre.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 25,
+      "doc": "LFO speed, 0.15 to 22 Hz.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "2.10"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "It can howl by itself and gets loud, up to about full scale. Turn the level down before you explore, and switch the effect off to stop it.",
+      "No tempo sync and no dry/wet knob: you hear the filters.",
+      "It has not been compared with a Jomox T-Resonator, so nobody can say how close it comes.",
+      "Turning TIME quickly over MIDI makes some audio blocks late; Ferric does the same. Whether you hear it is not tested.",
+      "Its sound and loudness on the pedal were not measured, only its load.",
+      "Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP."
+    ]
+  },
+  "platform": {
+    "kind": "zdl",
+    "file": "TRES.ZDL",
+    "effectId": {
+      "gid": 8,
+      "fxid": 445
+    },
+    "effectVersion": "1.00",
+    "dspCost": 160,
+    "binary": {
+      "sha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+      "bytes": 24464,
+      "release": {
+        "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+        "tag": "tres-1.00",
+        "asset": "TRES.ZDL"
+      }
+    },
+    "screen": "static",
+    "pedals": [
+      {
+        "machine": "zoom-ms-70cdr",
+        "firmware": "2.10",
+        "status": "confirmed",
+        "report": "TESTING.md"
+      }
+    ]
+  },
+  "resources": {
+    "memoryBytes": 24464,
+    "fastBytes": null,
+    "load": {
+      "display": "DSP 160 of 225 per patch",
+      "method": "static",
+      "conditions": "The cost T-Res declares, ten times its measured load rounded up. Average on a real MS-70CDR with MIDISTOMP 2.0.5: 9.1 % at the defaults, up to 15.6 % alone in a patch and 16.5 % behind another effect, measured on this file."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "1.0.0",
+    "sourceSha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.5",
+      "testedOn": "2026-12-28",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The release file was installed over USB, read back identical and ran after a power cycle. Its DSP load was measured on the pedal in all eight programs, alone and in a chain.",
+      "limitations": [
+        "MIDISTOMP 2.0.5 on Zoom's 2.10, not Zoom's 2.10 alone.",
+        "Sound and loudness on the pedal were not measured.",
+        "No signal was sent to the input while the load was measured."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The release file was installed over USB, read back identical and ran after a power cycle, and its DSP load was measured on the pedal. Its sound was checked on a computer only. The file has no code from Zoom's effects and passes Ziddle's loader check.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Add T-Res to a patch from the Delay group and turn your level down: near the ends of RESO, WEAVE and CROSS it gets loud.",
+          "Play a drum loop, set PROG to PIPE4 and turn TIME: the delay becomes a tuned pipe.",
+          "Turn WEAVE slowly past 80 until it howls, then play CUT and CROSS. Switch the effect off to stop it."
+        ]
+      },
+      "screenshots": [
+        "media/tres-screen.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND 0BSD",
+    "file": "LICENSE",
+    "declaration": "T-Res is MIT (Jannik Aßfalg). The file also holds Ziddle's effect runtime (0BSD)."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.png",
+      "kind": "thumbnail",
+      "caption": "T-Res thumbnail",
+      "alt": "Conceptual drawing of T-Res: amber and blue threads woven over and under each other",
+      "credit": "Modwerk",
+      "license": "MIT",
+      "source": "Original illustration for Modwerk's library."
+    },
+    {
+      "path": "media/tres-screen.png",
+      "kind": "screenshot",
+      "caption": "T-Res's screen",
+      "alt": "Pedal screen of T-Res: its name beside woven threads, and the CUT, RESO and TIME dials",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Rendered by zoom-ms-emulator from this exact file.",
+      "capture": {
+        "type": "emulator",
+        "release": "2.10",
+        "moduleVersion": "1.0.0",
+        "imageSha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+        "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and T-Res alone in the patch at its defaults, page 1."
+      }
+    }
+  ]
+}
