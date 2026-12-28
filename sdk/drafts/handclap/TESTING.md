@@ -101,3 +101,7 @@ The same 0.1.2 package passed procedure steps 6–10 at revision a57a12b29. Manu
 - Stress seed 290083039 passed 2,400 operations including 724 pattern changes.
 - Compared two T1 FIXD hits against the first 0.1.1 capture with identical controls. The first 22,050 aligned samples at 44.1 kHz differed by at most 1.08e-6 full scale. USB captures were close, not bit-identical.
 - Restored A01 Part 1 to its original digest, rolled back the timed set and returned to release 0.8.12 with all 37 inventory entries identical. No installation or project save. No 0.1.2 player listening, MKI test, project persistence or power cycle.
+
+### Player listening, 28 December 2026
+
+Jason reported “HANDCLAP 0.1.2 sounds the same to me” during the temporary MKII trial of package `88412c968ded` on release base 0.8.12 alongside 37 modules. The trial logged CPU at or above 90% for one second, with no fault logged. The cause was not isolated. After Jason returned to MODTEST and stopped playback, rollback completed. The 37 live inventory entries matched the starting record byte for byte, with 37 saved and nothing missing.
