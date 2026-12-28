@@ -43,7 +43,8 @@ GRAIN_MIN, GRAIN_RANGE = 441, 5292   # SHAP: a grain of 10 ms at 0 to 130 ms at 
 SLOW = 0x1e0000         # a head under 15/16 speed plays its grain longer than the grain: it needs three grains of ring
 QSPEED = 0x0c0000       # a head under 3/8 speed (quarter speed) plays its grain four times as long: five grains of ring
 CAP_FAST, CAP_SLOW, CAP_QUARTER = 5920, 3946, 2368   # the grain's most, so the spray keeps an eighth of the ring: (R - MARGIN - R/8) / 2, 3, 5
-GLIDE = 16              # SHAP's grain moves toward its value at most this many samples a call (a turn or a lock never clicks)
+GLIDE = 16              # SHAP's grain moves toward its value by a call's frames at most, 16 a block: no faster than the
+#                         writer runs, so a growing window never reaches it (0.1.0 moved 16 a call: 32 in a block a trig splits)
 DEEP = (0x200000, 0x100000, 0x155b81)  # CLOUD D, deep: 1, an octave down, a fifth down (Q21)
 DETUNE = 0x011d26       # a grain's detune: up to 15 cents either way (2^(15/1200) - 1, Q23)
 FEED = 0x39999a         # FDBK's most: 0.45 of the grains back into the ring (at 127 it freezes the ring instead)
@@ -136,6 +137,7 @@ class Model:
         self.ring = ring if ring is not None else [0] * R
         self.lines = [[0] * n for _o, n in DIFF]   # BLUR's all-pass lines (cleared by init)
         self.taps = [0, 0]
+        self.writes = []
         x = self.x
         x[0x00] = x[0x0b] = x[0x78] = x[0x7a] = x[PS] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
@@ -234,10 +236,10 @@ class Model:
         g = x[0x16]
         if g == 0:                          # the first call: at once
             g = gt
-        elif gt > g + GLIDE:
-            g += GLIDE
-        elif gt < g - GLIDE:
-            g -= GLIDE
+        elif gt > g + len(frames):
+            g += len(frames)
+        elif gt < g - len(frames):
+            g -= len(frames)
         else:
             g = gt
         if g > cap:                         # a slower head: the cap applies at once, the ring must hold it
@@ -284,7 +286,12 @@ class Model:
         t = x[0x51]
         x[0x4a] = hi(mpy(lim(mpy(t, t)), TONE_RANGE) + ld(TONE_MIN))
         x[0x47] = 0 if x[0x46] else x[0x03]  # the writer's step: none while frozen
+        # The heads read a call's samples before the ring takes any of them. No head that sounds is that close to the
+        # writer; between textures one may be, unheard, and 0.1.0, sample by sample, read some of these words sooner.
+        self.writes = []
         out = [self.sample(left, right) for left, right in frames]
+        for at, word in self.writes:
+            self.ring[at] = word
         x[0x07] += n
         x[0x53] = min(x[0x53] + n, SILENT_MAX)
         if x[0x54] >= 64:
@@ -507,7 +514,7 @@ class Model:
         x[out] = lim(mpy(e, v))
 
     def sample(self, left, right):
-        x, ring = self.x, self.ring
+        x = self.x
         x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
         m = x[0x1b]
         x[0x43] = lim(mpy(m, THIRD) + ld(m))                  # D: the loop's gain, whole at MIX 96
@@ -515,8 +522,9 @@ class Model:
         x[0x2e], x[0x2f] = left, right
         u = lim((ld(left) + ld(right)) >> 2)
         x[0x54] = max(x[0x54], abs(u))      # the input's mono word: the silence watch hears the track, not the feedback
-        ring[x[0x02]] = lim(ld(u) + mpy(x[0x31], x[0x50]))   # with FDBK's share of the last sample's grains
-        x[0x02] = (x[0x02] + x[0x47]) % R
+        if x[0x47]:                         # a frozen ring is not written (0.1.0 kept writing the word under the writer)
+            self.writes.append((x[0x02], lim(ld(u) + mpy(x[0x31], x[0x50]))))   # with FDBK's share of the last sample's grains
+            x[0x02] = (x[0x02] + 1) % R
         for h in HEADS:
             self.head(*h)
         acc = mac(mac(mpy(x[0x55], x[0x6b]), x[0x56], x[0x64]), x[0x57], x[0x69])

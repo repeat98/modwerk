@@ -16,8 +16,8 @@ bench   benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance pe
         same cases: fixed knobs, the moving-knob pattern and a trig split at every position 1..15.
         RINGBANK adds the manifest dearest knobs and LIM 127, split and unsplit.
 
-stress  dsp_host load: RINGBANK on FX2 of all eight tracks (four per core) behind DJ EQ on every FX1;
-        three LFOs per track on PIT1, PIT3 and MIX; every slot redrawn each sixteenth at 120 BPM;
+stress  dsp_host load: RINGBANK on FX1 and FX2 of all eight tracks (eight per core);
+        three LFOs per instance on PIT1, PIT4 and MIX; every slot redrawn each sixteenth at 120 BPM;
         trig splits on eight tracks; eight stems; dsp_host -guard 0x4000 -guard-shared -dirty 0x5a.
 """
 import argparse
@@ -250,7 +250,7 @@ def stress(out, seconds, tail=2.0, seed=20261129):
                 buf[2 * (pad + i) + 1] = max(-8388608, min(8388607, int(R[i] * 8388607)))
             raws[t] = work / f'in_T{t}.raw'
             raws[t].write_bytes(buf.tobytes())
-            for fx, key, mod, lfo_slots in ((2, 'RINGBANK', MOD, (0, 3, 5)),):
+            for fx, key, mod, lfo_slots in ((1, 'RINGBANK', MOD, (0, 3, 5)), (2, 'RINGBANK', MOD, (0, 3, 5))):
                 rows, nlocked, lfos = automation(mod, blocks, rnd, lfo_slots)
                 pf = work / f'auto_T{t}_FX{fx}.csv'
                 pf.write_text('\n'.join(','.join(map(str, [b, *r])) for b, r in enumerate(rows)) + '\n')

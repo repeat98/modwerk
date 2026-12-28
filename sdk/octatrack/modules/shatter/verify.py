@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host-side gates for the pinned Octabam SHATTER DSP port.
+"""Host-side gates for SHATTER's DSP code, a faster form of the pinned Octabam port.
 
 Run with python3 -B verify.py. Uses a synthetic image and dsp_host; it does not
 prove the composed image, panel, sound on an Octatrack, or hardware timing.
@@ -24,7 +24,7 @@ import dsp_gate as G
 from runpy import run_path
 
 MOD = run_path(str(HERE / "manifest.py"))["MODULE"]
-SOURCE = HERE / "upstream/shatter.asm"
+SOURCE = HERE / "shatter.asm"
 Q = 1 << 23
 RAIL = Q - 1
 N = 16 * 96
@@ -51,31 +51,26 @@ def main():
 
         decoded, listed = G.disassemble(asm), G.listing(asm)
         unsigned = [line for line in decoded if line.mnemonic in ("mpysu", "macsu")]
-        safe_unsigned = [line for line in unsigned if line.mnemonic == "mpysu" and
-                         line.operands == "x0,x0,b"]
         products = [line for line in decoded if line.mnemonic.startswith(("mpy", "mac"))]
-        signed_fold = [line for line in products if line.mnemonic == "mpy" and
-                       line.operands == "y0,x0,a"]
+        # FOLD_GAIN's product is y1,y0; the pairs named here are the ones the assembler encodes as signed
+        fold_products = [line for line in products if line.operands.startswith("y1,y0,a")]
         signed = [line for line in products if line.mnemonic not in ("mpysu", "macsu")
-                  and ",".join(line.operands.split(",")[:2]) not in ("x0,y1", "y0,x0", "x0,x0")]
+                  and ",".join(line.operands.split(",")[:2]) not in ("x0,y1", "y0,x0", "x0,x0", "y1,y0")]
         mismatches = [f"P:{line.addr:04x} {listed[line.addr].mnemonic} != {line.mnemonic}"
                       for line in decoded if line.addr in listed
-                      and listed[line.addr].mnemonic != line.mnemonic
-                      and line not in safe_unsigned]
+                      and listed[line.addr].mnemonic != line.mnemonic]
         reps = [line for line in decoded if line.mnemonic == "rep"]
         gate("DSP decode matches source; fold table uses signed multiplies",
-             not mismatches and not unsigned and len(signed_fold) == 4 and not signed and not reps,
+             not mismatches and not unsigned and len(fold_products) == 2 and not signed and not reps,
              f"unsigned={[(x.mnemonic, x.operands) for x in unsigned]}, "
-             f"fold signed={len(signed_fold)}, signed={[(x.mnemonic, x.operands) for x in signed]}, "
-             + "; ".join(mismatches + [f"unexpected unsigned {x.mnemonic} {x.operands}" for x in unsigned
-                                      if x not in safe_unsigned] +
+             f"fold signed={len(fold_products)}, signed={[(x.mnemonic, x.operands) for x in signed]}, "
+             + "; ".join(mismatches + [f"unexpected unsigned {x.mnemonic} {x.operands}" for x in unsigned] +
                        [f"unexpected signed form {x.mnemonic} {x.operands}" for x in signed] +
                        [f"REP at P:{x.addr:04x}" for x in reps]))
-        offsets = G.state_offsets(original)
+        offsets = G.state_offsets(emitted)
         gate("DSP state stays inside module instance block",
-             not offsets or offsets[-1] < 0x20,
+             not offsets or offsets[-1] < 0x26,
              f"highest X:(r7+${offsets[-1]:02x})" if offsets else "no r7 state")
-        limiter = run_path(str(HERE / "upstream/tools/remix/peak_limiter.py"))
         source_tree = ast.parse((HERE / "upstream/manifest.py").read_text())
         fold_assignment = next(node for node in source_tree.body
                                if isinstance(node, ast.Assign)
@@ -84,18 +79,11 @@ def main():
         native_values = {"math": math}
         exec(compile(ast.Module(body=[fold_assignment], type_ignores=[]),
                      "upstream/manifest.py", "exec"), native_values)
-        expected_a = original.replace("; LIMIT_THRESHOLD",
-            limiter["source"]("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, knob=0xd)["; LIMIT_THRESHOLD"])
-        for marker, text in limiter["source"]("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e,
-                                               knob=0xd).items():
-            expected_a = expected_a.replace(marker, text)
-        expected_a = expected_a.replace("        mpy     y0,y1,a",
-                                        "        move    y1,x0                    ; Keep FOLD_GAIN signed\n"
-                                        "        mpy     y0,x0,a")
-        expected_a = expected_a.replace("$fab1e0", "$3000")
-        gate("Modwerk DSP source and FOLD table match pinned Octabam manifest",
-             emitted == expected_a and MOD.dsp.ptable == native_values["FOLD_GAIN"]
-             and len(MOD.dsp.ptable) == 128)
+        gate("FOLD table matches the pinned Octabam manifest",
+             MOD.dsp.ptable == native_values["FOLD_GAIN"] and len(MOD.dsp.ptable) == 128)
+        import identity
+        same, what = identity.compare()
+        gate(f"sample for sample the published 0.1.0 engine: {what}", same)
 
         if len(sys.argv) >= 4 and sys.argv[1] == "--fx-audit":
             settings = dict(MOD.dear)

@@ -1,5 +1,66 @@
 # Cassettebox testing
 
+## 0.1.1: the same tape for fewer DSP cycles (26 December 2026)
+
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's cycle model. The sections after it are the record of 0.1.0.
+
+| One copy, the dearest setting | 0.1.0 | 0.1.1 |
+|---|---:|---:|
+| Executed instructions a sample, a trig split in the block (`perf.py`, 4,096 blocks) | 264.1 | 212.2 |
+| The same over 60,000 blocks with GAPS, DUST and GLCH up, so that more events meet in one call | not run | 214.2 |
+| The dearest block the event generator can reach: every state of its cycle counted, then that block run | not run | 214.9 |
+| The same if every branch took its longer side in both calls (counted from the source), which no state of the generator does | 277.1 | 220.6 |
+| No split | 220.2 | 171.4 |
+| Cycles a sample in the chip model, a trig split in the block, the dearest of random blocks | 469.3 | 306.1 |
+| Cycles a sample in the chip model, the generator's dearest block | not run | 313.2 |
+| No split | 380.2 | 224.1 |
+| Program words on each core | 1,235 | 1,116 |
+
+The model is `sdk/cycle-scan/interlock_scan.py`. The state is 120 words an instance (112 before), and the tape uses words 1,024 to 2,047 of the slot's buffer (0 to 1,023 before).
+
+For the package: `npm run module:dev -- cassettebox --build-only --cycles 215 --cycles-kind executed --state 120 --slots both --buffer 2048`. Booked at 7/4 that is 377 cycles, and eight copies on a core 3,010 of the 3,120 T5-T8 have for effects. The longest path would book 387.
+
+What changed in `engine.asm`:
+
+- A call runs left's frames, then right's, through one loop. Loads, stores and copies ride on the arithmetic, and most waits between a write and its use are gone. A channel still makes four accesses to the buffer a sample.
+- The constants of the loop sit in the state block, and the head's place carries its own offset, so the read needs no extra address step.
+- The per-call work has fewer moves: a phase's step and its sum are one product, the deck's table needs no pointer step, and the triangle is in line where it was called.
+- The tape moved 1,024 words up: the stock OS keeps words of its own at the start of one FX2 buffer. Nothing below the tape is written or read.
+
+Two differences from 0.1.0, both in `reference.py`:
+
+- The first hiss word of the left channel is halved against the generator's word before it instead of against 0. Only the first moments after the effect loads differ. The most found in 768 loads (every DECK on every slot of both cores): -32.3 dBFS, inside the hiss of HISS 127 on POCKT, and 782 samples (18 ms) until every sample is the same again. A later run of 372 other starts found the last differing sample at 934 (21 ms).
+- The head's limit is 495 samples behind the writer, not 509. The head never gets there: over every state of the generator the wander stays within 0.13 of its range, so with drift, flutter, the pinch roller, WIDE, a crease and a full hiccup all at their worst at once the head is at most 466 samples behind (`test_ring_and_delays` leaves the roller and the crease out).
+
+What ran on this engine:
+
+- `python3 -B verify.py`: every gate passes, bit for bit the model. New gates: a trig split at each position 1-15 at each DECK with every knob moving; eight instances on core 0, then on core 1, each on a buffer of its own, under the write guard; words +$400 to +$7ff of the buffer written and nothing around them written or read; address registers, offsets and modifiers left odd by another effect before `init` and before `proc`. The seventh of eight on one core is left out of the comparison: dsp_host writes a word of its own into it, and 0.1.0's engine differs from its model there too. The product gate now takes every operand order the assembler encodes signed, not `x0,y1` alone; it still compares each product with the disassembly.
+- Against 0.1.0's own `engine.asm`: 1,000 random runs (one to eight instances on both cores, knobs moving every 1 to 40 blocks or at 0, 64 and 127, splits 0-15, silence to full scale, several kinds of junk in the state), 2,935 instances. In 161 of them the left channel starts apart, there by at most -59.9 dBFS and up to frame 605 (the most found since is above); the right channel and every later sample are the same. Four renders of 12 s, one a DECK, with the tape wearing from clean: every sample the same. A second comparison, written apart from the first, gave 0.1.0 the new first hiss word and ran 2,677 instances on the stock FX1 and FX2 bases of both cores: one to five splits a block, the effect started again while playing, another effect run in its block, odd registers before every call, worn tapes and random generator states. Every sample was the same, and only words 1,024 to 2,047 of a buffer changed.
+- `python3 -B test_reference.py`: 33 of 33.
+- `python3 -B perf.py`: the figures above; stress with eight instances on one core, then on the other: exit 0, no stray write, no clobber, peak 1,613.4 instructions a sample on either core.
+
+Instruction forms: every instruction, with its parallel move and registers, is in the OS's own DSP code or in a released package's. None is new. Four are only in Resonator 0.1.3 or Johnson Johnson 0.1.2: `mpy x0,y1,a` and `mac x0,y1,a` with `x:(r3)+,y1`, `mac y1,x1,a b,x:(r1)`, `tfr y0,b b,x:(r1)+n1`.
+
+Open: 0.1.0 read above this model on a unit, for a reason nobody has shown. Eight copies of 0.1.1 on a core ran on the unit (below); its cycles a copy were not read there. Not done: listening.
+
+### Test procedure: cassettebox 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `f793b1edeb16e8327ee7d85cac35f1828055d52a1a79f29dd335691addb1b02e`. `npm run test:procedure -- cassettebox --package public/octatrack-modules/cassettebox/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 52 % on T1-T4 and 60 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (tuned-comb and cassettebox) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 9.7 dB below the signal; two takes of the old version: 9.6 dB (its wow, flutter and hiss are drawn at random; HISS 0: 34.3 against 38.7 dB); no gap, no skipped frame |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
+
 ## 0.1.0-experimental
 
 The current package is ab55aa03 (the 6 December 2026 hiss and synthwave rework: 1235 words, worst 264.1 executed instructions a sample): test:procedure steps 1-10 passed on the author's MKII (7 December), step 11 by hand (the hiss check, then the review's checks: HISS 127 on core 0 and an FX1 slot, DECK switched while playing), and the author's stage: kept, played, Part saved and power-cycled ("Sounds great, everything survived"). The cost pass's package 716461fc and the earlier 534be9f6 each passed steps 1-11 and the author's stage (below).

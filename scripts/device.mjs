@@ -44,7 +44,6 @@ import { basename, join, resolve } from 'node:path'
 import { createConnection } from 'node:net'
 import { spawn, spawnSync } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
-import { chmodSync } from 'node:fs'
 import { clearStaleSocket } from '../desktop/src/bridge.mjs'
 import { parseArgs } from 'node:util'
 import { sha } from '../src/engine/elektron/bytes.ts'
@@ -65,7 +64,7 @@ import { onTrialInterrupt, pickTimeout, transferDecision, testProgress } from '.
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { transferVerdict } from '../src/dev/transfer-verdict.ts'
-import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
+import { Bench, benchEndpoint, device, enumerate, listenRequests, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
 import { cardSetLine, cardWriteNote, cardWriteVerdict } from './octatrack-card-write.mjs'
@@ -951,8 +950,8 @@ if (command === 'serve') {
     } catch (error) { out.push('error: ' + error.message + (error.cause ? ' (cause: ' + (error.cause.message ?? error.cause) + ')' : '')) } finally { console.log = log }
     return out.join('\n') + '\n'
   }
-  await clearStaleSocket(path)
-  requestServer((request, reply) => {
+  if (!/^\d+$/.test(path)) await clearStaleSocket(path)
+  listenRequests(requestServer((request, reply) => {
     const waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
     // 20 s beyond the waits the sequence asks for: a hung request answers at once. An install or removal also waits for its USB function (usbSettled).
     const limit = 20000 + waits + (/^(?:install|uninstall)\b/.test(request) ? 60000 : 0) // 20 s of it watch the card write
@@ -963,7 +962,7 @@ if (command === 'serve') {
       // and reloaded an effect under a knob sweep (11 October 2026). A step stuck 30 s more is a dead link.
       return Promise.race([work, wait(limit + 30000)])
     })
-  }).listen(path, () => { chmodSync(path, 0o600); console.log('serving on ' + path) })
+  }), path).on('listening', () => console.log('serving on ' + path))
   // --share PATH: the bench for one more client, such as the frontend MCP (--device-socket PATH), its transfers between
   // this session's (test plan T1). Only one of them may stage or install modules at a time; the session reads and presses keys.
   if (values.share) { if (!/^\d+$/.test(values.share)) await clearStaleSocket(values.share); shareBench(bench, values.share).on('listening', () => console.log('sharing the unit on ' + values.share)) }

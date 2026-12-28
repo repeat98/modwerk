@@ -5,6 +5,59 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 **Unit authority:** [evidence/unit-runbook.md](evidence/unit-runbook.md) — every Stage 1/2/3 pass/fail.  
 **Tick sheet:** [evidence/unit-results.md](evidence/unit-results.md) · **Commands:** [evidence/unit-commands.sh](evidence/unit-commands.sh) · **Screenshots:** [media/capture-plan.json](media/capture-plan.json) · **Qual fill-in:** [evidence/qualification-fillin.md](evidence/qualification-fillin.md)
 
+## 0.1.2 against 0.1.1, 26 December 2026: the same sound for less DSP time
+
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0 or 0.1.1, and so is `evidence/hardware.md`; `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/` are of 0.1.2.
+
+What changed: each stage (noise, filters, DRV, AM, WID, BAL) runs over the whole block instead of one long loop with a branch per stage per sample, and only the FDBK loop goes sample by sample. The three scratch buffers of 16 words lie in the instance's own block. The code for AB, CD, EXT and the physical input, which no setting could reach, is gone; it is still in `upstream/modules/void/void.asm`. r1 to r5 are set to step linearly at the start of every call, and init sets r5 so before it clears the state: 0.1.1 did not, and an r5 left wrapping by another effect would have kept part of the state uncleared. Knobs, tables, defaults and latency are unchanged.
+
+| | 0.1.1 | 0.1.2 |
+|---|---|---|
+| Program words a core | 1,274 (629 code, 645 table) | 1,042 (397 code, 645 table) |
+| State words | declared 132 | 68 ($00 to $43), most of them scratch |
+| Chip model, whole block, cycles a sample | 537.3 | 162.1 |
+| Chip model, a trig inside the block | 554.4 | 189.1 |
+| Executed instructions a sample, a trig inside the block | - | 141.1 |
+
+Dearest setting: SRC TRCK, MODE 2, HPF and COLR closing, DRV and WID up, over loud noise; the model ran all 48 branch combinations. The package should declare **142 executed instructions**, which the base books at 7/4: 249 cycles, so eight copies take 1,992 of the 3,120 it has on T5 to T8.
+
+| Check, all in `dsp_host` | Result |
+|---|---|
+| `identity.py` (part of `verify.py`): 36 cases, 376 renders against pins taken from 0.1.1. Every knob at both ends, every MODE and SRC, knobs that jump and ramp, LFO dirt, a trig split after 1 to 15 frames, address registers left wrapping before init and before every call, both cores, eight copies on one core, silence, full scale, -1.0, clicks, DC, the state filled from two seeds | every sample equal |
+| 40 one-line faults planted in the new source, `identity.py` on each | 39 caught; the last sets init's m5 to $fffdff instead of $ffffff, which clears the same words in the emulator |
+| `sdk/cycle-scan/verify_ident.py`, stamped on 0.1.1 | 49 of 49 renders equal; it still ends with DIFFERS because the state words moved |
+| 120 more random stereo renders, output and the kept state after every block (mapped to the new cells) | equal |
+| `verify.py` | all pass, as before. Its two-seed check now fills the instance's own block; until 0.1.1 it filled words VOID never uses |
+| `perf.py bench`, now with trig splits | worst 141.0 instructions a sample, 0.51 of LO-FI's 275.44 |
+| `perf.py stress`, now eight copies on a core with trig splits, 3 s | no stray write, no clobber, no hang; peak 1,085.2 instructions a sample |
+
+A shared-table variant exists as a trial: 551 program words fewer. It is not in this version, because its cutoffs move by up to 0.22 % and its LFO rates by up to 0.33 %, so it is not the same sound sample for sample.
+
+### Instruction forms new to the chip in VOID
+
+Compared with stock's DSP code, 32 other modules of this repository and 0.1.1, by operation, registers and parallel move. Every operation and every move below runs somewhere already; these pairs are new.
+
+- Moves: `x:(r5)+,b b,y1` (stock has `x:(r1)-,b b,y1`), `x:(r5),x0 a,y1` (Phaser has `x:(r1)+,x0 a,y1`), `p:(r5),x1` (Resonator).
+- With a parallel move: `asr a x1,x:(r)+`, `mac -y0,x0,b a,x1`, `mac x0,y1,a b,x0`, `mac x1,x0,b x:(r)+,a`, `mac y0,x0,a x:(r)+,b`, `mac y0,x0,b x:(r)+,a`, `mpy -x0,y1,a x:(r),x0`, `mpy y0,x0,a x:(r),x1`, `sub a,b x0,x:(r)+`, `sub x0,b x0,x:(r)+n`, `sub x1,b y1,x:(r)+`, `sub y1,b a,x:(r)+`, `tfr a,b x0,x:(r)+`, `tfr b,a x:(r)+,b`, `tfr x0,a a,y1`, `tfr x0,b x:(r)-,x0`, `tfr x1,a x:(r)+,x1`.
+
+### Test procedure: void 0.1.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `6d9b5883939760a1443806ca20dc26fb2f2f6b470fc836bb60b7dda9d85b6d31`. `npm run test:procedure -- void --package public/octatrack-modules/void/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.2, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 32 % on T1-T4 and 41 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (void and verberation) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.1, two takes of each | closest pair of bars 3.3 dB below the signal; two takes of the old version: 3.4 dB (its noise is new in every take, the level is the same); no gap, no skipped frame |
+| A Part set up with 0.1.1 and still in memory when 0.1.2 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
+
 ## Build under test
 
 | | |
@@ -44,7 +97,7 @@ Host (`dsp_host`) before the unit pass:
 | `pickid:T1:FX2:33` on empty A02 | PASS (`pick:VOID` still MEM-blocked, #2519) |
 | CPU price | PASS — `evidence/cpu-price.json`; `resources.cpuPrice.value` **0.1** |
 | Frame curve | PASS — `evidence/frame-cost.json` first/each **0/0** after curveFit on noise-bound adds; admission empty+medium admitted, 0 dropped |
-| OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged) |
+| OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged); replaced for 0.1.2 on 28 December 2026 |
 | Step 7 scripted `device:test` | Trial clean; chooser name scan then fails MEM at `0x40d498a9` (#2519). Place via `pickid` for the rest. |
 | Step 8 soak | PASS — `octatrack-soak.mjs` 120 s / 2400 ops, seed `442974154`, profile mix; `evidence/procedure-2026-12-04/soak.json` |
 | Step 11 MAIN/CUE rec | PASS — 8 s on A01 with VOID on T1 FX2 (`rec`); USB ch 8/9/16/17 peaked; longest exact-zero run ≤8 samples; no dropouts |
@@ -154,7 +207,7 @@ Aliasing fails on purpose: BAL above 0 mixes free-running noise into the tone. L
 
 ## Performance
 
-`evidence/performance.json` (stamped): static 375 · measured 289.1 · vs LO-FI 1.05× · stress 4×/core 3 s guard/dirty clean. Stock SHA `164f3122…af0a84e`.
+0.1.0, before `evidence/performance.json` was measured again for 0.1.2: static 375 · measured 289.1 · vs LO-FI 1.05× · stress 4×/core 3 s guard/dirty clean. Stock SHA `164f3122…af0a84e`.
 
 Unit CPU price 2026-12-01: frame interrupt +0; DSP core with VOID +7.6 points vs before.
 

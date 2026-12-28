@@ -60,6 +60,8 @@ it('keeps manual dispatches, incomplete proof and the independent review separat
   expect(jobs.review.environment).toBe('worker-independent-review')
   expect(jobs.review.if).toContain("needs.scope.outputs.automatic != 'true'")
   expect(jobs.review.steps[0].run).toContain('/approvals')
+  expect(jobs.review.steps[0].run).toContain('(.user.id | tostring) == env.GITHUB_REPOSITORY_OWNER_ID or')
+  expect(jobs.review.steps[0].run).toContain('(.user.id | tostring) != env.GITHUB_ACTOR_ID')
   expect(JSON.stringify(jobs.review)).not.toContain('secrets.')
   expect(jobs.verify.needs).toEqual(['scope', 'review'])
   expect(jobs.verify.if).toContain("needs.scope.outputs.automatic == 'true' && needs.review.result == 'skipped'")

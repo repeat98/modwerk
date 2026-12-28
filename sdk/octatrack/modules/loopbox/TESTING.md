@@ -2,6 +2,68 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.1.2-experimental: the same loops for less DSP (26 December 2026)
+
+Everything up to the unit table ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.1 and 0.1.0.
+
+This version starts from @jrs1717's own cheaper engine ([pull request 2747](https://github.com/repeat98/modwerk/pull/2747)): its state map, shared subroutines and shorter setup. According to that pull request its package b3abea7a passed steps 1-10 of the test procedure on the author's MKII. The engine here goes further, so that run does not cover it.
+
+What changed on top of it:
+
+- The block is worked through in chunks of at most 8 samples, one stage at a time: the input, each head, their sum, DIRT's hold, the levels, left and right.
+- DUB records only once heads 1 and 2 are silent. They read the same window. If TYPE is turned to DUB in the middle of a loop, recording starts within about 43 ms.
+
+| | 0.1.1 | PR 2747 | 0.1.2 |
+| --- | ---: | ---: | ---: |
+| Cycles a sample in the model, dearest block with a trig split | 648.9 | 550.1 | 387.8 |
+| The same without a split | 590.6 | 493.7 | 308.4 |
+| Executed instructions a sample, dearest block | 362.7 | 320.8 | 256.9 |
+| Program words | 1,854 | 1,376 | 1,533 |
+| State words | 123 | 123 | 132 |
+
+The model's blocks were picked from random moving settings, 12 to 36 runs of 2,200 blocks each. A hill climb over some 5,000 random patterns found 256.9 executed instructions (`verify.climbed` replays it) and no block above 387.8 cycles. A dearer block may exist. The package should declare 257 executed instructions, which the base books as 450 cycles. The state now ends at $83, the last word an effect may use.
+
+| Check | Result |
+| --- | --- |
+| `verify.py`: the older gates, bit for bit against `reference.py` | pass |
+| 42 instances, four a core, against `reference.py`: every TYPE and VAR, still and turning knobs, a trig split at each of 1-15 and none, noise, a full-scale square, bursts, near silence, silence | bit for bit |
+| 21 instances against 0.1.1's engine, TYPE held | bit for bit |
+| State filled from two seeds | 48 of 48 alike |
+| Words written in the slot's buffer, both cores | 15,870, +0..+15869 |
+| X words above the state | unchanged |
+| TYPE turned every 30 to 150 blocks on a sine, 60 runs with trig splits: samples whose second difference passes 2 % of full scale | 17,192 in 0.1.1, 17,108 now |
+| `perf.py --stress`, eight instances | 0 clobbers, 0 stray writes |
+
+The wait for DUB was also timed: TYPE turned from LAYER or SLIDE to DUB in a loop at TIME 1/16 began to record 23 to 25 ms later than in 0.1.1. A DUB that starts with a new loop, or at a slice boundary with the old heads silent, does not wait. The ring itself records the track all along, and every later pass of the loop records too. A TYPE lock of a single short step loses that part of its take.
+
+One difference to 0.1.1 is left. If TIME or RPT is turned while a loop plays, the window can grow under a head until it meets the writer. 0.1.1 jumps there too, and this version may jump up to 8 samples earlier or later. It showed in 1 of 45 random runs against 0.1.1 with TYPE held, for 16 samples (-10.8 dBFS on a full-scale sine). With TIME and RPT held too, 80 of 80 runs were the same. Against 0.1.1's engine with only the DUB change added, 1 of 40 runs with TYPE turned and 1 of 40 with every knob turned differed, for 4 samples each.
+
+Before the first capture fills the ring, the loops can replay what the slot's buffer held before. 0.1.1 does the same.
+
+**Instruction forms.** 44 combinations of an operation and a parallel move are in neither the stock OS nor another released module. Taken apart, all but five of the halves are: `tge` and `tlt` between address registers (stock uses `tne`), `sub x,a` (stock uses `sub y,a`), `x0,x:-(rN)` and `rN,x:(rN)+nN`. The first of those two moves is also in the author's package b3abea7a.
+
+Still to do on a unit: a project saved with 0.1.1 and listening.
+
+### Test procedure: loopbox 0.1.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `5a278f499a399b73f8407ba04256c3d17e364dcdb4a42619af1cb8c691626d89`. `npm run test:procedure -- loopbox --package public/octatrack-modules/loopbox/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.2, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; with all tracks at once, DSP peak 55 % on T1-T4 and 63 % on T5-T8, no skipped frame |
+| Cost of one more copy, cycles a sample (T1-T4 and T5-T8) | 229 and 224 as picked, 238 and 231 at the dearest settings of the model |
+| 60 Part changes while playing between full sets (lofi2 and loopbox) | no stop, no skipped frame, both Parts unchanged |
+| On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.1, two takes of each | closest pair of bars 120.5 dB below the signal; two takes of the old version: 7.3 dB (its loops are drawn at random); no gap, no skipped frame |
+| A Part set up with 0.1.1 and still in memory when 0.1.2 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
+
 ## On the unit
 
 1. 2 December 2026, the author's MKII on development twin 117eb07f of base ddb56b72 (OS 1.40C), RAM trials of 120 s with `npm run module:dev -- loopbox --cycles 331 --state 120 --buffer 15870 --slots fx2`, Loopbox picked on T1 FX2 and checked running, each rolled back with no crash, stall, freeze or skipped track logged. Reported: "Sounds really good!" Asked for improvements; with the author's OK: loops change over head by head (overlap), the chunk envelope replaced by a level with a 5 ms rise and TAIL's fall (TAIL 0 a 50 ms release), SLIDE's glides even in semitones, WIDE spreads LAYER's and SLIDE's extra heads, SHUFL's slices on the grid, and cheaper heads.
