@@ -5,6 +5,7 @@ import directDspEvidence from '../../docs/verification/2026-11-21-octatrack-dire
 import modulePoolNov21 from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
 import modulePoolNov26 from '../../docs/verification/2026-11-26-octatrack-module-pool-allocation.json'
 import modulePoolDec22 from '../../docs/verification/2026-12-22-octatrack-module-pool-allocation.json'
+import modulePoolDec28 from '../../docs/verification/2026-12-28-octatrack-module-pool-allocation.json'
 import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json'
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
@@ -75,7 +76,7 @@ type PoolReading = {
   module: string; version: string; package: string; packageSha256: string; loaderExtentBytes: number; scene: string; samplePoolBytes?: number
   trials: { rolledBack: boolean; installed: { modulePoolBytes: number }; samplePagesBorrowed?: number }[]
 }
-const modulePoolReadings = ([['2026-11-21', modulePoolNov21], ['2026-11-26', modulePoolNov26], ['2026-12-22', modulePoolDec22]] as const)
+const modulePoolReadings = ([['2026-11-21', modulePoolNov21], ['2026-11-26', modulePoolNov26], ['2026-12-22', modulePoolDec22], ['2026-12-28', modulePoolDec28]] as const)
   .flatMap(([date, { instrument, developmentBase, measurements }]) => (measurements as PoolReading[]).map(record => ({
     ...record, instrument, developmentBase, source: 'docs/verification/' + date + '-octatrack-module-pool-allocation.json',
   })))

@@ -149,6 +149,29 @@ class Behaviour(unittest.TestCase):
                 break
         self.assertEqual(m.x[0x03], 1)
 
+    def test_dub_records_once_the_other_heads_are_silent(self):
+        # TYPE turned to DUB while LAYER loops: heads 1 and 2 still fade over the window head 0 is about to write.
+        m, x, waited = R.Model(), noise(41, 16 * 345), 0
+        for b in range(345):
+            m.call([(x[16 * b + i], x[16 * b + i]) for i in range(16)],
+                   R.pblock(knobs(act=127, time=1, rpt=1, type=R.LAYER if b < 200 else R.DUB)))
+            if b >= 200 and m.x[0x06]:
+                recording = m.x[0x35] != 0
+                self.assertEqual(recording, m.x[0x64] + m.x[0x69] == 0)
+                waited += not recording
+        self.assertGreater(waited, 10)
+        self.assertLess(waited, 130)
+        self.assertTrue(recording)
+
+    def test_a_chunk_at_a_time_reads_what_a_sample_at_a_time_did(self):
+        # The ring takes up to 8 samples before the heads read: no head that sounds is that close to the writer.
+        x = noise(42, 16 * 1500)
+        for t in (R.LAYER, R.DUB, R.SLIDE):
+            got = []
+            for R.CHUNK in (1, 8):
+                got.append(R.render(x, x, {0: knobs(act=127, time=1, type=t, var=3, rpt=3)}, split=5)[:2])
+            self.assertEqual(got[0], got[1])
+
     def test_dub_keeps_its_window_through_the_slice(self):
         # TIME 1/2 at 120 BPM is several chunks: a DUB loop keeps one window for all of them (a LAYER loop takes the
         # newest at each chunk).

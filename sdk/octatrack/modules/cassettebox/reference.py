@@ -46,10 +46,11 @@ def mpy(x, y):
 
 # ---- the tape --------------------------------------------------------------
 
-RING = 1024             # the ring: Y words at the slot's base (every FX1 base is 1024-aligned), modulo $3ff
+RING = 1024             # the ring's Y words, modulo $3ff
+RING_AT = 1024          # its first word from the slot's base (every FX1 base is 1024-aligned); nothing below it is touched
 OFFS = (0, 512)         # left's and right's lines: 512 samples each
 D0 = 256                # the tape's centre delay: the dry is read here too, so MIX never combs (5.8 ms)
-DMIN, DMAX = 2 << 12, 509 << 12   # the head's delay, Q11.12 samples
+DMIN, DMAX = 2 << 12, 495 << 12   # the head's delay, Q11.12 samples: 16 short of a line, as left's call runs before right's
 DRY_N5 = -D0            # n5 for the dry read (left; right adds 512)
 
 # DECK: HIFI, HOME, POCKT, VHS (an aged videotape's linear audio: narrow, slow and deep warble, hissy)
@@ -140,6 +141,7 @@ class Model:
         x[0x02] = 0                     # the write index (r5 - base)
         x[0x03] = s24(0x5a3c1f ^ base)  # the hiss generator and the LFSR, each instance its own (by its buffer's base)
         x[0x05] = s24(SEED ^ base)
+        x[0x19] = s24((((x[0x03] & 0xffffff) - LCG_C) * 0xe058c5) & 0xffffff)   # left's word before the seed
         x[0x2f] = x[0x03]               # right's last noise word starts as the generator's seed (it is the seed after)
         x[0x06] = x[0x07] = D0 << 12
         x[0x12] = 0

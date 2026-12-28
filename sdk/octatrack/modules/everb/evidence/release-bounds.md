@@ -1,5 +1,25 @@
 # E-Verb release resource bounds
 
+## 0.1.3-experimental
+
+0.1.3 is a rewritten engine for the same output. One pass of its loop is a frame pair,
+621 words with the grain latch (the shorter pre-delay arm left out), so 311 modeled
+cycles a sample at a cycle a word (`verify.py`, static cycles).
+
+- **Cycle bound, by the same rule.** The program is 1,593 words. Charging it once per call, less the
+  621 loop words, gives 972. The MIX 0 path calls its 17-word helper four times: 68. The two clearing
+  loops (132 and 128 iterations) stay at 516, though each now stores with one word, and the 14-step
+  clear on the MIX 0 path adds 26. The union is `972 + 68 + 516 + 26 = 1,582`, rounded up to
+  **1,664 modeled cycles/call**. A trig split at an odd frame runs the first half of a pair in one
+  call and the second in the next, so a block is still eight pairs: `8 * 621 + 2 * 1,664 = 8,296` per
+  instance and **33,184/core/block** against 49,920, leaving 16,736.
+- **With the chip's waits.** The rule above counts no interlock stalls. The model of
+  `sdk/cycle-scan` puts the dearest block found, with a trig split, at 301.9 cycles a sample
+  (TESTING.md). On the unit, 28 December 2026, it added 5.8 points of DSP load on T1 at the defaults.
+- **Memory.** Per instance as in 0.1.2, 49,920 bytes: 131 of the 132 X words and the same 15,870 Y
+  words. Shared: two 1,593-word P programs (9,558 bytes) and the 24-byte stack reservation, 416-byte
+  descriptor and 52-byte REV formatter as before: **10,050 bytes**.
+
 ## 0.1.2-experimental
 
 0.1.2 shortens the delay ring to 15,870 words (modulus `$3dfd`) and keeps its

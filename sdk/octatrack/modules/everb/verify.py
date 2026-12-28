@@ -10,8 +10,8 @@ DARK REV; PLATE REV stays). The image, the memory dumps and every render are del
 
 Gates:
   source       everb.asm is exactly what generate.py writes; init leaves r1/n1/m1 alone
-               (verify_initregs.py's scan); cycle_count.py prices the per-sample loop, and four
-               instances fit a core's 3120 usable cycles
+               (verify_initregs.py's scan); the frame-pair loop is priced at a cycle a word
+               (cycle_count.py's rule), and four instances fit a core's 3120 usable cycles
   placement    E-Verb sits in the given-up reverbs' code on both payloads, ends before PLATE REV's
                helper (93 words at DARK REV+974, as src/engine/assets/stock-dsp-metadata.json records
                it), and the helper's words equal stock
@@ -40,10 +40,17 @@ Gates:
                falls by more than 40 dB within 20 s
   window       on T7 and T3 (FX2 at bank position 3 of each core), at the dearest settings with REV
                off and on and at full cyclic depth, E-Verb never writes or reads the last 514 words of its slot, where Sidechain
-               Compressor keeps its cross-core key window (issue #696), and its frame loop reaches +$3DFD
+               Compressor keeps its cross-core key window (issue #696), and its frame loop writes both
+               ends of the ring, +$0000 and +$3DFD: it needs exactly 15,870 words from the slot's start
+  0.1.2        sample for sample the output of 0.1.2, whose engine this one replaces: REV and DPTH over
+               their ranges, every knob at both ends, moving knobs with a trig split at every position
+               1-15, noise, a full-scale square, silence, both cores, two fills of the memory, and four
+               copies on one core. The digests were taken from 0.1.2's published source
+               (`verify.py --digests` prints the ones of the source beside it)
 """
 import array
 import contextlib
+import hashlib
 import importlib
 import io
 import math
@@ -219,14 +226,15 @@ def gate_source(g):
     src = (FOLDER / 'everb.asm').read_text()
     block = verify_initregs.init_block(src)
     g.check('source: init leaves r1/n1/m1 alone', bool(block) and not verify_initregs.WRITE.search(block))
-    remix = Remix(name='everb-verify', doc='cycle count', modules=('EVERB',), fallback='NONE')
-    registry.remix = lambda _: remix
+    # cycle_count.measure reads a loop that runs once a sample; this one runs once a frame pair (`do n0`). So its
+    # rule, a cycle a word, by hand: every word of the pair with the grain latch, less the shorter pre-delay arm.
     import cycle_count
-    row = cycle_count.measure('everb')
-    same = cycle_count.verify('everb', row)
-    per = row['cycles']
-    g.check('source: static cycles', same and 4 * per <= cycle_count.USABLE,
-            f'{per} cycles/sample per instance (worst arm), 4 per core = {4 * per} of {cycle_count.USABLE}; marker no-op {same}')
+    _, sym = cycle_count.assemble(src, 'everb')
+    forward, reverse = sym['ev_rvrs'] - sym['ev_fwrd'], sym['ev_pred'] - sym['ev_rvrs']
+    pair = sym['ev_end'] - sym['ev_arma'] - min(forward, reverse)
+    per = -(-pair // 2)
+    g.check('source: static cycles', 4 * per <= cycle_count.USABLE,
+            f'{pair} words a frame pair with the latch, {per} cycles/sample per instance, 4 per core = {4 * per} of {cycle_count.USABLE}')
     return per
 
 
@@ -676,26 +684,79 @@ def gate_window(g, host, work):
             inst = dict(core=core, pos=2, knobs=knobs(SIZE=127, DCY=100, ABSB=90, DPTH=dpth, SPD=127, MIX=127, PRE=127, REV=rev))
             text, (plain,) = host.run([inst], blocks, [loud])
             base = int(re.search(r'base = Y:0x([0-9a-f]+)', text).group(1), 16)
-            mark = ','.join('%x=%x' % (base + o, 0x5a5a5a) for o in range(lo - 1, hi))
+            mark = ','.join('%x=%x' % (base + o, 0x5a5a5a) for o in (0, *range(lo - 1, hi)))
             dump = work / 'w_y.bin'
             _, (marked,) = host.run([inst], blocks, [loud], ('-pokey', mark, '-dumpcore', str(core),
-                                                             '-dumpy', '%x,%x,%s' % (base + lo - 1, base + hi, dump)))
-            words = [w & 0xffffff for w in struct.unpack('<%dI' % (hi - lo + 1), dump.read_bytes())]
+                                                             '-dumpy', '%x,%x,%s' % (base, base + hi, dump)))
+            words = [w & 0xffffff for w in struct.unpack('<%dI' % hi, dump.read_bytes())]
             dump.unlink()
-            written = sum(w != 0x5a5a5a for w in words[1:])
-            reached = words[0] not in (0x5a5a5a, 0)                 # the clear writes 0 there; audio is the frame loop's
+            written = sum(w != 0x5a5a5a for w in words[lo:])
+            reached = all(words[k] not in (0x5a5a5a, 0) for k in (0, lo - 1))   # the clear writes 0 there; audio is the frame loop's
             ok &= written == 0 and reached and marked == plain
             rows.append(f'T{7 if core == 0 else 3} (Y:${base:05x}) REV {rev} DPTH {dpth - 64:+d}: {written} of {hi - lo} window words written, '
-                        f'+$3DFD {"holds audio" if reached else "never reached by the frame loop"}, '
+                        f'+$0000 and +$3DFD {"hold audio" if reached else "not both reached by the frame loop"}, '
                         f'output {"unchanged" if marked == plain else "CHANGED"} with the window filled')
     g.check('window: Sidechain Compressor\'s key window on T3 and T7 is never written or read', ok, '; '.join(rows))
+
+
+# SHA-256 of 0.1.2's output words over shipped_cases, taken from its published source
+SHIPPED = {
+    'REV and DPTH': '20e25d5373f028e928730c68e308fb970dc4d37be6cd261f42d013dac55a0a80',
+    'every knob at both ends': '6793fc82744e264ec63585362c32e7795d6d0d05f693fe3d047b53f4effae66f',
+    'all knobs at one end': 'a7d5783d84c313fe28f8ca9ab91c1588a5196f7fc551dfa5c3b5e2085ed916d3',
+    'moving knobs, splits 1-15': 'b938b35284d2cf65c772b79b70dfd7105f04bb52f32714bee7c0a76966da1af6',
+    'silence': '2d4da04b861bb9dbe77c871415931785a18138d6db035f1bbcd0cf8277c6fc23',
+    'four copies on a core': 'e24037bb2f346465727939b97ab46af4a8b7dc54def49f94a68c527305ec7534',
+}
+
+
+def shipped_cases(host, work):
+    """name -> SHA-256 of every output word of a group of renders. Integer or uniform-noise inputs only: a sine's
+    last bit depends on the machine's maths library."""
+    blocks = 2000
+    n = blocks * FR
+    square = [((1 - 2 ** -23) if (i // 97) % 2 else -1.0, (1 - 2 ** -23) if (i // 61) % 2 else -1.0) for i in range(n)]
+    burst = noise(n // 2, 0.9, 41) + [(0.0, 0.0)] * (n - n // 2)
+    sig = [write_raw(work / f's_{k}.raw', x) for k, x in enumerate((noise(n, 0.4, 40), square, burst, [(0.0, 0.0)] * n))]
+    out = {}
+
+    def group(name, renders):
+        h = hashlib.sha256()
+        for insts, inputs, extra in renders:
+            for words in host.run(insts, blocks, inputs, extra)[1]:
+                h.update(words.tobytes())
+        out[name] = h.hexdigest()
+
+    def one(k, extra=(), **inst):
+        return [dict(core=k % 2, pos=k % 4, **inst)], [sig[k % 3]], extra
+    group('REV and DPTH', [one(k + 3 * rev, knobs=knobs(MIX=127, SPD=110, REV=rev, DPTH=d))
+                           for rev in (0, 1) for k, d in enumerate((0, 20, 64, 90, 111, 112, 120, 127))])
+    group('every knob at both ends', [one(k, knobs=knobs(**{'MIX': 90, name: v}))
+                                      for k, (name, v) in enumerate((q, v) for q, p in zip(NAMES, MOD.params) if q
+                                                                    for v in (0, (p.count or 128) - 1))])
+    group('all knobs at one end', [one(k, knobs=knobs(**{**{q: v * ((p.count or 128) - 1) for q, p in zip(NAMES, MOD.params) if q}, 'MIX': 127}))
+                                   for k in range(3) for v in (0, 1)])
+    group('moving knobs, splits 1-15', [
+        one(split, ('-split', str(split), '-dirty', ('0x5a', '0x1234')[split // 2 % 2]),
+            paramfile=moving_file(work / f's_{split}.csv', blocks, 500 + split, step=(1, 7, 37)[split % 3],
+                                  fixed={'MIX': 127} if split % 3 else None)) for split in range(1, 16)])
+    group('silence', [([dict(core=c, pos=0, knobs=knobs(MIX=127, DCY=127))], [sig[3]], ('-dirty', '0x77')) for c in (0, 1)])
+    group('four copies on a core', [([dict(i, core=c) for i in instance_set()[4 * c:4 * c + 4]], [sig[k] for k in (0, 1, 2, 0)],
+                                     ('-split', '5', '-dirty', '0x5a')) for c in (0, 1)])
+    return out
+
+
+def gate_shipped(g, host, work):
+    for name, digest in shipped_cases(host, work).items():
+        g.check(f'0.1.2: the same output, sample for sample ({name})', SHIPPED.get(name) == digest, digest[:16])
 
 
 def main():
     import send_probe
     g = Gates()
     print('== everb: render gates (dsp_host, private image; not hardware)')
-    gate_source(g)
+    if '--digests' not in sys.argv:
+        gate_source(g)
     with tempfile.TemporaryDirectory(prefix='everb-verify.') as tmp:
         work = pathlib.Path(tmp)
         try:
@@ -708,8 +769,11 @@ def main():
         gate_placement(g, log, mems, stock_mems)
         gate_func_stops(g, image, log)
         host = Host(mems, work)
+        if '--digests' in sys.argv:
+            print('\n'.join(f'    {k!r}: {v!r},' for k, v in shipped_cases(host, work).items()))
+            return 0
         for gate in (gate_dry, gate_reverb, gate_idle, gate_isolation, gate_garbage, gate_zipper, gate_splits, gate_reverse,
-                     gate_depth_locks, gate_envelope, gate_window):
+                     gate_depth_locks, gate_envelope, gate_window, gate_shipped):
             gate(g, host, work)
     print(f"== everb: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
     return 1 if g.failed else 0

@@ -2,7 +2,8 @@
 stage of Mutable Instruments Clouds (Emilie Gillet: the algorithm, not code).
 
 Ported from sambanks/octabam modules/verberation at ad1523f2 (upstream/ holds the author's files as they were).
-The DSP (verberation.asm) is upstream's, unchanged: a Griesinger/Dattorro plate of four input allpasses and a
+The DSP (verberation.asm) plays upstream's bit for bit; its sample loop is the author's faster one (sambanks/octabam
+#1539) and its setup is shorter. It is a Griesinger/Dattorro plate of four input allpasses and a
 loop of two halves, each two allpasses and a delay, the delay lengths scaled by 0.9682 and the six tank lines by
 a further 0.9, a 14,366-word ring in the FX2 slot's instance buffer.
 

@@ -16,11 +16,10 @@ import { MODULES, resolveSelection } from './modules'
 const folder = resolve('sdk/octatrack/modules/everb')
 
 describe('E-Verb experimental release', () => {
-  it('publishes 0.1.2 as an owner-approved update through the shared catalog, with 0.1.0 hardware evidence only', async () => {
+  it('publishes 0.1.3 as an owner-approved update through the shared catalog, run on a unit but not through a full qualification', async () => {
     const document = parseModuleDocument(release)
-    // 0.1.1 changed four FX2 descriptor words (#438) and 0.1.2 the ring length (#696); neither has run on hardware.
-    // The owner's MKII report is 0.1.0's.
-    expect(document.tests.hardwareStatus).toBe('historical')
+    // 0.1.3 ran on the owner's MKII as an unsaved trial (28 December 2026, TESTING.md); the approval waives the full record.
+    expect(document.tests.hardwareStatus).toBe('reported')
     expect(document.tests.qualification).toBeUndefined()
     await expect(requireFolderQualification(folder, document, parseQualificationBaseline(baseline))).resolves.toBe('owner-approved-update')
     expect(MODULES.some(module => module.id === document.id && module.version === document.version)).toBe(true)

@@ -1,5 +1,18 @@
 # TapeHead exact logical memory inventory
 
+## 0.1.3-experimental
+
+153 program words on each core, 306 words or **918 bytes** on both. Each
+instance uses **12 X words / 36 bytes**, r7+$00..$0b: four persistent state
+words, which init zeros, and eight loop words, written by every call before it
+reads them. The descriptor clone (416 bytes) and the COLOR formatter (60) are
+0.1.2's. Shared: **1,394 bytes**; at sixteen inserts **1,970 bytes** in all.
+There is no Y memory, no buffer, no table and no call below `proc`; the sample
+loop is one of two nested DO loops. Placement in an image is not recorded
+here.
+
+## 0.1.2-experimental
+
 Version 0.1.2-experimental, test-image hash 774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b (BUILD=7).
 0.1.1 placed 416 words and totalled 2,972 shared / 4,460 bytes; the X, descriptor and formatter figures are unchanged.
 

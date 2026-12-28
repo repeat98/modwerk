@@ -15,8 +15,8 @@ FX1 or FX2. Two 1,536-word lines out of its slot (L at the allocator base,
 R at +1,536), read at init. Modwerk: live on both slots, always. octabam's
 SLOTS build setting (the stations' own) chose between an FX1-only build (an
 FX2 instance a dry pass) and FX1+FX2; Modwerk's base places an effect on
-either slot, so this manifest is octabam's FX1+FX2 variant fixed (the dry
-flag's line a nop in tuned_comb.asm, no fx1_only, no store), and
+either slot, so this manifest is octabam's FX1+FX2 variant fixed (no dry
+flag in tuned_comb.asm, no fx1_only, no store), and
 verify_tuned_comb.py gates that. tuned_comb_ref.py is the float reference and the
 source of the P table (175 words). Prototyped in Faust (comb.dsp).
 """

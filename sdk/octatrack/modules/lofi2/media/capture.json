@@ -1,146 +1,58 @@
 {
   "firmware": "1.40C",
-  "imageSha256": "cd0f7d5a8c090bd3a46017e63224dc25f798c899571174e8079abee829c31559",
-  "emulatorSha256": "23ba6f6cdc6ec4b89b8cf206915e66d3160aec8499b1abfc9b475ac849152b28",
-  "setup": "Headless ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 6.",
+  "moduleVersion": "0.1.2-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "5eaddb92d606aad2c5bec35eabafaa657a0b50ac8bbdfb8b356644ccccc27b15",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
   "palette": {
     "on": [
-      240,
-      240,
-      240
-    ],
-    "off": [
       24,
       24,
       24
+    ],
+    "off": [
+      255,
+      255,
+      255
     ]
   },
-  "keyMs": 150,
-  "plan": [
+  "images": [
     {
-      "wait": 3000
+      "path": "ot-setup.png",
+      "sha256": "adf0825d0880d35715df05c6eb8263f8ad4eb0ba925ccbaa5a513e7eda1aea54",
+      "scale": 2,
+      "page": "FX2 SETUP"
     },
     {
-      "press": [
-        "YES"
-      ]
+      "path": "ot-main.png",
+      "sha256": "6c4259ab943abf3e6ab2e6842a8fb05eab5472bc17af5b91258ec05bf884727d",
+      "scale": 2,
+      "page": "FX2 main"
     },
     {
-      "wait": 2000
+      "path": "ot-ring.png",
+      "sha256": "239256112500f71db10bc37c426300238013808e83165931dde7a6f5f767f19a",
+      "scale": 2,
+      "page": "FX2 main, RING"
     },
     {
-      "press": [
-        "NO"
-      ]
+      "path": "ot-mode-up.png",
+      "sha256": "432c752d3696f39ce396663823fb7a8c92b139986b95e1ff3e07c6bc1299a476",
+      "scale": 2,
+      "page": "FX2 SETUP, MODE = UP"
     },
     {
-      "press": [
-        "FUNC",
-        "FX2"
-      ]
-    },
-    {
-      "encoder": {
-        "name": "LEVEL",
-        "delta": -30
-      }
-    },
-    {
-      "encoder": {
-        "name": "LEVEL",
-        "delta": 1
-      }
-    },
-    {
-      "wait": 300
-    },
-    {
-      "press": [
-        "YES"
-      ]
-    },
-    {
-      "wait": 300
-    },
-    {
-      "capture": "ot-setup.png"
-    },
-    {
-      "press": [
-        "FX2"
-      ]
-    },
-    {
-      "wait": 2500
-    },
-    {
-      "capture": "ot-main.png"
-    },
-    {
-      "encoder": {
-        "name": "A",
-        "delta": 64
-      }
-    },
-    {
-      "encoder": {
-        "name": "B",
-        "delta": 127
-      }
-    },
-    {
-      "wait": 300
-    },
-    {
-      "capture": "ot-ring.png"
-    },
-    {
-      "press": [
-        "FUNC",
-        "FX2"
-      ]
-    },
-    {
-      "wait": 500
-    },
-    {
-      "encoder": {
-        "name": "C",
-        "delta": 8
-      }
-    },
-    {
-      "wait": 500
-    },
-    {
-      "capture": "ot-mode-up.png"
-    },
-    {
-      "press": [
-        "FX2"
-      ]
-    },
-    {
-      "wait": 2500
-    },
-    {
-      "encoder": {
-        "name": "C",
-        "delta": 60
-      }
-    },
-    {
-      "wait": 300
-    },
-    {
-      "capture": "ot-shift.png"
+      "path": "ot-shift.png",
+      "sha256": "8122799eab40db121fe1c896cbc1e23be693de51bc11e73d9454555750711498",
+      "scale": 2,
+      "page": "FX2 main, MODE = UP"
     }
-  ],
-  "screenshots": {
-    "ot-setup.png": "21bd03ae9fc34b0f4b5f7f35112e0124388c471a4da398604d9f989e8c0ac25e",
-    "ot-main.png": "33ce1976c3895405c48db869cd4e6fd3a45cb2c166c5125fe56ee8dedb0dfec1",
-    "ot-ring.png": "ed46493cf6a03cf24b4ef63249083931695a9b7bdb83a115aa7d3f3b7903510c",
-    "ot-mode-up.png": "4d283746d0a56675706114e95c287248e6440fb19f93646680c60b6421f0fffc",
-    "ot-shift.png": "9943f193524cb21b5aaf74c5b30d2c1b34e485e448e410ddc3644b8ed19e4816"
-  }
+  ]
 }
