@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-24",
+    "changes": [
+      "A Part change now fades a frozen echo out over a few repeats, as STOP does, instead of cutting it after one.",
+      "It works on a track without a trig, or muted in the arrangement, as long as the new Part keeps DELAY on it.",
+      "It also fades when you choose the Part by hand, or another pattern after STOP.",
+      "The track's first trig brings the new Part's own FB; without one the FB comes back once the tail is gone (4 to 60 s).",
+      "With MUTE MODE OTFX, a muted track's silent trigs no longer start the old echo again."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-01",
     "changes": [
