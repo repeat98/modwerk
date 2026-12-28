@@ -59,7 +59,7 @@ OUTPUTS = {'elekloader/runtime_events.s': 'asm', 'elekloader/runtime_events.h': 
 
 def load(path=REGISTRY):
     """The validated registry: {'sites': {address: site}, 'events': [event, ...]} with ints for addresses."""
-    doc = json.loads(Path(path).read_text())
+    doc = json.loads(Path(path).read_text(encoding='utf-8'))
     if doc.get('schema') != 1 or doc.get('device') != 'octatrack' or doc.get('os') != '1.40C':
         raise ValueError('events.json: schema 1 for the Octatrack 1.40C')
     sites = {}
@@ -508,8 +508,8 @@ def main():
         target = HERE / path
         if args.write:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text)
-        elif not target.is_file() or target.read_text() != text:
+            target.write_text(text, encoding='utf-8', newline='\n')
+        elif not target.is_file() or target.read_text(encoding='utf-8') != text:
             stale.append(path)
     if stale:
         sys.exit('Stale generated event files (run events.py --write): ' + ', '.join(stale))
