@@ -1468,8 +1468,8 @@
       "id": "pattern-mute",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/pattern-mute/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/pattern-mute/0.1.1-experimental.mwrm",
       "abi": 8,
       "features": 128,
       "sites": 0,
@@ -1477,8 +1477,8 @@
       "fills": 0,
       "name": "Pattern Mute",
       "module": "4ed99a86",
-      "bytes": 3092,
-      "sha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517"
+      "bytes": 3216,
+      "sha256": "f36e943a6fc0610a6c00e26fab2ba742a987c6fcfbf81febdf015ca6da52ed47"
     },
     {
       "id": "cx-osc",

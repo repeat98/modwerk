@@ -15,7 +15,8 @@
 | CHANGE back to TESTB | cells 3, 4 and 5 | cell 4 |
 | CHANGE to CREATE EMPTY PROJECT | not run | no cell |
 
-The frame hooks (`pm_voice_bind`, `pm_trig_muted`, `pm_in_use`), the key handler and the screen are unchanged, so 0.1.0's performance record still describes them.
+- The frame hooks (`pm_voice_bind`, `pm_trig_muted`, `pm_in_use`), the key handler and the screen compile to the same instructions as in 0.1.0.
+- `npm run test:procedure -- pattern-mute` on package `f36e943a`: **not run yet on a unit** (28 December 2026: the MKII was not connected). Not observed on a unit: PROJECT > CHANGE, SAVE and RELOAD PROJECT, the CPU price and the screens of 0.1.1.
 
 ## Software
 
