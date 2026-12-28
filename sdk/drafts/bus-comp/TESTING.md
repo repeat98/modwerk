@@ -11,7 +11,9 @@ Only what was run is recorded here, with the build and unit it ran on. Everythin
 - Five changes from T8 to T2 and one PART window: no bar over the other page.
 - Afterwards the bank equalled the snapshot taken before; fault counters unchanged.
 
-Not tested: MAIN and CUE were not recorded (the base offered the Mac no USB audio input, and the audio interface carried no Octatrack signal), nobody has listened to this package, it was not kept or power-cycled, and it did not run beside other modules.
+**The author's listening, reported** (same day and base; F03, BUS COMP on T8 FX1, PUSH PULL `9fb521dd` on T1 FX2 at the same time): "listened to both modules, all ok" (translated from Russian). The steps offered were THRS, REL at 80 and 140 BPM, SCHP and LCMP, an LFO on MKUP, and the screens; the author gave no result for each step.
+
+Not tested: MAIN and CUE were not recorded (the base offered the Mac no USB audio input, and the audio interface carried no Octatrack signal), the package was not kept or power-cycled, and beside other modules it ran only with PUSH PULL.
 
 The runs below are of earlier packages.
 
@@ -79,7 +81,7 @@ Not tested: no side-by-side comparison of stock flows with and without the modul
 
 ## Sound quality
 
-**Code inspection, 23 December 2026.** A fresh review of the draft found three faults in the sound, all measured offline and fixed; on the unit they ran in `a82e4022` on 28 December, their sound not yet judged there:
+**Code inspection, 23 December 2026.** A fresh review of the draft found three faults in the sound, all measured offline and fixed; on the unit they ran in `a82e4022` on 28 December, where the author listened to it:
 
 | Fault | Before | After |
 |---|---|---|
