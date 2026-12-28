@@ -37,6 +37,7 @@
       "../modwerk/seq-phrase-entry.s",
       "../modwerk/project-generation.s",
       "../modwerk/startup-kitdata.s",
+      "../modwerk/machine-slices.s",
       "../modwerk/startup-kitdata-refresh.c",
       "../modwerk/project-archive.c",
       "../modwerk/project-kitdata.c",
@@ -393,6 +394,55 @@
         "stockSha256": "9123093562f982f533c055b957ef510dd2438a23b5bd8ed1470024b218b90344",
         "op": "jsr",
         "target": "core_project_created"
+      },
+      {
+        "addr": "0x4002e600",
+        "len": 6,
+        "stockSha256": "105b17a22f2c8d963c48977a0449c1d01dfedf327cf964681e9b75bbcac81429",
+        "op": "jmp",
+        "target": "core_slice_frame_entry"
+      },
+      {
+        "addr": "0x40030e1e",
+        "len": 8,
+        "stockSha256": "a7679cac66bb9ff5abd1b24e94d5810c8131c19e0d8d6e7a110ee0b2db3f8d5f",
+        "op": "jmp",
+        "target": "core_slice_key_entry"
+      },
+      {
+        "addr": "0x4004923e",
+        "len": 6,
+        "stockSha256": "5292b911cf0deaba185812ccd2eecdfa10085b29823e8bedde84ae69db5d9cd8",
+        "op": "jmp",
+        "target": "core_slice_record_entry"
+      },
+      {
+        "addr": "0x4005fbec",
+        "len": 8,
+        "stockSha256": "4b1eeee281fd6e7363193c4ca9da513e4bd2d1fe067ff9cb508bf1826d67be1c",
+        "op": "jmp",
+        "target": "core_slice_menu_entry"
+      },
+      {
+        "addr": "0x4005c936",
+        "len": 6,
+        "stockSha256": "5fa6eb2badf7467be4963c0591deb2d20266f53a6ec0721df1a6813785c1b176",
+        "op": "jmp",
+        "target": "core_slice_count_entry"
+      },
+      {
+        "addr": "0x4005da60",
+        "len": 12,
+        "stockSha256": "14a5231a576e0b9862872870072bff94904a0ef0cfbdad41fb9329635d91d836",
+        "op": "jmp",
+        "target": "core_slice_lights_entry"
+      },
+      {
+        "addr": "0x4005f8f8",
+        "len": 6,
+        "stockSha256": "79c9245c0bcd2f36da3681a6dfb09637cc19d395561125c390cb749209fd93b1",
+        "op": "jmp",
+        "target": "core_slice_locks_entry"
       },
       {
         "addr": "0x4001702c",
