@@ -1194,7 +1194,7 @@
           "Select an audio track that plays a sample, transport stopped or running.",
           "Hold FUNC and press FX2 (or FX1) to open its SETUP. Turn LEVEL to TAPEHEAD and press YES to assign it.",
           "Press FX2 (or FX1) to show the main page: DRIVE, TRIM and COLOR. The SETUP page has no TapeHead controls.",
-          "The documented controls were captured on the emulator MKII panel; the author also reports working audio and parameter locks on an Octatrack of unspecified model."
+          "The documented controls were captured on an MKII; the author also reports working audio and parameter locks on an Octatrack of unspecified model."
         ],
         "screenshots": [
           "media/ot-location.png",
@@ -1424,7 +1424,7 @@
             "tester": "repeat98",
             "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
             "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
-            "summary": "On the owner's MKII, started from RAM on a development twin of base 0.8.13 with the release package as an unsaved trial: every knob turned end to end on T1 and T5 while playing, sixteen copies at once (eight on T1 to T4, eight on T5 to T8) with a DSP peak of 33 % and 42 %, and 60 Part changes between full sets. Nothing stopped and no frame was skipped. Recorded over USB: closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame",
+            "summary": "On the owner's MKII, started from RAM on two development twins of base 0.8.13 (bb1b300c for the knobs, the sixteen copies and the Part changes with FET76; 2db94123, the image named here, for the rest) with the release package as an unsaved trial: every knob turned end to end on T1 and T5 while playing, sixteen copies at once (eight on T1 to T4, eight on T5 to T8) with a DSP peak of 33 % and 42 %, and 60 Part changes between full sets. Nothing stopped and no frame was skipped. Recorded over USB: closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame",
             "limitations": [
               "Nobody has listened to 0.1.3 on a unit yet.",
               "Not run: a saved project opened with it, a power cycle with it installed, an MKI and the whole test procedure.",
@@ -2642,7 +2642,7 @@
           "path": "media/ot-ring.png",
           "captureType": "hardware",
           "caption": "Turn MIX to 127 and FREQ to 64 for full ring modulation.",
-          "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127; GAIN, SRR, BRR and LPF below.",
+          "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127, GAIN beside them; SRR, BRR and LPF below.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -4641,7 +4641,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.0 sample for sample, over moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0: test:procedure steps 1-12 on package 8ee6b57e, MKII dev twin.",
+        "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.0 sample for sample, over moving knobs, trig splits, both cores and eight copies on one core. The older unit results in TESTING.md belong to 0.1.0: test:procedure steps 1-12 on package 8ee6b57e, MKII dev twin.",
         "hardwareStatus": "reported",
         "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
         "gates": [
@@ -4903,13 +4903,13 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.1 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0 and 0.1.1.",
+        "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.1 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The older unit results in TESTING.md belong to 0.1.0 and 0.1.1.",
         "hardwareStatus": "reported",
         "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
         "gates": [
           "verify.py: BAL 1/64/127 + LFO/TRCK scrape gates vs void_ref.py, identity.py against 0.1.1",
           "evidence/performance.json: chip model + perf.py bench/stress",
-          "0.1.1 on a unit: evidence/cpu-price.json and evidence/frame-cost.json, 2026-12-04",
+          "0.1.2 on a unit: evidence/cpu-price.json and evidence/frame-cost.json, 2026-12-28",
           "Unit, 28 December 2026: load reading, eight on a core, sound against 0.1.1; saved projects and a power cycle are still to come"
         ],
         "documentation": {
@@ -4974,7 +4974,7 @@
           "path": "media/ot-setup.png",
           "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, then set SRC to TRCK so the track's own level opens the noise.",
-          "alt": "FX2 SETUP page with MODE, ATK, WID at 100 and SRC on TRCK.",
+          "alt": "FX2 SETUP page with MODE, ATK, WID turned up and SRC on TRCK.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -5118,7 +5118,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt moved 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 4 points), first 0.9 and each 0.9 on the last run.",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt moved 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 4 points), first 1 and each 0.2.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
@@ -5784,7 +5784,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve on the test pattern, noisy there, read first 0 and each 0, admitted on the empty and the medium pattern.",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve on the test pattern, noisy there, read first 1.4 and each 0.2, admitted on the empty and the medium pattern.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
@@ -7324,7 +7324,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.0 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0, package 7d11bcdbb66a; its listening, Keep and power cycle are the submitter's report and were not measured.",
+        "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.0 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The older unit results in TESTING.md belong to 0.1.0, package 7d11bcdbb66a; its listening, Keep and power cycle are the submitter's report and were not measured.",
         "hardwareStatus": "reported",
         "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
         "gates": [
@@ -7376,7 +7376,7 @@
           "path": "media/setup.png",
           "captureType": "hardware",
           "caption": "Choose SHATTER in FX2 SETUP; its MODE picks hard or soft clipping, or CHAOS feedback.",
-          "alt": "Octatrack FX2 SETUP with SHATTER selected and controls MODE, TONE, RATE and LIM.",
+          "alt": "Octatrack FX2 SETUP with SHATTER selected and controls HARD (MODE), TONE, RATE and LIM.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -7860,7 +7860,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 3.3, each 0.1.",
+            "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
@@ -8510,7 +8510,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.7, each 0.",
+            "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.5, each 0.5.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {

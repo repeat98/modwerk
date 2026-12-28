@@ -2,9 +2,11 @@
 
 ## 0.1.3-experimental: the owner's unit
 
-Tester: **repeat98**, 28 December 2026, Octatrack MKII, OS 1.40C. Development twin
-of base 0.8.13 (identity `2db94123…`, MAIN image `d151911c…`) started from RAM; the
-release package ran as an unsaved trial. Nothing was flashed.
+Tester: **repeat98**, 28 December 2026, Octatrack MKII, OS 1.40C. Two development
+twins of base 0.8.13 started from RAM: the knob test, the sixteen copies and the Part
+changes with FET76 on `bb1b300c…` (MAIN image `18624bad…`); Part changes with Grainbox,
+the CPU price, the recordings, the memory reading and the pictures on `2db94123…` (MAIN
+image `d151911c…`). The release package was the same and ran as an unsaved trial. Nothing was flashed.
 
 Every knob was turned end to end while playing, on T1 and T5. Sixteen copies then
 played at once, eight on T1 to T4 and eight on T5 to T8, at the settings the effect

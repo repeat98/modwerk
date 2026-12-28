@@ -254,7 +254,7 @@
       "path": "media/ot-ring.png",
       "captureType": "hardware",
       "caption": "Turn MIX to 127 and FREQ to 64 for full ring modulation.",
-      "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127; GAIN, SRR, BRR and LPF below.",
+      "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127, GAIN beside them; SRR, BRR and LPF below.",
       "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",

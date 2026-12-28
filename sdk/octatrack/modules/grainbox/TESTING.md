@@ -66,22 +66,22 @@ Every knob swept on T1 while it plays, which is where the earlier build stopped,
 
 ### Test procedure: grainbox 0.1.1-experimental, 28 December 2026, software steps
 
-Build: revision `9ff9ec455`, package SHA-256 `05b2ea8976c2e33a508402cfc21479721edd95a65d005ee91069357562ccd222`. `npm run test:procedure -- grainbox --package public/octatrack-modules/grainbox/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+Build: revision `9ff9ec455`, package SHA-256 `05b2ea8976c2e33a508402cfc21479721edd95a65d005ee91069357562ccd222`. `npm run test:procedure -- grainbox --package public/octatrack-modules/grainbox/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is in the table below; its knob test ran with the package before this one.
 
 ### On a unit, 0.1.1, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
-| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; DSP peak 57 % on T1-T4 and 65 % on T5-T8, no skipped frame |
-| Cost of one more copy, cycles a sample (T1-T4 and T5-T8) | 259 and 249 as picked, 261 and 252 at the dearest settings of the model |
+| Every knob end to end while playing, T1, then T1 and T5, with the package before this one (`396c99fd…`) | no stop, no skipped frame, no refusal. Only the two bytes that declare the cost changed since; the DSP code is byte for byte the same |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; with all tracks at once, DSP peak 57 % on T1-T4 and 65 % on T5-T8, no skipped frame |
+| Cost of one more copy, cycles a sample (T1-T4 and T5-T8) | 259 and 249 as picked, 261 and 253 at the dearest settings of the model |
 | 60 Part changes while playing between full sets (grainbox and tapehead) | no stop, no skipped frame, both Parts unchanged |
 | On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.0, two takes of each | closest pair of bars 17 dB below the signal; two takes of the old version: 12.9 dB (its grains are drawn at random); no gap, no skipped frame |
-| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## On the unit

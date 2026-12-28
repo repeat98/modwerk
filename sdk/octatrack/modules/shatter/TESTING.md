@@ -2,7 +2,7 @@
 
 ## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
 
-Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0; `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/` are of 0.1.1.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0; `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/` are of 0.1.1, but for `media/unit-selected.png`, which is of 0.1.0.
 
 What changed: one loop body serves left and right, the knob values stay in registers and one six-word table, CRSH's rate is one shift instead of seven steps, and the sample loop finds LIM's peak itself. r1, r3 and r4 are set to step linearly at the start of every call, so an effect before SHATTER cannot leave them wrapping. Knobs, the FOLD table, defaults and latency are unchanged. The DSP source is `shatter.asm`; `upstream/` is the unchanged import.
 
@@ -34,7 +34,7 @@ Found while comparing, and left as it is because this version keeps the sound. C
 
 ### The old unit readings of 0.1.0
 
-- **618 to 639 cycles** (`evidence/cpu-price.json`, 6 December: +14.1 points on T1) is not one SHATTER. The core's load rose by 14.5 points when the package was installed and used nowhere, and picking SHATTER on T1 then changed it by -0.4. On 16 December, on another base, installing it changed nothing (`docs/verification/2026-12-16-octatrack-module-load.csv`: 40.42 % against 40.3 % for its neighbours in the list). The likely reason is that the Part under test still named SHATTER on three of T1 to T4, which play dry until the package is installed: 3 x 206.2 = 619. The record does not hold the Part, so this stays an inference.
+- **618 to 639 cycles** (6 December: +14.1 points on T1; `evidence/cpu-price.json` held it until 0.1.1) is not one SHATTER. The core's load rose by 14.5 points when the package was installed and used nowhere, and picking SHATTER on T1 then changed it by -0.4. On 16 December, on another base, installing it changed nothing (`docs/verification/2026-12-16-octatrack-module-load.csv`: 40.42 % against 40.3 % for its neighbours in the list). The likely reason is that the Part under test still named SHATTER on three of T1 to T4, which play dry until the package is installed: 3 x 206.2 = 619. The record does not hold the Part, so this stays an inference.
 - **The sweeps of 22 December do not agree with each other**, and no price is taken from them. The three, in the order sweep, steady sweep, audio sweep (cycles; the raw files are not in this repository):
 
   | | core 1 | core 0 |
@@ -44,7 +44,7 @@ Found while comparing, and left as it is because this version keeps the sound. C
 
   Their own note says the meter swung by up to 160 cycles in the first one. The model gives 207.2 and 381 for 0.1.0, which the lower readings are near and the higher ones are not.
 
-0.1.1 still needs its own reading.
+0.1.1's own reading of 28 December 2026 is in `evidence/cpu-price.json`: +3 points of DSP load on T1.
 
 ### Instruction forms new to the chip in SHATTER
 
@@ -60,16 +60,16 @@ Build: revision `9ff9ec455`, package SHA-256 `4cc9c32dd1a0f5b2d2642967f32d026128
 
 ### On a unit, 0.1.1, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 37 % on T1-T4 and 45 % on T5-T8, no skipped frame |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 37 % on T1-T4 and 45 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (fuzzbox and shatter) | no stop, no skipped frame, both Parts unchanged |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.0, two takes of each | closest pair of bars 120.4 dB below the signal; two takes of the old version: 119.8 dB; no gap, no skipped frame |
-| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Version 0.1.0-experimental

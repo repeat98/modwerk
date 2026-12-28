@@ -46,16 +46,16 @@ Build: revision `9ff9ec455`, package SHA-256 `6d9b5883939760a1443806ca20dc26fb2f
 
 ### On a unit, 0.1.2, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 32 % on T1-T4 and 41 % on T5-T8, no skipped frame |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 32 % on T1-T4 and 41 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (void and verberation) | no stop, no skipped frame, both Parts unchanged |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.1, two takes of each | closest pair of bars 3.3 dB below the signal; two takes of the old version: 3.4 dB (its noise is new in every take, the level is the same); no gap, no skipped frame |
-| A Part saved with 0.1.1, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.2, and played without a fault |
+| A Part set up with 0.1.1 and still in memory when 0.1.2 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
 
 ## Build under test
@@ -97,7 +97,7 @@ Host (`dsp_host`) before the unit pass:
 | `pickid:T1:FX2:33` on empty A02 | PASS (`pick:VOID` still MEM-blocked, #2519) |
 | CPU price | PASS — `evidence/cpu-price.json`; `resources.cpuPrice.value` **0.1** |
 | Frame curve | PASS — `evidence/frame-cost.json` first/each **0/0** after curveFit on noise-bound adds; admission empty+medium admitted, 0 dropped |
-| OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged) |
+| OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged); replaced for 0.1.2 on 28 December 2026 |
 | Step 7 scripted `device:test` | Trial clean; chooser name scan then fails MEM at `0x40d498a9` (#2519). Place via `pickid` for the rest. |
 | Step 8 soak | PASS — `octatrack-soak.mjs` 120 s / 2400 ops, seed `442974154`, profile mix; `evidence/procedure-2026-12-04/soak.json` |
 | Step 11 MAIN/CUE rec | PASS — 8 s on A01 with VOID on T1 FX2 (`rec`); USB ch 8/9/16/17 peaked; longest exact-zero run ≤8 samples; no dropouts |

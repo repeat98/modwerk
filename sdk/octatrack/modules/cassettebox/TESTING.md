@@ -49,16 +49,16 @@ Build: revision `9ff9ec455`, package SHA-256 `f793b1edeb16e8327ee7d85cac35f18280
 
 ### On a unit, 0.1.1, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 52 % on T1-T4 and 60 % on T5-T8, no skipped frame |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 52 % on T1-T4 and 60 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (tuned-comb and cassettebox) | no stop, no skipped frame, both Parts unchanged |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.0, two takes of each | closest pair of bars 9.7 dB below the signal; two takes of the old version: 9.6 dB (its wow, flutter and hiss are drawn at random; HISS 0: 34.3 against 38.7 dB); no gap, no skipped frame |
-| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.0-experimental

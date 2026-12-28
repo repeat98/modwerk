@@ -175,13 +175,13 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.1 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0 and 0.1.1.",
+    "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.1 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The older unit results in TESTING.md belong to 0.1.0 and 0.1.1.",
     "hardwareStatus": "reported",
     "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
       "verify.py: BAL 1/64/127 + LFO/TRCK scrape gates vs void_ref.py, identity.py against 0.1.1",
       "evidence/performance.json: chip model + perf.py bench/stress",
-      "0.1.1 on a unit: evidence/cpu-price.json and evidence/frame-cost.json, 2026-12-04",
+      "0.1.2 on a unit: evidence/cpu-price.json and evidence/frame-cost.json, 2026-12-28",
       "Unit, 28 December 2026: load reading, eight on a core, sound against 0.1.1; saved projects and a power cycle are still to come"
     ],
     "documentation": {
@@ -246,7 +246,7 @@
       "path": "media/ot-setup.png",
       "captureType": "hardware",
       "caption": "Hold FUNC and press FX2, then set SRC to TRCK so the track's own level opens the noise.",
-      "alt": "FX2 SETUP page with MODE, ATK, WID at 100 and SRC on TRCK.",
+      "alt": "FX2 SETUP page with MODE, ATK, WID turned up and SRC on TRCK.",
       "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",

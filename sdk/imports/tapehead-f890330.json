@@ -15,7 +15,7 @@
       "noticeSha256": "6b02462491863709fffdf5411a42f3ccdb70781c33de179b96ed2f9cf6180029"
     }
   },
-  "status": "TapeHead 0.1.2-experimental: the input-level update (PR #53's draft) promoted to the released module; functional hardware evidence explicitly labelled",
+  "status": "TapeHead 0.1.3-experimental: faster DSP code on 0.1.2, the same sound; 0.1.2-experimental: the input-level update (PR #53's draft) promoted to the released module; functional hardware evidence explicitly labelled",
   "files": [
     {
       "path": "modules/tapehead/LICENSE",
@@ -54,7 +54,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/TESTING.md",
       "sourceSha256": "23c1625ef1215147ad3ec33c38b2e97f6ad2c9cd9b97ef477db9e7052ac74020",
-      "vendoredSha256": "00eaa2381d4edb3a3e39780ffccd97990edf01ea4abe27f1571161ed1348473d",
+      "vendoredSha256": "7ef3966bcac134d5f604fa352fcaf992533212e0d302775535dd9326651d8ebb",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {
@@ -104,7 +104,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/evidence/hardware.md",
       "sourceSha256": "589a2cc5e49e36ed15d314739a0cd7ef141524bb6942d98d2553f73e73adb9b1",
-      "vendoredSha256": "884f1570baac640032236922b86f8b5a11cc90f3fae0889b69a1be1fb630d16f",
+      "vendoredSha256": "79e51b8ff507ef4ccabcf0fcd7979a6df4a9fb318c1285d960d80c34aadcf365",
       "note": "Imported unchanged",
       "localUpdates": [
         {
@@ -120,7 +120,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/evidence/memory.md",
       "sourceSha256": "9732c4a5a4a366bc531fd27de27c5d73fcdb325702952407e4f7bef2be805a02",
-      "vendoredSha256": "9ae2c728ba6ebd67a2fe8020ce23fb298385c897c23f21e68cda81cff34f4c9d",
+      "vendoredSha256": "00a79e40ad4cf6aa87a5c36195966e52aa01c7a8160ba4ef20f5337e4ea93fb7",
       "note": "Imported unchanged",
       "localUpdates": [
         {
@@ -163,7 +163,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/media/LICENSE.md",
       "sourceSha256": "249e7696bc1bd9c1de6aad265367303224bb15b2cf4708ebc5d4b95facea6146",
-      "vendoredSha256": "da56577c025ee28b7430802d117b402017cf2fd67a9fc5ec323c04c4d5cbc64b",
+      "vendoredSha256": "2d44f2b0c3d3cac1037449b1e390ac74e86a7e77f733f8e18f8d8b81341f701d",
       "note": "Imported unchanged",
       "localUpdates": [
         {
@@ -171,6 +171,11 @@
           "documentationOnly": true,
           "previousVendoredSha256": "249e7696bc1bd9c1de6aad265367303224bb15b2cf4708ebc5d4b95facea6146",
           "reason": "Document the reviewed audio preview from PR #406; original upstream and import fingerprints retained. Firmware source and qualification are unchanged."
+        },
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "da56577c025ee28b7430802d117b402017cf2fd67a9fc5ec323c04c4d5cbc64b",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
         }
       ]
     },
@@ -196,7 +201,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/octamod.module.json",
       "sourceSha256": "6207c42c6714787669c462f2a1760b9a1d4e112404f94708e73412d6b18889d9",
-      "vendoredSha256": "d31cdc49cf424d801af95d753fb86b827419ecf0f28c1aa45533f4a3292ba371",
+      "vendoredSha256": "47727cbd962b0cb8d5264e0b9b2a1b26d6b5a20fb792097beba232186943168b",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {

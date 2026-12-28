@@ -124,7 +124,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt moved 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 4 points), first 0.9 and each 0.9 on the last run.",
+        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt moved 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 4 points), first 1 and each 0.2.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {

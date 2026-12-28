@@ -184,7 +184,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.7, each 0.",
+        "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.5, each 0.5.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {

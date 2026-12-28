@@ -9,7 +9,7 @@ reads them. The descriptor clone (416 bytes) and the COLOR formatter (60) are
 0.1.2's. Shared: **1,394 bytes**; at sixteen inserts **1,970 bytes** in all.
 There is no Y memory, no buffer, no table and no call below `proc`; the sample
 loop is one of two nested DO loops. Placement in an image is not recorded
-here: this version has not been composed for release yet.
+here.
 
 ## 0.1.2-experimental
 

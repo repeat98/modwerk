@@ -34,7 +34,7 @@ start-up of 128 dry calls and the latency are 0.1.2's.
 
 The base books declared instructions at 7/4: 255 declared books 447 cycles a sample. The model's 301.9 is about a third
 lower; declaring cycles instead needs a reading on a unit. The one unit reading of 0.1.2, 13.3 points of its core on T1 FX2
-at the defaults ([record](evidence/cpu-price.json)), is 603 cycles a sample, and the model gives 603.25 for that setting.
+at the defaults (its record was replaced by 0.1.3's: 5.8 points), is 603 cycles a sample, and the model gives 603.25 for that setting.
 
 **Results**
 
@@ -103,17 +103,17 @@ Build: revision `9ff9ec455`, package SHA-256 `75a6d775448d9fe0a1e82633399acc1c9c
 
 ### On a unit, 0.1.3, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; DSP peak 57 % on T1-T4 and 66 % on T5-T8, no skipped frame |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; with all tracks at once, DSP peak 57 % on T1-T4 and 66 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (ringbank and everb) | no stop, no skipped frame, both Parts unchanged |
 | On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.2, two takes of each | closest pair of bars 104.6 dB below the signal; two takes of the old version: 104.6 dB; no gap, no skipped frame |
-| A Part saved with 0.1.2, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.3, and played without a fault |
+| A Part set up with 0.1.2 and still in memory when 0.1.3 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.2; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.2: the ring stops clear of Sidechain Compressor's key window (issue #696)
@@ -771,6 +771,8 @@ a local native build) and report, with model, OS, image SHA-256, date and durati
 6. Save the project and the Part, reload both, then power-cycle: the knob values come back.
 
 ## OT UI capture evidence
+
+History: these were the pictures up to 0.1.2. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
 
 `scripts/capture-module-ui.py` on the private image (0.1.0: b776efe2…; re-taken for 0.1.1 on b525e4a4… with the
 same plan, byte-identical PNGs) with `ot_emu` (9af97ff3…), MKII panel, empty scratch card, stopped transport, key

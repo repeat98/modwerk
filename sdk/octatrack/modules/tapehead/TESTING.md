@@ -78,16 +78,16 @@ Build: revision `9ff9ec455`, package SHA-256 `f73f948f7bceecde65ddd38ea1e0332dc5
 
 ### On a unit, 0.1.3, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 33 % on T1-T4 and 42 % on T5-T8, no skipped frame |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 33 % on T1-T4 and 42 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (grainbox and tapehead) | no stop, no skipped frame, both Parts unchanged |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.2, two takes of each | closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame |
-| A Part saved with 0.1.2, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.3, and played without a fault |
+| A Part set up with 0.1.2 and still in memory when 0.1.3 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.2; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.2-experimental: the input level (2 Oct 2026)
@@ -227,6 +227,8 @@ executed instructions, not hardware cycles):
 | init, per core | 24 | 24 | 380 |
 
 ### OT UI captures
+
+History: these were the pictures up to 0.1.2. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
 
 `scripts/capture-module-ui.py` with 0.1.1's plan (`media/capture.json`) on
 `ot_emu` SHA-256 `2360ffb2…5115` (built from `tools/emu/ot_emu`, pinned
@@ -491,6 +493,8 @@ Memory:
 
 ## OT UI capture evidence
 
+History: these were the pictures up to 0.1.2. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
+
 `scripts/capture-module-ui.py` on `ot_emu` (SHA-256 the exact hash in `media/capture.json`, built
 from `tools/emu/ot_emu` with the pinned `vendor/mc68k`), MKII panel, empty
 scratch card, transport stopped, the image above. Plan and hashes:
@@ -516,7 +520,7 @@ See [the actual report](evidence/hardware.md), [worst-case code-cycle model](evi
 [exact memory inventory](evidence/memory.md) and [reproduced full benchmark](evidence/benchmark.md).
 The static model prices eight inserts per core, including split/reselection
 overhead; it is not a chip wall-clock measurement or a hardware maximum-load pass.
-Fresh actual monochrome LCD captures were reviewed in the MKII emulator.
+Fresh actual monochrome LCD captures were reviewed in the MKII emulator (0.1.2).
 
 The algorithm is the **JClones VladG TapeHead clone**, pinned to JSFXClones
 `88a1503d668c378ced4c166e772378272f3b72ea`, [original JSFX](https://github.com/JClones/JSFXClones/blob/88a1503d668c378ced4c166e772378272f3b72ea/jsfx/JClones_TapeHead.jsfx).

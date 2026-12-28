@@ -32,17 +32,17 @@ Build: revision `9ff9ec455`, package SHA-256 `eb870262af652d99f167b698bd06912c5f
 
 ### On a unit, 0.1.1, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; DSP peak 52 % on T1-T4 and 61 % on T5-T8, no skipped frame |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; with all tracks at once, DSP peak 53 % on T1-T4 and 61 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (void and verberation) | no stop, no skipped frame, both Parts unchanged |
 | On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.0, two takes of each | closest pair of bars 30.4 dB below the signal; two takes of the old version: 11.6 dB (its modulation runs freely); no gap, no skipped frame |
-| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Host gates (dsp_host)
@@ -119,7 +119,7 @@ Not tested (npm run fx:audit: aliasing, DC, clipping, idle).
 
 ## Performance
 
-`evidence/performance.json` holds the figures (0.1.1, 26 December 2026, emulator). On the unit only 0.1.0 has been priced: `evidence/cpu-price.json` and `evidence/frame-cost.json`.
+`evidence/performance.json` holds the figures (0.1.1, 26 December 2026, emulator). The unit readings of 0.1.1 (28 December 2026) are in `evidence/cpu-price.json` and `evidence/frame-cost.json`.
 
 ```
 ✓ record          dsp record for verberation@0.1.1-experimental

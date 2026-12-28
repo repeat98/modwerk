@@ -6,7 +6,7 @@ Source pin: `sambanks/octabam` `fb2e276616b2cebef5a38e9b0281566166b82b2c` (`modu
 
 **0.1.0 package:** `public/octatrack-modules/ringbank/0.1.0-experimental.mwrm`, SHA-256 `8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68` (571 DSP program words with `peak_limiter` substitution, 132-word r7 state, 400 modeled cycles in the USB loader).
 
-**UI screens** (`media/*.png`): hardware LCD over USB on dev twin `46a4d71d…`, Part 1 T2 FX2 (29 Nov 2026; provenance in `media/capture.json`). Panels match the 0.1.0 `8ee6b57e…` build (FX2 preference id **0x20**). Not emulator frames.
+**UI screens** (`media/*.png`): the unit's LCD over USB, 28 December 2026, 0.1.1; provenance in `media/capture.json`. Not emulator frames.
 
 ## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
 
@@ -48,16 +48,16 @@ Build: revision `9ff9ec455`, package SHA-256 `75a2753534feae75dde4e96496b52e51e5
 
 ### On a unit, 0.1.1, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 57 % on T1-T4 and 68 % on T5-T8, no skipped frame |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 57 % on T1-T4 and 68 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (ringbank and everb) | no stop, no skipped frame, both Parts unchanged |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.0, two takes of each | closest pair of bars 93.3 dB below the signal; two takes of the old version: 93.1 dB; no gap, no skipped frame |
-| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Before the unit (host)

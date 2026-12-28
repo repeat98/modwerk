@@ -23,7 +23,7 @@ Ringbank 0.1.1, Void 0.1.2, Shatter 0.1.1, TapeHead 0.1.3, FET76 0.1.1, LOFI2 0.
 
 Development builds `bb1b300c` and, after BBD Delay and Grainbox got their unit costs, `2db94123`; both from RAM, all tracks muted, bank D (empty). Bank D was compared byte for byte after each run and was as before. No run skipped a frame, and the crash and stall records did not change.
 
-Every knob of each effect was turned end to end while the pattern played, on T1, then on T1 and T5 together.
+Every knob of each effect was turned end to end while the pattern played, on T1, then on T1 and T5 together. BBD Delay and Grainbox ran it with the packages before their unit costs (`a938ba08…` and `396c99fd…`); only the two bytes that declare the cost changed since.
 
 All tracks at once, each effect at the settings it starts with (LOFI2 starts as a passthrough; eight copies in SHIFT were not run):
 
@@ -58,7 +58,7 @@ With Sidechain Compressor on T1 and T5 FX1, T1 keyed from T5 and T5 from T1, eac
 
 Load readings with `npm run device:price`: every one of the fourteen adds 0 % of a frame at rest and in use, and was admitted alone on an empty and on a medium pattern with nothing dropped.
 
-Recordings over USB, two takes of 20 seconds each, old and new version on the same tracks at the same settings. None has a gap or a skipped frame. The figure is how far the difference lies below the signal, for the closest pair of bars; higher is closer. The last column is the frame curve: percent of a frame for the first copy and each further one.
+Recordings over USB, two takes of 20 seconds each, old and new version on the same tracks at the same settings. None has a gap or a skipped frame. With USB Audio streaming the longest frame was 101 to 105 % of a frame, with the old versions as with the new. The figure is how far the difference lies below the signal, for the closest pair of bars; higher is closer. The last column is the frame curve: percent of a frame for the first copy and each further one.
 
 | Effect | Old against new | Two takes of the old | Why takes differ | First / each |
 | --- | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ Module memory of the fourteen packages: [module pool record](2026-12-28-octatrac
 
 ## In the emulator
 
-A Part saved with each old version kept its effect and every stored byte with the new version, and played without a fault (`ot_emu`, all fourteen).
+A Part set up with each old version and still in memory kept its effect and every byte when the new version replaced it, and played without a fault (`ot_emu`, all fourteen). No Part was saved to a card or loaded from one.
 
 ## Not tested on a unit
 

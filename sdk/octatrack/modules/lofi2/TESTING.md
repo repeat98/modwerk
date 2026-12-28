@@ -14,16 +14,16 @@ Build: revision `9ff9ec455`, package SHA-256 `5eaddb92d606aad2c5bec35eabafaa657a
 
 ### On a unit, 0.1.2, 28 December 2026
 
-The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
 
 | Check | Result |
 |---|---|
 | Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
-| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 36 % on T1-T4 and 45 % on T5-T8, no skipped frame |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 36 % on T1-T4 and 45 % on T5-T8, no skipped frame |
 | 60 Part changes while playing between full sets (lofi2 and loopbox) | no stop, no skipped frame, both Parts unchanged |
 | CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
 | Recorded over USB against 0.1.1, two takes of each | closest pair of bars 27 dB below the signal; two takes of the old version: 15.9 dB (its oscillator runs freely); no gap, no skipped frame |
-| A Part saved with 0.1.1, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.2, and played without a fault |
+| A Part set up with 0.1.1 and still in memory when 0.1.2 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
 | Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.2: the engine, pass by pass (here, 26 December 2026)
@@ -61,7 +61,7 @@ Everything up to the unit table ran in `dsp_host` on a computer. Every section b
 
 The bench's stock figures repeat the record below to the hundredth. The cycle model of `sdk/cycle-scan` prices SHIFT at 283.9 cycles a sample with a split of 1 + 15 and 246.4 without (0.1.1: 701.5 with its dearest split and 654.2), RING at 215.9 and 176.9. Those are steady blocks; while a MODE change fades, SHIFT is 289.5 and 252.2. A model, not a measurement: 0.1.1 read 637 on the unit without a split. The code is 796 words (838), 1,312 with the table (1,354).
 
-**The figure to declare.** 221 executed instructions, 132 state words: `npm run module:dev -- lofi2 --cycles 221 --cycles-kind executed --state 132`. The base books executed instructions at 7/4, 387 cycles, so eight copies book 3,096 of 3,120. Not run: the package is not built yet.
+**The figure to declare.** 221 executed instructions, 132 state words: `npm run module:dev -- lofi2 --cycles 221 --cycles-kind executed --state 132`. The base books executed instructions at 7/4, 387 cycles, so eight copies book 3,096 of 3,120. The built package ran on the unit on 28 December 2026 (below).
 
 **Stress.** `perf.py stress --seconds 32` (four copies a core on FX2 behind DJ EQ on every FX1, LFOs, every slot redrawn each sixteenth, splits, `-guard -guard-shared -dirty`): host exit 0, no hang, 16 guarded instances, LOFI2 0 stray write regions, 0 clobbers; per-core peak 2,164.1 and 2,163.2 instructions a sample with all sixteen effects (3,013.9 and 3,014.1 with 0.1.1).
 
@@ -101,7 +101,7 @@ Bryan T's pull request 843 (merged 21 October 2026 as `7795adf0dff8c650968ff53ab
 
 **After the input stops: the feedback scan.** 0.1.0's scan repeated on `cd0f7d5a…` with a scratch copy of the verifier's harness (not committed): a 0.3 s, 440 Hz, 0.125 FS burst, then silence, MIX 127; the louder channel's RMS 3.5-4.0 s after the input stops. 232 renders: FDBK 96, 112, 120, 124 and 127 against FREQ 0, 32, 64, 96 and 127 in both ranges and both directions, then FDBK 127 against FREQ 0, 4, … 124 and 127 in both ranges and both directions. No setting sustains: the loudest tail is -68.4 dBFS (DOWN, RNGE HIGH, FREQ 68), two settings are above -70 (DOWN HIGH at FDBK 127, FREQ 68 and 64: -68.4 and -69.2), the next is DOWN HIGH FREQ 64 at FDBK 124 (-71.6), and the rest are lower. Worst per range and direction: DOWN HIGH -68.4, UP HIGH -84.5, DOWN LOW -85.5 (FREQ 127, where the earlier coefficients sustained), UP LOW -85.0. The faint SHIFT residue at FDBK 0 to 64 (about -83 to -94 dBFS, 0.1.0 re-pin table below) was not re-measured. fx:audit was not rerun.
 
-**Screens.** `scripts/capture-module-ui.py` with `media/capture.json`'s plan on `cd0f7d5a…` (`ot_emu` `23ba6f6c…`): the five PNGs are byte-identical to the 0.1.0 captures; `media/capture.json` and the manifest name the new image and version.
+**Screens (up to 0.1.1; the pictures now are from the unit).** `scripts/capture-module-ui.py` with `media/capture.json`'s plan on `cd0f7d5a…` (`ot_emu` `23ba6f6c…`): the five PNGs are byte-identical to the 0.1.0 captures; `media/capture.json` and the manifest name the new image and version.
 
 **Hardware.** On 22 October 2026 0.1.1's USB package `a2ab2732…` ran on the contributor's MKII over USB (RAM-booted development twin `53ddaf60…` of the beta base, one instance on FX2 beside RINGMOD SC 0.2): the issue 825 setting died away and the tester reported LOFI2's other functions passing, by ear ([evidence/hardware.md](evidence/hardware.md)). `tests.qualification` names that report and the twin's MAIN.raw `712666cb…`. One instance, by ear; no reload, power cycle, FX1 or second instance with 0.1.1. **Upstream** (Bryan T, pull request 843; his MKII, his own octabam build `_bt_oct` 16, not this build): the issue 825 repro (DOWN, HIGH, FREQ 64, MIX 127, FDBK 127) dies away; eight LOFI2 in SHIFT DOWN on T1-T8 at once with FX1 empty, no issues; with FILTER on FX1 of T5-T8, four in SHIFT there locked the unit, on upstream `main` as well (the author: FX1 shares the core's DSP budget; open as [octabam issue 850](https://github.com/sambanks/octabam/issues/850)).
 
@@ -444,6 +444,8 @@ Emulator dry run (`ot_emu --dsp`, the twin, the measurement package, `scripts/ve
 Previous source. The package `7ee9277f35109883…` (octabam `21f6de90`) ran on the tester's MKII on the flashed beta base: trial and Undo, install and Keep, FX1 and FX2 on both cores, every mode, two instances on one core admitted and a third refused DSP FULL, removal refused while in use, the missing-module fallback and restore, and Part reload, project reload and power-cycle persistence all passed. Details in [evidence/hardware.md](evidence/hardware.md).
 
 ## Screenshots (here)
+
+History: these were the pictures up to 0.1.1. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
 
 `scripts/capture-module-ui.py` with the image above, `ot_emu`, MKII panel, empty scratch card, transport stopped. Five PNGs and `media/capture.json` (plan, image, emulator and PNG hashes). Each image was opened and checked: LOFI2 selected in FX2 SETUP with RNGE, MODE and AMPH; the main page at defaults; FREQ 64 / MIX 127; MODE turned to UP (the name stays MODE, UP shows beneath the knob); the main page in UP with slot 2 renamed FDBK and set to 60. They show the pages and labels, not audio or hardware.
 

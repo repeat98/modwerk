@@ -211,7 +211,7 @@
         "tester": "repeat98",
         "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
         "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
-        "summary": "On the owner's MKII, started from RAM on a development twin of base 0.8.13 with the release package as an unsaved trial: every knob turned end to end on T1 and T5 while playing, sixteen copies at once (eight on T1 to T4, eight on T5 to T8) with a DSP peak of 33 % and 42 %, and 60 Part changes between full sets. Nothing stopped and no frame was skipped. Recorded over USB: closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame",
+        "summary": "On the owner's MKII, started from RAM on two development twins of base 0.8.13 (bb1b300c for the knobs, the sixteen copies and the Part changes with FET76; 2db94123, the image named here, for the rest) with the release package as an unsaved trial: every knob turned end to end on T1 and T5 while playing, sixteen copies at once (eight on T1 to T4, eight on T5 to T8) with a DSP peak of 33 % and 42 %, and 60 Part changes between full sets. Nothing stopped and no frame was skipped. Recorded over USB: closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame",
         "limitations": [
           "Nobody has listened to 0.1.3 on a unit yet.",
           "Not run: a saved project opened with it, a power cycle with it installed, an MKI and the whole test procedure.",
@@ -310,7 +310,7 @@
       "Select an audio track that plays a sample, transport stopped or running.",
       "Hold FUNC and press FX2 (or FX1) to open its SETUP. Turn LEVEL to TAPEHEAD and press YES to assign it.",
       "Press FX2 (or FX1) to show the main page: DRIVE, TRIM and COLOR. The SETUP page has no TapeHead controls.",
-      "The documented controls were captured on the emulator MKII panel; the author also reports working audio and parameter locks on an Octatrack of unspecified model."
+      "The documented controls were captured on an MKII; the author also reports working audio and parameter locks on an Octatrack of unspecified model."
     ],
     "screenshots": [
       "media/ot-location.png",
