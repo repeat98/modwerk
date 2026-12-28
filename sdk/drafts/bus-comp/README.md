@@ -1,6 +1,6 @@
 # Bus Comp
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · kept on the author's MKII since 15 December 2026 in earlier builds; package `4cb9e09f` since 25 December, on the author's own build of base 0.8.11.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · tested on the author's MKII on the official base 0.8.12 (28 December 2026) and kept there since, on the author's own build of base 0.8.11.
 
 ## Overview
 
@@ -53,7 +53,21 @@ An original design by Andrey-Sidorkin, written for Modwerk under the licence in 
 
 ## Screens and audio
 
-Not captured yet.
+Captured on the author's MKII, 28 December 2026 ([record](media/capture.json)):
+
+![FX1 SETUP with BUS COMP chosen, and the second page](media/bus-comp-fx1-setup.png)
+
+FUNC + FX1: the effect list with BUS COMP chosen, and RAT, SCHP, MIX, SAT and LCMP.
+
+![Page 1 with the defaults, stopped](media/bus-comp-fx1-default.png)
+
+FX1: THRS, MKUP, ATK and REL. The bar on the right reads 0.0 while nothing is compressed.
+
+![Page 1 while playing, 11 dB of gain reduction](media/bus-comp-fx1-page.png)
+
+Playing with THRS at −40: 11 dB of gain reduction.
+
+There is no audio example.
 
 ## Develop
 

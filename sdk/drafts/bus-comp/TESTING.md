@@ -13,7 +13,13 @@ Only what was run is recorded here, with the build and unit it ran on. Everythin
 
 **The author's listening, reported** (same day and base; F03, BUS COMP on T8 FX1, PUSH PULL `9fb521dd` on T1 FX2 at the same time): "listened to both modules, all ok" (translated from Russian). The steps offered were THRS, REL at 80 and 140 BPM, SCHP and LCMP, an LFO on MKUP, and the screens; the author gave no result for each step.
 
-Not tested: MAIN and CUE were not recorded (the base offered the Mac no USB audio input, and the audio interface carried no Octatrack signal), the package was not kept or power-cycled, and beside other modules it ran only with PUSH PULL.
+**Kept, 28 December 2026** (reported by the session that did it with the author): `a82e4022` and ten other modules on the author's own build of base 0.8.11, `be884ac6`, not the official base. The first cold start and three more restarts that day brought the whole set back. Kits had an open fault of its own with a project's patterns after USB DISK MODE that day; nothing points to BUS COMP.
+
+**Screenshots:** `media/`, from the run on base 0.8.12 above, read from the unit's LCD; the base, package and steps are in `media/capture.json`.
+
+**Built again after merging `main` of 28 December (`69d18bc79`):** the same package, `a82e4022`, to the byte.
+
+Not tested: MAIN and CUE were not recorded (the base offered the Mac no USB audio input, and the audio interface carried no Octatrack signal), and beside other modules the sound was judged only with PUSH PULL. Not run on an MKI.
 
 The runs below are of earlier packages.
 
