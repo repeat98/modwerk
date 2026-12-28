@@ -81,6 +81,8 @@ On a unit (reported by the author, 23 November 2026), Digitakt II OS 1.17 with t
 
 The kept sound is in memory only: a project saved while tracks are linked keeps the copies, and another kit or project loaded while linked puts nothing back.
 
+**PERFORM KIT** plays a copy of the pattern's kit and goes back to that kit when it is switched off. VOICES changed meanwhile keeps the voice's own sound from the pattern's kit, not the performance's, and puts it back into both (#3135). Edits made to a track during the performance, before it was linked, are therefore not put back. Checked with `sdk/tests/test_dt2_voices_kit.py` on a computer; not yet on a unit.
+
 The restore's cases from the owner's review, on a unit (reported by Claptom-music, 1 December 2026), image `d3372d20` (base `42465f2a`):
 
 | Case | Result |

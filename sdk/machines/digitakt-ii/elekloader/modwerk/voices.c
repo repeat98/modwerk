@@ -76,6 +76,8 @@ enum {
     STEPS = 128,
     TRACK_SETTINGS = 0x480,  /* a pattern track's settings after its steps */
     TRACK_SETTINGS_BYTES = 16,
+    PATTERN_BASE = 0x41776cb8, /* pattern n's memory at this + n * PATTERN_STRIDE; it plays kit n */
+    PATTERN_STRIDE = 0x1db8c,
 };
 
 #define CURRENT_PATTERN (*(const volatile uint32_t *)0x4316501cu)
@@ -93,6 +95,11 @@ enum {
 /* Track t's sound at KIT_SOUNDS + SOUND_STRIDE * t: the one way the base finds the kit's track sounds (0x426532ec in
  * the emulator, a record's +0x3c without a sound lock). */
 #define KIT_SOUNDS (TRACK_SOUNDS + 0x34u)
+/* Kit n's memory, whichever kit is on. PERFORM KIT plays a copy in the spare kit after the project's CORE_KITS and
+ * leaves the pattern's own kit as it was, to go back to. */
+extern const uint32_t core_store_layout[5]; /* core-dt2/store.s: the first kit, a kit's size, ... */
+#define KIT_AT(n) (core_store_layout[0] + core_store_layout[1] * (uint32_t)(n))
+#define PERFORMING (TRACK_SOUNDS == KIT_AT(CORE_KITS))
 /* Each track's level as the sound chip gets it, int16 (just before the parameter targets; emulator: the LEVEL knob on
  * tracks 1 and 4 changed 0x80003340 and 0x80003346 with the kit's +0x14 and +0x1a). */
 #define LEVELS ((volatile int16_t *)0x80003340u)
@@ -106,7 +113,7 @@ static volatile uint8_t formers;    /* nonzero while a former_of entry may be se
 
 /* A voice track's own sound and pattern settings from before it joined its group, put back when it leaves: its
  * machine, sample, filter and the rest, so VOICES back at 1 gives back the track it was. Kept in memory only, with the
- * kit (core_kit_on) and pattern they came from; a project load or another kit drops them. */
+ * kit (pattern_kit) and pattern they came from; a project load or another kit drops them. */
 static uint32_t own_sound[TRACKS][SOUND_WORDS];
 static uint8_t own_settings[TRACKS][TRACK_SETTINGS_BYTES];
 static int16_t own_kit[TRACKS] = { [0 ... TRACKS - 1] = -1 }; /* -1: nothing kept */
@@ -215,14 +222,27 @@ static __attribute__((noinline)) void move_bytes(volatile uint8_t *to, const vol
     }
 }
 
-/* Keep a track's own sound and settings as it joins a group (once: a kept copy stays until it is put back). */
+/* The kit of the pattern on, or -1 for none. core_kit_on gives none during PERFORM KIT; the pattern names it then. */
+static int pattern_kit(void)
+{
+    const int kit = core_kit_on();
+    if (kit >= 0 || !PERFORMING) {
+        return kit;
+    }
+    const uint32_t at = CURRENT_PATTERN - PATTERN_BASE;
+    return at % PATTERN_STRIDE || at / PATTERN_STRIDE >= CORE_KITS ? -1 : (int)(at / PATTERN_STRIDE);
+}
+
+/* Keep a track's own sound and settings as it joins a group (once: a kept copy stays until it is put back). During
+ * PERFORM KIT the sound is the pattern's kit's, which comes back when it is switched off, not the performance's. */
 static void keep_own(unsigned int track, int kit)
 {
     if (own_kit[track] >= 0) {
         return; /* kept already: a regroup while it stays linked (VOICES 3 to 2 on the way to 1, on another pattern
                  * or kit) must not keep the lead's copy over its own (on a unit: the pattern settings were lost) */
     }
-    move_words(own_sound[track], (const volatile uint32_t *)(KIT_SOUNDS + SOUND_STRIDE * track), SOUND_WORDS);
+    const uint32_t from = (PERFORMING ? KIT_AT(kit) + 0x34u : KIT_SOUNDS) + SOUND_STRIDE * track;
+    move_words(own_sound[track], (const volatile uint32_t *)from, SOUND_WORDS);
     const uint32_t pattern = CURRENT_PATTERN;
     own_pattern[track] = pattern;
     if (pattern) {
@@ -235,7 +255,8 @@ static void keep_own(unsigned int track, int kit)
 /* Put back a track's own sound and settings as it leaves its group: the settings into the pattern they came from,
  * whichever pattern is on now (each pattern has its own memory: emulator, A01 at 0x41776cb8 and A02 at 0x41794844;
  * a project load drops what was kept), the sound if the kit on is the one it came from; its next note then loads
- * that sound in full. (On a unit, VOICES 1 set on another pattern left the first pattern with the lead's settings.) */
+ * that sound in full. (On a unit, VOICES 1 set on another pattern left the first pattern with the lead's settings.)
+ * During PERFORM KIT it also goes into the kit it came from, which may hold the lead's copy from before. */
 static void restore_own(unsigned int track, int kit)
 {
     if (own_kit[track] < 0) {
@@ -250,6 +271,10 @@ static void restore_own(unsigned int track, int kit)
         move_words((volatile uint32_t *)(KIT_SOUNDS + SOUND_STRIDE * track), own_sound[track], SOUND_WORDS);
         LOADED_SOUND[track] = 0;
     }
+    if (PERFORMING) {
+        move_words((volatile uint32_t *)(KIT_AT(own_kit[track]) + 0x34u + SOUND_STRIDE * track), own_sound[track],
+                   SOUND_WORDS);
+    }
     own_kit[track] = -1;
 }
 
@@ -257,7 +282,7 @@ static void regroup(void)
 {
     uint16_t found = 0;
     uint8_t was[TRACKS];
-    const int kit = core_kit_on();
+    const int kit = pattern_kit();
     /* The frame interrupt reads the groups: route nothing while they change (the menu and a project load run in
      * tasks; `regrouping` stops core_voice_event, former voices included), and publish the leads last. */
     regrouping = 1;
