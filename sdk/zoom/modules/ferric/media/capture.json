@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "ferric",
+  "moduleVersion": "1.0.0",
+  "imageSha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/ferric-screen.png",
+      "sha256": "82e45005dec0cd54c0b4d996653f4ca0c8b4d46f1cb4b7893f34c7a8641e63f5",
+      "plan": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and Ferric alone in the patch at its defaults, page 1."
+    }
+  ]
+}
