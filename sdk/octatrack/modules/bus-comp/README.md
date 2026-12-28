@@ -72,4 +72,4 @@ There is no audio example.
 ## Develop
 
 - Hear it: `npm run module:dev -- bus-comp --cycles 250 --cycles-kind executed` builds it and tries it on your unit over USB. module:dev does not ask for the base's stream, so the bar stays dotted there: wrap the package with `python3 -B sdk/runtime/loader/abi9.py bus-comp.mwrm -o bus-comp-stream.mwrm --requires programs` and try that file with `npm run device -- try` to see it.
-- Check it: `npm run module:doctor -- --draft bus-comp`, and `python3 -B sdk/drafts/bus-comp/verify.py` (with numpy) for the offline gates: curves, LCMP, saturation, silence and the 15 + 1 frame split.
+- Check it: `npm run module:doctor -- bus-comp`, and `python3 -B sdk/octatrack/modules/bus-comp/verify.py` (with numpy) for the offline gates: curves, LCMP, saturation, silence and the 15 + 1 frame split.

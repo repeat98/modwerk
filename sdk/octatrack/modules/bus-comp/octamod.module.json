@@ -260,7 +260,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "127be058c1bffcb6bb53d30799372b3cdfb251494a4d973ea4b06d015c875fe4",
+      "sourceSha256": "3a2e7e6859c329201f526c7a50664bb7528e774fd613cc61f78f52c7174b5744",
       "cycles": [
         {
           "processor": "dsp",

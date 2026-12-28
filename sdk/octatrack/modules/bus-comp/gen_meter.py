@@ -2,7 +2,7 @@
 """bc_meter.c -> bc_meter.s, the meter's ColdFire unit (as Tape Echo's generate_cpu.py): one gcc
 writes it for the platform ISA (5475: no ff1), both ColdFire encodings must agree, and no scaled *8 address mode (unsafe on the unit).
 
-    python3 sdk/drafts/bus-comp/gen_meter.py          (needs m68k-elf-gcc and binutils)
+    python3 sdk/octatrack/modules/bus-comp/gen_meter.py          (needs m68k-elf-gcc and binutils)
 """
 import pathlib
 import subprocess

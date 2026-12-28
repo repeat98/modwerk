@@ -21,7 +21,7 @@ Gates:
   LFO words    -> page-1 words with a dirty low byte (an LFO's) render the same as clean ones
   split blocks -> a 15 + 1 frame split still compresses the same, within 0.2 dB
 
-    python3 -B sdk/drafts/bus-comp/verify.py      (needs numpy: uv run --with numpy ...)
+    python3 -B sdk/octatrack/modules/bus-comp/verify.py      (needs numpy: uv run --with numpy ...)
 """
 import os
 import pathlib
