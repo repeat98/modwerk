@@ -32,7 +32,8 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
                              'controller_transport.c', 'controller_transport.h', 'controller_board.c', 'controller_board.h')
 # Built for size (RAM boot keeps MAIN under 1.25 MiB, the packed base inside its flash slot): task and boot-only
 # units, never reached from the USB or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3,
-# not by instruction counts, so it can only draw fewer frames in its 3.5 s. part_menu.c and midi_generators.c run
+# not by instruction counts, so it can only draw fewer frames in its 3.5 s. level_scroll.c runs on the UI task only
+# (ev_enc, ev_tick) and masks nothing, and part_menu.c and midi_generators.c run
 # on the UI task only (their stock sites, ev_key/ev_enc/ev_tick/ev_draw, the UI tick's mw_ui_tick and their key
 # layers); their one masked stretch is a copy of a table of at most 7 or 16 rows (pm_entries, mg_generators), a
 # loop no longer at -Os than at -O2. Apart from ep0.c, controller_write_lease.c and the loader's owner check (the last
@@ -43,7 +44,7 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c), the DSP loader's UI tick (DL_UI_SIZE
 # in START_CHECK_EDITS) and FX page management are built for size; the sample editor's engine-task steps, which read
 # the pairs, stay at -O2 (owner, #2699).
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c', 'level_scroll.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -2309,7 +2310,7 @@ def main():
             spec = importlib.util.spec_from_file_location('modwerk_usb_audio_profiles',
                 APP / 'sdk/machines/octatrack/module-adapters/usb-audio-profiles/profiles.py')
             usb_profiles = importlib.util.module_from_spec(spec); spec.loader.exec_module(usb_profiles)
-    for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s') + (('dev.c',) if args.dev else ()) + (
+    for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s', 'level_scroll.c') + (('dev.c',) if args.dev else ()) + (
             ('runtime_events.h', 'runtime_events.s', 'machine_registry.c', 'machine_registry.s', 'midi_generators.c',
              'midi_generators.s', 'sample_memory.c', 'lfo_pmtr_dest.c', 'lfo_pmtr_dest.s') if args.site_events else ()) + (
             ('part_menu.c', 'part_menu.s') if args.part_menu else ()):
@@ -2917,6 +2918,9 @@ modwerk_retained_end:
     # The machine-neutral loader's events (sdk/runtime/loader/loader.h), from the core's bus (core/bus.s).
     recipe.setdefault('subscribe', []).extend(dict(event='ev_' + e, fn='modwerk_runtime_' + e, order=90)
                                               for e in ('tick', 'draw', 'key', 'enc'))
+    # level_scroll.c: LEVEL in stock's pop-up menus and on AED > FILE, only for a turn no window or module took.
+    recipe['subscribe'] += [dict(event='ev_enc', fn='mw_level_scroll_enc', order=92),
+                            dict(event='ev_tick', fn='mw_level_scroll_tick', order=92)]
     if args.sample_editor:
         recipe['cflags'].append('-DMODWERK_SAMPLE_EDITOR')
         recipe['sources'].append('sample_editor_hooks.s')
