@@ -45,9 +45,23 @@ Same twin, no other module, a 16.5 MB Flex sample on the AED SLICE page, pattern
 | Pattern or bank key with the popup open | the popup closes, the editor stays |
 | A queued bank change arriving under the open popup | once: the popup stays and the scan goes on, same sample |
 | The test ended with the popup scanning, stopped and playing | the popup closes, the editor is usable, the menu row is gone; the transport had stopped |
-| Module pool nearly full; project save and reload; keeping and removing this version | not run on this version |
+| Module pool nearly full; project save and reload; keeping and removing this version | passed on 28 December 2026, below |
 
 The popup rows above: the same package on the owner's MKII, twin `618011e0`, 27 December 2026, driven over USB with the Flex sample above, two `device test` runs, rolled back. Longest frame 57.4 %, none skipped, no stall or error, crash and stall records unchanged. The CPU meter was at 90 % or more for up to 23 s while playing. The Part's two copies were byte-identical before and after.
+
+### Kept, saved, removed and a nearly full pool: 0.2.0-experimental, 28 December 2026
+
+The same package `b6e297c6…`, the owner's MKII, OS 1.40C. The first three rows ran on the flashed released base 0.8.10 (`0541c8f4`), the last on RAM-booted development twin `618011e0` of base 0.8.12.
+
+| Case | Result |
+|---|---|
+| Installed over 0.1.5 with `node scripts/device.mjs install`, beside 32 modules | saved to the card, no fault logged during the transfer; after a power cycle 33 of 33 modules live, the same list as before |
+| Slices written, the project saved, another loaded and the first loaded back, then a power cycle | the slices were still there (developer's report; the count was not noted) |
+| Kept module removed with `uninstall` | 32 modules live and saved; the menu row was gone and the slices still played (developer's report). Installed again: after another power cycle 33 of 33 live |
+| Module pool nearly full: ten test-only fillers and this module, 624 of 2,097,152 bytes free | menu row, scan, THR and GAP, REPLACE SLICES? and a scan while playing all worked; longest frame 55.6 %, none skipped; the 330 s test rolled back |
+| A set 276 bytes too large for the pool | refused by the base (`RUNTIME_MEMORY`), nothing loaded, the pattern kept playing, none skipped |
+
+On the twin the crash and stall records were the same before and after. A released base answers no request for them, so they were not read there.
 
 ### Before the release
 

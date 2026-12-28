@@ -159,7 +159,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the owner's MKII, 27 December 2026, package b6e297c6 (0.2.0). RAM-booted development twin 618011e0 of base 0.8.12: npm run test:procedure's unit steps passed; every tick of a scan timed while playing; load with and without heavy MIDI; the popup opened and closed 20 times while playing; 45 slices written and cleared. Then a hand trial on the flashed released base 0.8.10 beside 33 modules: a 98 s sample scanned while playing, no dropouts heard. No crash, stall or skipped render. Not installed to keep on this version; 0.1.5 was, and came back after a power cycle. Not run on an MKI.",
+    "summary": "On the owner's MKII, 27 December 2026, package b6e297c6 (0.2.0). RAM-booted development twin 618011e0 of base 0.8.12: npm run test:procedure's unit steps passed; every tick of a scan timed while playing; load with and without heavy MIDI; the popup opened and closed 20 times while playing; 45 slices written and cleared. Then a hand trial on the flashed released base 0.8.10 beside 33 modules: a 98 s sample scanned while playing, no dropouts heard. No crash, stall or skipped render. On 28 December it was installed over 0.1.5 on that base and came back after a power cycle; saved slices survived a project reload; the module was removed and installed again; and it ran on the twin with 624 bytes of the module pool free. Not run on an MKI.",
     "hardwareStatus": "reported",
     "evidenceRevision": "ed4da0834f46afda78488cd9b75e4cb94142d277",
     "gates": [
@@ -220,18 +220,17 @@
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-27",
+        "testedOn": "2026-12-28",
         "tester": "jonathanwardle1992-beep",
         "sourceRevision": "ed4da0834f46afda78488cd9b75e4cb94142d277",
         "imageSha256": "b6e297c64d8f92494da25d05defae1b6c0542bce0383e2ac476f0c9c8c342ec6",
-        "summary": "On the owner's MKII, OS 1.40C, 27 December 2026: npm run test:procedure passed its unit steps on package b6e297c6 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). Driven over USB: every tick of a scan timed while playing; a scan under 900 MIDI messages a second and 250 BPM clock; the popup opened and closed 20 times while playing; YES at CREATE SLICES?, 45 slices written and cleared. Nothing crashed, stalled or skipped. The same package then ran 8 minutes by hand on the flashed released base 0.8.10 (0541c8f4) beside 33 installed modules; the developer scanned a 98 s sample with a pattern playing and heard no dropouts.",
+        "summary": "On the owner's MKII, OS 1.40C, 27 December 2026: npm run test:procedure passed its unit steps on package b6e297c6 (unit read, scripted pass, a 2,400-operation MIDI soak, price, put back). Driven over USB: every tick of a scan timed while playing; a scan under 900 MIDI messages a second and 250 BPM clock; the popup opened and closed 20 times while playing; YES at CREATE SLICES?, 45 slices written and cleared. Nothing crashed, stalled or skipped. The same package then ran 8 minutes by hand on the flashed released base 0.8.10 (0541c8f4) beside 33 installed modules; the developer scanned a 98 s sample with a pattern playing and heard no dropouts. On 28 December it was installed over 0.1.5 on that base, kept over a power cycle, removed and installed again; and it scanned and wrote slices on the twin with 624 bytes of the module pool free.",
         "limitations": [
-          "This version was only run as timed tests that roll back. 0.1.5 was installed to keep on the released base 0.8.10 and came back after a power cycle on 27 December 2026. Removing a kept module was not tested.",
           "Dropouts were judged by ear in one hand trial. No audio was recorded.",
           "PLAY or STOP while the popup is open closes it and loses a running scan.",
           "Under heavy MIDI a scan brings the CPU meter to 96 % on average, and it touches 100 %. That was measured, not listened to.",
           "The measurements were taken with no other module installed. The hand trial ran beside 33.",
-          "Written slices were not saved and reloaded with the project on this version. They were cleared after the test.",
+          "That saved slices survived the project reload, the power cycle and the module's removal is the developer's report. The slice count was not noted.",
           "Not run on an MKI. The emulator ran the scan only, not the procedure."
         ],
         "report": "TESTING.md"

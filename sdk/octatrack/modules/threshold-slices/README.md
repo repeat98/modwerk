@@ -46,8 +46,8 @@ The lower box shows the trim's waveform on the chosen channel, scaled to its lou
 - Slices written while the sequencer plays don't reach that playback: the track keeps playing the old slices, also after STOP and PLAY. Stock's CREATE SLICE GRID does the same (MKII, base 0.8.7, 19 December 2026). Write slices with the transport stopped.
 - PLAY and STOP close the popup and drop a running scan, and so does NO at the stock question. Press STOP before you open it.
 - A start on a rise can still click. Nothing is saved on its own.
-- A scan adds about 15 points to the CPU meter while a pattern plays, and about 10 under heavy MIDI (on a MKII). No audio was skipped. The editor page itself already reads about 74 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there.
-- Tried by hand on a MKII only, not on the MKI. Installed to keep, it came back after a power cycle (27 December 2026). Slices written and saved with the project were still there after a Part reload, a project reload and a power cycle (tester's report, 25 December 2026).
+- A scan adds about 15 points to the CPU meter while a pattern plays, and about 10 under heavy MIDI (on a MKII). No audio was skipped. The editor page itself already reads about 74 % with a pattern playing and touches 100 %, so a heavy project has little room to spare there. Above about 85 % the panel can lag, so expect slower keys and screen updates during a scan. With the transport stopped there is more room.
+- Tried by hand on a MKII only, not on the MKI. Installed to keep over 0.1.5, it came back after a power cycle. Slices saved with the project were still there after a project reload and a power cycle, and still played after the module was removed (tester's report, 28 December 2026).
 
 ## Tests and measurements
 
