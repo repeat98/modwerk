@@ -107,7 +107,7 @@ class SiteTests(unittest.TestCase):
                    ('lskip_rest', 6), ('lskip_apply', 6),
                    ('sr_part', 6),
                    ('lfo_rest', 6),
-                   ('sr_morph', 8), ('sr_bonly', 6), ('sr_aonly', 8)]
+                   ('sr_morph', 8), ('sr_bonly', 6), ('sr_aonly', 8), ('mw_arr_tempo', 8)]
         guards = {a: g for a, g, _, _ in FIX.STABILITY}
         registry = json.loads(EVENTS.read_text(encoding='utf-8'))
         reserved = [(int(e['site'], 16), e['length']) for e in registry['events'] + registry.get('owned', [])
@@ -271,6 +271,41 @@ class SourceTests(unittest.TestCase):
             subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'plays_free.s'), '-o', str(obj)], check=True)
             symbols = subprocess.check_output(['m68k-elf-nm', str(obj)], text=True)
             self.assertRegex(symbols, r'T mw_fix_plays_free')
+
+
+    @unittest.skipUnless(BINUTILS and importlib.util.find_spec('unicorn'), 'no ColdFire binutils or Unicorn')
+    def test_a_chosen_arrangement_leaves_the_open_patterns_tempo(self):
+        """arr_tempo.s: a row sets its tempo in arranger mode or without PATTERN TEMPO, never in the pattern in front."""
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, m68k_const as m
+        self.assertEqual([a for a, _, op, value in FIX.STABILITY if (op, value) == ('jmp', 'mw_arr_tempo')], [0x4004a454])
+        with tempfile.TemporaryDirectory() as tmp:
+            obj, elf, out = (Path(tmp) / name for name in ('arr.o', 'arr.elf', 'arr.bin'))
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'arr_tempo.s'), '-o', str(obj)], check=True)
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-e', '0x10000', '-o', str(elf), str(obj)], check=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
+            code = out.read_bytes()
+        set_tempo, go_on, row = 0x4004a45c, 0x4004a614, 0x20000
+        cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+        for page in (0x10000, row, 0x4004a000, 0x80000000, 0x460d1000):
+            cpu.mem_map(page, 0x1000)
+        cpu.mem_write(0x10000, code)
+        for tempo in (0, 1, 719, 1680, 4320):                        # none, the pattern's own (1 to 719), 70 and 180 BPM
+            for pattern_tempo in (0, 1):
+                for arranger in (0, 1):
+                    cpu.mem_write(row + 26, tempo.to_bytes(2, 'big'))
+                    cpu.mem_write(0x80000024, bytes([pattern_tempo]))
+                    cpu.mem_write(0x460d1aec, arranger.to_bytes(4, 'big'))
+                    cpu.reg_write(m.UC_M68K_REG_A0, row)
+                    at = 0x10000
+                    for _ in range(12):
+                        cpu.emu_start(at, 0, count=1)
+                        at = cpu.reg_read(m.UC_M68K_REG_PC)
+                        if at in (set_tempo, go_on):
+                            break
+                    kept = not tempo or (pattern_tempo and not arranger)
+                    self.assertEqual(at, go_on if kept else set_tempo, (tempo, pattern_tempo, arranger))
+                    self.assertEqual(cpu.reg_read(m.UC_M68K_REG_D0) & 0xffff, tempo)
 
 
 class BuildTests(unittest.TestCase):
