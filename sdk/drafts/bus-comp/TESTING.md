@@ -4,7 +4,7 @@ Only what was run is recorded here, with the build and unit it ran on. Everythin
 
 ## On the unit
 
-**Package `a82e4022` on the author's MKII, 28 December 2026** (official base 0.8.12, development image `7a94a76d` booted into RAM, OS 1.40C; project ScRATCH, F06, Part 1; the only module loaded). `npm run test:procedure`: steps 1, 3, 4 and 6 to 10 passed; step 2 does not run for a draft, step 5 was left out (the emulator run is recorded below). By the agent, in a timed trial that rolled back:
+**Package `a82e4022` on the author's MKII, 28 December 2026** (official base 0.8.12, development image `7a94a76d` booted into RAM, OS 1.40C; project ScRATCH, F06, Part 1; the only module loaded). `npm run test:procedure`: steps 1, 3, 4, 6, 7, 9 and 10 passed; **step 8, the soak, proves nothing and has to be repeated:** the script printed "passed", but of its 721 program changes none landed (`patternChanges` 0), so the patterns never changed. The likely cause, not yet checked on the unit, is that the project has PROG CH RECEIVE off; whether the soak's other MIDI messages arrived is not known either; step 2 does not run for a draft, step 5 was left out (the emulator run is recorded below). By the agent, in a timed trial that rolled back:
 
 - BUS COMP picked on the master track's FX1: page 1, and page 2 (FUNC + FX1) with RAT, SCHP, MIX, SAT and LCMP, are drawn as in the README. Pressing FX1 a second time does not open page 2; the README said it did and is corrected.
 - F03 playing, THRS at −40: the bar and its number moved between 8 and 13 dB. At −20 they stayed at 0.0: this master is quiet.
