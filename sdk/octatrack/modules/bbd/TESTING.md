@@ -306,11 +306,16 @@ hold image hashes only: no firmware, dump or audio.
 
 ## USB loader
 
-0.1.3's USB package is not built yet. The base charges a figure from the emulator
-at 7/4. The dearest split block runs 4,532 of its own instructions, 283.25 a
-sample (the benchmark's 278.69 leaves out what the empty effect runs), so the
-package should declare 284 (`DECLARED` in `verify.py`), charged 284 × 7/4 = 497,
-where 0.1.2's 400 were charged 700. 4,532 is also the most the code can run:
+0.1.3's USB package declares 340 cycles a sample as a unit figure, charged as it
+is, where 0.1.2's 400 executed instructions were charged 700. On the owner's MKII
+(28 December 2026, base 0.8.13 started from RAM, D01 playing, one to three copies
+a core on FX2) each further copy took 270 cycles on T1-T4 and 260 on T5-T8 as
+picked, and 290 and 281 with TIME 0, STGS 1 and FDBK, TONE, FREQ, MIX and LIM at
+127. 340 leaves room for a trig split, which those readings average out: the
+dearest split block runs 4,532 of its own instructions, 283.25 a sample
+(`DECLARED` in `verify.py`; the benchmark's 278.69 leaves out what the empty
+effect runs), about 333 cycles by the scan's 285 for 243 instructions.
+4,532 is also the most the code can run:
 at most 8 of 16 samples tick (222 instructions, 192 without), a call's own work
 is 611 at the start or end of a STGS fade and 609 inside it, and a block holds
 two calls ([release bounds](evidence/release-bounds.md)).

@@ -20,7 +20,7 @@ What changed:
 | Program words | 1,815 | 1,659 |
 | State words | 130 | 130 |
 
-The dearest blocks come from a hill climb over some 5,000 random patterns (`verify.climbed` replays the dearest: ORBIT and SPARK with SHAP 0, a trig split at 12), so a dearer block may exist. The package should declare 300 executed instructions, which the base books as 525 cycles. Four copies a core beside a FILTER on every FX1 need a reading on a unit.
+The dearest blocks come from a hill climb over some 5,000 random patterns (`verify.climbed` replays the dearest: ORBIT and SPARK with SHAP 0, a trig split at 12), so a dearer block may exist. The package declares 425 cycles a sample as a unit figure: the model's dearest split block, above what the unit read. On the owner's MKII (28 December 2026, base 0.8.13 started from RAM, D01 playing, one to three copies a core on FX2) each further copy took 258 to 262 cycles on T1-T4 and 241 to 257 on T5-T8 as picked, and 249 and 241 at one busy SPARK setting. The hill climb's own dearest pattern was not set on the unit. At 425, four copies a core fit beside a FILTER on every FX1.
 
 | Check | Result |
 | --- | --- |
