@@ -15,11 +15,11 @@ core_seq_phrase_submit:
         tst.l (%a0)
         movea.l (%sp)+,%a0
         bne.s 1f
-        /* ev_seq_midi_phrase: linked, or runtime row 11 at (11 - 4) * 4. */
+        /* ev_seq_midi_phrase: linked, or runtime row 12 at (12 - 4) * 4. */
         tst.l ev_seq_midi_phrase
         bne.s 1f
         move.l %a0,-(%sp)
-        movea.l modwerk_runtime_event_row+28,%a0
+        movea.l modwerk_runtime_event_row+32,%a0
         tst.l (%a0)
         movea.l (%sp)+,%a0
         beq.s stock

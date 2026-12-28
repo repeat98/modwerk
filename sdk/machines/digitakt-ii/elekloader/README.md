@@ -28,7 +28,7 @@ The entries are proposed in [core-profile/interface.json](../../../digitakt-ii/c
 
 ## Local base candidate
 
-[base.json](base.json) stages the core and adds Modwerk's [sequencer and project hooks](modwerk/README.md).
+[base.json](base.json) stages the core and adds Modwerk's [sequencer and project hooks](modwerk/README.md) and the proposed [final LED frame](modwerk/LED_FRAME.md).
 The recipe checks that the candidate keeps the id, version, target, sites, exports, imports, tables and contributions of
 Modwerk 0.2.1 (`af1dd2ab`). This reference also covers the interfaces checked against `d7ec4d3c`.
 It pins the same compiler and assembler as `sdk/build/Dockerfile`. To reproduce the local candidate, build with

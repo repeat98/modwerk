@@ -67,19 +67,6 @@
       "handler": "uint32_t handler(const struct dt2_seq_grid_window *window, uint32_t pitch, uint32_t velocity, struct dt2_seq_phrase_note *notes); write at most eight notes to notes and return their count. Zero passes through or ends continuation. REST is silent. OR CARRY into the count to request empty steps. Use the read-only stock deadlines, keep work bounded, and leave the stock queue untouched."
     },
     {
-      "name": "ev_midi_key_note",
-      "since": "1.1",
-      "when": "A note played on a MIDI track's trig keys, and its release, before stock sounds it (UI task). Notes from MIDI IN do not come here.",
-      "handler": "int f(const struct dt2_key_note *note); track, pitch, velocity (0 on a release) and whether the sequencer runs. Nonzero on a press takes the note from stock, its release included.",
-      "order": "every handler hears every note, lower order first"
-    },
-    {
-      "name": "ev_seq_midi_phrase",
-      "since": "1.1",
-      "when": "On every step of a playing MIDI track, with or without a note. Subscribers are visited in ascending contribution order; the first that answers has the step.",
-      "handler": "uint32_t handler(const struct dt2_seq_grid_window *window, const struct dt2_seq_midi_trig *trig, struct dt2_seq_phrase_note *notes); trig holds the placed trig's notes and length, 0 on a step without a note. Write at most eight notes in order and return their count. Zero leaves the step to stock. REST silences the trig. Stock sends the note-offs, at the longest stock note length within the release. Keep work bounded and leave the stock queue untouched."
-    },
-    {
       "name": "ev_seq_note",
       "since": "1.1",
       "when": "After the OS constructs a supported audio note, on PLAY and subsequent steps, before the note enters the stock queue.",
@@ -94,6 +81,32 @@
       "order": "lower subscription order first; linker breaks ties by module ID and contribution order",
       "room": 4,
       "purpose": "The arguments are the original stock transfer arguments and are borrowed for this call. A subscriber may update its own preallocated state and its explicitly reserved DSP frame-tail data words only. Preserve stock data, command words and reply storage. Do not allocate, block or retain the pointers."
+    },
+    {
+      "name": "ev_led_frame",
+      "when": "OS 1.17 UI task, after stock fills unclaimed keys, before the panel flush",
+      "handler": "void f(const struct dt2_led_frame *frame, struct dt2_led_colours *proposal); see mk2/led-frame.h",
+      "site": {
+        "os": "1.17",
+        "address": "0x400309f0",
+        "length": 6,
+        "instructions": 1,
+        "sha256": "751c95d4f3da436e7bc07e3b5f130ec4a9d3052b07d3e1d1bfc8b1b28e965116"
+      },
+      "order": "Linked then runtime, lower order first within each group. First valid proposal per lit key wins. Temporary indications override."
+    },
+    {
+      "name": "ev_midi_key_note",
+      "since": "1.1",
+      "when": "A note played on a MIDI track's trig keys, and its release, before stock sounds it (UI task). Notes from MIDI IN do not come here.",
+      "handler": "int f(const struct dt2_key_note *note); track, pitch, velocity (0 on a release) and whether the sequencer runs. Nonzero on a press takes the note from stock, its release included.",
+      "order": "every handler hears every note, lower order first"
+    },
+    {
+      "name": "ev_seq_midi_phrase",
+      "since": "1.1",
+      "when": "On every step of a playing MIDI track, with or without a note. Subscribers are visited in ascending contribution order; the first that answers has the step.",
+      "handler": "uint32_t handler(const struct dt2_seq_grid_window *window, const struct dt2_seq_midi_trig *trig, struct dt2_seq_phrase_note *notes); trig holds the placed trig's notes and length, 0 on a step without a note. Write at most eight notes in order and return their count. Zero leaves the step to stock. REST silences the trig. Stock sends the note-offs, at the longest stock note length within the release. Keep work bounded and leave the stock queue untouched."
     }
   ],
   "tables": [

@@ -102,7 +102,7 @@ core_seq_midi_step:
         tst.l   ev_seq_midi_phrase
         bne.s   midi_grid
         move.l  %a0,-(%sp)
-        movea.l modwerk_runtime_event_row+28,%a0 /* row 11: (11 - 4) * 4 */
+        movea.l modwerk_runtime_event_row+32,%a0 /* row 12: (12 - 4) * 4 */
         tst.l   (%a0)
         movea.l (%sp)+,%a0
         beq.s   midi_stock
@@ -125,7 +125,7 @@ midi_stock:
         bne.s   midi_done
         tst.l   ev_seq_midi_phrase
         bne.s   midi_empty
-        movea.l modwerk_runtime_event_row+28,%a0
+        movea.l modwerk_runtime_event_row+32,%a0
         tst.l   (%a0)
         beq.s   midi_done
 midi_empty:

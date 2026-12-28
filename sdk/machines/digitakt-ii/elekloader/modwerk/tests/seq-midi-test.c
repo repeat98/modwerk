@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include "../seq-midi.h"
+#include "../runtime-rows.h"
 #include "seq-midi-host.h"
 
 _Alignas(8) uint8_t host[1 << 20];
@@ -45,7 +46,7 @@ static uint32_t handler(const struct dt2_seq_grid_window *w, const struct dt2_se
     return reply;
 }
 static uintptr_t row[5];
-const uintptr_t volatile *mw_runtime_row(unsigned index) { assert(index == 11); return row; }
+const uintptr_t volatile *mw_runtime_row(unsigned index) { assert(index == MW_ROW_SEQ_MIDI_PHRASE); return row; }
 dt2_seq_midi_handler const ev_seq_midi_phrase[4];
 
 static uint32_t pool(uint32_t head, unsigned int next, unsigned int count, unsigned int size, uint32_t from)
