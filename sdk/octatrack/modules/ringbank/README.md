@@ -1,8 +1,8 @@
 # RINGBANK
 
-Version **0.1.0-experimental** · @ilia-murzinov · four Chamberlin bandpass rings from octabam `modules/resonator`.
+Version **0.1.1-experimental** · @ilia-murzinov · four Chamberlin bandpass rings from octabam `modules/resonator`.
 
-This release is **experimental**. Behaviour matches the octabam port on MKII trials, but the catalog entry, FX2 id **0x20**, and site docs are still settling. Try it on a copy of a Part or a dev twin before you rely on it in a finished set.
+This release is **experimental**. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time. It has run on an MKII, but nobody has listened to it there yet. Behaviour of 0.1.0 matched the octabam port on MKII trials, but the catalog entry, FX2 id **0x20**, and site docs are still settling. Try it on a copy of a Part or a dev twin before you rely on it in a finished set.
 
 ## Overview
 
@@ -53,11 +53,17 @@ DSP from octabam `modules/resonator`. In the Modwerk catalog, **[Resonator](http
 - FX2 preference id **0x20**. **Vibrato** keeps **0x0b**; both may appear in one module set.
 - Old stock projects saved with id **0x0b** may still label the slot DARK REV.
 - **SCAL** at 127 can clip inside the bank before **LIM** sees the sum (same as octabam).
-- First catalog release: tested on MKII over USB; see [TESTING.md](TESTING.md).
+- 0.1.0 and 0.1.1 ran on an MKII over USB. No MKI was tested. See [TESTING.md](TESTING.md).
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). `verify.py` is a standalone dsp_asm gate with LIM subst.
+0.1.1 needs 282 instead of 678 cycles a sample in our chip model (worst case, a trig inside the block) and 321 instead of 571 program words. In the DSP emulator it is 0.1.0 sample for sample.
+
+On 28 December 2026 0.1.1 ran on an Octatrack MKII as an unsaved trial, without a stop or a skipped frame: every knob turned end to end while playing, and eight copies on T1 to T4 plus eight on T5 to T8 at once, at the settings it starts with. DSP load peaked at 57 % on T1 to T4 and 68 % on T5 to T8. Still open: a listen on a unit, a saved project opened there, and a power cycle with it installed.
+
+See [TESTING.md](TESTING.md). `verify.py` is a standalone dsp_asm gate with LIM subst; it ends with `identity.py`, the comparison with 0.1.0.
+
+Try it on your unit: `npm run module:dev -- ringbank --cycles 214 --cycles-kind executed --state 58`.
 
 ## Authorship and licences
 
@@ -65,7 +71,7 @@ DSP from `sambanks/octabam` `modules/resonator` at `fb2e276616b2cebef5a38e9b0281
 
 ## Screens and audio
 
-MKII captures over USB (package `8ee6b57e…`); provenance in `media/capture.json`. A dedicated FX SETUP frame for GN/SCAL/LIM is still to capture. No audio preview yet.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. No audio preview yet.
 
 ![FX2 SETUP with RINGBANK in the effect list](media/ot-setup-chooser.png)
 

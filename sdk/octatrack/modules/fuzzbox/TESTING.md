@@ -2,6 +2,59 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.2.2: the same sound for fewer DSP cycles (26 December 2026)
+
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's cycle model. The sections after it are the record of 0.1.0 to 0.2.1.
+
+| SUST, the dearest mode | 0.2.1 | 0.2.2 |
+|---|---:|---:|
+| Executed instructions a sample, a MODE change in a block with a trig split | 283.7 | 195.5 |
+| The same without a split | 274.3 | 184.9 |
+| Cycles a sample in the chip model, a MODE change in a block with a trig split | 450.8 | 254.9 |
+| Knobs at rest, no split | 429.1 | 230.6 |
+| Program words on each core | 476 | 457 |
+
+Worst instructions of the other modes: OCTV 187.6, CLIP 169.9, VINT 169.4 (267.5, 238.2, 237.7). In the model: 246.2, 234.7, 233.8 cycles. No knob and no signal changes the cost. The model is `sdk/cycle-scan/interlock_scan.py`. The state block is 80 words an instance, as before; some of its words moved.
+
+For the package: `npm run module:dev -- fuzzbox --build-only --cycles 196 --cycles-kind executed --state 80 --slots both --buffer 0`. Booked at 7/4 that is 343 cycles, and eight copies on a core 2,744 of the 3,120 T5-T8 have for effects.
+
+What changed in `engine.asm`:
+
+- The sample loop is ordered anew: loads, stores and copies ride on the arithmetic, and the waits between an address or accumulator write and its use are mostly gone.
+- At W = 1/2 the curve c + (c - c^3)/2 is a shift instead of a product. SUST's second stage goes to quarter scale in the same step, 3/8 c - 1/8 c^3. The dropped low bits fall the same way, so every word is the same.
+- SPUT's dead zone is one `max` instead of two conditional clears and a sum.
+- The follower's peak is found with `maxm` and kept with its sign; its size is taken once a call.
+- OCTV has its own middle without the bias it never used.
+
+`reference.py` is unchanged. On this engine:
+
+- `python3 -B verify.py`: every gate passes, bit for bit the model. New gates: a trig split at each position 1-15 in each mode with the knobs moving; eight instances on core 0, then on core 1, each with its own knobs, mode, split and junk in its state, under the write guard; address registers, offsets and modifiers left odd by another effect before `init` and before `proc`. The seventh of eight on one core is left out of the comparison: dsp_host writes a word of its own into it, and 0.2.1's engine differs from the model there too. The product gate now takes every operand order the assembler encodes signed, not `x0,y1` alone; it still compares each product with the disassembly.
+- Against 0.2.1's own `engine.asm`: 25 cases (each mode at the defaults, dearest, swept, swept with a split, SPUT 127 on a decay; MODE changes; two instances; junk before init) and 1,200 random runs (one to eight instances on both cores, knobs moving every 1 to 40 blocks or at 0, 64 and 127, splits 0-15, silence to full scale, four kinds of junk): every sample the same. A second comparison, written apart from the first, ran 2,050 instances on both cores: one to five splits a block, the effect started again while playing, another effect run in its block, odd registers before every call. Every sample was the same, and no word outside the 80 of its state changed.
+- `python3 -B test_reference.py`: 19 of 19. The test that looks for each constant in the source also accepts a one-word load of its top byte.
+- `python3 -B perf.py`: the figures above; stress with eight instances on one core, then on the other: exit 0, no stray write, no clobber, peak 1,531.8 instructions a sample on either core.
+
+Instruction forms: every instruction, with its parallel move and registers, is in the OS's own DSP code or in a released package's. None is new. One, `mpy x0,y1,a x:(r1)+n1,x1`, is only in Resonator 0.1.3.
+
+Not done: listening.
+
+### Test procedure: fuzzbox 0.2.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `a0d6c0063b87d839ab6a5dfb271b84799042a658981e9ac2ecc9753d9b75e574`. `npm run test:procedure -- fuzzbox --package public/octatrack-modules/fuzzbox/0.2.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.2.2, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 54 % on T1-T4 and 61 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (fuzzbox and shatter) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.2.1, two takes of each | closest pair of bars 114.2 dB below the signal; two takes of the old version: 113.8 dB; no gap, no skipped frame |
+| A Part set up with 0.2.1 and still in memory when 0.2.2 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.2.1; a power cycle with it installed; an MKI | not tested |
+
 ## 0.2.0-experimental (5 December 2026)
 
 What changed: VOL follows the track's level (a peak follower scales it, so 64 stays about the dry level from quiet to loud tracks); a fourth voicing, OCTV (a full-wave rectifier into one stage, an octave up); SPUT on setup knob C, slot 8 (a dead zone before the gain, relative to the track's level, so decays break up); SUST's band-limit narrows from 9 kHz to 3.5 kHz as DIST rises (it was a fixed 7 kHz); VOL now runs before the DC blocker. The author chose all four improvements and heard them on 0ba6f459 (below). SPUT sits in slot 8, not 7: 0.1.0 left slot 7 to its donor, stock DARK REV, whose default there is 64 (read from the live descriptor on the twin, 5 December), so every Part saved with 0.1.0 holds 64 in slot 7 and would have opened with sputter on. The donor's slot 8 default is 0.

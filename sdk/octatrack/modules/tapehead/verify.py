@@ -14,7 +14,8 @@ check` once the module is out of sdk/drafts, and to hardware.
 
 Gates, each of which has failed on a real defect or would fail on a
 plausible one:
-  1. tapehead_l / tapehead_r are straight-line (no control transfer).
+  1. The sample loop is straight-line (no control transfer in its body) and
+     proc calls nothing.
   2. No instruction decodes as mpysu: an mpy operand order dsp_asm does not
      know becomes mpysu, which silently corrupts a negative second operand
      (and the Octamod build refuses an unaudited one).
@@ -29,10 +30,15 @@ plausible one:
   5. COLOR = 1 renders MEDIUM, not BRIGHT (the decode of a value<<16 word).
   6. L and R are independent: a stereo render equals two mono renders,
      bit for bit.
+  8. Bit-identical to 0.1.2's arithmetic (Shipped below, an integer model of
+     that code): sixteen copies at once, eight a core, split 0..15, each with
+     its own signal, knob moves and junk in its r7 block. 0.1.2's own code
+     passes this gate too.
 """
 import math
 import os
 import pathlib
+import random
 import re
 import shutil
 import struct
@@ -75,9 +81,9 @@ def gate(name, ok, detail=""):
         failures.append(name)
 
 
-def assemble(work):
-    blob, sym = work / "tapehead.bin", work / "tapehead.sym"
-    r = subprocess.run([str(DSP_ASM), "-in", str(HERE / "tapehead.asm"), "-org", f"{ORG:x}",
+def assemble(work, org=ORG):
+    blob, sym = work / f"tapehead{org:x}.bin", work / f"tapehead{org:x}.sym"
+    r = subprocess.run([str(DSP_ASM), "-in", str(HERE / "tapehead.asm"), "-org", f"{org:x}",
                         "-out", str(blob), "-sym", str(sym)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"[FAIL] dsp_asm: {r.stdout}{r.stderr}")
@@ -106,8 +112,8 @@ def rec(sp, addr, words):
     return struct.pack("<BII", sp, addr, len(words)) + struct.pack(f"<{len(words)}I", *words)
 
 
-def write_mem(words, path):
-    body = rec(0, ORG, words) + rec(0, 0x40, [0, 0, 0, 0])
+def write_mem(words, path, org=ORG, junk=b""):
+    body = rec(0, org, words) + rec(0, 0x40, [0, 0, 0, 0]) + junk
     x = {0x415: 0x700, 0x416: 0x700, 0x419: 0, 0x208: 0x500, 0x20a: 0x6000,
          0x20c: 0, 0x20d: 16, 0x20e: 0, 0x213: 0x256}
     x.update({0x256 + i: 0x4000 for i in range(16)})
@@ -132,6 +138,114 @@ def run(work, mem, syms, knobs, samples, stereo=False, tag="r"):
     o = list(struct.unpack(f"<{len(data) // 4}i", data))
     meter = re.search(r"\(([\d.]+)/sample max", r.stdout)
     return o, float(meter.group(1)) if meter else None
+
+
+# ---- 0.1.2's arithmetic, instruction for instruction, on the 56-bit accumulator ----
+def acc(w):
+    return w << 24
+
+
+def lim(a):
+    """A move from an accumulator: the upper 24 bits, limited."""
+    return max(-Q, min(Q - 1, a >> 24))
+
+
+def mul(x, y):
+    return 2 * x * y
+
+
+def between(p, lo, hi):
+    """Its branchless max, then min: (A + B +/- |A - B|) / 2, B a 24-bit copy of A."""
+    m = (abs(p - acc(lo)) + acc(lim(p)) + acc(lo)) >> 1
+    return (acc(lim(m)) + acc(hi) - abs(m - acc(hi))) >> 1
+
+
+class Shipped:
+    COLOR = ((0x2627A2, 0x356AB0), (0x425882, 0x5CE250), (0x5944C4, 0x7CF9E0))
+    DRIVE = (0x066576, 0x0EE664, 0x0F580E, 0x1342CD, 0xFCB5F2 - 2 * Q, 0x0B61C8)
+    TRIM = (0x1665E5, 0xC9EFD6 - 2 * Q, 0x407484, 0xCFA940 - 2 * Q, 0x167522, 0xFB15DA - 2 * Q)
+
+    def __init__(self):
+        self.y = [[0, 0], [0, 0]]
+
+    @staticmethod
+    def poly(c, raw):
+        t = p = raw << 16
+        a = acc(c[0])
+        for k in c[1:]:
+            a += mul(p, k)
+            p = lim(mul(t, p))
+        return a
+
+    def knobs(self, drive, trim, color):
+        self.k2, self.k3 = self.COLOR[color]
+        self.drive, self.trim = lim(self.poly(self.DRIVE, drive)), lim(self.poly(self.TRIM, trim) << 2)
+
+    def smoothstep(self, y):
+        v = lim(acc(lim(between(mul(y, self.drive), -0x20000, 0x01FFFF))) << 6)
+        m = lim(abs(acc(v)))
+        cube = mul(v, lim(mul(m, m)))
+        return lim((acc(v) >> 1) + acc(v) - (acc(lim(cube)) >> 1))
+
+    def sample(self, ch, x):
+        y = self.y[ch]
+        xs = lim(acc(lim(acc(x) << 2)) >> 2)
+        y1 = lim(acc(y[0]) + mul(y[1], self.k2))
+        y3 = lim(acc(y[1]) + mul(y1, 0x5B6DB6) - acc(xs))
+        y2 = lim(acc(y[1]) - mul(y3, self.k3))
+        self.y[ch] = [y1, y2]
+        g = lim(mul(lim(acc(lim(between(acc(y3), -0x200000, 0x1FFFFF))) << 2), 0x4A23CF))
+        a = acc(self.smoothstep(y1)) + acc(self.smoothstep(y2)) - (acc(g) << 1)
+        return lim(acc(lim(mul(lim(a >> 2), self.trim) << 2)) >> 2)
+
+
+def sixteen_copies(work, blocks=250):
+    """Eight copies on each core in one run; copy k has split k, its own signal, knob moves and r7 junk."""
+    R, n = random.Random(26), 16 * blocks
+    mems, syms = [], []
+    for core, org in enumerate((ORG, 0x2345)):
+        _, words, sy = assemble(work, org)
+        junk = b"".join(rec(1, 0x6100 + 0x100 * i, [R.randrange(1 << 24) for _ in range(0x84)]) for i in range(8))
+        mems.append(work / f"core{core}.mem")
+        write_mem(words, mems[core], org, junk)
+        syms.append(sy)
+    cmd = [str(DSP_HOST), "-mem", str(mems[0]), "-memB", str(mems[1]), "-ctx", "40,41,42", "-ctxB", "40,41,42",
+           "-inst", "16", "-stereo", "-frames", "16", "-blocks", str(blocks), "-core", ",".join(["0"] * 8 + ["1"] * 8),
+           "-r7", ",".join(str(1 + k % 8) for k in range(16)), "-alloc", ",".join(str(1 + k % 8) for k in range(16)),
+           "-audioidx", ",".join("01234578"[k % 8] for k in range(16)),   # 6 would sit on the control words
+           "-init", ",".join(f"{syms[k // 8]['init']:x}" for k in range(16)),
+           "-proc", ",".join(f"{syms[k // 8]['proc']:x}" for k in range(16)),
+           "-split", ",".join(str(k) for k in range(16)), "-out", str(work / "copies")]
+    inputs, want = [], []
+    for k in range(16):
+        draw = (lambda: R.randrange(-Q, Q), lambda: R.choice((-Q, Q - 1)), lambda: R.randrange(-Q // 4, Q // 4),
+                lambda: R.randrange(-300, 300))[k % 4]
+        x = [draw() for _ in range(2 * n)]
+        if k % 5 == 4:
+            x[: n // 2] = [0] * (n // 2)                       # silence, then the signal
+        model, kn, rows, out = Shipped(), [127, 127, k % 3], [], []
+        for b in range(blocks):
+            if b and b % (1, 1, 7, 40)[k // 4] == 0:           # every block .. every 40th
+                kn = [R.choice((0, 127, R.randrange(128), kn[0])), R.choice((0, 127, R.randrange(128), kn[1])),
+                      R.randrange(3)]
+            rows.append(f"{b}," + ",".join(map(str, kn + [0] * 9)))
+            model.knobs(*kn)
+            out += [model.sample(i & 1, x[i]) for i in range(32 * b, 32 * b + 32)]
+        want.append(out)
+        inputs.append(str(work / f"copies.in{k}"))
+        pathlib.Path(inputs[k]).write_bytes(struct.pack(f"<{2 * n}i", *x))
+        (work / f"copies.p{k}").write_text("\n".join(rows) + "\n")
+        cmd += ["-params", rows[0].split(",", 1)[1], "-paramfile", str(work / f"copies.p{k}")]
+    r = subprocess.run(cmd + ["-in", ",".join(inputs)], capture_output=True, text=True, timeout=600)
+    if r.returncode:
+        sys.exit(f"[FAIL] dsp_host exit {r.returncode}:\n{r.stdout[-2000:]}{r.stderr}")
+    bad = []
+    for k in range(16):
+        got = (work / ("copies" if k == 0 else f"copies.i{k}")).read_bytes()
+        if not any(got) or list(struct.unpack(f"<{len(got) // 4}i", got)) != want[k]:
+            bad.append(k)
+    gate(f"bit-identical to 0.1.2: 16 copies, {n} frames each, splits 0..15, moving knobs, both cores", not bad,
+         f"copies {bad} differ" if bad else "")
 
 
 def signal(kind, n=4800, amp=None):
@@ -162,13 +276,15 @@ def main():
         dis = disassemble(blob)
         print(f"assembled {len(words)} words; init P:{syms['init']:04x} proc P:{syms['proc']:04x}")
 
-        # 1. straight-line sample-loop callees
-        transfer = re.compile(r"^(b|j)(sr|ra|mp|cc|cs|ne|eq|lt|le|gt|ge|pl|mi|clr|set|sclr|sset)?|^do|^rep|^brk")
-        for fn, end in (("tapehead_l", "tapehead_r"), ("tapehead_r", "poly6")):
-            body = [d for d in dis if syms[fn] <= d[0] < syms[end]]
-            bad = [f"{a:04x} {m}" for a, m, _ in body[:-1] if transfer.match(m) or m == "rts"]
-            gate(f"{fn} is straight-line, one rts", not bad and body and body[-1][1] == "rts",
-                 ", ".join(bad))
+        # 1. straight-line sample loop
+        transfer = re.compile(r"^(b|j)(sr|ra|mp|cc|cs|ne|eq|lt|le|gt|ge|pl|mi|clr|set|sclr|sset)?$|^(b|j)s|^do|^rep|^brk|^enddo|^rts")
+        proc = [d for d in dis if syms["proc"] <= d[0]]
+        loops = [i for i, d in enumerate(proc) if d[1] == "do"]
+        body = [d for d in proc[loops[-1] + 1:] if d[0] < syms["tpsmp"]] if loops else []
+        bad = [f"{a:04x} {m}" for a, m, _ in body if transfer.match(m)]
+        bad += [f"{a:04x} {m}" for a, m, _ in proc if m.startswith(("bsr", "jsr"))]
+        gate("the sample loop is straight-line, proc calls nothing", len(loops) == 2 and len(body) > 30 and not bad,
+             ", ".join(bad))
 
         # 2. mpysu census
         su = [(hex(a), ops) for a, m, ops in dis if m == "mpysu"]
@@ -214,6 +330,9 @@ def main():
         mr, _ = run(work, mem, syms, [100, 18, 2], right, tag="mr")
         gate("stereo render == two mono renders, bit for bit",
              st[0::2] == ml[0::2] and st[1::2] == mr[1::2])
+
+        # 8. the arithmetic of 0.1.2, bit for bit
+        sixteen_copies(work)
 
         # 7. the level fix: unit level vs the JSFX at DAW level
         n = 22050

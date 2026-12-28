@@ -158,8 +158,8 @@ def main():
         "GN1": 11, "GN2": 37, "GN3": 67, "GN4": 97,
         "SCAL": 23, "LIM": 109,
     }
-    track_offsets = (0x21, 0x22, 0x23, 0x34, 0x35, 0x36, 0x37, 0x38,
-                     0x40, 0x41, 0x42, 0x43, 0x29)
+    # f and the gain of each band sit side by side; MIX and the excitation stay in registers and are heard below
+    track_offsets = (0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x29)
     _, mapped = render(work, mem, syms, [0] * FRAMES, track_state=track_offsets, **mapping_values)
     got = mapped[-1]
 
@@ -167,18 +167,21 @@ def main():
         value = value & 0xFFFFFF
         return value if value < 0x800000 else value - 0x1000000
 
+    def table(base, knob):
+        lo, hi = PTABLE[base + (knob >> 2)], PTABLE[base + (knob >> 2) + 1]
+        return lo + (hi - lo) * (knob & 3) // 4
+
     state_expectations = {
-        "MIX": (0x21, q23(mapping_values["MIX"] << 16)),
-        "DECY excitation": (0x23, q23(0x7fffff - (mapping_values["DECY"] << 16))),
-        "GN1": (0x34, q23(mapping_values["GN1"] << 16)),
+        "DECY damping": (0x30, table(33, 127 - mapping_values["DECY"])),
+        "GN1": (0x33, q23(mapping_values["GN1"] << 16)),
         "GN2": (0x35, q23(mapping_values["GN2"] << 16)),
-        "GN3": (0x36, q23(mapping_values["GN3"] << 16)),
-        "GN4": (0x37, q23(mapping_values["GN4"] << 16)),
-        "SCAL": (0x38, round((70 / 127) * (mapping_values["SCAL"] / 128) * (1 << 23))),
-        "PIT1": (0x40, q23(mapping_values["PIT1"] << 16)),
-        "PIT2": (0x41, q23(mapping_values["PIT2"] << 16)),
-        "PIT3": (0x42, q23(mapping_values["PIT3"] << 16)),
-        "PIT4": (0x43, q23(mapping_values["PIT4"] << 16)),
+        "GN3": (0x37, q23(mapping_values["GN3"] << 16)),
+        "GN4": (0x39, q23(mapping_values["GN4"] << 16)),
+        "SCAL": (0x31, round((70 / 127) * (mapping_values["SCAL"] / 128) * (1 << 23))),
+        "PIT1": (0x32, table(0, mapping_values["PIT1"])),
+        "PIT2": (0x34, table(0, mapping_values["PIT2"])),
+        "PIT3": (0x36, table(0, mapping_values["PIT3"])),
+        "PIT4": (0x38, table(0, mapping_values["PIT4"])),
         "LIM ceiling threshold": (0x29,
                                   q23(0x600000 - (mapping_values["LIM"]
                                                  * round(0.65 * (1 << 23))
@@ -189,6 +192,20 @@ def main():
         check(f"mapped {label} = 0x{expected:06x} (got 0x{actual:06x})",
               abs(actual - expected) <= 1
               if label in ("SCAL", "LIM ceiling threshold") else actual == expected)
+
+    # MIX with the bands muted leaves dry*(1 - MIX)
+    level, mix = 0x400000, mapping_values["MIX"] << 16
+    left, right = render(work, mem, syms, [level] * FRAMES, MIX=mapping_values["MIX"], GN1=0, GN2=0, GN3=0, GN4=0)
+    check(f"mapped MIX = 0x{mix:06x} (dry {level} heard as {left[0]})",
+          all(abs(v - (level - (level * mix >> 23))) <= 1 for v in left + right))
+    # a last sample under the edge detector's 0.02 enters the bands at 1 - DECY: band = f * excitation * x
+    x, f = 0x028000, PTABLE[32 - 1] + (PTABLE[32] - PTABLE[32 - 1]) * 3 // 4
+    exc = 0x7fffff - (mapping_values["DECY"] << 16)
+    _, driven = render(work, mem, syms, [0] * (FRAMES - 1) + [x], track_state=(0x02, 0x0b),
+                       **{**mapping_values, "PIT1": 127})
+    want = (x * exc >> 23) * f >> 23
+    check(f"mapped DECY excitation = 0x{exc:06x} (band {driven[-1]}, expected {want})",
+          all(abs(v - want) <= 1 for v in driven[-1]))
 
     damp = [word / RAIL for word in MOD.dsp.ptable[33:66]]
     check(f"DECY top has fine steps ({damp[1] / damp[0]:.4f} damping ratio < 1.01)",
@@ -340,6 +357,10 @@ def main():
 
     from peak_limiter_gate import verify as verify_limiter
     verify_limiter(do_render, check, FRAMES, RAIL, min_ceiling=0.10)
+
+    from identity import compare
+    same, what = compare()
+    check(f"sample for sample the published 0.1.0 engine: {what}", same)
 
     if fails:
         sys.exit(f"{len(fails)} FAIL: {fails}")

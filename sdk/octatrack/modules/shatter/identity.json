@@ -1,0 +1,275 @@
+{
+ "engine": "0.1.0-experimental",
+ "renders": {
+  "defaults to dear DRV 1": [
+   "5a7fd64c3761d59d",
+   "ead1b86179deba84",
+   "3459ebf198b5bc43",
+   "190a49e9e31b1165",
+   "5a7fd64c3761d59d",
+   "98861f50c8e8bf3b",
+   "a1d1d4ec9d147483",
+   "201149146787e025"
+  ],
+  "defaults DRV 126 to dear FOLD 1": [
+   "49dfd15dc7555d77",
+   "842f1b8e248b755d",
+   "cc0db09d0b4307a0",
+   "ead1b86179deba84",
+   "5a7fd64c3761d59d",
+   "db5c57e2a4ca33c8",
+   "414ef2ff8b460998",
+   "c7418e73ff1b269c"
+  ],
+  "defaults FOLD 126 to dear CLIP 1": [
+   "c7be529b6ff967d2",
+   "24f036067cdda4ab",
+   "efcb5d28a0da452b",
+   "ead1b86179deba84",
+   "5a7fd64c3761d59d",
+   "33545447b74bd831",
+   "5020b96ddb18755d",
+   "33545447b74bd831"
+  ],
+  "defaults CLIP 126 to dear CRSH 1": [
+   "31bd9ac788834867",
+   "abfb5c5344c1a669",
+   "72d55a5ffa416f01",
+   "8cd4cfb2e8e9650f",
+   "5a7fd64c3761d59d",
+   "ded9f06fe2515eb4",
+   "3666f9533e3b15c4",
+   "1c7e00d39e92d513"
+  ],
+  "defaults CRSH 126 to dear FDBK 1": [
+   "f0c7e088464dc71d",
+   "ead1b86179deba84",
+   "f0c7e088464dc71d",
+   "ead1b86179deba84",
+   "5a7fd64c3761d59d",
+   "655a1285cea8d5b1",
+   "4d3cb676ba0e0f95",
+   "db9de4a5850a154e"
+  ],
+  "defaults FDBK 126 to dear MIX 1": [
+   "4b269dadb68d2018",
+   "38f03cf6931cdcbe",
+   "3ecbb4afc08bb63e",
+   "c9d2c68f331589ed",
+   "3459ebf198b5bc43",
+   "408063eb4e543dac",
+   "a601d3edc05b3a9e",
+   "3aa796a86e8d6af4"
+  ],
+  "defaults MIX 126 to dear MODE 1": [
+   "5a7fd64c3761d59d",
+   "04c8de001038ff2f",
+   "5a7fd64c3761d59d",
+   "ead1b86179deba84",
+   "5a7fd64c3761d59d",
+   "7b75f47001b2daa4",
+   "5020b96ddb18755d",
+   "00a1263a73e9aa2d"
+  ],
+  "defaults MODE 2 to dear TONE 126": [
+   "5a7fd64c3761d59d",
+   "ead1b86179deba84",
+   "5a7fd64c3761d59d",
+   "a5d6b43f5fba4115",
+   "5a7fd64c3761d59d",
+   "28956864bb7d5ba5",
+   "5020b96ddb18755d",
+   "ead1b86179deba84"
+  ],
+  "defaults TONE 127 to dear RATE 126": [
+   "5a7fd64c3761d59d",
+   "ead1b86179deba84",
+   "5a7fd64c3761d59d",
+   "7b75f47001b2daa4",
+   "5a7fd64c3761d59d",
+   "7b75f47001b2daa4",
+   "5020b96ddb18755d",
+   "717cae8d474511b9"
+  ],
+  "defaults RATE 127 to dear LIM 126": [
+   "5a7fd64c3761d59d",
+   "1cb693b02003e82d",
+   "5a7fd64c3761d59d",
+   "ead1b86179deba84",
+   "6f411a9cf12caaa5",
+   "ead1b86179deba84",
+   "e8f6f5083508cae8",
+   "ead1b86179deba84"
+  ],
+  "defaults LIM 127 to dear LIM 127": [
+   "3f069f4d4b3a36e1",
+   "ead1b86179deba84"
+  ],
+  "split 0, knobs that jump": [
+   "8e36d8d282227dfc",
+   "afc6f0916a8eb592",
+   "26e7e3d10ecee47c",
+   "1d418662c6df38b0"
+  ],
+  "split 1, knobs that jump": [
+   "4212ecd96d7af764",
+   "0e0d286f635c63ff",
+   "73d0239e35d2e346",
+   "75838d6fdd2afcb9"
+  ],
+  "split 2, knobs that jump": [
+   "7733ba56010be13d",
+   "dcc5d4aa77892371",
+   "711cd4eebb49971a",
+   "af312c67fe790468"
+  ],
+  "split 3, knobs that jump": [
+   "6d8a14f5d693712e",
+   "9287baa4cf7c3e63",
+   "d243b6d227cd4e67",
+   "625d706c8a2f11e6"
+  ],
+  "split 4, knobs that jump": [
+   "78bb66e897ba3c77",
+   "5d5254e4e8ae2e2a",
+   "ebf5578fa0863d30",
+   "3a9ae777afd92a46"
+  ],
+  "split 5, knobs that jump": [
+   "e13ac12801b8aabc",
+   "9014f90ac2574da2",
+   "8aa0023cdb23f315",
+   "7d4d8b5a915450fd"
+  ],
+  "split 6, knobs that jump": [
+   "17ddce15e1484534",
+   "b886704ee001bb56",
+   "9261955ebc2d209b",
+   "148696b029a175fb"
+  ],
+  "split 7, knobs that jump": [
+   "69844488b5b330aa",
+   "6c25c0575f96b230",
+   "a96116d65928b953",
+   "1ee652644bcd58c6"
+  ],
+  "split 8, knobs that jump": [
+   "91c7bef68956b50f",
+   "09a207e17a8aac83",
+   "a06ec12e42cc346d",
+   "5724eb60b64e0fd4"
+  ],
+  "split 9, knobs that jump": [
+   "07c963a83e5985e4",
+   "1aafc01e72d91681",
+   "ec1ebd9c52c5488b",
+   "f1630583b75ea4f3"
+  ],
+  "split 10, knobs that jump": [
+   "e44d6e71e5a4d26a",
+   "633d4c90da0c62e9",
+   "bf007eec9b2fe98a",
+   "46f112719e6af39f"
+  ],
+  "split 11, knobs that jump": [
+   "2106fbfab7293b20",
+   "ea42d487a9e1715a",
+   "54b4ae8cb75df92b",
+   "a05db55f926a2e09"
+  ],
+  "split 12, knobs that jump": [
+   "efce68cc24d6c129",
+   "3443d610ae219252",
+   "0651e808e8d26a37",
+   "2e080ac3e10ff99e"
+  ],
+  "split 13, knobs that jump": [
+   "576fdb177c304690",
+   "a55df329e9f5e3ba",
+   "9c50e87b8b9e5caa",
+   "fbed0ad5ea1c4ff8"
+  ],
+  "split 14, knobs that jump": [
+   "cfcb395617ebbfe1",
+   "9c2aff59237cb052",
+   "683b076530ae361a",
+   "a7c7b6eb7b498d59"
+  ],
+  "split 15, knobs that jump": [
+   "986a861357e75e2c",
+   "de644df9050888b8",
+   "c2395d64c2588703",
+   "380cd201bec1079b"
+  ],
+  "ramps": [
+   "68abbf3909622981",
+   "b4b01aa1da580227"
+  ],
+  "silence": [
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3"
+  ],
+  "full-scale square": [
+   "8d8db31e0a9394af",
+   "44f97b2533311d3a",
+   "6c9ecf4330e9233f",
+   "8501604f18ab548a"
+  ],
+  "clicks": [
+   "b0a7fc1ff5182900",
+   "ac9b35a2373ef872",
+   "75280036d83c6976",
+   "7df3a5af4365a141"
+  ],
+  "a burst, then silence": [
+   "a297bad6cc503576",
+   "89a4459d39129d37",
+   "df8875d69260eb70",
+   "aeafed626b922446"
+  ],
+  "DC": [
+   "544d507f5de0dfed",
+   "530a93dcd746bdbc",
+   "111c6bf4290ea314",
+   "b343237bac7f7d66"
+  ],
+  "one side": [
+   "6ac7e8834a8da3d0",
+   "37c37e946b1ee029",
+   "e044fb6551503bff",
+   "74c4865a711ce709"
+  ],
+  "LFO dirt": [
+   "fd947a1882cdff11",
+   "1fc4be1352bca597",
+   "acd06f411fc6ed90",
+   "f55baa4a7a22b6d6"
+  ],
+  "dirt under knobs at 0 and 1, MIX up": [
+   "5a7fd64c3761d59d",
+   "d337bbe6fc0df935"
+  ],
+  "eight copies on core 0": [
+   "b8db590e2d05fb89",
+   "67957696e6be01f9",
+   "e409ea42f1619190",
+   "4fe6fb9e04c10621",
+   "27bea7e226d7212a",
+   "dda643ad27231b3f",
+   "55ea6073f36e2833",
+   "5e94349a78112935"
+  ],
+  "eight copies on core 1": [
+   "869c609c279432fa",
+   "2f8bdc815615b7d5",
+   "ab0d223376d36489",
+   "39fb1c3d4f8864af",
+   "6d58a086bf75e658",
+   "ce1f304cb4a38563",
+   "783a0a6e6a7479a8",
+   "e04f0886cc54da6b"
+  ]
+ }
+}

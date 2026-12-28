@@ -2,6 +2,88 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.1.1-experimental: the same grains for less DSP (26 December 2026)
+
+Everything up to the unit table ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.0.
+
+What changed:
+
+- The block is worked through one stage at a time: the input, each head, the levels, then the sound. The words between the stages sit in the slot's buffer after BLUR's lines.
+- The grain's length glides by the samples of a call, 16 a block. 0.1.0 moved it 16 a call, so a block that a trig splits let the grain grow 32 while the ring took in 16, and a head could run over the writer. The length glides when SHAP is turned. It also glides with no knob turned: a slow head caps it at once, and it grows back when the head is gone. That needs a SHAP above about 46 and a head slower than normal speed, so the default setting is not affected.
+- A frozen ring (FDBK 127, or a long tail) is not written at all. 0.1.0 kept writing the word it rested on, which left one wrong sample in the held sound. While the ring is frozen the writer's address register rests outside the ring, so it steps linear there: the chip defines a modulo update only inside the ring. The emulator cannot show the difference.
+
+| | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Cycles a sample in the model, dearest block with a trig split | 686.9 | 424.5 |
+| The same without a split | 593.3 | 313.0 |
+| Executed instructions a sample, dearest block | 382.9 | 297.1 |
+| Program words | 1,815 | 1,659 |
+| State words | 130 | 130 |
+
+The dearest blocks come from a hill climb over some 5,000 random patterns (`verify.climbed` replays the dearest: ORBIT and SPARK with SHAP 0, a trig split at 12), so a dearer block may exist. The package declares 425 cycles a sample as a unit figure: the model's dearest split block, above what the unit read. On the owner's MKII (28 December 2026, base 0.8.13 started from RAM, D01 playing, one to three copies a core on FX2) each further copy took 258 to 262 cycles on T1-T4 and 241 to 257 on T5-T8 as picked, 249 and 241 at one busy SPARK setting, and 261 and 253 with ORBIT and the hill climb's own dearest knobs. At 425, four copies a core fit beside a FILTER on every FX1.
+
+| Check | Result |
+| --- | --- |
+| `verify.py`: the older gates, bit for bit against `reference.py` | pass |
+| 42 instances, four a core, against `reference.py`: every TYPE and VAR, still and turning knobs, a trig split at each of 1-15 and none, noise, a full-scale square, bursts, near silence, silence | bit for bit |
+| 21 instances against 0.1.0's engine, SHAP held at 40 or less, FDBK under 127 | bit for bit |
+| State filled from two seeds | 48 of 48 alike |
+| Words written in the slot's buffer, both cores | 15,831, +0..+15830 |
+| X words above the state | unchanged |
+| SHAP jumped on a sine with trig splits, 40 runs a TYPE: samples whose second difference passes 2 % of full scale | CLOUD 3,793 to 1,037, ORBIT 2,156 to 979, SPARK 13,390 to 12,229 |
+| The largest of them, of full scale | CLOUD 0.248 to 0.088, ORBIT 0.147 to 0.051, SPARK 0.395 to 0.387 |
+| `perf.py --stress`, eight instances | 0 clobbers, 0 stray writes |
+
+How often random settings differ from 0.1.0, on loud test signals, with every block split (far more than a pattern does):
+
+| Runs against 0.1.0's engine | Different |
+| --- | ---: |
+| No split, knobs turning, FDBK up to 126 | 1 of 60 (-96.7 dBFS) |
+| No split, all knobs still, FDBK up to 126 | 0 of 35 |
+| No split, knobs turning, FDBK 127 allowed | 8 of 30 |
+| Every block split, all knobs still, FDBK up to 126 | 14 of 35 |
+| Every block split, knobs turning, SHAP and FDBK still | 47 of 70 |
+
+One trig a 16th at 120 BPM, knobs still, 2 to 3 seconds a run, drums at five trig phases and TIMEs, a sweep and noise at one, against 0.1.0's engine:
+
+| SHAP | What differs |
+| ---: | --- |
+| 32 (default), 46 | nothing, in all 12 TYPE and VAR pairs |
+| 64 | mostly ORBIT D, SPARK B and SPARK D, other pairs seldom. At most 24 % of the 20 ms windows of a run, -13 dBFS peak on drums |
+| 100, 127 | most pairs in some of the runs, ORBIT D and the SPARKs most often. Up to every window of a run, -4 dBFS peak on drums |
+
+These are other grains, not new clicks: on a 110 Hz sine, in the 41 of 108 runs at SHAP 64, 100 and 127 that differed, the level moved by at most 0.6 dB, and 5,380 samples had a second difference above 2 % of full scale against 5,378 in 0.1.0. With 0.1.0's glide of 16 a call put back, which costs nothing, the same runs were all alike at SHAP 32, 64, 100 and 127; the clicks when SHAP is turned would come back with it.
+
+The split runs with still knobs all match once 0.1.0's engine is given the new glide and nothing else (0 of 35 different). The single unsplit run differs because the heads now read a call's samples before the ring takes them.
+
+Before the first third of a second fills the ring, the grains can play what the slot's buffer held before. 0.1.0 does the same.
+
+**The build that stopped the DSP.** Its cause (below) is still unknown, so this engine leaves out what that build brought in: no `brkle`, no (Rn+Nn) address beside an operation, no use of r6, n6 or m6 beyond reading the knobs. `verify.py` holds it to that. It does use r2 and n2, as that build did. Phaser, TZ Flanger and Resonator use them too.
+
+**Instruction forms.** 53 combinations of an operation and a parallel move are in neither the stock OS nor another released module. Taken apart, all but a few of the halves are: `tgt` and `tge` between address registers (stock uses `tne`), `sub x,a` and `sub x,b` (stock uses `sub y`), `x1,nN`, `y0,x:(rN)-`, and two moves that read X and use Y at once with b. The emulator cannot prove these on the chip.
+
+Every knob swept on T1 while it plays, which is where the earlier build stopped, ran first on the unit and held. Still to do on a unit: a project saved with 0.1.0 and listening.
+
+### Test procedure: grainbox 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `05b2ea8976c2e33a508402cfc21479721edd95a65d005ee91069357562ccd222`. `npm run test:procedure -- grainbox --package public/octatrack-modules/grainbox/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is in the table below; its knob test ran with the package before this one.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5, with the package before this one (`396c99fd…`) | no stop, no skipped frame, no refusal. Only the two bytes that declare the cost changed since; the DSP code is byte for byte the same |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; with all tracks at once, DSP peak 57 % on T1-T4 and 65 % on T5-T8, no skipped frame |
+| Cost of one more copy, cycles a sample (T1-T4 and T5-T8) | 259 and 249 as picked, 261 and 253 at the dearest settings of the model |
+| 60 Part changes while playing between full sets (grainbox and tapehead) | no stop, no skipped frame, both Parts unchanged |
+| On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 17 dB below the signal; two takes of the old version: 12.9 dB (its grains are drawn at random); no gap, no skipped frame |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
+
 ## On the unit
 
 ### Test procedure: grainbox 0.1.0-experimental, 2026-12-04

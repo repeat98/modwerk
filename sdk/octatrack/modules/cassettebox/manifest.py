@@ -76,8 +76,9 @@ MODULE = Module(
         r7_latch_slot=None,
         gate_label=None,
     ),
-    # One 1,024-word ring out of its slot's buffer (an FX1 slot gives 3,072, 1024-aligned; an FX2 slot 16,384).
-    claims=Claims(stock_instance_buffer=True, buffer_words=_ref.RING),
+    # One 1,024-word ring, 1,024 words into its slot's buffer (an FX1 slot gives 3,072, 1024-aligned; an FX2 slot
+    # 16,384): +$400..+$7ff, so 2,048 words from the base; nothing below the ring is touched (verify.py).
+    claims=Claims(stock_instance_buffer=True, buffer_words=_ref.RING_AT + _ref.RING),
 
     harness=Harness(layout_char=None, is_server=False),
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "repository": "https://github.com/sambanks/octabam",
   "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.1-experimental",
   "root": "sdk/octatrack/modules/verberation",
   "modules": [
     "verberation"
@@ -89,8 +89,10 @@
       "sourceBytes": 25068,
       "sourceGitBlob": "70e9d95529c12e8d8edbb38a00a8778bb6c3ec06",
       "sourceSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
-      "vendoredSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
-      "note": "Imported unchanged; the module's DSP source."
+      "vendoredSha256": "abe093d10bd12d613fc9ff717888a7a28841629d9aa748cf8a3e0de603f69617",
+      "transforms": [
+        "the sample loop replaced by the author's faster one (sambanks/octabam #1539); the setup, init and stop-kill reset shortened, slots renumbered; output bit-identical to the imported file (verify.py ident)"
+      ]
     },
     {
       "path": "manifest.py",
@@ -100,12 +102,13 @@
       "sourceBytes": 8186,
       "sourceGitBlob": "ba9058587e7617fa3a72094ed0686c7b26af09fb",
       "sourceSha256": "6b739e007d24a3aeda92147de525329137f253f1f8f63ecd2949d4bc00def1f6",
-      "vendoredSha256": "64bee0b799bb2217c9df6c8519fe79e9194116dd73eb3c056bfd31b7a9c19604",
+      "vendoredSha256": "cbd88d6866f2de659f88a95d0859eb823da74a3a8ffb610223459f6d8cfacb19",
       "transforms": [
         "one module: Kind.HYBRID, octabam's VERB PLATE/ROOM/HALL rows (rows.py) and VERB PARTS dropped; TYPE's four modes kept",
         "preferred FX2 id 0x22 (no stock reverb id; upstream 0x1a is another Modwerk module's), pinned because stopkill.s names it",
         "the stop kill as a linked DRAM unit (stopkill.s) for the base's ev_tail_kill; the 0x40004d0c detour and its VB_IDS include dropped",
-        "Evidence/Level replaced by proof/proof_note; gate path module-local"
+        "Evidence/Level replaced by proof/proof_note; gate path module-local",
+        "0.1.1: the docstring says what verberation.asm is now"
       ]
     },
     {
@@ -129,10 +132,11 @@
       "sourceBytes": 27120,
       "sourceGitBlob": "082a51917b7dc4a7efa0ab07ab8a18a177a37e4f",
       "sourceSha256": "4d1eb6bddf1a6a045cd1f76afcb7368b4b38e4cee47c346d23551f506f322d60",
-      "vendoredSha256": "4c65e0a197f8a04972dd03152aa488de6abd294af78f3d4b6c776138935d5c23",
+      "vendoredSha256": "b407ddcf3dd468f45a48c7b7405f7373ab5c94b69f62076e841e508c0897f441",
       "transforms": [
         "the model and every gate kept; harness moved to sdk/octatrack/tools/dsp_gate.py (assemble verberation.asm, dsp_host one instance) instead of octabam's build_bus/send_probe image dump",
-        "kill gate's paramfile as dsp_gate rows; dirty gate as dsp_gate two_seeds; results through dsp_gate.Gates"
+        "kill gate's paramfile as dsp_gate rows; dirty gate as dsp_gate two_seeds; results through dsp_gate.Gates",
+        "0.1.1: gates added: bit-identity with the imported engine, buffer extent, the dearest block's instructions"
       ]
     },
     {
@@ -149,5 +153,5 @@
       ]
     }
   ],
-  "status": "Draft port; verify.py passes in dsp_host. Not built as a package, not run on a unit."
+  "status": "Draft port; verify.py passes in dsp_host. 0.1.0 ran on a unit (TESTING.md), 0.1.1 has not; its package is not built."
 }

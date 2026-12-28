@@ -1,13 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "lofi2",
-  "version": "0.1.0-experimental",
+  "version": "0.1.2-experimental",
+  "sourceSha256": "5dabcbaf88c42c39b3ed7bb3d4052260d1ebab88eb27cd99d55f69275882f3d3",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-10-21",
+  "approvedOn": "2026-12-28",
   "waived": [
     "current-build-hardware"
   ],
-  "sourceSha256": "d87e5affa2aa7f4428b4b7067c41bf4c7165ffdb8dfdf2cd51c0ad95758a494d",
-  "ownerStatement": "Approve those scoped experimental waivers",
-  "reason": "The owner explicitly approved experimental merging of PR #749 at contributor commit 2e12329edf13965139b8b9a48f3afc28cd355813 in chat on 21 October 2026, including missing current-source reload/reboot and remaining hardware lifecycle results and the six-module self-test failure at 98.8% ColdFire CPU. The published USB package remains 4f794ebcb6ebe69f; existing functional observations retain their original source/base identities. The CPU cause is unconfirmed and this waiver does not make a failed self-test pass or establish headroom, audio quality, persistence, eight instances or scenes. Software/native checks and existing compatibility refusals remain required. Authored source and packages are unchanged."
+  "ownerStatement": "Approved by repeat98 in chat on 2026-12-28 (\"Approve, I'm nearby\"), in answer to: \"Do you approve the 14 new versions for release with these gaps, and are you near the Octatrack now so I can take the pictures?\" The report above that question listed the unit runs and what was not tested. The owner had heard emulator renders of Grainbox, Loopbox and Tuned Comb (\"sounds good\"), and has not listened to these versions on a unit.",
+  "reason": "The update needs less DSP time. This package ran on the owner's MKII on 28 Dec 2026 as an unsaved trial: every knob while playing, sixteen copies at once, eight on each core, at the settings it starts with, 60 Part changes, CPU price, and recorded against the version before it, without a stop or a skipped frame (TESTING.md). Not tested: a saved project with it on a unit, a power cycle with it installed, an MKI and the unit steps of the full test procedure as one run."
 }
