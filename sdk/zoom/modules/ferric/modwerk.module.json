@@ -140,11 +140,9 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Not yet tested on a pedal in this exact file: 1.0.0 renames the build that was played and measured on an MS-70CDR.",
       "A SYNC note longer than about 4 seconds plays at half its length: at 120 BPM that is 1/4 x8, at 60 BPM 1/4 x4 and up. A head beyond 4 seconds is silent.",
       "The echo is mono: it takes the sum of left and right and plays the same on both sides. The dry signal stays stereo.",
       "Switching the effect off does not stop repeats that build up by themselves. Turn F.B or MIX down.",
-      "Not yet tested on a pedal: tapping the tempo, and a saved patch after a power cycle.",
       "Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP."
     ]
   },
@@ -171,8 +169,8 @@
       {
         "machine": "zoom-ms-70cdr",
         "firmware": "2.10",
-        "status": "untested",
-        "report": null
+        "status": "confirmed",
+        "report": "TESTING.md"
       }
     ]
   },
@@ -182,22 +180,33 @@
     "load": {
       "display": "DSP 70 of 225 per patch",
       "method": "static",
-      "conditions": "The cost Ferric declares, ten times its measured load: 6.1 % on average with one head and 6.9 % with three on an MS-70CDR with MIDISTOMP 2.0.5, measured on version 0.20 with the same sound code."
+      "conditions": "The cost Ferric declares, ten times its measured load: 6.1 % on average with one head and 6.9 % with three on an MS-70CDR with MIDISTOMP 2.0.5, measured on this file."
     }
   },
   "evidence": {
-    "tier": "emulator",
+    "tier": "author-hardware",
     "moduleVersion": "1.0.0",
     "sourceSha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.5",
+      "testedOn": "2026-12-28",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The release file was installed over USB and read back identical. DSP load, head times, SYNC to MIDI clock and tone were measured on the pedal; tap tempo works and a saved patch came back after a power cycle.",
+      "limitations": [
+        "MIDISTOMP 2.0.5 on Zoom's 2.10, not Zoom's 2.10 alone.",
+        "The sound was approved by ear on the build before the rename, which has the same sound code."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The release file has no code from Zoom's effects (check_no_stock.py), passes Ziddle's loader check and its run over every knob, and boots and draws its screen in the whole-pedal emulator. The same sound code was measured on an MS-70CDR under its earlier name.",
+    "summary": "Measured on an MS-70CDR with this exact file: DSP load, the three heads, SYNC to MIDI clock and tone. Tap tempo works, and a saved patch came back after a power cycle. The file has no code from Zoom's effects and passes Ziddle's loader check.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
