@@ -234,8 +234,8 @@ stall. Each CC was checked on its own against the Part's bytes and the screen: l
   Start it before the run and stop it after: while it runs it holds the unit's MIDI port. After a RAM boot it reopens
   the port on a failed send.
 - The project: track channels 1-8, and TRANSP RECV and PROG CH RECV on in PROJECT > MIDI > SYNC. A project with
-  them off ignores START and program changes without an error: the summary then shows no pattern changes and the
-  stopped CPU. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'
+  them off ignores START and program changes without an error, so a soak whose program changes all miss
+  fails. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'
   AUTO channel, so pass that as `--pc-channel` (11 on the MKII of 20 November 2026). Track CCs go out on the track
   channels, the crossfader and scenes on `--auto-channel` (the unit took them on channel 1 too). Effects of the
   modules under test belong on the Parts that `--programs` reaches. A program change while playing lands at the

@@ -64,6 +64,7 @@ const NOT_READY = 'stopped: the preflight found the unit not ready (step 6)'
 // The Part the run starts on: step 6 reads it (and SAVEs a clean one once, so RELOAD works after a RAM boot), the soak's end
 // and step 10 put the bank, pattern and Part back and RELOAD a Part that was clean at the start (docs/TEST_PROCEDURE.md).
 const PART_TOOL = 'scripts/octatrack-part-state.mjs', NOT_PUT_BACK = /^not (?:put back|read): .*$/m
+const SOAK_WHY = /^(?:not (?:put back|read)|no program change landed): .*$/m // the soak's own reason, or the Part tool's
 const partFile = ctx => join(ctx.out, 'part-start.json')
 const partRead = ctx => node(PART_TOOL, 'read', '--socket', ctx.share, '--out', partFile(ctx), ...(ctx.soak?.programs ? ['--programs', String(ctx.soak.programs)] : []))
 const partRestore = ctx => node(PART_TOOL, 'restore', '--socket', ctx.share, '--start', partFile(ctx))
@@ -283,8 +284,8 @@ export function plan(step, ctx) {
       const soak = node(SOAK_TOOL, '--seconds', String(ctx.soakSeconds), ...soakPrograms(ctx), ...soakOptions(ctx), '--log', join(ctx.out, 'soak.json'))
       // A module soaks inside a test of its own, rolled back at the end; a base soaks with whatever the unit runs. Its program
       // changes and CCs move the pattern and edit the Part, so step 9 starts where step 6 did, with the Part reloaded.
-      return module ? { commands: [soak, partRestore(ctx)], why: NOT_PUT_BACK, hardwareCheck: node('scripts/device.mjs', 'test', pkg, '--seconds', String(ctx.soakSeconds + 300), '--socket', ctx.share) }
-        : { commands: [soak, partRestore(ctx)], why: NOT_PUT_BACK }
+      return module ? { commands: [soak, partRestore(ctx)], why: SOAK_WHY, hardwareCheck: node('scripts/device.mjs', 'test', pkg, '--seconds', String(ctx.soakSeconds + 300), '--socket', ctx.share) }
+        : { commands: [soak, partRestore(ctx)], why: SOAK_WHY }
     }
     case 'cost-unit':
       if (ctx.target === 'emulator') return { skip: EMULATOR_FIGURES }
