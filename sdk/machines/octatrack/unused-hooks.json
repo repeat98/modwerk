@@ -3,6 +3,7 @@
  "unused": {
   "ev_bank_write": "added in #1564 for MIDI Scenes and Kits, which keep data per project, bank and Part; first module pending",
   "ev_project_reload": "added in #1564 for MIDI Scenes and Kits, which keep data per project, bank and Part; first module pending",
+  "ev_audio_step": "step hook at index 64 (#2271) for Play Modes, which patches its site today, and Seq Pos (draft, #2269); Play Modes subscribes at its next release, which ships with this base, Seq Pos once the hook is in a base",
   "ev_hook_reserved_66": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_67": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
@@ -15,6 +16,8 @@
   "ot_reserved_96": "placeholder table keeping index 96 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
   "ot_reserved_97": "placeholder table keeping index 97 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
   "ot_reserved_98": "placeholder table keeping index 98 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
-  "ot_reserved_99": "placeholder table keeping index 99 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place"
+  "ot_reserved_99": "placeholder table keeping index 99 for the CTRL hooks of #2896 (board claim octatrack/93-99), so ev_track_key and ev_trig_key can take 100 and 101; #2896 replaces it in place",
+  "ev_track_key": "T1-T8 key hook for Track Mutes (draft, #2966) and Play Modes, which patch its site today; Track Mutes subscribes when it leaves sdk/drafts, Play Modes at its next release",
+  "ev_trig_key": "trig-key hook for Track Mutes (draft, #2966) and Play Modes, which patch its site today; Track Mutes subscribes when it leaves sdk/drafts, Play Modes at its next release"
  }
 }
