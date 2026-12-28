@@ -34,8 +34,8 @@ THE SHIFTER IS STEREO -- two Hilbert pairs sharing one oscillator, not
 BodeShift's mono sum. BodeShift computes its analytic pair on (L+R)/4 and
 gets away with it because WIDE derives its stereo from the two DIRECTIONS;
 with WIDE dropped, a mono wet would collapse the image at MIX=127 and place
-every shifted partial dead centre below it. The cost is a second 16-word
-allpass chain plus per-channel aPrev/lastwet. Ring mod needs none of this:
+every shifted partial dead centre below it. The cost is a second pair of
+allpass chains plus a per-channel lastwet. Ring mod needs none of this:
 one carrier value multiplies both channels, so the image survives untouched
 at any mix.
 
@@ -227,7 +227,8 @@ MODULE = Module(
     # "X" was LOFI2's letter on the tree it was written on; VOCODER holds it
     # now, and "L" is stock LO-FI's (tools/remix/stock.py).
     harness=Harness(layout_char="F", is_server=False),
-    gates=(Gate("modules/lofi2/verify_lofi2.py", remix_arg=False),),
+    gates=(Gate("modules/lofi2/verify_lofi2.py", remix_arg=False),
+           Gate("modules/lofi2/verify_engine.py", remix_arg=False)),
     # Dearest: a SHIFT mode (the two Hilbert pairs, the dear loop), every
     # continuous knob at the end that does the most work, the shelf in band.
     dear={"FREQ": 127, "MIX": 127, "FDBK": 127, "SRR": 127, "BRR": 127,

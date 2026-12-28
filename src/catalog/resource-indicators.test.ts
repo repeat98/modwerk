@@ -93,26 +93,33 @@ describe('module resource gauges', () => {
     const outputMatrix = MODULE_DOCUMENTS.find(document => document.id === 'output-matrix')!
     const bbd = MODULE_DOCUMENTS.find(document => document.id === 'bbd')!
     const chorus = MODULE_DOCUMENTS.find(document => document.id === 'airwindows-chorus')!
+    const glitchbox = MODULE_DOCUMENTS.find(document => document.id === 'glitchbox')!
     const lofiPrice = packageManifest.packages.find(entry => entry.id === lofi.id)!.cycles
     const bbdPrice = packageManifest.packages.find(entry => entry.id === bbd.id)!.cycles
     const hookPrice = outputMatrix.tests.qualification!.cycles.find(cycle => cycle.processor === 'dsp')!
-    const memory = lofi.tests.qualification!.memory
-    const [, lofiDsp, lofiMemory] = moduleResourceIndicators(lofi)
+    const glitchboxPrice = packageManifest.packages.find(entry => entry.id === glitchbox.id)!.cycles
+    const memory = glitchbox.tests.qualification!.memory
+    const [, lofiDsp] = moduleResourceIndicators(lofi)
+    const [, glitchboxDsp, glitchboxMemory] = moduleResourceIndicators(glitchbox)
     expect(lofiDsp).toMatchObject({
-      value: '+10.3 pp', status: 'Measured · T1–4', score: 10.3, maximum: 100, fill: 10.3,
-      benchmark: { value: lofiPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
+      value: '+2.9 pp', status: 'Measured · T1–4', score: 2.9, maximum: 100, fill: 2.9,
+      benchmark: { value: lofiPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
     })
-    expect(lofiMemory).toMatchObject({ value: '11.926 kB', status: 'Accounted total', score: null })
-    expect(lofiMemory.description).toContain((memory.sharedBytes / 1000) + ' kB shared')
-    expect(lofiMemory.description).toContain((memory.perInstanceBytes / 1000) + ' kB per instance')
+    expect(glitchboxDsp).toMatchObject({
+      value: '+7.4 pp', status: 'Measured · T1–4',
+      benchmark: { value: glitchboxPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
+    })
+    expect(glitchboxMemory).toMatchObject({ value: '388.599 kB', status: 'Accounted total', score: null })
+    expect(glitchboxMemory.description).toContain((memory.sharedBytes / 1000) + ' kB shared')
+    expect(glitchboxMemory.description).toContain((memory.perInstanceBytes / 1000) + ' kB per instance')
     expect(moduleResourceIndicators(outputMatrix)[1]).toMatchObject({
       value: '+6.8 pp', status: 'Measured · T5–8', score: 6.8, maximum: 100, fill: 6.8,
       benchmark: { value: hookPrice.worstCase + ' cycles per sample for one instance', source: 'sdk/octatrack/modules/output-matrix/' + hookPrice.report },
     })
     expect(moduleResourceIndicators(outputMatrix)[0].benchmark?.value).toBe('13.1% of a frame added with ALL routes in MATRIX mode')
     expect(moduleResourceIndicators(bbd)[1]).toMatchObject({
-      value: '+10.8 pp', status: 'Measured · T1–4',
-      benchmark: { value: bbdPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
+      value: '+6 pp', status: 'Measured · T1–4',
+      benchmark: { value: bbdPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
     })
     expect(moduleResourceIndicators(chorus)[1]).toMatchObject({ value: '+10.8 pp', status: 'Measured · T1–4', source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md' })
     const future = { ...rated(), id: lofi.id, version: '99.0.0' }

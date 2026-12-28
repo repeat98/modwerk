@@ -1,11 +1,8 @@
 # OT UI capture rights and attribution
 
-These original LCD framebuffer captures were produced locally for LOFI2's
-Modwerk documentation on 13 October 2026 from a private native build of the
-module at octabam commit 21f6de905df71c2d7e4faba6cc7b5c7f7fb53de7. Credit:
-Modwerk contributors (headless capture). LOFI2 itself is Bryan T's work. The
-native emulator is octabam's ot_emu; its original MIT source attribution
-remains in the SDK.
+These original LCD pictures were read over USB from repeat98's Octatrack MKII on 28 December 2026 for LOFI2's Modwerk
+documentation, while it ran a development twin of Modwerk base 0.8.13 from RAM (image and package SHA-256 are in
+capture.json). Credit: Modwerk contributors (repeat98's MKII).
 
 LicenseRef-OT-UI-Documentation covers the original capture/documentation
 contribution for use in Modwerk module documentation. Underlying Octatrack

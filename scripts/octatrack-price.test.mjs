@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, clearMedium, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -296,6 +296,28 @@ it('grid-records the medium pattern on the first empty pattern, past a lost REC,
   expect(unit.masks[4][0]).toBe('0000000000001111') // steps 1, 5, 9 and 13
   expect(unit.recording).toBe(false)
   expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: false })
+})
+
+it('clears the medium pattern it recorded, past a lost REC, and leaves every other pattern alone', async () => {
+  const other = Array(8).fill('000000000000ffff'), unit = fakeBank({ 3: [...other] })
+  const { pattern } = await mediumPattern({ ...unit, skip: [2] })
+  expect(pattern).toBe(1)
+  const send = unit.send
+  let lost = 1 // the REC that starts the clearing never arrives
+  await clearMedium({ ...unit, pattern, send: line => send(lost && line.startsWith('REC') ? (lost--, line.replace('REC ', '')) : line) })
+  expect(trigCounts(unit.masks[1])).toEqual(Array(8).fill(0))
+  expect(unit.masks[3]).toEqual(other)
+  expect(unit.recording).toBe(false)
+})
+
+it('never toggles trigs in a pattern that changed since it was recorded, and says so when grid recording does not take', async () => {
+  const unit = fakeBank({}), { pattern } = await mediumPattern({ ...unit, skip: [2] })
+  unit.masks[pattern][7] = '0000000000000001' // a module wrote a trig on T8
+  const was = [...unit.masks[pattern]]
+  await expect(clearMedium({ ...unit, pattern })).rejects.toThrow(/no longer holds just the medium pattern's trigs.*clear pattern 1 by hand/)
+  expect(unit.masks[pattern]).toEqual(was)
+  unit.masks[pattern][7] = '0'
+  await expect(clearMedium({ ...unit, pattern, send: async () => '' })).rejects.toThrow(/grid recording did not take/)
 })
 
 it('stops before the curve without an empty pattern, or when grid recording never takes', async () => {

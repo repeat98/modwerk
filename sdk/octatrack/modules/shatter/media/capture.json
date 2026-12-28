@@ -1,0 +1,40 @@
+{
+  "firmware": "1.40C",
+  "moduleVersion": "0.1.1-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "4cc9c32dd1a0f5b2d2642967f32d02612830f632dae4affe5cd3fca8e19051b7",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "images": [
+    {
+      "path": "controls.png",
+      "sha256": "c09569e2e8906468fe0b1e8024ba6b5a1b083ea85263c1eb25abe727b4fd25d6",
+      "scale": 2,
+      "page": "FX2"
+    },
+    {
+      "path": "setup.png",
+      "sha256": "ea50d0c9c922d78d932b5068b97e9800c6e5623e6c71b1cdb33085bb77560bd9",
+      "scale": 2,
+      "page": "FX2 SETUP"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "module": "threshold-slices",
+  "version": "0.2.0-experimental",
+  "base": "development twin 618011e0 of base 0.8.12, MKII",
+  "scene": "A01, Part 1, its pattern playing during each reading, scratch project",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-27T16:19:07.163Z",
+  "result": {
+    "id": "threshold-slices",
+    "version": "0.2.0-experimental",
+    "packageSha256": "b6e297c64d8f92494da25d05defae1b6c0542bce0383e2ac476f0c9c8c342ec6",
+    "before": {
+      "frame": 26.3,
+      "frameMax": 55.8,
+      "frames": 67538,
+      "skipped": 0,
+      "cpu": 42.8,
+      "dsp1to4": 34.5,
+      "dsp5to8": 41.8,
+      "dsp1to4Peak": 35.7,
+      "dsp5to8Peak": 42.8,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0.2,
+        "dsp5to8": 0,
+        "frameMax": 2.7,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRest": {
+      "frame": 26.3,
+      "frameMax": 55.8,
+      "frames": 67694,
+      "skipped": 0,
+      "cpu": 42.8,
+      "dsp1to4": 34.6,
+      "dsp5to8": 41.8,
+      "dsp1to4Peak": 35.7,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 2.2,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 1
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": 0.1,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0.1
+    },
+    "rolledBack": true
+  }
+}

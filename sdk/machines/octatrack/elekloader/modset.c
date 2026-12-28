@@ -714,8 +714,9 @@ static void restore_pass(void)
     ready_due = installed != 0; /* ev_modules_ready runs on a separate visit to the engine */
     modwerk_modset_result = installed == count ? RESTORED : guarded ? LEFT_OUT : REFUSED;
     if (guarded) notice_at = TICKS, notice_after = GUARD_NOTICE, notice = guarded == 1u ? guard_text : "MODULES LEFT OUT";
-    else if (installed && installed == count) notice_at = TICKS, notice = "MODULES LOADED";
-    else SAY(bound_out && installed + bound_out == count ? "SYNC FOR ALL MODULES" : installed ? "SOME MODULES FAILED" : "MODULES NOT LOADED"); /* no engine changes what these say */
+    /* What waits for a sync after a base update is no fault: MODULES > MISSING lists it (owner, 26 December 2026). */
+    else if (installed && installed + bound_out == count) notice_at = TICKS, notice = "MODULES LOADED";
+    else SAY(installed ? "SOME MODULES FAILED" : "MODULES NOT LOADED"); /* no engine changes what these say */
     modwerk_diag_set(); /* diag.c: the set this boot runs, in the unit's log */
 }
 /* Which of stock's checks a module of the card's set widens while installed, under "MWB": 1 Trig Mute (a muted trig's

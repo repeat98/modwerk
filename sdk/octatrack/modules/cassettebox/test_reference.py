@@ -54,7 +54,7 @@ class Constants(unittest.TestCase):
 
     def test_ring_and_delays(self):
         self.assertEqual(R.RING, 1024)
-        self.assertLessEqual(R.DMAX >> 12, 511)
+        self.assertLessEqual(R.DMAX >> 12, 511 - 16)   # a call writes left's 16 frames before right reads
         self.assertGreaterEqual(R.DMIN >> 12, 2)
         # the largest swing never reaches the clamp: full wear doubles drift and flutter; the sine swings the drift, the
         # wander half of it, then flutter, the largest hiccup and WIDE's azimuth

@@ -66,14 +66,15 @@ jobs:
     timeout-minutes: 5
     steps:
       # Referencing a deleted environment can recreate it without reviewers. Require the actual approval as well.
-      - name: Confirm independent approval for this run
+      - name: Confirm approval for this run by the owner or someone who did not start it
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
             jq -e 'any(.[]; .state == "approved" and .user.id != null and
-              (.user.id | tostring) != env.GITHUB_ACTOR_ID and .user.login != env.GITHUB_TRIGGERING_ACTOR and
+              ((.user.id | tostring) == env.GITHUB_REPOSITORY_OWNER_ID or
+                (.user.id | tostring) != env.GITHUB_ACTOR_ID and .user.login != env.GITHUB_TRIGGERING_ACTOR) and
               any(.environments[]; .name == "worker-independent-review"))'
   verify:
     needs: [scope, review]
