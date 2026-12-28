@@ -957,8 +957,8 @@
       "cyclesKind": "executed",
       "state": 123,
       "buffer": 15870,
-      "version": "0.1.1-experimental",
-      "path": "octatrack-modules/loopbox/0.1.1-experimental.mwrm",
+      "version": "0.1.2-experimental",
+      "path": "octatrack-modules/loopbox/0.1.2-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -966,8 +966,8 @@
       "fills": 0,
       "name": "Loopbox",
       "module": "4fd229d0",
-      "bytes": 8702,
-      "sha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372"
+      "bytes": 7438,
+      "sha256": "929d1d9a6b48a8a44e52e6ce96e0f4f5891036b23aa707281b65cee92a7a9848"
     },
     {
       "id": "arr-rows",

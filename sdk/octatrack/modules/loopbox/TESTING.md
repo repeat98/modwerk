@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.2-experimental: the same loops for less DSP (26 December 2026)
 
-Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.1 and 0.1.0.
+Package `929d1d9a6b48a8a44e52e6ce96e0f4f5891036b23aa707281b65cee92a7a9848`, built on 28 December 2026. Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.1 and 0.1.0.
 
 This version starts from @jrs1717's own cheaper engine ([pull request 2747](https://github.com/repeat98/modwerk/pull/2747)): its state map, shared subroutines and shorter setup. According to that pull request its package b3abea7a passed steps 1-10 of the test procedure on the author's MKII. The engine here goes further, so that run does not cover it.
 
