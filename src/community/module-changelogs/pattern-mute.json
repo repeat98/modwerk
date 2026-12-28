@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-28",
+    "changes": [
+      "Fixes PROJECT > CHANGE showing the last project's pattern mutes in the project you open, and saving them there (#3240).",
+      "RELOAD PROJECT now clears the pattern mutes of a project that had none when it was last saved.",
+      "If a project was already saved with another project's pattern mutes, unmute them once with FUNC + TRACK in PATTERN MUTE and save it."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-06",
     "changes": [

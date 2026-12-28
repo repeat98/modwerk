@@ -1,6 +1,6 @@
 # Pattern Mute
 
-Version 0.1.0-experimental · by repeat98 · a draft, run on the owner's MKII (test procedure steps 6 to 11, 7 and 8 December 2026), not yet listened to.
+Version 0.1.1-experimental · by repeat98 · 0.1.0 was run on the owner's MKII (test procedure steps 6 to 11, 7 and 8 December 2026), not yet listened to.
 
 Idea: Sam Banks' PATTERN MUTE in octabam, after the Digitakt II's mute modes. This is Modwerk's own implementation on the Modwerk base: none of octabam's code, data format or settings store is used.
 
@@ -37,7 +37,7 @@ No stock site is patched and stock's mute word is never rewritten, so Mute Modes
 
 - A pattern-muted audio track is silenced through the base's hooks: `ev_voice_bind` drops the fresh voice a trig would start, and `ev_trig_muted` tells a machine module that starts its own notes which tracks to skip. So a pattern mute is a trig mute: a note or loop already sounding plays to its end. `ev_in_use` lets the module rest while no pattern of the project has a pattern mute.
 - FUNC + TRACK in the PATTERN layer comes through the base's key hook and is taken, so stock's global mute does not change. FUNC itself always reaches stock.
-- The table (256 patterns, one byte each) lives in the module's memory and in its own file in the project folder: `patmute.work`, copied to `patmute.strd` by SAVE PROJECT and back by RELOAD PROJECT. The file is written in stock's card task, at stock's own saves (`ev_bank_written`, `ev_project_store`). Loading another project, the file is read once stock's project directory names the new project.
+- The table (256 patterns, one byte each) lives in the module's memory and in its own file in the project folder: `patmute.work`, copied to `patmute.strd` by SAVE PROJECT and back by RELOAD PROJECT. The file is written in stock's card task, at stock's own saves (`ev_bank_written`, `ev_project_store`). Loading another project, the file is read at `ev_bank_load` with stock's whole-project caller, where stock has just switched its project directory; until then the module reads and writes none (#3240).
 
 ## Compatibility and limitations
 
@@ -83,6 +83,6 @@ Double-tap FUNC again: GLOBAL MUTE, and FUNC + TRACK is stock's mute again.
 
 ## Develop
 
-- `python3 -B verify.py`: the host gate (32 checks); it also checks that `pattern_mute_core.s` matches `pattern_mute.c`.
+- `python3 -B verify.py`: the host gate (43 checks); it also checks that `pattern_mute_core.s` matches `pattern_mute.c`.
 - `python3 -B generate.py` after editing `pattern_mute.c`.
 - `npm run module:dev -- pattern-mute` builds it and tries it on your unit; `npm run module:doctor -- --draft pattern-mute` checks it.

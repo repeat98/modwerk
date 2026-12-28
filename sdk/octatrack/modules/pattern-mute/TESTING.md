@@ -1,5 +1,22 @@
 # Pattern Mute testing
 
+## 0.1.1-experimental: a project change no longer brings the last project's mutes (#3240)
+
+**Cause.** Stock 1.40C's load of a project (read in the OS on a computer) raises `ev_project_new`, then switches the project directory, then loads the banks (`ev_bank_load`, caller `0x400853de`). 0.1.0 read `patmute.work` by comparing two project names, which can both still be the last project's, so it read the last project's file. It now reads at that bank load only.
+
+- `python3 -B verify.py`, 28 December 2026: 43 of 43 pass. New: a load in stock's order into a project with and without a file and back, a bank load of another kind and a bank write during a load, a load that never ends, and RELOAD PROJECT with and without a saved file.
+- **Emulator, not hardware** (adapted `ot_emu` as an MKII without the DSPs, development twin `2db94123` of base 0.8.13, a card with TEMPLATE, T3 and T5 pattern-muted on A01, and TESTB, a copy without a mute file), 28 December 2026, the same panel steps on both packages:
+
+| Case | 0.1.0 (`bd8bdfa3`) | 0.1.1 (`f36e943a`) |
+|---|---|---|
+| PROJECT > CHANGE from TEMPLATE to TESTB, FUNC held | cells 3 and 5: reproduced | no cell |
+| T4 muted in TESTB, SAVE, T1 muted, RELOAD PROJECT | cells 3, 4 and 5: TEMPLATE's mutes were saved into TESTB | cell 4 |
+| CHANGE to TEMPLATE | cells 3 and 5 | cells 3 and 5 |
+| CHANGE back to TESTB | cells 3, 4 and 5 | cell 4 |
+| CHANGE to CREATE EMPTY PROJECT | not run | no cell |
+
+The frame hooks (`pm_voice_bind`, `pm_trig_muted`, `pm_in_use`), the key handler and the screen are unchanged, so 0.1.0's performance record still describes them.
+
 ## Software
 
 - `python3 -B verify.py` on 6 Dec 2026: 32 of 32 pass. pattern_mute.c compiled for the host against simulated memory, keys and files: the double tap and its 0.3 s window, FUNC + TRACK in each layer (taken only in PATTERN, never in MIDI mode, key repeats ignored), the voice-bind and trig-muted answers per pattern, `ev_in_use`, the overlay cells, a background save, SAVE PROJECT, RELOAD PROJECT, a new project, a LOAD of another project while stock's directory still names the old one, a damaged file left alone, and an install into a running project.
