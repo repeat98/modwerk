@@ -169,8 +169,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-06",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base 5365a52bd14af34b; 3 readings of 8 s a state. Frame interrupt 33.9 % before, 33.8 % installed and used nowhere, 33.8 % on T1 FX2; CPU meter 52.4 % before, 48.9 % at rest, 48.9 % in use.",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.9 % before, 64.4 % at rest, 64.6 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },

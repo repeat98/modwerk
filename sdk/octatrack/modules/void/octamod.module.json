@@ -136,7 +136,7 @@
     "processing": {
       "label": "DSP load",
       "display": "141 executed instructions per sample",
-      "value": 141.0,
+      "value": 141,
       "unit": "instructions/sample",
       "method": "emulator",
       "conditions": "Dearest case of perf.py bench with a trig split, in dsp_host. Chip model 189 cycles/sample there, 162 unsplit. An emulator figure, not a unit reading.",
@@ -164,12 +164,12 @@
       }
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-04",
-      "conditions": "void 0.1.1-experimental SHA 6a126086; empty project bank A Part 1; A01 medium / A02 empty; pickid 33 (pick:NAME blocked by twin MEM); base 0c8b6906b80812ae; 3 readings of 8 s a state. Frame interrupt 37.9 % before, 37.9 % installed and used nowhere, 38 % on T1 FX2; CPU meter 52.1 % before, 52.1 % at rest, 52.2 % in use.",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.3 % before, 64.4 % at rest, 65.1 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
