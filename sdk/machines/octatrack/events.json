@@ -3679,6 +3679,24 @@
    "order": "10-29: a machine claiming its own tracks (claims set); 30-49: a machine's bundled feature; 50-69: a standalone feature module. The first record that claims the call takes it.",
    "subscribers": [],
    "orderEvidence": "LFO Learn (#2690) claims encoder 0 for an LFO at DEP 0 and puts the track's last-turned slot in d3 on its first turn. Every other turn, and every PMTR past 29 that ot_lfo_pmtr_dest dials, stores as on the current base. In the emulator (14 December 2026) LFO Learn took only that turn and a second subscriber at order 60 got every turn it declined, with the Part byte and its copy equal after each."
+  },
+  {
+   "event": "ot_envelope_tempo",
+   "index": 93,
+   "kind": "table",
+   "site": null,
+   "sites": [],
+   "length": 0,
+   "record": 4,
+   "key": null,
+   "room": 4,
+   "declaration": "struct modwerk_envelope_tempo {\n    uint16_t *words;                    /* [2][8]: a half of the track records (0x800000e0), a track; 0 the project's tempo */\n};",
+   "when": "the DSP's AMP and FILTER envelopes read a tempo of their own, halfword 1 of the track record (dsp_loader.py ENVELOPE_READS). Once a frame, right before stock sends the eight records to the DSP, the base puts it there: the word a module gives for the track, or the project's tempo. HOLD, which lives in that halfword, is back once they are sent (envelope_tempo.s)",
+   "context": "the base reads the words in the eDMA interrupt, one frame after they were written",
+   "contract": "Contribute one struct modwerk_envelope_tempo whose words points at 16 zeroed halfwords, 4-aligned. In the frame interrupt, in every frame in which a track shall run at a tempo of its own, write words[half * 8 + track], half being the one 0x800000e0 names: 24 times the BPM the DSP's envelopes shall run at for that track, 1 to 32767. The base sends it with that record and clears it, so a frame without it is back at the project's tempo, also in the middle of an attack or a release. A track with 0 runs at the record's halfword 31, the project's tempo, so a module at rest writes nothing and leaves nothing behind. Both of the track's FILTERs share the word, and the AMP uses it only with AMP SYNC (record +43) on. Never write HOLD (+2) or the tempo (+62) for this: machines read HOLD until the frame's renders are over, and every tempo-synced effect reads +62.",
+   "order": "Every contributor's words are read, lowest order first: where two give one track a tempo, the higher order's stands. 10-90.",
+   "subscribers": [],
+   "orderEvidence": "No released module uses it yet; it was made for Improved Readouts (#3182). Two that change one track's times would also have to agree on its ATK, DEC and REL, which this table does not carry."
   }
  ]
 }
