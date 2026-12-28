@@ -5,6 +5,9 @@
         .set    \name, \value
         .endm
 
+        FW      fw_led_take, FW_LED_TAKE
+        FW      fw_led_give, FW_LED_GIVE
+        FW      fw_led_flush, FW_LED_FLUSH
         FW      fw_fillrect, FW_FILLRECT
         FW      fw_textf, FW_TEXTF
         FW      fw_font, FW_FONT

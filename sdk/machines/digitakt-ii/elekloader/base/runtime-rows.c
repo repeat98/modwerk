@@ -12,7 +12,8 @@
 _Static_assert(MW_ROW_SETTINGS == MODWERK_EV_SETTINGS && MW_ROW_SEQ_NOTE == MODWERK_EV_SEQ_NOTE &&
                MW_ROW_SEQ_AUDIO_PHRASE == MODWERK_EV_SEQ_AUDIO_PHRASE &&
                MW_ROW_PROJECT_ARCHIVE == MODWERK_CORE_PROJECT_ARCHIVE && MW_ROW_KITDATA == MODWERK_CORE_KITDATA &&
-               MW_ROW_GENERATION_MIRROR == MODWERK_CORE_GENERATION_MIRROR, "runtime-rows.h and events.json disagree");
+               MW_ROW_GENERATION_MIRROR == MODWERK_CORE_GENERATION_MIRROR &&
+               MW_ROW_LED_FRAME == MODWERK_EV_LED_FRAME, "runtime-rows.h and events.json disagree");
 
 extern volatile uint32_t core_project_generation;
 extern const uintptr_t core_startup_kitdata_layout[4];
