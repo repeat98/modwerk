@@ -13,14 +13,22 @@
 #define DOWN 0x20
 /* The base reads a block on its engine task, and every call to read() checks
  * the whole source again. So ask for one block, leave it alone while the
- * engine works, and collect it READ_EVERY ticks later. */
-#define READ_EVERY 3u
+ * engine works, and collect it on the next tick. */
 static const uint32_t levels[10]={10,20,30,40,50,60,70,80,90,100};
 static const uint32_t gaps[6]={10,20,50,100,200,400};
 static const struct modwerk_sample_editor_api *editor;
 static const struct modwerk_sample_editor_read_api *reader;
-static struct modwerk_sample_view view;
-static struct modwerk_sample_grid proposal;
+/* The slices the sample has already are never read, only counted, so the
+ * proposal for replace() is built in their place. */
+static union {
+    struct modwerk_sample_view view;
+    struct { uint32_t head[10]; struct modwerk_sample_grid proposal; } edit;
+} source;
+#define view source.view
+#define proposal source.edit.proposal
+typedef char ts_proposal_leaves_the_view[
+    __builtin_offsetof(struct modwerk_sample_view,records)==sizeof source.edit.head &&
+    sizeof source==sizeof(struct modwerk_sample_view)?1:-1];
 static struct ts_scan scan;
 static int32_t block[MODWERK_SAMPLE_READ_FRAMES];
 static uint32_t got_frames;
@@ -32,6 +40,62 @@ static uint32_t consumed[2];
 static uint32_t asked,rest; /* the block asked for; ticks until read() is called again */
 static union ts_device_popup popup;
 static uint32_t popup_shown; /* shown() of what popup holds; 0: nothing drawn yet */
+/* The trim's waveform: the loudest peak under each column of the popup's lower
+ * box, kept from the blocks the scan reads anyway. */
+#define WAVE_X 7u
+#define WAVE_COLUMNS 114u
+#define WAVE_TOP 35u /* a slice's line runs from here to the box's last row */
+#define WAVE_LAST 52u
+#define WAVE_MIDDLE 44u
+#define WAVE_HALF 8u
+#define WAVE_NEAR 5u /* lines closer than this keep the waveform before the later one */
+static uint16_t wave[WAVE_COLUMNS]; /* peak >> wave_shift, which grows with the peak */
+static uint32_t wave_shift,wave_filled; /* columns read so far */
+static uint32_t wave_whole,wave_part; /* frames a column: whole, and 114ths left over */
+static void wave_reset(void)
+{
+    uint32_t i,length=view.trim_end-view.trim_start;
+    for(i=0;i<WAVE_COLUMNS;++i)wave[i]=0;
+    wave_filled=wave_shift=0;
+    wave_whole=length/WAVE_COLUMNS;wave_part=length%WAVE_COLUMNS;
+    popup_shown=0; /* another sound can end in the same numbers */
+}
+/* The frame, from the trim start, where a column begins. No 64-bit helper. */
+static uint32_t wave_edge(uint32_t column)
+{
+    return column*wave_whole+column*wave_part/WAVE_COLUMNS;
+}
+/* The column a frame falls in, looking from one at or before it. */
+static uint32_t wave_column(uint32_t column,uint32_t into)
+{
+    while(column+1u<WAVE_COLUMNS && wave_edge(column+1u)<=into)++column;
+    return column;
+}
+/* Peaks as ts_scan_feed takes them, before it moves the cursor. */
+static void wave_add(uint32_t at,const int32_t *peaks,uint32_t count,uint32_t span)
+{
+    uint32_t i,column,into=at-view.trim_start,length=view.trim_end-view.trim_start;
+    if(scan.phase || at!=scan.cursor)return; /* a second pass reads the same sound */
+    column=wave_filled?wave_filled-1u:0u;
+    for(i=0;i<count && into<length;++i) {
+        uint32_t peak=peaks[i]>0?(uint32_t)peaks[i]:0u;
+        uint32_t end=length-into>span?into+span:length;
+        while(peak>>wave_shift>0xffffu) {
+            uint32_t c;
+            for(c=0;c<WAVE_COLUMNS;++c)wave[c]>>=1;
+            ++wave_shift;
+        }
+        peak>>=wave_shift;
+        column=wave_column(column,into);
+        for(;;) { /* a short trim has windows wider than a column */
+            if(peak>wave[column])wave[column]=(uint16_t)peak;
+            if(column+1u>=WAVE_COLUMNS || wave_edge(column+1u)>=end)break;
+            ++column;
+        }
+        wave_filled=column+1u;
+        into=end;
+    }
+}
 static void close_editor(void)
 {
     if(active && editor)editor->cancel(token);
@@ -47,8 +111,10 @@ static void restart(int same_audio)
 {
     pending_confirm=0;reply=MODWERK_SAMPLE_OK;
     if(!readable())return;
-    if(!same_audio || !ts_scan_choose(&scan,levels[level],gaps[gap]))
+    if(!same_audio || !ts_scan_choose(&scan,levels[level],gaps[gap])) {
         ts_scan_begin(&scan,view.trim_start,view.trim_end,view.frame_rate,levels[level],gaps[gap]);
+        wave_reset();
+    }
     asked=0xffffffffu;rest=0;
 }
 /* One peak per millisecond: a start lands within 1 ms of its rise, and a
@@ -71,6 +137,7 @@ static void pull(void)
          * count it as silence and let the scan finish. */
         if(remain==1u && scan.cursor+1u>=view.frames) {
             int32_t quiet=0;
+            wave_add(scan.cursor,&quiet,1u,1u);
             ts_scan_feed(&scan,scan.cursor,&quiet,1u,1u);
             continue;
         }
@@ -78,14 +145,15 @@ static void pull(void)
         if(ask>MODWERK_SAMPLE_READ_FRAMES)ask=MODWERK_SAMPLE_READ_FRAMES;
         why=reader->read(token,scan.cursor,ask,span,channel,block,MODWERK_SAMPLE_READ_FRAMES,&got_frames);
         if(why==MODWERK_SAMPLE_BUSY) {
-            /* A late block is asked for again every second tick: that call
-             * also restarts engine work the base had to put off. */
-            rest=asked==scan.cursor?1u:READ_EVERY-1u;asked=scan.cursor;
+            /* A block that is late is asked for again every second tick: that
+             * call also restarts engine work the base had to put off. */
+            rest=asked==scan.cursor;asked=scan.cursor;
             reply=MODWERK_SAMPLE_BUSY;return;
         }
         reply=MODWERK_SAMPLE_OK;
         if(why==MODWERK_SAMPLE_STALE){close_editor();return;}
         if(why!=MODWERK_SAMPLE_OK || !got_frames){scan.phase=2;scan.status=TS_FAILED;return;}
+        wave_add(scan.cursor,block,got_frames,span);
         ts_scan_feed(&scan,scan.cursor,block,got_frames,span);
     }
 }
@@ -207,15 +275,49 @@ static uint32_t shown(void)
         (done?scan.status&7u:0u)<<12 | (done?reply&15u:0u)<<15 | (view.count?1u:0u)<<19 | (result&127u)<<20 |
         (!view.frames || view.trim_end<=view.trim_start?1u:0u)<<27 | 1u<<31;
 }
+/* The waveform, scaled to its loudest point; a dotted line at the threshold,
+ * which a hit must pass; and a full-height line where each proposed slice
+ * starts, with a dark column either side to set it off where there is room. */
+static void compose_wave(unsigned char *frame)
+{
+    uint32_t i,column=0,before=0,unit=(scan.peak>>wave_shift)/(WAVE_HALF+1u)+1u;
+    if(unsupported || !view.frames || view.trim_end<=view.trim_start)return;
+    for(i=0;i<wave_filled;++i) {
+        uint32_t half=wave[i]/unit;
+        if(half>WAVE_HALF)half=WAVE_HALF;
+        ts_device_column(frame,WAVE_X+i,WAVE_MIDDLE-half,WAVE_MIDDLE+half);
+    }
+    if(scan.phase<2u)return;
+    if(scan.level) { /* 0 until the peak is known */
+        uint32_t half=(scan.level>>wave_shift)/unit;
+        if(half>WAVE_HALF)half=WAVE_HALF;
+        if(!half)half=1;
+        for(i=1;i<WAVE_COLUMNS;i+=4u) {
+            ts_device_dot(frame,WAVE_X+i,WAVE_MIDDLE-half);
+            ts_device_dot(frame,WAVE_X+i,WAVE_MIDDLE+half);
+        }
+    }
+    if(scan.status!=TS_OK || scan.count<2u)return;
+    for(i=0;i<scan.count && i<TS_MAX;++i) {
+        column=wave_column(column,scan.starts[i]-view.trim_start);
+        /* The sound before a start is the tail of the last hit; the dark
+         * column after a line is what sets it off from its own hit. */
+        if(column && (!i || before+WAVE_NEAR<=column))ts_device_clear(frame,WAVE_X+column-1u,WAVE_TOP,1u,WAVE_LAST-WAVE_TOP+1u);
+        if(column+1u<WAVE_COLUMNS)ts_device_clear(frame,WAVE_X+column+1u,WAVE_TOP,1u,WAVE_LAST-WAVE_TOP+1u);
+        ts_device_column(frame,WAVE_X+column,WAVE_TOP,WAVE_LAST);
+        before=column;
+    }
+}
 static void compose(unsigned char *frame)
 {
     char line[32],*at;
     ts_device_text_at(frame,4,4,"THRESHOLD SLICES");
     ts_device_invert(frame,4,3,120,9);
-    ts_device_dashed_box(frame,6,15,81,38);
-    ts_device_dashed_box(frame,33,15,1,38);
-    ts_device_dashed_box(frame,60,15,1,38);
-    ts_device_dashed_box(frame,6,34,81,1);
+    ts_device_dashed_box(frame,6,15,81,19);
+    ts_device_dashed_box(frame,33,15,1,19);
+    ts_device_dashed_box(frame,60,15,1,19);
+    ts_device_dashed_box(frame,6,34,116,20);
+    compose_wave(frame);
     center(frame,7,26,18,"THR");
     center(frame,34,25,18,"GAP");
     center(frame,61,26,18,"CH");
@@ -235,12 +337,12 @@ static void compose(unsigned char *frame)
     else if(reply!=MODWERK_SAMPLE_OK)text(line,"REFUSED");
     else if(scan.count<2u)text(line,"EMPTY");
     else text(line,view.count?"REPLACE":"CREATE");
-    right(frame,120,20,line);
+    right(frame,120,18,line);
     /* The count shows only for a finished result. A refused or failed scan
      * stopped early, so a count there would read as "found nothing". */
     if(scan.phase>=2u && (scan.status==TS_OK || scan.status==TS_EMPTY)) {
         at=number(line,scan.status==TS_OK && scan.count>=2u?scan.count:0);text(at," SLICE");
-        right(frame,120,31,line);
+        right(frame,120,26,line);
     }
     ts_device_box(frame,3,1,122,62);
 }

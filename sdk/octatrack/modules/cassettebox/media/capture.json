@@ -1,22 +1,40 @@
 {
   "firmware": "1.40C",
-  "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
-  "packageSha256": "534be9f61d75498f0a5f30960c9aedc217e0ae6f1eb454de2733f0150f5399d6",
-  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base.",
-  "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
-  "screens": [
+  "moduleVersion": "0.1.1-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "f793b1edeb16e8327ee7d85cac35f1828055d52a1a79f29dd335691addb1b02e",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "images": [
     {
-      "path": "media/ot-location.png",
-      "sha256": "a4e1cb937e4abc531d31e3c808bf50e4223d8409fd183b14f09949450d997fbe",
-      "keys": "TRACK, FUNC+FX1",
-      "shows": "FX1 SETUP: Cassettebox selected at the end of the effect list; DECK (POCKT), WIDE, DUST, GLCH, TONE and AGE"
+      "path": "ot-location.png",
+      "sha256": "ad2e1dd6bcdcf6aa179010e070d332b46c18923f14942ad277943338aca9f385",
+      "scale": 2,
+      "page": "FX1 SETUP"
     },
     {
-      "path": "media/ot-controls.png",
-      "sha256": "856022d522abff134c362b6e16b61f3e6f3dff525ec9da0f96f78783c35cea58",
-      "keys": "FX1",
-      "shows": "FX1 main page: DRFT, FLUT, DRIV, HISS, GAPS, MIX"
+      "path": "ot-controls.png",
+      "sha256": "d74d6b8a4c7963349e412fe8b202e68505fad2916eb2baaea05acfeb1737f6cc",
+      "scale": 2,
+      "page": "FX1"
     }
-  ],
-  "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+  ]
 }

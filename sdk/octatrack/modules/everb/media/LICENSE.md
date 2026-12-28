@@ -1,9 +1,8 @@
 # OT UI capture rights and attribution
 
-These original LCD framebuffer captures were produced locally for E-Verb's
-Modwerk documentation on 9 October 2026. Credit: user1303836 (headless
-capture). The native emulator is octabam's ot_emu; its original MIT source
-attribution remains in the SDK.
+These original LCD pictures were read over USB from repeat98's Octatrack MKII on 28 December 2026 for E-Verb's Modwerk
+documentation, while it ran a development twin of Modwerk base 0.8.13 from RAM (image and package SHA-256 are in
+capture.json). Credit: Modwerk contributors (repeat98's MKII).
 
 LicenseRef-OT-UI-Documentation covers the original capture/documentation
 contribution for use in Modwerk module documentation. Underlying Octatrack

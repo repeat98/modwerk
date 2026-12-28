@@ -11,7 +11,7 @@ enum { TS_OK, TS_EMPTY, TS_TOO_MANY, TS_SHORT, TS_FAILED };
  * the peak and remembers every hit that could still pass, then applies the
  * threshold and the gap. When over TS_HITS could pass, the quietest go and
  * floor_percent rises: a threshold under it takes a second pass (phase 1)
- * that applies the threshold as it reads.
+ * that applies the threshold as it reads, unless the hits left refuse already.
  * The envelope follows the peaks with a short release.
  * A hit is a rise of the envelope after it has fallen to half of the last
  * hit's top; it lands on its steepest step, a fixed pad early, and counts

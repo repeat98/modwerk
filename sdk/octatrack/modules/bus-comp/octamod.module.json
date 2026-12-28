@@ -193,7 +193,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "The gain-reduction bar needs a base with the DSP stream (base 0.8.6 and later). Each BUS COMP takes one of the instrument's eight stream lanes; with all taken, the base shows STREAM FULL and refuses the pick. A slot a Part load brings back gets no lane: it plays, but its outline is dotted until BUS COMP is picked again in that slot."
+      "Needs base 0.8.11 or later: bases 0.8.7 to 0.8.10 do not accept RAT's switch and leave BUS COMP out of the FX lists. Each BUS COMP takes one of the instrument's eight stream lanes for its gain-reduction bar; with all taken, the base shows STREAM FULL and refuses the pick. A Part load gives the slot its lane back when one is free; with none free it plays, and the bar's outline is dotted."
     ],
     "effectId": 10
   },

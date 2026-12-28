@@ -76,6 +76,8 @@ Unit: the author's Octatrack MKII, OS 1.40C. The runs up to 14 December were RAM
 
 The first twin boot did not come back on USB (the unit played on, the computer did not see it); a power cycle and a second boot worked.
 
+**The bar after a Part load, in the emulator** (sound on, package `a82e4022`, 28 December 2026). BUS COMP on T1 FX1, T1 FX2 and T8 FX1, on the official bases 0.8.11 (`8b033467`) and 0.8.12 (`7a94a76d`), development images. The bar came back by itself in all three slots after another Part and back, stopped, and after a pattern with another Part and back, playing; on T1 FX1 also after a Part reload. An earlier note here that a slot brought back by a Part gets no lane came from 15 December (a development image of base 0.8.6, `355cfdfa`): the package was put on trial while BUS COMP was already in T8 FX2, and the bar stayed dotted. That was not a Part load. After a cold start with a saved project all three bars were there on 0.8.12; on 0.8.11 T8 FX1 stayed dotted once, until the next Part change. Not tested on the unit.
+
 **Kept on the unit.** An earlier build was kept on 15 December 2026 (base 0.8.6). On 25 December package `4cb9e09f` was kept with ten other modules on the author's own build `cf0e6ea6` of base 0.8.11, and all eleven were there after a cold start. The author's video of that evening (T8 as master, FX2, 70 BPM, RAT 4, LCMP ON, REL AUTO) shows the gain-reduction bar following ATK: about 2 dB at 100 ms and 10 dB at 0.1 ms, the loudness falling with it. The test procedure and the CPU price have not been run with this package.
 
 ## In the emulator

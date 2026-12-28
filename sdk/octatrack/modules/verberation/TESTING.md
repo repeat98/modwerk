@@ -2,6 +2,49 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+## 0.1.1-experimental: the same sound for less DSP (26 December 2026)
+
+Everything up to the unit table ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Older unit results below are 0.1.0's.
+
+What changed is `verberation.asm` only. The sample loop is the author's faster one (sambanks/octabam #1539): four pointers step from line to line and one table holds what is fixed for the block. Modwerk shortened the setup around it: constants written once at init, values written straight into the table, shared routines, a smaller state. The ring, controls, defaults, the effect id, saved values, `stopkill.s` and `runtime.json` are 0.1.0's.
+
+| Check | Result |
+|---|---|
+| `python3 -B verify.py` | all 55 gates pass: the 50 of 0.1.0 and five new ones |
+| Against 0.1.0, bit for bit: `ident`, 40 instances of 2,600 blocks, eight at a time (four a core, each on the buffer stock gives its slot): every TYPE, knobs held at their ends, turning every 1 to 400 blocks and in long loud tails, an LFO's fraction bits in the knob words, the stop kill, no split and a trig split at each of 1-15, noise, a full-scale square, bursts, near silence and silence | 40 of 40 identical |
+| The same with the state blocks and all eight buffers filled from a second seed | 40 of 40 alike |
+| 16 faults planted one at a time in the DSP code (a sign turned, an operation dropped) | each one seen by `ident` |
+| `sdk/cycle-scan/verify_ident.py` | sound bit-identical in all 56 FX2 settings; the two that differ render it in an FX1 slot, where it is never offered (the ring does not fit) |
+| Eight instances for 2 s and a 2 s tail, every knob moving every block, trig splits on six, a stop kill every 1,000 blocks on two, `-guard 0x381e -guard-shared -dirty 0x5a` | output equal to 0.1.0's; 0 stray writes, 0 clobbers; per-core peaks 822.6 and 771.1 instructions a sample (0.1.0: 1,121.6 and 1,074.3) |
+| Words written, from two memory fills (`extent`) | 14,366, +$0..+$381D, on both cores |
+| The ring in the shared block of T3 and T7, whose first 72 (T5-T8) or 16 (T1-T4) words stock's frame code uses, with stock 1.40C's own frame code run before each of 3,000 blocks | bit-identical on both cores; with stock's restore cut out it differs, so the test can fail |
+| Program words | 822 to 677 |
+| Executed instructions a sample, worst (`cost`) | 280.5 to 205.8 |
+| Cycle model, dearest block | 473 to 256 cycles a sample with a trig split, 430 to 211 without |
+
+The model is not a measurement: on the owner's MKII 0.1.0 read 443 cycles a sample, 3 % above the model.
+
+34 whole instruction words of the loop have run neither in stock's code nor in a released module; each half (the arithmetic, the move) has, but for the pair `b,x0 b,y:(rN)+nN`, whose siblings with `x1` or `a` have. They come unchanged from the author's loop, which he reports running on his MKII (read upstream, not checked here). Still to do on a unit: the stop kill while playing, a project saved with 0.1.0 and listening.
+
+### Test procedure: verberation 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `eb870262af652d99f167b698bd06912c5f3941d725db35130527abf6a535da98`. `npm run test:procedure -- verberation --package public/octatrack-modules/verberation/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; with all tracks at once, DSP peak 53 % on T1-T4 and 61 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (void and verberation) | no stop, no skipped frame, both Parts unchanged |
+| On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 30.4 dB below the signal; two takes of the old version: 11.6 dB (its modulation runs freely); no gap, no skipped frame |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
+
 ## Host gates (dsp_host)
 
 6 December 2026, macOS, this draft: `python3 -B verify.py` passes all 50 gates. These are upstream's `verify_verberation.py` gates on the shared harness (`sdk/octatrack/tools/dsp_gate.py`): the clear, dry and MIX laws, the float model of Clouds' reverb (left and right about 57 dB), the tail and runaway at TIME 120 and 127, the gate and its release, page 2 against the model, PRE's onset (within one sample of 24 × PRE), the stop kill's mark (TYPE 127: the output is the input exactly, and the tank and state are clear after it), each TYPE against the model, `-guard 14366` (no write outside the ring), and the state filled from two seeds.
@@ -76,4 +119,11 @@ Not tested (npm run fx:audit: aliasing, DC, clipping, idle).
 
 ## Performance
 
-Not measured: no cycles, memory, CPU price or frame cost in Modwerk yet.
+`evidence/performance.json` holds the figures (0.1.1, 26 December 2026, emulator). The unit readings of 0.1.1 (28 December 2026) are in `evidence/cpu-price.json` and `evidence/frame-cost.json`.
+
+```
+✓ record          dsp record for verberation@0.1.1-experimental
+✓ cycles          4 x 154 = 616 of 3120 per sample per core (20%), measured 205.8 per instance
+✓ stock benchmark 205.8 vs PLATE REV 218.25 (0.94x); the dearest stock effect is 330.94
+✓ stress          4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang
+```

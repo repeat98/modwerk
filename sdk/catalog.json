@@ -24,7 +24,7 @@
     },
     {
       "id": "tapehead",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-10-02T13:30:00Z"
     },
     {
@@ -34,17 +34,17 @@
     },
     {
       "id": "everb",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-10-09T18:16:15Z"
     },
     {
       "id": "bbd",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-10-14T18:10:58Z"
     },
     {
       "id": "lofi2",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "addedAt": "2026-10-12T23:40:23Z"
     },
     {
@@ -74,17 +74,17 @@
     },
     {
       "id": "ringbank",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-11-29T12:00:00Z"
     },
     {
       "id": "void",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "addedAt": "2026-12-01T20:48:00Z"
     },
     {
       "id": "fuzzbox",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "addedAt": "2026-12-01T01:27:19Z"
     },
     {
@@ -94,7 +94,7 @@
     },
     {
       "id": "loopbox",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "addedAt": "2026-12-03T02:58:54Z"
     },
     {
@@ -109,17 +109,17 @@
     },
     {
       "id": "grainbox",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-06T09:29:03Z"
     },
     {
       "id": "cassettebox",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-06T18:24:36Z"
     },
     {
       "id": "shatter",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-05T22:41:37Z"
     },
     {
@@ -129,7 +129,7 @@
     },
     {
       "id": "fet76",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-08T09:58:12Z"
     },
     {
@@ -139,7 +139,7 @@
     },
     {
       "id": "verberation",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-08T09:58:39Z"
     },
     {
@@ -154,7 +154,7 @@
     },
     {
       "id": "tuned-comb",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-09T11:08:46Z"
     },
     {
@@ -459,7 +459,7 @@
     },
     {
       "id": "threshold-slices",
-      "version": "0.1.5-experimental",
+      "version": "0.2.0-experimental",
       "addedAt": "2026-12-26T12:00:00Z"
     }
   ]

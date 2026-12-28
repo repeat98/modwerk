@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.2-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about 30% less of the DSP than 0.2.1, so more of them can play at once.",
+      "The sound is the same in all four modes."
+    ]
+  },
+  {
     "version": "0.2.1-experimental",
     "date": "2026-12-06",
     "changes": [

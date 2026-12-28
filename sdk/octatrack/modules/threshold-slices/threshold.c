@@ -69,12 +69,15 @@ static void place(struct ts_scan *s)
     s->status=TS_OK;s->count=0;
     if(!s->peak || !s->level){finish_empty(s);return;}
     s->count=1;s->starts[0]=s->trim_start;s->phase=1;
-    if(s->percent<s->floor_percent) {
+    for(i=0;i<s->hits && s->phase==1u;++i)
+        if(s->hit_top[i]>s->level)add_hit(s,s->hit_frame[i]);
+    /* Quieter hits are missing. They only add slices (hits lie further apart
+     * than the pad), so over 64 already is the answer: no second pass. */
+    if(s->phase==1u && s->percent<s->floor_percent) {
+        s->count=1;
         s->cursor=s->trim_start;s->armed=1;s->envelope=s->top=s->floor=s->onset=s->jump=0;
         return;
     }
-    for(i=0;i<s->hits && s->phase==1u;++i)
-        if(s->hit_top[i]>s->level)add_hit(s,s->hit_frame[i]);
     finish(s);
 }
 static void end_pass(struct ts_scan *s)

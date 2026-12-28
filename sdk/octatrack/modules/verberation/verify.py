@@ -19,11 +19,16 @@ octabam remix image; the dirty gate fills the state from two seeds (dsp_gate.two
   kill      TYPE's field at 127 (the stop kill, stopkill.s over ev_tail_kill) for 60 blocks: the output is the input
             exactly, and from the kill on a run with a ringing tail is bit-identical to one from silence
   mode      ROOM, HALL and 80S against the model; ROOM's early reflections; 80S's transient key
+  ident     40 instances, eight at a time (four per core), against 0.1.0 bit for bit: its output's hashes, stamped
+            from upstream's verberation.asm (IDENT). Every TYPE, the knobs at their ends, still and turning, the stop
+            kill, an LFO's fraction bits, every trig split, five kinds of input, state and ring filled from two seeds
+  extent    the ring written is the buffer the manifest claims, whole: +$0..+$381D
+  cost      the dearest block, trig splits and moving knobs included, stays within DECLARED instructions a sample
   dirty     X and Y filled with garbage from two seeds before init: the output from silence is silent and the same
 What it cannot see: the real allocator's bases, the chip's non-power-of-2 modulo with (Rn+Nn) addressing (the stock
 code uses small non-power-of-2 moduli, never one this large), the panel and the sound on a unit.
 """
-import math, pathlib, random, sys
+import hashlib, math, pathlib, random, struct, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = next(p for p in (HERE, *HERE.parents) if (p / "sdk/octatrack/tools/dsp_gate.py").exists())
@@ -32,7 +37,9 @@ import dsp_gate as G  # noqa: E402
 
 G.require_tools()
 WORK = G.workdir("verberation-")
-ASM = G.assemble(HERE / "verberation.asm", WORK.name)
+# `verify.py stamp` prints IDENT from the engine it is held against: 0.1.0's DSP, upstream's file unchanged.
+STAMP = sys.argv[1:] == ["stamp"]
+ASM = G.assemble(HERE / ("upstream/modules/verberation/verberation.asm" if STAMP else "verberation.asm"), WORK.name)
 FRAMES = G.FRAMES
 CLEAR_CALLS = 22
 LEN = [109, 157, 233, 386, 1440, 1776, 2973, 1667, 1449, 4167]
@@ -230,7 +237,123 @@ def rms_db(x):
     return -200.0 if v == 0 else 10 * math.log10(v / (Q * Q))
 
 
+DECLARED = 206                          # executed instructions a sample, the dearest block (the package's --cycles)
+IDENT = """
+fa938ceb79ce d54efce4dc17 9209aa51ce58 bc385412ed80 1f79d4d23648 1d567bad092c 4e7ccd0facc2 bcc5f641ff5e
+a854a61c517b edcf0df675ad 1f79d4d23648 1d7f555083e5 973abc509b0b 4bc57872a2a8 99c75b07d69c 1f79d4d23648
+1f79d4d23648 2db01e63afa7 9237fd346272 6af71ccacc0f cc428bec1b10 1f79d4d23648 2c5f8ce8c8d5 01006cb489d3
+259d70939eb6 ecaa6efafe94 a27805d488f0 1f79d4d23648 c229d40e51de 812913c9113e d0293b2d68ef f9f4c5cdf0fa
+036df14e9e6a 1f79d4d23648 c382cac636a8 039c56ce7e58 bcc5f641ff5e f9f4c5cdf0fa b6648074b472 a67f7513f115
+""".split()
+IDENT_BLOCKS = 2600                     # 0.94 s: past GATE's hold and release, and three turns of the ring
+
+
+def ident_input(kind, seed):
+    """Integer inputs, the same on every computer: noise, a full-scale square, bursts, near silence, silence."""
+    rnd, l, r = random.Random(seed), [], []
+    for i in range(IDENT_BLOCKS * FRAMES):
+        x, y = rnd.getrandbits(24) - Q, rnd.getrandbits(24) - Q
+        if kind == 1:
+            x, y = (Q - 1, -Q) if i // 200 % 2 else (-Q, -Q)
+        elif kind == 2:
+            x, y = (x >> i % 22050 // 600, 0) if i % 22050 < 9000 else (0, 0)
+        elif kind == 3:
+            x, y = x >> 20, y >> 21
+        elif kind == 4:
+            x = y = 0
+        l.append(x); r.append(y)
+    return l, r
+
+
+def ident_rows(rnd, style, mode):
+    """Block -> knobs. style 0 holds one setting at the ends of the knobs, 1 turns them, 2 is a long loud tail."""
+    pick = lambda: rnd.choice((0, 127, 64, rnd.randrange(128), rnd.randrange(128)))
+    now = [pick() for _ in range(12)]
+    now[6] = mode                       # TYPE
+    if style == 0:
+        now = [mode if i == 6 else rnd.choice((0, 127)) for i in range(12)]
+        now[5] = rnd.choice((127, 64))
+    if style == 2:
+        now[0], now[2], now[5], now[11] = 127, rnd.choice((0, 1, 26)), 127, 127
+    rows = {0: list(now)}
+    for b in range(1, IDENT_BLOCKS if style else 0, rnd.choice((1, 8, 40, 400))):
+        k = rnd.choice([i for i in range(12) if i != 6]) if rnd.randrange(60) else 6
+        now[k] = rnd.randrange(4) if k == 6 else pick()
+        rows[b] = [127 if i == 6 and not rnd.randrange(250) else v for i, v in enumerate(now)]      # 127: the kill
+    return rows
+
+
+def four_a_core(asm, insts, seed, **kw):
+    """The instances' outputs, each on the buffer stock gives its slot (the harness's own map puts them all on one),
+    state blocks and all eight buffers holding garbage from `seed` before init."""
+    images = [asm.image(extra=[(G.X, G.STATE_X[0], G.garbage(seed, G.STATE_X[1])), (G.Y, 0x30000, G.garbage(seed, 0x10000))],
+                        x=dict(zip((0x256, 0x258, 0x25a, 0x25c), bases)))
+              for bases in ((0x4000, 0x8000, 0x30000, 0x34000), (0x4000, 0x8000, 0x38000, 0x3c000))]
+    return G.run(asm, insts, image=images[0], image_b=images[1], dirty=seed, **kw).outputs
+
+
+def ident():
+    """The hashes of the 40 instances' output, how many came out alike from two seeds, and how many are wet."""
+    feeds, got, alike, wet = [ident_input(k, 60 + k) for k in range(5)], [], 0, 0
+    for turn in range(5):
+        insts, words = [], []
+        for k in range(8):
+            rnd = random.Random(100 * turn + k)
+            l, r = feeds[(2 * turn + k) % 5]
+            rows = ident_rows(rnd, (turn + k) % 3, (turn + k // 2) % 4)
+            insts.append(G.Instance(l, r, knobs=rows[0], rows=rows if len(rows) > 1 else None,
+                                    split=(8 * turn + k + turn // 2 * 3) % 16, core=k // 4))
+            if len(rows) == 1:          # a still knob as an LFO leaves it: fraction bits below the knob's own
+                words += [(k, s, rows[0][s] << 16 | rnd.getrandbits(8)) for s in range(6)]
+        for a, b, inst in zip(*(four_a_core(ASM, insts, seed, pwords=words) for seed in G.SEEDS), insts):
+            got.append(hashlib.sha256(struct.pack(f"<{2 * len(a[0])}i", *a[0], *a[1])).hexdigest()[:12])
+            alike += a == b
+            wet += a != (inst.left, inst.right)
+    return got, alike, wet
+
+
+def gate_ident():
+    got, alike, wet = ident()
+    bad = [i for i, (a, b) in enumerate(zip(got, IDENT)) if a != b]
+    check("ident: 40 instances render as 0.1.0 bit for bit", len(IDENT) == 40 and not bad and wet == 29,
+          f"{40 - len(bad)} identical, {wet} of them wet" + (f"; differ: {bad}" if bad else ""))
+    check("ident: whatever the state and the ring held before", alike == 40, f"{alike} of 40 alike from two seeds")
+
+
+def gate_extent():
+    """The words two different fills leave alike are the ones it wrote: the whole ring, nothing else."""
+    l, r = ident_input(0, 7)
+    k = slots([127, 127, 127, 127, 127, 0] + pg2(mode=2, mod=127, rate=127, pre=127))
+    for core in (0, 1):
+        y = []
+        for seed in (0x5a, 0x33):
+            dump = pathlib.Path(WORK.name) / "y.bin"
+            G.run(ASM, [G.Instance(l, r, knobs=k, split=5, core=core)], dirty=seed,
+                  extra=("-dumpcore", core, "-dumpy", f"1000,c000,{dump}"))
+            y.append(struct.unpack(f"<{dump.stat().st_size // 4}I", dump.read_bytes()))
+        wrote = [0x1000 + i for i, (a, b) in enumerate(zip(*y)) if a == b]
+        check(f"extent: core {core}, all writes inside the claimed buffer", bool(wrote) and wrote[0] == 0x4000
+              and wrote[-1] == 0x4000 + N - 1 and len(wrote) == N, f"{len(wrote)} words, +${wrote[0] - 0x4000:x}..+${wrote[-1] - 0x4000:x}")
+
+
+def gate_cost():
+    rnd = random.Random(8)
+    l = G.noise(1200 * FRAMES, 0.9, 5)
+    ends = [[127] * 6 + [m] + [127] * 5 for m in range(4)] + [[0] * 6 + [m] + [0] * 5 for m in range(4)]
+    worst = 0
+    for sp in (None, 1, 8, 15):
+        for k in ends + [None]:
+            rows = {b: [rnd.randrange(4 if s == 6 else 128) for s in range(12)] for b in range(1200)} if k is None else None
+            r = G.run(ASM, [G.Instance(l, l, knobs=k or (), rows=rows, split=sp)])
+            worst = max(worst, r.meter)
+    check(f"cost: the dearest block stays within the {DECLARED} instructions a sample declared", worst <= DECLARED, f"({worst})")
+
+
 def main():
+    if STAMP:
+        got, _, wet = ident()
+        print("\n".join(" ".join(got[i:i + 8]) for i in range(0, 40, 8)) + f"\n{wet} wet")
+        return
     blocks = 3200
     random.seed(11)
     # stereo-interleaved? dsp_host feeds one stream to both channels: mono in, so L == R in
@@ -442,6 +565,9 @@ def main():
                         [G.Instance(z, z, knobs=slots(params + TAIL))])
     Ld, Rd = d.outputs[0]
     check("dirty: garbage state and ring, silent input, silent output", not any(Ld) and not any(Rd))
+    gate_ident()
+    gate_extent()
+    gate_cost()
     check.finish()
 
 main()
