@@ -2,9 +2,8 @@
 
 ## 0.1.3-experimental: the same sound for fewer DSP cycles (26 Dec 2026)
 
-Everything here ran on a Mac, in the DSP emulator and the chip's cycle model.
-**0.1.3 is not tested on a unit.** The hardware reports below belong to 0.1.2
-and 0.1.1.
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's
+cycle model. The older hardware reports below belong to 0.1.2 and 0.1.1.
 
 | | 0.1.2 | 0.1.3 |
 |---|---:|---:|
@@ -72,6 +71,20 @@ all TAPEHEAD gates passed
   known. An emulator cannot prove those: a unit has to.
 
 `benchmark.py` (a composed image against SPRING REV) was not repeated.
+
+### On a unit, 0.1.3, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 33 % on T1-T4 and 42 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (grainbox and tapehead) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.2, two takes of each | closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame |
+| A Part saved with 0.1.2, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.3, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.2; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.2-experimental: the input level (2 Oct 2026)
 

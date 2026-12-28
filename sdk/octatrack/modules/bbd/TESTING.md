@@ -8,8 +8,8 @@ repository.
 
 ## 0.1.3-experimental: the same sound for less DSP (26 December 2026)
 
-Not tested on a unit: everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model
-(`sdk/cycle-scan`). Unit results below are of 0.1.2 or older.
+Everything up to the unit table ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model
+(`sdk/cycle-scan`). Older unit results below are of 0.1.2 or before.
 
 What changed is the DSP code only: slots, coefficients and constants in the order the sample loop reads them, parallel
 moves, two swapped banks of filter histories, and HPF's section in the loop instead of a subroutine. `init` sets m5
@@ -35,9 +35,24 @@ The model is not a measurement: on the owner's MKII 0.1.1 read 453-469 cycles a 
 dearest knobs, against the model's 469 and 528.
 
 Every arithmetic and every move the code uses has run in stock's code or a released module's. As whole words, 74
-combinations of the two have not. No `rep` is used. Still to do on a unit: every combination above by playing it, T1 and
-T5, four copies on one core, STGS changes and the stop kill while playing, a recording against 0.1.2, a project saved
-with 0.1.2, and the cost reading.
+combinations of the two have not. No `rep` is used. Still to do on a unit: the stop kill while playing, a project
+saved with 0.1.2 and listening.
+
+### On a unit, 0.1.3, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; DSP peak 58 % on T1-T4 and 65 % on T5-T8, no skipped frame |
+| Cost of one more copy, cycles a sample (T1-T4 and T5-T8) | 270 and 260 as picked, 290 and 280 at the dearest settings of the model |
+| 60 Part changes while playing between full sets (grainbox and bbd) | no stop, no skipped frame, both Parts unchanged |
+| On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.2, two takes of each | closest pair of bars 55.1 dB below the signal; two takes of the old version: 51.2 dB (its bucket clock runs freely); no gap, no skipped frame |
+| A Part saved with 0.1.2, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.3, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.2; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.2-experimental: the buffer claim is what BBD uses (30 October 2026)
 

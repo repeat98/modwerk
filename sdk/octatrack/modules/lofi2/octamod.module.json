@@ -179,9 +179,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 is 0.1.1 with a new engine layout: each stage is its own pass over the block. Its dsp_host output equals 0.1.1's bit for bit in every render of verify_engine.py (every mode, knobs at both ends and moving, a trig at every position 1-15, both cores, eight copies at once, two state seeds, silence and full scale) and in random renders beside it (TESTING.md). The author's render gate passes all 73 checks. The dearest block executes 221 instructions/sample instead of 434. 0.1.2 has not run on a unit; evidence/hardware.md holds the reports for 0.1.1 and earlier versions.",
-    "hardwareStatus": "historical",
-    "evidenceRevision": "7795adf0dff8c650968ff53ab5ab47babaf00ffe",
+    "summary": "0.1.2 is 0.1.1 with a new engine layout: each stage is its own pass over the block. Its dsp_host output equals 0.1.1's bit for bit in every render of verify_engine.py (every mode, knobs at both ends and moving, a trig at every position 1-15, both cores, eight copies at once, two state seeds, silence and full scale) and in random renders beside it (TESTING.md). The author's render gate passes all 73 checks. The dearest block executes 221 instructions/sample instead of 434. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the folder, evidence/hardware.md holds the reports for 0.1.1 and earlier versions.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
       "verify_engine.py: the engine against 0.1.1's, sample for sample, the assembler traps and the instruction bound",
       "verify_lofi2.py: 73 dsp_host checks on payload A, including the SHIFT sidebands at 1, 3, 5, 10 and 15 kHz, the FDBK 127 tail settling (octabam issue 825) and SRR and BRR against stock LO-FI rendered from the tester's own image",

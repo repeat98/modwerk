@@ -56,4 +56,39 @@ Part changes while playing, 60 for each pair of full sets: Ringbank and E-Verb, 
 
 With Sidechain Compressor on T1 and T5 FX1, T1 keyed from T5 and T5 from T1, each of E-Verb, Verberation, Loopbox, BBD Delay and Grainbox played on all eight FX2 slots: none refused, no skipped frame, DSP peak at most 57 % on T1–T4 and 66 % on T5–T8.
 
-<!-- readings -->
+Load readings with `npm run device:price`: every one of the fourteen adds 0 % of a frame at rest and in use, and was admitted alone on an empty and on a medium pattern with nothing dropped.
+
+Recordings over USB, two takes of 20 seconds each, old and new version on the same tracks at the same settings. None has a gap or a skipped frame. The figure is how far the difference lies below the signal, for the closest pair of bars; higher is closer. The last column is the frame curve: percent of a frame for the first copy and each further one.
+
+| Effect | Old against new | Two takes of the old | Why takes differ | First / each |
+| --- | --- | --- | --- | --- |
+| Ringbank | 93.3 dB | 93.1 dB |  | 1.1 / 0 |
+| Void | 3.3 dB | 3.4 dB | its noise is new in every take, the level is the same | 0 / 0 |
+| Shatter | 120.4 dB | 119.8 dB |  | 0.5 / 0 |
+| TapeHead | 112.3 dB | 112.9 dB |  | 0.1 / 0.1 |
+| FET76 | 113.4 dB | 114.8 dB |  | 0 / 0 |
+| LOFI2 | 27 dB | 15.9 dB | its oscillator runs freely | 0.9 / 0.9 |
+| Fuzzbox | 114.2 dB | 113.8 dB |  | 1 / 0.2 |
+| Cassettebox | 9.7 dB | 9.6 dB | its wow, flutter and hiss are drawn at random; HISS 0: 34.3 against 38.7 dB | 0 / 0 |
+| BBD Delay | 55.1 dB | 51.2 dB | its bucket clock runs freely | 0 / 0 |
+| Verberation | 30.4 dB | 11.6 dB | its modulation runs freely | 0.5 / 0.5 |
+| E-Verb | 104.6 dB | 104.6 dB |  | 0.1 / 0.1 |
+| Loopbox | 120.5 dB | 7.3 dB | its loops are drawn at random | 1.4 / 0.2 |
+| Grainbox | 17 dB | 12.9 dB | its grains are drawn at random | 0.7 / 0 |
+| Tuned Comb | 119.7 dB | 118.5 dB |  | 1.2 / 1.2 |
+
+Module memory of the fourteen packages: [module pool record](2026-12-28-octatrack-module-pool-allocation.json).
+
+## In the emulator
+
+A Part saved with each old version kept its effect and every stored byte with the new version, and played without a fault (`ot_emu`, all fourteen).
+
+## Not tested on a unit
+
+- The release image, flashing it and a power cycle with it.
+- The missing notice after a base update.
+- A saved project opened with the new versions.
+- Listening by ear; the owner heard emulator renders of Grainbox, Loopbox and Tuned Comb.
+- The metronome beside the new delays.
+- Eight copies of LOFI2 in SHIFT, or four in SHIFT with a FILTER on FX1.
+- An MKI.

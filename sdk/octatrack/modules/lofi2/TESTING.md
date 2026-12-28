@@ -8,11 +8,25 @@ Recorded 12 and 13 October 2026. The import is based on `main` at `e9186eb3`, wh
 
 Everything below marked **here** was run for this import, in the emulator and `dsp_host` on a computer. 0.1.1 ran once over USB on the contributor's MKII (22 October 2026, by ear); it and the earlier sources' hardware runs are in [evidence/hardware.md](evidence/hardware.md) and [Hardware report](#hardware-report-13-october-2026). Everything marked **upstream** is the author's own report, quoted with attribution, and applies to his octabam images, not to this build.
 
+### On a unit, 0.1.2, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 36 % on T1-T4 and 45 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (lofi2 and loopbox) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.1, two takes of each | closest pair of bars 27 dB below the signal; two takes of the old version: 15.9 dB (its oscillator runs freely); no gap, no skipped frame |
+| A Part saved with 0.1.1, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.2, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
+
 ## 0.1.2: the engine, pass by pass (here, 26 December 2026)
 
 **What changed.** `lofi2.asm` only. 0.1.1 computed one sample after the other through one loop. 0.1.2 runs each stage over the block in turn (duck and MIX depth, modulator with the MIX crossfade, SRR, BRR, LPF), in place in the track's buffer, with its values in registers. Every sample's arithmetic is unchanged, so are the controls, ids, defaults, latency (none) and tables. The Hilbert state went from 64 words to a ring of 40; SRR's hold keeps a pointer into the buffer; BRR is skipped at 0 and the duck when idle. State stays 132 words. `manifest.py`: a comment and the new gate.
 
-Not tested on a unit. Everything in this section ran in `dsp_host` on a computer. Every section below is an earlier version's record.
+Everything up to the unit table ran in `dsp_host` on a computer. Every section below is an earlier version's record.
 
 | Item | SHA-256 |
 | --- | --- |
@@ -47,9 +61,9 @@ The bench's stock figures repeat the record below to the hundredth. The cycle mo
 
 **Stress.** `perf.py stress --seconds 32` (four copies a core on FX2 behind DJ EQ on every FX1, LFOs, every slot redrawn each sixteenth, splits, `-guard -guard-shared -dirty`): host exit 0, no hang, 16 guarded instances, LOFI2 0 stray write regions, 0 clobbers; per-core peak 2,164.1 and 2,163.2 instructions a sample with all sixteen effects (3,013.9 and 3,014.1 with 0.1.1).
 
-**Instruction forms.** 46 forms in the new source occur neither in stock's DSP code nor in a shipped module's source (compared with register numbers folded, the sign of a displacement kept). Most pair a known operation with a known parallel move. The parts no one has run: `x:(rN-d),y1` and `x:(rN-d),y0`, the one-word move with a negative displacement (stock has it with positive ones; r1 is the modulo register of the Hilbert ring there, and neither address crosses the ring's end), `y0,x:(rN)+nN` as a parallel move (stock has it with a, b, x0 and x1), `tge rN,rN` (stock has `tne rN,rN`) and four pairs of two parallel moves whose halves are known one by one. Each decodes as written; none has run on a unit.
+**Instruction forms.** 46 forms in the new source occur neither in stock's DSP code nor in a shipped module's source (compared with register numbers folded, the sign of a displacement kept). Most pair a known operation with a known parallel move. The parts no one has run: `x:(rN-d),y1` and `x:(rN-d),y0`, the one-word move with a negative displacement (stock has it with positive ones; r1 is the modulo register of the Hilbert ring there, and neither address crosses the ring's end), `y0,x:(rN)+nN` as a parallel move (stock has it with a, b, x0 and x1), `tge rN,rN` (stock has `tne rN,rN`) and four pairs of two parallel moves whose halves are known one by one. Each decodes as written; all of them ran on the unit in the knob sweep below.
 
-**Left for later:** the USB package, cpu-price.json and the frame-cost curve, the LCD captures (0.1.1's; the screens did not change), a cycle reading and any listening on a unit; `fx:audit` was not rerun.
+**Left for later:** a cycle reading and any listening on a unit; `fx:audit` was not rerun.
 
 ## 0.1.1: re-pin to octabam 7795adf0 (here, 21 October 2026)
 

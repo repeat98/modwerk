@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.2.2: the same sound for fewer DSP cycles (26 December 2026)
 
-Everything in this section ran on a Mac, in the DSP emulator and the chip's cycle model. **0.2.2 is not tested on a unit.** The sections after it are the record of 0.1.0 to 0.2.1.
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's cycle model. The sections after it are the record of 0.1.0 to 0.2.1.
 
 | SUST, the dearest mode | 0.2.1 | 0.2.2 |
 |---|---:|---:|
@@ -35,7 +35,21 @@ What changed in `engine.asm`:
 
 Instruction forms: every instruction, with its parallel move and registers, is in the OS's own DSP code or in a released package's. None is new. One, `mpy x0,y1,a x:(r1)+n1,x1`, is only in Resonator 0.1.3.
 
-Not done: anything on a unit, listening, the CPU price and frame cost of this version.
+Not done: listening.
+
+### On a unit, 0.2.2, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 54 % on T1-T4 and 61 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (fuzzbox and shatter) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.2.1, two takes of each | closest pair of bars 114.2 dB below the signal; two takes of the old version: 113.8 dB; no gap, no skipped frame |
+| A Part saved with 0.2.1, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.2.2, and played without a fault |
+| Listened to on the unit; a project saved with 0.2.1; a power cycle with it installed; an MKI | not tested |
 
 ## 0.2.0-experimental (5 December 2026)
 

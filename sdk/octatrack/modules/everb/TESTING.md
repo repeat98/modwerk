@@ -8,8 +8,8 @@ repository and were deleted.
 
 ## 0.1.3: the same sound from a faster engine
 
-26 December 2026. Everything here ran in the DSP emulator (`dsp_host`) or the cycle model on a Mac. **0.1.3 is not tested on
-a unit**: nobody has run or heard it there.
+26 December 2026. Everything up to the unit table ran in the DSP emulator (`dsp_host`) or the cycle model on a Mac. Nobody
+has listened to 0.1.3 on a unit.
 
 **What changed.** The per-sample loop is now a loop over frame pairs, matching the 22.05 kHz tank: the even frame reads the
 tank, the odd one writes it. State words are laid out in the order the loop reads and writes them, so most accesses are
@@ -95,8 +95,22 @@ at an odd frame, the longest knob group, REV on and two grain latches. The clock
 quarter turn, so a block's eight ticks never hold a third latch. 255 declared therefore covers every setting. The renders
 reach 254.25.
 
-**Not done for 0.1.3:** a run on a unit (sound, DSP load, eight copies, trig locks, Part changes, power cycle), listening,
-`npm run fx:audit`, `func_stops.py` on the new image, new screen captures (no control or screen changed) and the package.
+**Not done for 0.1.3:** trig locks and a power cycle on a unit, listening, `npm run fx:audit` and `func_stops.py` on the new image.
+
+### On a unit, 0.1.3, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; DSP peak 57 % on T1-T4 and 66 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (ringbank and everb) | no stop, no skipped frame, both Parts unchanged |
+| On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.2, two takes of each | closest pair of bars 104.6 dB below the signal; two takes of the old version: 104.6 dB; no gap, no skipped frame |
+| A Part saved with 0.1.2, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.3, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.2; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.2: the ring stops clear of Sidechain Compressor's key window (issue #696)
 

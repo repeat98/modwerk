@@ -128,9 +128,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.3 renders 0.1.2 bit for bit in the DSP emulator, on both cores, over every split position and moving knobs, for less than half of the instructions. 0.1.3 is not tested on a unit. Native render matches the JClones reference within 5.4e-4 at the JSFX's own level, with the Octatrack's AMP VOL gain staging compensated (+12 dB in, -12 dB out). The hardware report is 0.1.2's: devilfish707 compared the level fix with the JSFX on an Octatrack MKII and reported it working, then ran 0.1.2 for about three minutes on seven tracks with p-lock automation and scenes.",
+    "summary": "0.1.3 renders 0.1.2 bit for bit in the DSP emulator, on both cores, over every split position and moving knobs, for less than half of the instructions. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.3 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. Native render matches the JClones reference within 5.4e-4 at the JSFX's own level, with the Octatrack's AMP VOL gain staging compensated (+12 dB in, -12 dB out). The hardware report is 0.1.2's: devilfish707 compared the level fix with the JSFX on an Octatrack MKII and reported it working, then ran 0.1.2 for about three minutes on seven tracks with p-lock automation and scenes.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
       "verify.py: reference error at two input levels, the AMP VOL level match, silence, COLOR, stereo isolation and bit identity with 0.1.2 in sixteen copies on both cores",
       "benchmark.py: both cores, moving controls and all 16 trigger splits (0.1.2; not repeated for 0.1.3)",
@@ -139,24 +139,24 @@
       "Owner-reviewed functional hardware report"
     ],
     "qualification": {
-      "moduleVersion": "0.1.2-experimental",
-      "sourceSha256": "9b005a4f1a186cc7731c5bf973d59ebef9538190ac63fddba26f0e60c96c8646",
-      "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
+      "moduleVersion": "0.1.3-experimental",
+      "sourceSha256": "53eedd4ecc0bd60c81646d474ac22c9070c9a5fc1250309e1d42c5965fbaff08",
+      "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
       "cycles": [
         {
           "processor": "dsp",
-          "worstCase": 6130,
-          "maxConfiguration": 49040,
+          "worstCase": 1992,
+          "maxConfiguration": 15936,
           "maxInstances": 8,
           "budget": 49920,
           "unit": "cycles/block",
           "method": "static",
           "conditions": {
-            "parameterExtremes": "DRIVE/TRIM endpoints and defaults, every COLOR, at -2 dBFS and at the unit's 0.22 FS working level: reference render; straight-line stereo loop costs 295 code cycles/sample at all settings.",
-            "parameterModulation": "Both-core benchmark changes every active parameter at every 16-sample block; all 16 trigger splits. LFO, p-lock, CC and scene edits converge on these same parameter words. Hardware p-lock operation is author-reported.",
-            "modeSwitching": "COLOR branch paths are bounded; two processing calls per block cover a trigger split, with reselection init charged separately. NONE bypass reduces work. Part/recovery behavior was not measured on hardware.",
-            "maxLoad": "Eight inserts per core, FX1 and FX2 on each of four tracks, sixteen total. The static model includes control updates, a split and initialization; eight-FX2-instance render covers both cores. Standard dispatcher/streaming reserve is deducted from the core budget. Bus stalls are not measured.",
-            "inputConditions": "Reference render covers silence, impulses, steps and 220 Hz–12 kHz tones. The sample loop and saturating stores contain no signal-dependent control transfers; full-scale input has the same instruction path."
+            "parameterExtremes": "DRIVE and TRIM at both ends and at their defaults, every COLOR: 256 renders of 256 blocks. No path depends on a knob; the dearest block is 124.5 cycles a sample in the chip model.",
+            "parameterModulation": "Every knob moving every 16-sample block, with and without a trig split at positions 1 to 15. Locks, LFOs and scenes write the same parameter words.",
+            "modeSwitching": "COLOR only chooses constants before the sample loop. A trig split makes two calls a block and is in the figure. Re-picking the effect was not modelled.",
+            "maxLoad": "Eight copies on a core, FX1 and FX2 of four tracks: eight times the dearest block. The other core is the same. Bus stalls are not in the model.",
+            "inputConditions": "Full-scale noise and full-scale bursts. The sample loop has no branch on the signal."
           },
           "report": "evidence/cycles.md"
         }
@@ -164,11 +164,11 @@
       "memory": {
         "regions": [
           {
-            "name": "Program: 422 logical P words on each DSP core",
+            "name": "Program: 153 logical P words on each DSP core",
             "space": "dsp-p",
-            "words": 844,
+            "words": 306,
             "wordBits": 24,
-            "bytes": 2532,
+            "bytes": 918,
             "scope": "shared"
           },
           {
@@ -188,33 +188,34 @@
             "scope": "shared"
           },
           {
-            "name": "State and scratch: r7 +00..12, +20..25, +30..35",
+            "name": "State and loop words: r7 +00..0b",
             "space": "dsp-x",
-            "words": 31,
+            "words": 12,
             "wordBits": 24,
-            "bytes": 93,
+            "bytes": 36,
             "scope": "instance"
           }
         ],
-        "perInstanceBytes": 93,
-        "sharedBytes": 3008,
+        "perInstanceBytes": 36,
+        "sharedBytes": 1394,
         "maxInstances": 16,
-        "totalBytes": 4496,
-        "conditions": "Both-core logical allocation, including descriptor stride and COLOR formatter. Each 31-word state/scratch subset reuses an existing 256-word dispatcher block. No new Y buffer, heap, sample table, SDRAM or CPU RAM. Existing chooser/dispatcher scaffolding is accounted separately in evidence/memory.md; firmware storage packs DSP records into 3-byte words.",
+        "totalBytes": 1970,
+        "conditions": "Logical allocation on both cores. The 12 words of a copy use the 256-word block the instrument gives every effect slot. No Y memory, buffer, table, heap or sample RAM.",
         "report": "evidence/memory.md"
       },
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-10-02",
-        "tester": "devilfish707",
-        "sourceRevision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
-        "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-        "summary": "On an Octatrack MKII the author flashed OCTABAM7 (this source), played about three minutes with TapeHead on seven tracks under parameter-lock automation and scene changes, and reported it sounds the same as OCTABAM6, which had been compared with the JSFX and reported working after 0.1.1 saturated less.",
+        "testedOn": "2026-12-28",
+        "tester": "repeat98",
+        "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "summary": "On the owner's MKII, started from RAM on a development twin of base 0.8.13 with the release package as an unsaved trial: every knob turned end to end on T1 and T5 while playing, sixteen copies at once (eight on T1 to T4, eight on T5 to T8) with a DSP peak of 33 % and 42 %, and 60 Part changes between full sets. Nothing stopped and no frame was skipped. Recorded over USB: closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame",
         "limitations": [
-          "A listening report of about three minutes on seven tracks: not a measured hardware cycle, memory-canary, recording, recovery or maximum-load stress test.",
-          "Seven instances, not the sixteen-insert maximum the cycle model prices; no overload was reported, but none was measured either."
+          "Nobody has listened to 0.1.3 on a unit yet.",
+          "Not run: a saved project opened with it, a power cycle with it installed, an MKI and the whole test procedure.",
+          "The copies ran at the settings the effect starts with."
         ],
         "report": "evidence/hardware.md"
       },

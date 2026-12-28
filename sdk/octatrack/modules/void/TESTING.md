@@ -7,7 +7,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.2 against 0.1.1, 26 December 2026: the same sound for less DSP time
 
-**Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0 or 0.1.1, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0 or 0.1.1, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
 
 What changed: each stage (noise, filters, DRV, AM, WID, BAL) runs over the whole block instead of one long loop with a branch per stage per sample, and only the FDBK loop goes sample by sample. The three scratch buffers of 16 words lie in the instance's own block. The code for AB, CD, EXT and the physical input, which no setting could reach, is gone; it is still in `upstream/modules/void/void.asm`. r1 to r5 are set to step linearly at the start of every call, and init sets r5 so before it clears the state: 0.1.1 did not, and an r5 left wrapping by another effect would have kept part of the state uncleared. Knobs, tables, defaults and latency are unchanged.
 
@@ -33,21 +33,26 @@ Dearest setting: SRC TRCK, MODE 2, HPF and COLR closing, DRV and WID up, over lo
 
 A shared-table variant exists as a trial: 551 program words fewer. It is not in this version, because its cutoffs move by up to 0.22 % and its LFO rates by up to 0.33 %, so it is not the same sound sample for sample.
 
-### Instruction forms the chip has not run in VOID
+### Instruction forms new to the chip in VOID
 
 Compared with stock's DSP code, 32 other modules of this repository and 0.1.1, by operation, registers and parallel move. Every operation and every move below runs somewhere already; these pairs are new.
 
 - Moves: `x:(r5)+,b b,y1` (stock has `x:(r1)-,b b,y1`), `x:(r5),x0 a,y1` (Phaser has `x:(r1)+,x0 a,y1`), `p:(r5),x1` (Resonator).
 - With a parallel move: `asr a x1,x:(r)+`, `mac -y0,x0,b a,x1`, `mac x0,y1,a b,x0`, `mac x1,x0,b x:(r)+,a`, `mac y0,x0,a x:(r)+,b`, `mac y0,x0,b x:(r)+,a`, `mpy -x0,y1,a x:(r),x0`, `mpy y0,x0,a x:(r),x1`, `sub a,b x0,x:(r)+`, `sub x0,b x0,x:(r)+n`, `sub x1,b y1,x:(r)+`, `sub y1,b a,x:(r)+`, `tfr a,b x0,x:(r)+`, `tfr b,a x:(r)+,b`, `tfr x0,a a,y1`, `tfr x0,b x:(r)-,x0`, `tfr x1,a x:(r)+,x1`.
 
-### On a unit
+### On a unit, 0.1.2, 28 December 2026
 
-| Row | Result |
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
 |---|---|
-| Sound against 0.1.1, by recording and by ear | not tested |
-| DSP load and CPU price (`npm run device:price`) | not tested |
-| Eight on a core, trig splits, Part changes, Part reload | not tested |
-| Saved projects from 0.1.1, power cycle with it installed | not tested |
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 32 % on T1-T4 and 41 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (void and verberation) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.1, two takes of each | closest pair of bars 3.3 dB below the signal; two takes of the old version: 3.4 dB (its noise is new in every take, the level is the same); no gap, no skipped frame |
+| A Part saved with 0.1.1, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.2, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
 
 ## Build under test
 

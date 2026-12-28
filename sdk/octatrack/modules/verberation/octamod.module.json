@@ -203,9 +203,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 is the same sound from about 45 % less DSP work in the cycle model and 145 fewer program words: 40 instances in the DSP emulator equal 0.1.0 bit for bit (every TYPE and trig split, both cores, four copies a core, moving knobs, the stop kill, memory filled from two seeds), and every older gate passes. It is not tested on a unit. 0.1.0 passed the test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C) on 8 December 2026, steps 6 to 10, step 11 by hand; nobody listened to it there.",
-    "hardwareStatus": "historical",
-    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "summary": "0.1.1 is the same sound from about 45 % less DSP work in the cycle model and 145 fewer program words: 40 instances in the DSP emulator equal 0.1.0 bit for bit (every TYPE and trig split, both cores, four copies a core, moving knobs, the stop kill, memory filled from two seeds), and every older gate passes. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, four copies on each core at once with a FILTER on every FX1 at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. 0.1.0 passed the test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C) on 8 December 2026, steps 6 to 10, step 11 by hand; nobody listened to it there.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",

@@ -153,109 +153,29 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1 renders 0.1.0 bit for bit in the DSP emulator at a worst 186.5 instructions a sample instead of 305, and is not tested on a unit. 0.1.0: test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "summary": "0.1.1 renders 0.1.0 bit for bit in the DSP emulator at a worst 186.5 instructions a sample instead of 305. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. 0.1.0: test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures. The owner's listening, Keep and power cycle (step 12) are still to come.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
       "verify.py: bit-exact vs fet76_ref.fixed(), also in sixteen copies on both cores over every split, plus the model's ratio, attack, THD and release gates",
       "Worst-case cycles and exact memory on a unit",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
-    "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "c561661d9d7dc8ea4346f0b0252b307ef622522703690583e2dbde87e20377ab",
-      "cycles": [
-        {
-          "processor": "dsp",
-          "worstCase": 310,
-          "maxConfiguration": 1240,
-          "maxInstances": 8,
-          "budget": 3120,
-          "unit": "cycles/sample",
-          "method": "static",
-          "conditions": {
-            "parameterExtremes": "Static floor 310 a sample from the perf:audit record; measured 305 at the dearest case. The measured worst (305) includes the per-call knob decode and a trig split at every position, and stays under the floor. static: cycle_count.py measure() on the draft source: the per-sample loop (do n7,>f76_end) 166 words, two bsr f76_chan at 40 words a call charged inline, two counted inner loops (1 word x 24 more trips each): 310. measured: dsp_gate.py, one instance, 4,096 blocks, noise and bursts, defaults, dearest, every RATI and REV, moving, each unsplit and split 1-15 (256 renders): 292.50 unsplit, 305.00 with a split, in every case.",
-            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
-            "modeSwitching": "The measured run rendered every RATI and REV value. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
-            "maxLoad": "4 instances a core, 8 on both: 4 x 310 = 1240 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
-            "inputConditions": "The measured run: noise and full-scale bursts, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
-          },
-          "report": "evidence/performance.json"
-        }
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put FET76 on the master track's FX2 (or any track's FX1 or FX2) and play the pattern.",
+          "Raise INPT until the loud hits are held down, then bring the level back with OUTP. Try RATI ALL and ATK 127 for the hard, gritty sound; lower MIX for parallel limiting.",
+          "MIX 0 is an exact passthrough; selecting NONE removes the effect."
+        ]
+      },
+      "screenshots": [
+        "media/fet76-fx2-setup.png",
+        "media/fet76-fx2-page.png",
+        "media/fet76-fx1-setup.png"
       ],
-      "memory": {
-        "regions": [
-          {
-            "name": "DSP program, the package's effect on each core it runs on",
-            "space": "dsp-p",
-            "words": 544,
-            "wordBits": 24,
-            "bytes": 1632,
-            "scope": "shared"
-          },
-          {
-            "name": "DSP state per instance, the package's state words",
-            "space": "dsp-x",
-            "words": 132,
-            "wordBits": 24,
-            "bytes": 396,
-            "scope": "instance"
-          },
-          {
-            "name": "ColdFire code and data of the USB package",
-            "space": "cpu-ram",
-            "words": 816,
-            "wordBits": 8,
-            "bytes": 816,
-            "scope": "shared"
-          }
-        ],
-        "perInstanceBytes": 396,
-        "sharedBytes": 2448,
-        "maxInstances": 8,
-        "totalBytes": 5616,
-        "conditions": "From the header of the USB package d31be0ab (ABI 6). Its per-sample scratch words are inside its state; its subroutines (bsr) use only the DSP's hardware stack. It touches no Y memory, keeps no delay buffer and reuses no stock block.",
-        "report": "TESTING.md"
-      },
-      "imageSha256": "d31be0ab0ce2ee561122777e21cd2c84170c14809e2057578b5f6e7227cc649b",
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKII",
-        "testedOn": "2026-12-08",
-        "tester": "repeat98",
-        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
-        "imageSha256": "d31be0ab0ce2ee561122777e21cd2c84170c14809e2057578b5f6e7227cc649b",
-        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package d31be0ab built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0.1 % of a frame, the instance curve first 3.3, each 0.1, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
-        "limitations": [
-          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
-          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
-          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
-          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
-          "Not done: how it sounds, by ear (the owner's step 12).",
-          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
-          "Not done: it beside other modules installed on a unit.",
-          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
-          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
-        ],
-        "report": "TESTING.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Quick tutorial",
-          "steps": [
-            "Put FET76 on the master track's FX2 (or any track's FX1 or FX2) and play the pattern.",
-            "Raise INPT until the loud hits are held down, then bring the level back with OUTP. Try RATI ALL and ATK 127 for the hard, gritty sound; lower MIX for parallel limiting.",
-            "MIX 0 is an exact passthrough; selecting NONE removes the effect."
-          ]
-        },
-        "screenshots": [
-          "media/fet76-fx2-setup.png",
-          "media/fet76-fx2-page.png",
-          "media/fet76-fx1-setup.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
+      "screenshotStyle": "black-and-white"
     }
   },
   "license": {

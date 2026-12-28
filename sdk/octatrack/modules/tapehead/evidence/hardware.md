@@ -1,4 +1,24 @@
-# TapeHead author-reported hardware operation
+# TapeHead on hardware
+
+## 0.1.3-experimental: the owner's unit
+
+Tester: **repeat98**, 28 December 2026, Octatrack MKII, OS 1.40C. Development twin
+of base 0.8.13 (identity `2db94123…`, MAIN image `d151911c…`) started from RAM; the
+release package ran as an unsaved trial. Nothing was flashed.
+
+Every knob was turned end to end while playing, on T1 and T5. Sixteen copies then
+played at once, eight on T1 to T4 and eight on T5 to T8, at the settings the effect
+starts with: DSP peak 33 % and 42 %. 60 Part changes between full sets of TapeHead
+and FET76 followed. Nothing stopped and no frame was skipped. The CPU price reads
+0 % of a frame.
+
+Recorded over USB with DRIVE 90, two takes each of 0.1.2 and 0.1.3: the closest bars
+of the two versions differ 112.3 dB below the signal, two takes of 0.1.2 by 112.9 dB.
+
+Limits: nobody has listened to 0.1.3 on a unit. A saved project, a power cycle with
+it installed, an MKI and the whole test procedure were not run.
+
+# Earlier versions: author-reported operation
 
 ## 0.1.2-experimental: the input level
 

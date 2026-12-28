@@ -2,7 +2,7 @@
 
 ## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
 
-**Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/`.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/`.
 
 What changed: one loop body serves left and right, the knob values stay in registers and one six-word table, CRSH's rate is one shift instead of seven steps, and the sample loop finds LIM's peak itself. r1, r3 and r4 are set to step linearly at the start of every call, so an effect before SHATTER cannot leave them wrapping. Knobs, the FOLD table, defaults and latency are unchanged. The DSP source is `shatter.asm`; `upstream/` is the unchanged import.
 
@@ -46,7 +46,7 @@ Found while comparing, and left as it is because this version keeps the sound. C
 
 0.1.1 still needs its own reading.
 
-### Instruction forms the chip has not run in SHATTER
+### Instruction forms new to the chip in SHATTER
 
 Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, by operation, registers and parallel move. Every operation and every move below runs somewhere already; these pairs are new.
 
@@ -54,14 +54,19 @@ Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, b
 - The move `b,x:(r)+ b,y0` alone; stock runs it beside a `mac` and a `tfr`.
 - A `do` inside the sample loop that ends one instruction before it. Stock has the same.
 
-### On a unit
+### On a unit, 0.1.1, 28 December 2026
 
-| Row | Result |
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
 |---|---|
-| Sound against 0.1.0, by recording and by ear | not tested |
-| DSP load and CPU price (`npm run device:price`), in a Part that names SHATTER nowhere else | not tested |
-| Eight on a core, trig splits, Part changes, Part reload | not tested |
-| Saved projects from 0.1.0, power cycle with it installed | not tested |
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 37 % on T1-T4 and 45 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (fuzzbox and shatter) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 120.4 dB below the signal; two takes of the old version: 119.8 dB; no gap, no skipped frame |
+| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Version 0.1.0-experimental
 

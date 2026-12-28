@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.1-experimental: the same comb for less DSP (26 December 2026)
 
-Not tested on a unit: everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results further down are 0.1.0's.
+Everything up to the unit table ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results further down are 0.1.0's.
 
 What changed is `tuned_comb.asm`: a split frame's first call no longer solves the pitch (the main call does), the first solve and the clearing of the lines are spread over an instance's first six frames, and the sample loop and the solve are shorter. Controls, defaults, the effect id and saved values are 0.1.0's.
 
@@ -32,7 +32,21 @@ The model is not a measurement: on the owner's MKII 0.1.0 read 231.3 cycles a sa
 
 Every instruction form in the new code has run in stock's code or a released module (disassembly compared, 936 instructions; 22 of the forms only with other registers of the same class).
 
-Still to do on a unit: the test procedure, T1 and T5, eight copies on one core, FX2 of T3 and T7 beside three others, Part changes with several copies, knob locks and LFOs with trigs, a recording against 0.1.0, a project saved with 0.1.0, listening, and the cost reading with moving knobs.
+Still to do on a unit: knob locks and LFOs with trigs, a project saved with 0.1.0, listening, and the cost reading with moving knobs.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 46 % on T1-T4 and 55 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (tuned-comb and cassettebox) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 119.7 dB below the signal; two takes of the old version: 118.5 dB; no gap, no skipped frame |
+| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Gates (software)
 

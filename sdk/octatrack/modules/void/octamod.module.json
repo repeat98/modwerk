@@ -175,15 +175,32 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 has not run on a unit. In the DSP emulator it is 0.1.1 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0 and 0.1.1.",
-    "hardwareStatus": "historical",
-    "evidenceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+    "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.1 sample for sample, over every mode, moving knobs, trig splits, both cores and eight copies on one core. The unit results in TESTING.md belong to 0.1.0 and 0.1.1.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
       "verify.py: BAL 1/64/127 + LFO/TRCK scrape gates vs void_ref.py, identity.py against 0.1.1",
       "evidence/performance.json: chip model + perf.py bench/stress",
       "0.1.1 on a unit: evidence/cpu-price.json and evidence/frame-cost.json, 2026-12-04",
-      "Unit: load reading, eight on a core, sound against 0.1.1, saved projects, power cycle"
-    ]
+      "Unit, 28 December 2026: load reading, eight on a core, sound against 0.1.1; saved projects and a power cycle are still to come"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Scrape a track with noise",
+        "steps": [
+          "On an audio track, hold FUNC and press FX2, turn LEVEL to VOID and press YES.",
+          "Press FX2: raise BAL and RATE for LFO scrape; shape with COLR and HPF; add DRV or FDBK on the noise only.",
+          "FUNC+FX2 for MODE, ATK, WID and SRC. SRC TRCK follows the track level.",
+          "BAL 0 or NONE in FX SETUP returns to dry."
+        ]
+      },
+      "screenshots": [
+        "media/ot-chooser.png",
+        "media/ot-page1.png",
+        "media/ot-setup.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
   },
   "license": {
     "spdx": "MIT",

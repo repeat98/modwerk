@@ -10,7 +10,7 @@ Source pin: `sambanks/octabam` `fb2e276616b2cebef5a38e9b0281566166b82b2c` (`modu
 
 ## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
 
-**Not tested on a unit.** Everything in this section ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
 
 What changed: one loop body serves left and right, the four band-passes run in a loop inside it instead of eight subroutine calls, constants stay in registers, one table lookup serves DECY, SCAL and the four PITs, and the sample loop finds LIM's peak itself. LIM's gain pass is one loop instead of two. r1 to r5 are set to step linearly at the start of every call. Knobs, tables, defaults and latency are unchanged. State is 58 words ($00 to $39) in a new order.
 
@@ -34,7 +34,7 @@ Dearest setting in all rows: SCAL, LIM and all GN at 127 over loud noise. Silenc
 | `perf.py bench` | worst 209.44 instructions a sample above NONE, 0.67 of SPRING REV's 314.19 (CHORUS 293.06, DJ EQ 330.94) |
 | `perf.py stress`, now eight copies per core (FX1 and FX2 of all tracks), 2 s | no stray write, no clobber, no hang; peak 1,681 executed instructions a sample per core |
 
-### Instruction forms the chip has not run in RINGBANK
+### Instruction forms new to the chip in RINGBANK
 
 Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, by operation, registers and parallel move.
 
@@ -42,14 +42,19 @@ Compared with stock's DSP code, 32 other modules of this repository and 0.1.0, b
 - Known operation and known parallel move, not seen together: `add a,b x:(r3)+,y0`, `asl a (r3)-n3`, `cmp y0,b n1,b`, `mac y0,x0,a #N,b`, `mac y0,x0,a x1,b`, `maxm a,b a,x:(r0)+`, `mpy x1,y0,b r5,a`, `mpy y0,x0,a n2,y0`, `mpy y0,x0,a n4,y1`, `sub x0,b n0,y0`, `sub y1,a r1,r5`, `sub y1,b x0,a`, `sub y1,b x1,a`, `tfr y1,b x0,a`.
 - Three nested `do` loops. Stock nests three as well.
 
-### On a unit
+### On a unit, 0.1.1, 28 December 2026
 
-| Row | Result |
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
 |---|---|
-| Sound against 0.1.0, by recording and by ear | not tested |
-| DSP load and CPU price (`npm run device:price`) | not tested |
-| Eight on a core, trig splits, Part changes, Part reload | not tested |
-| Saved projects from 0.1.0, power cycle with it installed | not tested |
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 57 % on T1-T4 and 68 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (ringbank and everb) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 93.3 dB below the signal; two takes of the old version: 93.1 dB; no gap, no skipped frame |
+| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Before the unit (host)
 

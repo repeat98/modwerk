@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.1: the same sound for fewer DSP cycles, 26 December 2026
 
-Everything in this section ran on a Mac, in the DSP emulator and the chip's cycle model. **0.1.1 is not tested on a unit.** The sections after it are 0.1.0's record.
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's cycle model. The sections after it are 0.1.0's record.
 
 | | 0.1.0 | 0.1.1 |
 |---|---:|---:|
@@ -35,7 +35,21 @@ What changed in `fet76.asm`:
 
 Against 0.1.0's assembled code in a composed image: `verify_ident.py`, 67 of 67 renders identical, on both payloads. Another 96 renders of 400 blocks with random signals, random moving knobs and splits 0 to 15: identical. Eight copies on one core at once render what each renders alone. Two seconds of eight copies on each core in turn, with every knob moving every block and the write guard on: no stray write, no clobber.
 
-Instruction forms: every operation and every parallel move was looked up in the OS's own DSP code and in the released modules' sources. All of them are in one or the other. 52 whole pairs are new although both halves are known. An emulator cannot prove those: a unit has to.
+Instruction forms: every operation and every parallel move was looked up in the OS's own DSP code and in the released modules' sources. All of them are in one or the other. 52 whole pairs are new although both halves are known. An emulator cannot prove those; they ran on the unit (below).
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 52 % on T1-T4 and 60 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (tapehead and fet76) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 113.4 dB below the signal; two takes of the old version: 114.8 dB; no gap, no skipped frame |
+| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## Render gates (computer, not hardware), 0.1.0
 

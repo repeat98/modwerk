@@ -2,7 +2,7 @@
 
 ## 0.1.1: the same tape for fewer DSP cycles (26 December 2026)
 
-Everything in this section ran on a Mac, in the DSP emulator and the chip's cycle model. **0.1.1 is not tested on a unit.** The sections after it are the record of 0.1.0.
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's cycle model. The sections after it are the record of 0.1.0.
 
 | One copy, the dearest setting | 0.1.0 | 0.1.1 |
 |---|---:|---:|
@@ -41,7 +41,21 @@ What ran on this engine:
 
 Instruction forms: every instruction, with its parallel move and registers, is in the OS's own DSP code or in a released package's. None is new. Four are only in Resonator 0.1.3 or Johnson Johnson 0.1.2: `mpy x0,y1,a` and `mac x0,y1,a` with `x:(r3)+,y1`, `mac y1,x1,a b,x:(r1)`, `tfr y0,b b,x:(r1)+n1`.
 
-Open: 0.1.0 read above this model on a unit, for a reason nobody has shown. A unit reading of 0.1.1 is worth having before eight copies a core are promised. Not done: anything on a unit, listening, the CPU price and frame cost of this version.
+Open: 0.1.0 read above this model on a unit, for a reason nobody has shown. Eight copies of 0.1.1 on a core ran on the unit (below); its cycles a copy were not read there. Not done: listening.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; DSP peak 52 % on T1-T4 and 60 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (tuned-comb and cassettebox) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 9.7 dB below the signal; two takes of the old version: 9.6 dB (its wow, flutter and hiss are drawn at random; HISS 0: 34.3 against 38.7 dB); no gap, no skipped frame |
+| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## 0.1.0-experimental
 

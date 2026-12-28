@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.1-experimental: the same grains for less DSP (26 December 2026)
 
-Not tested on a unit. Everything in this section ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.0.
+Everything up to the unit table ran on a Mac, in the DSP emulator (`dsp_host`) or the cycle model (`sdk/cycle-scan`). Unit results below belong to 0.1.0.
 
 What changed:
 
@@ -20,7 +20,7 @@ What changed:
 | Program words | 1,815 | 1,659 |
 | State words | 130 | 130 |
 
-The dearest blocks come from a hill climb over some 5,000 random patterns (`verify.climbed` replays the dearest: ORBIT and SPARK with SHAP 0, a trig split at 12), so a dearer block may exist. The package declares 425 cycles a sample as a unit figure: the model's dearest split block, above what the unit read. On the owner's MKII (28 December 2026, base 0.8.13 started from RAM, D01 playing, one to three copies a core on FX2) each further copy took 258 to 262 cycles on T1-T4 and 241 to 257 on T5-T8 as picked, and 249 and 241 at one busy SPARK setting. The hill climb's own dearest pattern was not set on the unit. At 425, four copies a core fit beside a FILTER on every FX1.
+The dearest blocks come from a hill climb over some 5,000 random patterns (`verify.climbed` replays the dearest: ORBIT and SPARK with SHAP 0, a trig split at 12), so a dearer block may exist. The package declares 425 cycles a sample as a unit figure: the model's dearest split block, above what the unit read. On the owner's MKII (28 December 2026, base 0.8.13 started from RAM, D01 playing, one to three copies a core on FX2) each further copy took 258 to 262 cycles on T1-T4 and 241 to 257 on T5-T8 as picked, 249 and 241 at one busy SPARK setting, and 261 and 253 with ORBIT and the hill climb's own dearest knobs. At 425, four copies a core fit beside a FILTER on every FX1.
 
 | Check | Result |
 | --- | --- |
@@ -62,7 +62,23 @@ Before the first third of a second fills the ring, the grains can play what the 
 
 **Instruction forms.** 53 combinations of an operation and a parallel move are in neither the stock OS nor another released module. Taken apart, all but a few of the halves are: `tgt` and `tge` between address registers (stock uses `tne`), `sub x,a` and `sub x,b` (stock uses `sub y`), `x1,nN`, `y0,x:(rN)-`, and two moves that read X and use Y at once with b. The emulator cannot prove these on the chip.
 
-Still to do on a unit, before anything else: every knob swept on T1 while it plays, which is where the earlier build stopped. Then T1 and T5, four copies on one core, a project saved with 0.1.0, and the price readings. The pictures are 0.1.0's.
+Every knob swept on T1 while it plays, which is where the earlier build stopped, ran first on the unit and held. Still to do on a unit: a project saved with 0.1.0 and listening.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted but for the recordings.
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Four on a core on FX2 with a FILTER on every FX1, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 8 played; DSP peak 57 % on T1-T4 and 65 % on T5-T8, no skipped frame |
+| Cost of one more copy, cycles a sample (T1-T4 and T5-T8) | 259 and 249 as picked, 261 and 252 at the dearest settings of the model |
+| 60 Part changes while playing between full sets (grainbox and tapehead) | no stop, no skipped frame, both Parts unchanged |
+| On every FX2 with Sidechain Compressor keying T1 from T5 and T5 from T1 | 8 of 8 played, no skipped frame |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 17 dB below the signal; two takes of the old version: 12.9 dB (its grains are drawn at random); no gap, no skipped frame |
+| A Part saved with 0.1.0, in the emulator (`ot_emu`, on the Mac) | kept its effect and every stored byte with 0.1.1, and played without a fault |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
 
 ## On the unit
 
