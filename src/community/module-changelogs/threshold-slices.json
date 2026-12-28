@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.5-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "First release: CREATE THRESHOLD SLICES on the AED SLICE menu cuts a sample where its level rises, one slice for each hit.",
+      "Turn A for the threshold, B for the shortest gap and C for the channel. The popup shows how many slices you will get.",
+      "YES asks the usual CREATE SLICES or REPLACE SLICES question. NO leaves your slices alone.",
+      "A result past 64 slices is refused, and your old slices stay. Raise the threshold or the gap.",
+      "Known issue: a long sample takes minutes to scan, and PLAY or STOP closes the popup. Press STOP first: slices written while the pattern plays are not heard."
+    ]
+  }
+]

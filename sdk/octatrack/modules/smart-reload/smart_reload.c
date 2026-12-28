@@ -38,6 +38,11 @@
 #define UI_QUEUE   0x460d17aeu
 #define EV_SCENE_A 0x400c0c43u
 #define EV_SCENE_B 0x400c0c42u
+#define STOCK_TEXT 0x400b41aau   /* the format both callers give sprintf after a reload: PART n RELOADED, 17 bytes */
+#define MESSAGE    0x4005a2b8u   /* (text, 60ths of a second): stock's message box, in the UI task; it draws the text at once */
+#define MESSAGE_BOX 0x460d1e70u  /* its window, 0 while none is open */
+#define MESSAGE_TIME 0x30u       /* as long as Kits shows its own; stock's reload uses 0x18 */
+#define TEXT_BYTES 20u           /* the longer of the two texts with its 0; stock's own buffers hold 32 or more */
 
 #ifdef SR_HOST
 uint8_t host_rd8(uint32_t a);
@@ -46,12 +51,14 @@ void host_scenes_changed(void);
 void host_scene_sound(unsigned bank, unsigned part, unsigned scene, unsigned side);
 void host_post_event(uint32_t q, uint32_t e);
 unsigned host_stock_reload(unsigned part);
+void host_message(const char *text, unsigned time);
 #define rd8(a) host_rd8(a)
 #define wr8(a, v) host_wr8((a), (v))
 static void scenes_changed(void) { host_scenes_changed(); }
 static void scene_sound(unsigned bank, unsigned part, unsigned scene, unsigned side) { host_scene_sound(bank, part, scene, side); }
 static void post_event(uint32_t q, uint32_t e) { host_post_event(q, e); }
 static unsigned stock_reload(unsigned part) { return host_stock_reload(part); }
+static void message(const char *t, unsigned time) { host_message(t, time); }
 #else
 static uint8_t rd8(uint32_t a) { return *(volatile uint8_t *)a; }
 static void wr8(uint32_t a, uint8_t v) { *(volatile uint8_t *)a = v; }
@@ -61,6 +68,7 @@ static void scene_sound(unsigned bank, unsigned part, unsigned scene, unsigned s
     ((void (*)(unsigned, unsigned, unsigned, unsigned))SCENE_SOUND)(bank, part, scene, side);
 }
 static void post_event(uint32_t q, uint32_t e) { ((void (*)(uint32_t, uint32_t))POST_EVENT)(q, e); }
+static void message(const char *t, unsigned time) { ((void (*)(const char *, unsigned))MESSAGE)(t, time); }
 unsigned sr_stock_reload(unsigned part);     /* below: stock's reload, entered past the site */
 static unsigned stock_reload(unsigned part) { return sr_stock_reload(part); }
 #endif
@@ -148,35 +156,87 @@ static unsigned row_scenes(unsigned part)
     return done;
 }
 
-/* Stock's two callers of RELOAD PART, by the address each call returns to: the main screen's FUNC + CUE (the jsr at
- * 0x4005e05a) and the Part menu's RELOAD (0x4002dd56). Any other caller (a module's own reload: Kits' RELOAD KIT,
- * Temp Save's undo) gets stock's reload only, as it expects. */
+/* The text both of stock's callers format and show right after the reload: their two references to STOCK_TEXT point here
+ * (manifest.py), so the message needs no second window. Every way to either reference runs sr_reload
+ * first, which fills it: ROW SCENES RELOADED when a scene of the row was put back, else stock's own text. sprintf ignores
+ * the Part's number, which the first has no place for. The words it starts with show only if the module is installed while a reload is
+ * under way: stock then returns to a caller that names this text before sr_reload ever ran. */
+char sr_text[TEXT_BYTES] = "PART RELOADED";
+static const char ours[TEXT_BYTES] = "ROW SCENES RELOADED";
+static void set_text(unsigned scenes)
+{
+    for (unsigned i = 0; i < TEXT_BYTES; ++i) {
+        char c = scenes ? ours[i] : (char)rd8(STOCK_TEXT + i);
+        sr_text[i] = c;
+        if (!c) break;
+    }
+    sr_text[TEXT_BYTES - 1u] = 0;
+}
+
+/* Which reloads bring the row's scenes back: the one FUNC + CUE asks for and the Part menu's RELOAD.
+ * Stock's two callers are known by the address each call returns to (the jsr at 0x4005e05a and at 0x4002dd56). A module
+ * may replace stock's FUNC + CUE handler and call the reload from its own code (a Kit reloaded): cue_pressed finds that key press
+ * among the callers. Any other reload (Temp Save's undo, a Kit loaded from a list) stays stock's alone, as its caller
+ * expects. */
 #define FROM_FUNC_CUE   0x4005e060u
 #define FROM_PART_MENU  0x4002dd5cu
+#define KEY_ANSWERED    0x40031922u  /* where every key handler returns to: stock's one call for a press (0x40031920) */
+#define KEY_CUE         0x2au         /* its first argument, the key; the second is not 0 for a press */
+#define CALLERS_BYTES   256u         /* how far up the stack to look; Kits' reload is about 60 bytes below the call */
 
-/* Stock's RELOAD PART, stepped into at its entry: the reload first, then, for stock's own two callers, the row's
- * scenes. Stock's result goes back to its caller unchanged (0: the Part had nothing saved to reload). */
-unsigned sr_reload(unsigned part, uint32_t from)
+/* Whether this reload runs inside the answer to a CUE press: the return address into stock's key dispatch, then the key
+ * and the press, on the stack above. Without FUNC a CUE press reloads nothing. Only reads: nothing of the key tables is
+ * changed, so nothing in stock's own copy of them can point into a module that was removed. */
+static unsigned cue_pressed(uint32_t sp)
+{
+    for (uint32_t a = sp; a < sp + CALLERS_BYTES; a += 2)
+        if (rd32(a) == KEY_ANSWERED && rd32(a + 4) == KEY_CUE && rd32(a + 8)) return 1;
+    return 0;
+}
+
+/* A module that answers FUNC + CUE itself shows its own message after the reload (Kits: KIT RELOADED), which sr_text does
+ * not reach. When a scene of the row came back, the next UI tick, in the same task and so after that handler ended, puts
+ * ROW SCENES RELOADED in its place, once, and only while a message is open. It does not ask whose: one that another
+ * module or a second key opened within that 60th of a second is replaced too. */
+static uint32_t say = 0;
+void sr_tick(void *api)
+{
+    (void)api;
+    if (!say) return;
+    say = 0;
+    if (rd32(MESSAGE_BOX)) message(ours, MESSAGE_TIME);
+}
+
+/* Stock's RELOAD PART, stepped into at its entry: the reload first, then, for FUNC + CUE and the Part menu, the
+ * row's scenes. Stock's result goes back to its caller unchanged (0: the Part had nothing saved to reload). */
+unsigned sr_reload(unsigned part, uint32_t from, uint32_t sp)
 {
     unsigned rc = stock_reload(part);
-    if (from != FROM_FUNC_CUE && from != FROM_PART_MENU) return rc;
-    if (rc) row_scenes(part & 3u);
-    else note(WHY_NOTHING_SAVED, rd32(ARR_ROW), 0, 0, 0, part);
+    unsigned stocks = from == FROM_FUNC_CUE || from == FROM_PART_MENU;
+    if (!stocks && !cue_pressed(sp)) return rc;
+    if (rc) {
+        unsigned scenes = row_scenes(part & 3u);
+        set_text(scenes);
+        say = !stocks && scenes;
+    }
+    else note(WHY_NOTHING_SAVED, rd32(ARR_ROW), 0, 0, 0, part);   /* stock shows its other text */
     return rc;
 }
 
 #ifndef SR_HOST
 /* The site's jmp lands here with the caller's frame as at stock's entry: the return address at (sp), the Part's number
- * at 4(sp). sr_reload gets both. sr_stock_reload replays the two instructions the site displaced and runs the rest of
+ * at 4(sp). sr_reload gets both, and that sp. sr_stock_reload replays the two instructions the site displaced and runs the rest of
  * stock's reload. */
 __asm__(
     "\t.text\n"
     "\t.globl sr_reload_entry\n"
     "sr_reload_entry:\n"
-    "\tmove.l (%sp),-(%sp)\n"
-    "\tmove.l 8(%sp),-(%sp)\n"
+    "\tmove.l %sp,%d0\n"
+    "\tmove.l %d0,-(%sp)\n"
+    "\tmove.l 4(%sp),-(%sp)\n"
+    "\tmove.l 12(%sp),-(%sp)\n"
     "\tjsr sr_reload\n"
-    "\taddq.l #8,%sp\n"
+    "\tlea 12(%sp),%sp\n"
     "\trts\n"
     "\t.globl sr_stock_reload\n"
     "sr_stock_reload:\n"
