@@ -32,7 +32,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/README.md",
       "sourceSha256": "1a8b29da8f007d16b5d37711eca62dc26c14f5bc8fd82b9401eac01db100c16d",
-      "vendoredSha256": "e8d7f06b9287217a57d4c0f7342d17cb8895d4a707ad4775988375ea9b5e7dcc",
+      "vendoredSha256": "49469c50c6fd5ddfc183052a5270067536aa67c0b5d5b465ffa83cbbda62ffd9",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {
@@ -40,6 +40,11 @@
           "documentationOnly": true,
           "previousVendoredSha256": "3caeb6a18333032f548b9974d232bea85caa6aee2cfd7a08991b81623362f16d",
           "reason": "Document the reviewed audio preview from PR #406; original upstream and import fingerprints retained. Firmware source and qualification are unchanged."
+        },
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "e8d7f06b9287217a57d4c0f7342d17cb8895d4a707ad4775988375ea9b5e7dcc",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
         }
       ]
     },
@@ -49,8 +54,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/TESTING.md",
       "sourceSha256": "23c1625ef1215147ad3ec33c38b2e97f6ad2c9cd9b97ef477db9e7052ac74020",
-      "vendoredSha256": "f3e6649e2e98e25494d942e7847058b26da12086e2567cac88c1ae1e3fa8a666",
-      "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft"
+      "vendoredSha256": "fa342982377740ae8ad730d3664c95bef397bfdec3daf79c8b7c677bb53afb07",
+      "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "f3e6649e2e98e25494d942e7847058b26da12086e2567cac88c1ae1e3fa8a666",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/benchmark.py",
