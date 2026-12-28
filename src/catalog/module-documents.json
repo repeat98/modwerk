@@ -11753,6 +11753,7 @@
           "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md); over USB the base assigns the live id.",
           "Every knob glides to its new value within a few milliseconds; DELTA switches at once.",
           "Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.",
+          "Beside Sidechain Compressor, a project that opens on a Part with PUSH PULL and several more effects on T5-T8 can show SIDECHAIN PAUSED / DSP MEMORY; README says what brings the sidechain back.",
           "TUBE adds its harmonics without oversampling, to the part below 3 kHz only: they hardly fold back unless the boosted signal passes full scale (TESTING.md, Sound quality)."
         ]
       },
@@ -11904,8 +11905,8 @@
               "The soak played with the module installed but on no track, and its knob and level messages left the Part unchanged: it shows pattern changes, starts and stops, not knobs moved over MIDI.",
               "Not run on a unit with this package: MAIN and CUE recorded for dropouts (no USB audio on the test base).",
               "Not run on a unit with this package: MIDI control, scenes and recording.",
-              "Run beside Bus Comp only; beside the other modules: not run on a unit with this package.",
-              "Not run on a unit with this package: a Part or project saved with it and reloaded, a Keep and a power cycle.",
+              "The procedure ran with it alone and the listening with Bus Comp only. Kept beside ten other modules on the author's own base be884ac6; not run beside the rest.",
+              "Kept on the author's own base be884ac6 and a project with it reopened after restarts by the author's report; its knob values were not compared one by one after a power cycle.",
               "Run on the development twin of base 0.8.12, not on the released base flashed; not on an MKI."
             ],
             "report": "TESTING.md"

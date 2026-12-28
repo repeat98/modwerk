@@ -16,7 +16,7 @@ Page 1:
 - **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
 - **HBA** (0–127, default 0): high boost with a gentle shelf cut above it. Flat at 0, a peak of about +12 dB at 127 (+18 to +20 dB with HQ sharp, +8 to +9 dB with it broad), evenly in dB along the knob.
 
-SETUP page (press FX1 or FX2 again, or hold FUNC and press it):
+SETUP page (press FX1 or FX2 twice quickly, or hold FUNC and press it):
 
 - **TUBE** (0–127, default 0): tube colour. It adds a 2nd and a little 3rd harmonic to the part below 3 kHz, beside the signal, so the bass keeps its weight; off at 0, at 127 a loud bass's 2nd harmonic sits about 11 dB under it. The highs pass untouched.
 - **OUT** (−64…+63, default 0): output level (OUT/64)², silence at −64, 0 dB at 0, +12 dB at +63.
@@ -39,7 +39,8 @@ Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and 
 ## Compatibility and limitations
 
 - Needs Modwerk base 0.8.11. Bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.
-- Installs beside every other module and the base (`modules:compat`). Over USB the base gives it its effect id; there is no free id left for a card build.
+- Shares no patch, key or screen with any other module or the base (`modules:compat`). Beside Analog BD: not tested. Over USB the base gives it its effect id; there is no free id left for a card build.
+- **Beside Sidechain Compressor:** PUSH PULL takes a big piece of the DSP memory. If a project opens on a Part with it and several more effects on T5–T8, SIDECHAIN PAUSED / DSP MEMORY can appear: the sidechain stops and COMPRESSOR loses its KEY and MON. What brought it back on the author's MKII: with the sequencer stopped, stay about a minute on a pattern of a Part without PUSH PULL, then go back. It can return after a power cycle.
 - Every knob glides to its new value within a few milliseconds, so locks, scenes and Part changes do not click. DELTA switches at once.
 - TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It adds the 2nd and 3rd harmonics of the part below 3 kHz. They hardly fold back, until a hot bass with LBA up drives it past full scale: there it clips and adds higher harmonics too. Turn the track down before it for a cleaner tone.
 - Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.

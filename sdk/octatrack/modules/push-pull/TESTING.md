@@ -155,7 +155,14 @@ A second review by a fresh agent found one fault in 090c102b: when a trig moved 
 - By hand, on T1 FX2 and T5 FX1 with different settings: each kept its own values; all eight knobs reached both ends while playing; Part 1, 2 and 1 again while playing kept them; the main and SETUP pages looked as the README says. SETUP opens on a quick double press of the FX key; a second press a second later does not open it.
 - Listened to by the author on F03 (PUSH PULL on T1 FX2, Bus Comp on T8 FX1): "listened to both modules, all OK".
 - Afterwards the unit was as before: Parts of bank F byte for byte, no module left, no new crash or stall record.
-- Not tested with this package: MAIN and CUE recorded for dropouts (no USB audio on this base), MIDI control, scenes, recording, other modules beside it than Bus Comp, a Part or project saved and reloaded, a Keep and a power cycle.
+
+### Kept on the unit (28 December 2026, MKII, OS 1.40C, flashed base be884ac6: the author's own build of 0.8.11 with two base fixes)
+
+- Package 9fb521dd kept with ten other modules (Songbook, Arr Rows, Smart Reload, Mute Modes, Play Modes, Kits, Defrost, Bus Comp, Quick Resampling, Sidechain Compressor). The first cold start brought all eleven back.
+- The author's own project, which uses PUSH PULL, was saved and later opened again after restarts. In the last test three restarts in a row passed, by the author's report: the project was in place each time. An earlier restart that day opened one bank blank; the card's copy was right. No link to PUSH PULL was found and the cause is not proven: the unit may have been switched off before the project had finished loading.
+- **SIDECHAIN PAUSED / DSP MEMORY** appeared beside Sidechain Compressor on the pattern whose Part has PUSH PULL. After a minute stopped on a pattern without it, and back, KEY and MON were there again (author's report). It returned after a restart on that pattern, and not after restarts on the pattern without PUSH PULL.
+- Why, seen in the emulator with sound (not hardware evidence): PUSH PULL's 1484 words sat at the top of the T5-8 DSP memory, where the Sidechain engine needs 710 words. It moves down only into one free run of 1484, and 1232 were free. After a pattern without PUSH PULL the engine takes the top first and both fit.
+- Not tested with this package: its knob values compared one by one after a power cycle, MAIN and CUE recorded for dropouts, MIDI control, scenes, recording, the sidechain's ducking heard beside it.
 
 ## Stock flows
 
@@ -165,7 +172,7 @@ Not tested.
 
 The earlier package 83cfa048: The hardware results of 14 and 15 December are on base 0.8.6 or its development twin 355cfdfa; those of 22 December on the personal 0.8.10 twin. A released base 0.8.7 or later: not tested on a unit.
 
-Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's personal base 0.8.11; the released 0.8.11: not tested. Package 9fb521dd ran on 28 December on the development twin of the released 0.8.12, loaded into RAM; that base flashed: not tested. It needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
+Package 090c102b ran on a unit on 26 December 2026, on a twin of the author's personal base 0.8.11; the released 0.8.11: not tested. Package 9fb521dd ran on 28 December on the development twin of the released 0.8.12, loaded into RAM; that base flashed: not tested. The same day it was kept on the author's flashed base be884ac6. It needs a base with the FX page fix of #3125. DELTA names stock's two-state switch (`0x40046f10`), and by the source of bases 0.8.7 to 0.8.10 (`recipe_end` in `fxpage.c`) such a page is refused, so PUSH PULL would install and be missing from the FX lists there. The author's personal build 1d3b2866 (above, same DELTA) was listed and worked on the MKII with that fix on base 0.8.10 (`6627789e`, flashed 21 December 2026).
 
 ## Performance
 
