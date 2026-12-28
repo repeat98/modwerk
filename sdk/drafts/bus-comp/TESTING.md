@@ -4,6 +4,17 @@ Only what was run is recorded here, with the build and unit it ran on. Everythin
 
 ## On the unit
 
+**Package `a82e4022` on the author's MKII, 28 December 2026** (official base 0.8.12, development image `7a94a76d` booted into RAM, OS 1.40C; project ScRATCH, F06, Part 1; the only module loaded). `npm run test:procedure`: steps 1, 3, 4 and 6 to 10 passed; step 2 does not run for a draft, step 5 was left out (the emulator run is recorded below). By the agent, in a timed trial that rolled back:
+
+- BUS COMP picked on the master track's FX1: page 1, and page 2 (FUNC + FX1) with RAT, SCHP, MIX, SAT and LCMP, are drawn as in the README. Pressing FX1 a second time does not open page 2; the README said it did and is corrected.
+- F03 playing, THRS at −40: the bar and its number moved between 8 and 13 dB. At −20 they stayed at 0.0: this master is quiet.
+- Five changes from T8 to T2 and one PART window: no bar over the other page.
+- Afterwards the bank equalled the snapshot taken before; fault counters unchanged.
+
+Not tested: MAIN and CUE were not recorded (the base offered the Mac no USB audio input, and the audio interface carried no Octatrack signal), nobody has listened to this package, it was not kept or power-cycled, and it did not run beside other modules.
+
+The runs below are of earlier packages.
+
 Unit: the author's Octatrack MKII, OS 1.40C. The runs up to 14 December were RAM trials, rolled back afterwards. Later builds were kept (below).
 
 **The author's listening trials** (flashed base e05aee5b, packages built from the draft with `--cycles 212 --cycles-kind executed`, BUS COMP picked by hand on T8 FX1), 13 and 14 December 2026, as reported by the author:
@@ -68,7 +79,7 @@ Not tested: no side-by-side comparison of stock flows with and without the modul
 
 ## Sound quality
 
-**Code inspection, 23 December 2026.** A fresh review of the draft found three faults in the sound, all measured offline and fixed; nothing of this has been on the unit yet, and the unit runs above are of earlier builds:
+**Code inspection, 23 December 2026.** A fresh review of the draft found three faults in the sound, all measured offline and fixed; on the unit they ran in `a82e4022` on 28 December, their sound not yet judged there:
 
 | Fault | Before | After |
 |---|---|---|
@@ -78,7 +89,7 @@ Not tested: no side-by-side comparison of stock flows with and without the modul
 
 Elsewhere the engine is the same to the bit as the one before it: 40 renders each with random knobs and splits for SAT 0 with LCMP OFF, any SAT with the same left and right, and MIX 0, and an LCMP riff within reach of its level. At MKUP 0 LCMP's make-up can still lift a bass above −1 dBFS to full scale, as any gain does.
 
-**Second code inspection, 27 December 2026,** by a session that had not written the code. No serious fault. Two were fixed on 28 December, and nothing of this has been on the unit yet:
+**Second code inspection, 27 December 2026,** by a session that had not written the code. No serious fault. Two were fixed on 28 December and ran on the unit that day in `a82e4022`; the exact silence was measured in the emulator only:
 
 | Fault | Before (`4cb9e09f`) | After |
 |---|---|---|
@@ -110,6 +121,10 @@ Offline, on the DSP host (`verify.py`, 143 gates, all pass, 28 December 2026, wi
 
 ## Performance
 
+**Package `a82e4022`, 28 December 2026** (`device:price --readings 6 --curve T1,T3,T6,T7`, official base 0.8.12, development image, MKII, ScRATCH F06, measured on F03; `evidence/cpu-price.json`, `evidence/frame-cost.json`): at rest frame −0.1, CPU meter +0; in use on T1 FX2 frame +1.3, CPU meter +1.4, DSP +7.6 / +0.1. CPU price 1.3 % of a frame. Admitted on the empty (41.3 %) and the medium pattern (79.9 %), nothing dropped, no stall. The longest-frame curve is noise: −4.8, −3.1, −2.5 and −8.1 points for one to four instances here, and −1.7, +1.9, +2.3 and −1.3 in the procedure's own run with 3 readings (fit: first 1.5, each 0.4). So the "first 0, each 0" it wrote does not show that an instance is free.
+
+Earlier packages:
+
 On the unit (`device:price --curve T1,T3,T6,T7`, twin `355cfdfa`, bank M, package `68698f7c`, 14 December 2026):
 
 - At rest and in use: frame interrupt +0, CPU meter −0.1 (no ColdFire cost; the readings' spread is about a point).
@@ -127,4 +142,4 @@ Offline (`evidence/performance.json`, `npm run perf:audit -- check` passes, stam
 
 Written by `device:price --write --curve T1,T3,T6,T7` (package declaring 236 cycles, same twin, 14 December 2026, a second run): CPU price 0.1 % of a frame (`resources.cpuPrice`, `evidence/cpu-price.json`); at rest frame +0.1, CPU meter +0.2; in use DSP +3.7 / +7.6 (peaks +2.5 / +6.9); admitted alone on the empty (49.6 %) and the medium pattern (90.3 %), nothing dropped. Its curve readings (−2.1, +3, −2.8, −3 points over 90.5–96.5 % of a frame) are within the readings' noise; the fit it wrote (`evidence/frame-cost.json`: first 3, each 0, rest 2) is that noise, and the first run's fit was first 0.1, each 0.1.
 
-The trial packages declared 212 executed cycles (the unsplit figure); a release declares at least 236, the worst with a split. The package now declares 250. The unit readings above are of builds from 14 December, not of `4cb9e09f`.
+The trial packages declared 212 executed cycles (the unsplit figure); a release declares at least 236, the worst with a split. The package now declares 250. The unit readings dated 14 December are of earlier builds.

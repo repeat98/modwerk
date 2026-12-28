@@ -24,7 +24,7 @@ Page 1's right-hand column shows the gain reduction: a bar that grows down from 
 
 ## Usage
 
-On an audio track (T8 when it is the master), hold FUNC and press FX1 or FX2, turn LEVEL to BUS COMP and press YES. The FX key then shows THRS, MKUP, ATK and REL; press it again for RAT, SCHP, MIX, SAT and LCMP.
+On an audio track (T8 when it is the master), hold FUNC and press FX1 or FX2, turn LEVEL to BUS COMP and press YES. The FX key then shows THRS, MKUP, ATK and REL; hold FUNC and press it for RAT, SCHP, MIX, SAT and LCMP.
 
 ## Quick tutorial
 
