@@ -2,7 +2,7 @@
 
 Version **0.1.1-experimental** · @ilia-murzinov · four Chamberlin bandpass rings from octabam `modules/resonator`.
 
-This release is **experimental**. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time; it has not run on a unit yet. Behaviour of 0.1.0 matched the octabam port on MKII trials, but the catalog entry, FX2 id **0x20**, and site docs are still settling. Try it on a copy of a Part or a dev twin before you rely on it in a finished set.
+This release is **experimental**. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time. It has run on an MKII, but nobody has listened to it there yet. Behaviour of 0.1.0 matched the octabam port on MKII trials, but the catalog entry, FX2 id **0x20**, and site docs are still settling. Try it on a copy of a Part or a dev twin before you rely on it in a finished set.
 
 ## Overview
 
@@ -53,11 +53,13 @@ DSP from octabam `modules/resonator`. In the Modwerk catalog, **[Resonator](http
 - FX2 preference id **0x20**. **Vibrato** keeps **0x0b**; both may appear in one module set.
 - Old stock projects saved with id **0x0b** may still label the slot DARK REV.
 - **SCAL** at 127 can clip inside the bank before **LIM** sees the sum (same as octabam).
-- 0.1.0 was tested on MKII over USB; 0.1.1 is not tested on a unit. See [TESTING.md](TESTING.md).
+- 0.1.0 and 0.1.1 ran on an MKII over USB. No MKI was tested. See [TESTING.md](TESTING.md).
 
 ## Tests and measurements
 
-0.1.1 needs 282 instead of 678 cycles a sample in our chip model (worst case, a trig inside the block) and 321 instead of 571 program words. In the DSP emulator it is 0.1.0 sample for sample. Not tested on a unit.
+0.1.1 needs 282 instead of 678 cycles a sample in our chip model (worst case, a trig inside the block) and 321 instead of 571 program words. In the DSP emulator it is 0.1.0 sample for sample.
+
+On 28 December 2026 0.1.1 ran on an Octatrack MKII as an unsaved trial, without a stop or a skipped frame: every knob turned end to end while playing, and eight copies on T1 to T4 plus eight on T5 to T8 at once, at the settings it starts with. DSP load peaked at 57 % on T1 to T4 and 68 % on T5 to T8. Still open: a listen on a unit, a saved project opened there, and a power cycle with it installed.
 
 See [TESTING.md](TESTING.md). `verify.py` is a standalone dsp_asm gate with LIM subst; it ends with `identity.py`, the comparison with 0.1.0.
 

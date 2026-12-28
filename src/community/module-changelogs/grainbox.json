@@ -3,8 +3,8 @@
     "version": "0.1.1-experimental",
     "date": "2026-12-26",
     "changes": [
-      "Needs over a third less of the DSP in our chip model, so more effects fit beside it. The controls and saved settings stay the same.",
-      "With SHAP at its default or lower and the knobs left alone it sounds as before. With longer grains, a track with trigs can play slightly different ones.",
+      "Needs over a third less of the DSP, so more effects fit beside it. The controls and saved settings stay the same.",
+      "With SHAP at its default or lower and the knobs left alone it sounds as before. With SHAP above about 46, a track with trigs can play different grains than before, at about the same level.",
       "Turning SHAP on a track with trigs clicks less, and FDBK 127 no longer leaves a wrong sample in the held sound."
     ]
   },

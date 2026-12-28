@@ -142,7 +142,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "0.1.1 is not tested on a unit; verify.py renders it in dsp_host against the float model and against 0.1.0. 0.1.0 ran on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026) and was not listened to there.",
+      "0.1.1 ran on the owner's MKII (28 December 2026): every knob turned while playing on T1 and T5, then four copies on T1 to T4 and four on T5 to T8 at once, at the settings it starts with and with FILTER on every FX1. 0.1.0 ran there by the test procedure (steps 6 to 11, 8 December 2026). Neither has been listened to there. Not done with 0.1.1: a saved project, a power cycle, an MKI.",
       "FX2 only: the tank is a 14,366-word ring in the FX2 instance buffer.",
       "The stop kill needs a base with the ev_tail_kill event, and the subscriber names effect id 0x22, so the package keeps that id (pinned): a set where another module holds 0x22 is refused.",
       "SIZE, PRE, MOD, RATE and GAIN are on the SETUP page: the OS does not lock, modulate or scene them.",
@@ -158,7 +158,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "677 assembled program words on each DSP core it runs on; 66 words of state per instance (r7+$00..$41); 14,366 delay-buffer words, +$0..+$381D of the FX2 slot's buffer, all of them written. ColdFire code and data as in 0.1.0 (840 bytes, no bss). The 0.1.1 USB package is not built yet.",
+      "conditions": "677 assembled program words on each DSP core it runs on; 66 words of state per instance (r7+$00..$41); 14,366 delay-buffer words, +$0..+$381D of the FX2 slot's buffer, all of them written. ColdFire code and data as in 0.1.0 (840 bytes, no bss).",
       "source": "TESTING.md"
     },
     "processing": {
@@ -167,7 +167,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record: worst 205.8 executed instructions a sample (static floor 154), against PLATE REV 218.25 and 330.94 for the dearest stock effect (0.1.0: 280.5). Executed instructions, not chip cycles; the cycle model's dearest split block is 256 cycles/sample (0.1.0: 473). No unit has timed 0.1.1; 0.1.0 raised the DSP load of T1-T4 by 12.2 points on T1 FX2.",
+      "conditions": "perf:audit record: worst 205.8 executed instructions a sample (static floor 154), against PLATE REV 218.25 and 330.94 for the dearest stock effect (0.1.0: 280.5). Executed instructions, not chip cycles; the cycle model's dearest split block is 256 cycles/sample (0.1.0: 473). On the owner's MKII (28 December 2026) four copies on T1-T4 and four on T5-T8, at the settings it starts with and with FILTER on every FX1, peaked at 53 % and 61 % of the DSP. 0.1.0 raised the DSP load of T1-T4 by 12.2 points on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -190,7 +190,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "205.8 executed instructions a sample worst case, 0.94 of PLATE REV (218.25) and 0.62 of the dearest stock effect (330.94). Chip timing of this version is unmeasured.",
+        "rationale": "205.8 executed instructions a sample worst case, 0.94 of PLATE REV (218.25) and 0.62 of the dearest stock effect (330.94). On the unit four copies on T1-T4 and four on T5-T8, at the settings it starts with and with FILTER on every FX1, peaked at 53 % and 61 % of the DSP.",
         "source": "evidence/performance.json"
       },
       "memory": {

@@ -113,13 +113,13 @@
       "analog-bassdrum"
     ],
     "limitations": [
-      "0.1.2 has not run on a unit. In dsp_host its output equals 0.1.1's sample for sample. Hardware evidence is for earlier versions: 0.1.1 ran once over USB on an MKII, 22 October 2026, one instance on FX2 beside RINGMOD SC 0.2, by ear; 0.1.0 about 15 minutes over USB on an MKII, 20 October 2026, beside five other modules (every mode, two instances on one core and a third refused; the base's self-test failed on ColdFire CPU, 98.8 %, cause not confirmed); reloads and a power cycle only with the source before it (21f6de90). Eight instances and scenes are untested on a unit in this repository. Bryan T's own MKII reports are for his octabam builds.",
+      "0.1.2 ran on an MKII on 28 December 2026: every knob turned while playing, and eight copies on T1-T4 and eight on T5-T8 at once at the settings it starts with, a passthrough. Eight copies in SHIFT were not run; listening, a saved project, a power cycle and an MKI are open. In dsp_host its output equals 0.1.1's sample for sample. Earlier versions: 0.1.1 ran once over USB on an MKII, 22 October 2026, one instance on FX2 beside RINGMOD SC 0.2, by ear; 0.1.0 about 15 minutes over USB on an MKII, 20 October 2026, beside five other modules (every mode, two instances on one core and a third refused; the base's self-test failed on ColdFire CPU, 98.8 %, cause not confirmed); reloads and a power cycle only with the source before it (21f6de90). Scenes are untested on a unit in this repository. Bryan T's own MKII reports are for his octabam builds.",
       "Large: 796 program words and a 516-word table on each DSP core, 1,312 contiguous words (1,354 in 0.1.1). With stock DSP code built in it needs two adjacent stock reverbs given up (PLATE REV + SPRING REV, or SPRING REV + DARK REV); one reverb is not enough.",
-      "SHIFT executes 221 instructions/sample at worst in dsp_host (430 in 0.1.1), 0.70x SPRING REV's worst case; RING is 158. Executed instructions, not chip cycles: 0.1.2 has not been timed on a unit.",
-      "Over USB the Modwerk base loads LOFI2 on demand into FX1 or FX2. The figure to declare for 0.1.2 is 221 executed instructions a sample, which the base books as 387 cycles: eight instances are 3,096 of the 3,120 a DSP core has for modules, when nothing else takes any. 0.1.1 declared 637 cycles timed on a unit, two instances a core.",
+      "SHIFT executes 221 instructions/sample at worst in dsp_host (430 in 0.1.1), 0.70x SPRING REV's worst case; RING is 158. Executed instructions, not chip cycles: SHIFT in 0.1.2 has not been timed on a unit.",
+      "Over USB the Modwerk base loads LOFI2 on demand into FX1 or FX2. 0.1.2 declares 221 executed instructions a sample, which the base books as 387 cycles: eight instances are 3,096 of the 3,120 a DSP core has for modules, when nothing else takes any. 0.1.1 declared 637 cycles timed on a unit, two instances a core.",
       "In DOWN and UP, once sound has passed through, the output settles at about -83 to -94 dBFS instead of silence and stays there (dsp_host render; the upstream module does the same). RING and the reduction stages return to silence.",
       "Native octabam refuses LOFI2 together with Analog BD: it is not on Analog BD's reviewed DSP companion list. A scratch-only probe with the list widened placed both only with all three reverbs, LO-FI, DJ EQ and CHORUS given up and LOFI2's table moved to X memory; that layout is unreviewed and untested.",
-      "In a card build only the FX2 chooser was built and captured, and FX1 in a card image was not run on a unit. Over USB the base loads it into FX1 as well; FX1 ran on an MKII with 21f6de90's USB package (7ee9277f), not since.",
+      "In a card build only the FX2 chooser was built and captured, and FX1 in a card image was not run on a unit. Over USB the base loads it into FX1 as well; FX1 ran on an MKII with 21f6de90's USB package (7ee9277f) and with 0.1.2.",
       "Effect ID 0x09, placement priority 19 and layout letter F are Modwerk's; they were checked free against the modules in this tree. A project saved with octabam's LOFI2 (ID 0x1f) selects TAPEHEAD's ID here.",
       "Up to 0.1.1, four LOFI2 in SHIFT on one DSP core with an effect on FX1 can lock the unit: on the author's MKII, four in SHIFT on T5-T8 with FILTER on FX1 of T5-T8 locked it (https://github.com/sambanks/octabam/issues/850). 0.1.2 runs about half the instructions; that case has not been tried with it on a unit. A card build has no guard on the number of instances.",
       "No single-knob bypass: a passthrough is MIX 0, SRR 0, BRR 0 and LPF 127, the defaults.",
@@ -143,7 +143,7 @@
       "value": 221,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Executed instructions in dsp_host, not chip cycles: the worst block with every knob at its dearest, MODE changing, BRR gliding to 0 and a trig split at 1-15 (verify_engine.py). perf.py bench, the method of the stock figures, reads 216.7 (null stub subtracted) against stock SPRING REV 314, LO-FI 290 and DJ EQ 331. The cycle model of sdk/cycle-scan gives 283.9 cycles a sample with a split, 246.4 without, 289.5 while a MODE change fades. Not timed on a unit.",
+      "conditions": "Executed instructions in dsp_host, not chip cycles: the worst block with every knob at its dearest, MODE changing, BRR gliding to 0 and a trig split at 1-15 (verify_engine.py). perf.py bench, the method of the stock figures, reads 216.7 (null stub subtracted) against stock SPRING REV 314, LO-FI 290 and DJ EQ 331. The cycle model of sdk/cycle-scan gives 283.9 cycles a sample with a split, 246.4 without, 289.5 while a MODE change fades. SHIFT is not timed on a unit.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -157,7 +157,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "217 executed instructions/sample worst case in SHIFT against 314 for stock SPRING REV, 290 for stock LO-FI and 331 for DJ EQ under the same dsp_host cases; RING is 154. Chip timing of 0.1.2 is unmeasured.",
+        "rationale": "217 executed instructions/sample worst case in SHIFT against 314 for stock SPRING REV, 290 for stock LO-FI and 331 for DJ EQ under the same dsp_host cases; RING is 154. Chip timing of SHIFT in 0.1.2 is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {

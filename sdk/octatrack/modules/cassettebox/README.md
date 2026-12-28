@@ -1,6 +1,6 @@
 # Cassettebox
 
-Version 0.1.1-experimental · by @jrs1717 · 0.1.1 makes the sound of 0.1.0 with about 19 % fewer DSP instructions and is not tested on a unit. 0.1.0: package ab55aa03 (the 6 December hiss and synthwave rework): the test procedure's steps 1-10 passed on the author's MKII, and the author kept it, played it and power-cycled it ("Sounds great, everything survived"); the cost pass's package 716461fc passed steps 1-11 and the author's stage; the earlier package 534be9f6 passed steps 1-11 and the author's stage ("everything survived").
+Version 0.1.1-experimental · by @jrs1717 · 0.1.1 makes the sound of 0.1.0 with about 19 % fewer DSP instructions, except for a trace of hiss in about the first 20 ms after you pick it. On 28 December 2026 it ran on the Modwerk owner's MKII without a stop: every knob turned while playing, then eight on T1-T4 and eight on T5-T8 at once, at the settings it starts with. Nobody has listened to it on a unit yet, and no saved project was opened with it (see [TESTING.md](TESTING.md)). 0.1.0: package ab55aa03 (the 6 December hiss and synthwave rework): the test procedure's steps 1-10 passed on the author's MKII, and the author kept it, played it and power-cycled it ("Sounds great, everything survived"); the cost pass's package 716461fc passed steps 1-11 and the author's stage; the earlier package 534be9f6 passed steps 1-11 and the author's stage ("everything survived").
 
 ## Overview
 
@@ -43,6 +43,7 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to CASSETTEB
 ## Compatibility and limitations
 
 - FX1 or FX2, any audio track. The tape is 1,024 words of its slot's buffer, 1,024 words into it (words 1,024 to 2,047).
+- With Sidechain Compressor installed, the full number of copies on FX2 needs base 0.8.13.
 - The tape sits 5.8 ms (256 samples) behind the track, so the speed can sway both ways. The dry signal is read at the same delay, so MIX blends without combing, and MIX 0 is the dry track 5.8 ms late.
 - With HISS, DUST and AGE at 0, silence in gives exact silence out. With HISS or DUST up, or once AGE has worn the tape, it hisses and crackles when the track is quiet, as real tape does.
 - Wear isn't saved: the tape starts fresh when the effect is picked or the Part reloads. Moving AGE off 0 starts a clean tape at once, so the knobs' character fades away and then grows back as it wears (half wear in about 4 minutes even at AGE 11). AGE 1 to 10 hold a tape as it is, so a fresh tape held there stays fresh; turning AGE through 0 resets it.

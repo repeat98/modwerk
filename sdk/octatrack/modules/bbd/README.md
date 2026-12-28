@@ -78,7 +78,7 @@ Put it on a track that plays something with transients or a melody, then:
 
 ## Compatibility and limitations
 
-Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 words of its FX2 buffer and writes +$1000..+$204b of them, so it stays clear of Sidechain Compressor's cross-core key window (the last 514 words of the T3 and T7 slots) and of the base's key bus (the last 512 words of the T1 and T5 slots). 0.1.1 declared the whole 16K slot and was not offered beside it.
+Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 words of its FX2 buffer and writes +$1000..+$204b of them, so it stays clear of Sidechain Compressor's cross-core key window (the last 514 words of the T3 and T7 slots) and of the base's key bus (the last 512 words of the T1 and T5 slots). 0.1.1 declared the whole 16K slot and was not offered beside it. 0.1.3 needs base 0.8.13 to fit on all eight tracks (four on T1–T4, four on T5–T8) with Sidechain Compressor installed; an older base fits fewer. All eight ran on the owner's MKII beside Sidechain Compressor on T1 and T5 FX1 (28 December 2026).
 
 - Octatrack OS 1.40C, FX2 only: the line needs the 16,384-word delay buffer
   the OS gives every FX2 instance. An FX1 slot (3,072 words) is too small.
@@ -111,7 +111,11 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 
   DJ EQ 331 under the same cases and 0.1.2 took 399. Counted alone, its dearest
   block (LIM holding a loud loop, STGS just turned) runs 284 (0.1.2: 405). Four per core fit the static budget (4 × 228 of 3,120
   cycles). The cycle model prices the dearest block at 354 cycles a sample
-  (0.1.2: 594). No unit has timed 0.1.3.
+  (0.1.2: 594). On the owner's MKII each further copy took 270 cycles a sample
+  on T1–T4 and 260 on T5–T8 at the settings it starts with, and 290 and 281 at
+  the dearest settings tried. Four copies on T1–T4 and four on T5–T8 ran at
+  once, at the settings it starts with and with FILTER on every FX1; beside
+  dearer effects fewer fit.
 - **Over USB** it needs the Modwerk beta base with the `ev_tail_kill` event
   (`ba89721d…` or later) and keeps its card effect id, 14: a module set where
   another module holds id 14 refuses it.
@@ -180,7 +184,12 @@ Runs beside Sidechain Compressor since 0.1.2: BBD declares only the first 8,268 
 - **The audit**: the `fx:audit` tables.
 - **Performance**: the benchmark and stress records.
 
-**0.1.3 is not tested on a unit.** Hardware, older versions: the author played the release image (BBDMW2, MAIN `bc53d1b3…`, the
+**0.1.3 on a unit.** On the owner's MKII (28 December 2026, a development build of base 0.8.13 started from RAM)
+every knob was turned end to end while BBD played on T1, then on T1 and T5. Then it
+ran on FX2 of all eight tracks at once, at the settings it starts with. No frame was
+skipped. Still open for 0.1.3: listening, a saved project, a power cycle and an MKI.
+
+**Older versions.** The author played the release image (BBDMW2, MAIN `bc53d1b3…`, the
 site's own build) on an Octatrack MKII for about ten minutes. DARK REV still
 works on FX2; two instances ran at once on T1 and T5 (one per DSP core); HPF
 and STGS work; a Part reload, a project save and reload and a power cycle all

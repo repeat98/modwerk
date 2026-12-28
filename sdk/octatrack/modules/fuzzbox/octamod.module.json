@@ -86,7 +86,7 @@
     "uiClaims": [],
     "limitations": [
       "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-      "0.2.2 costs at most 195.5 executed DSP instructions a sample in dsp_host (SUST with a trig split and a MODE change; unsplit SUST 185, OCTV 177, VINT and CLIP 159), 0.62x stock SPRING REV's worst; it has not run on a unit. 0.2.1 on the author's MKII (package 756c26df): 0 % of a frame at rest and in use, T1-T4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing."
+      "0.2.2 costs at most 195.5 executed DSP instructions a sample in dsp_host (SUST with a trig split and a MODE change; unsplit SUST 185, OCTV 177, VINT and CLIP 159), 0.62x stock SPRING REV's worst. On the Modwerk owner's MKII (28 December 2026) every knob was turned while playing, and eight on T1-T4 with eight on T5-T8 played at once at the settings it starts with (DSP peak 54 % and 61 %). Nobody has listened to it on a unit yet, and no saved project was opened with it. 0.2.1 on the author's MKII (package 756c26df): 0 % of a frame at rest and in use, T1-T4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing."
     ],
     "effectId": 10
   },
@@ -98,7 +98,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Assembled size: 457 program words on each DSP core it runs on (0.2.1: 476); 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses. The USB package of this version is not built yet; 0.2.1's (091ab5ac, ABI 6) had 656 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+      "conditions": "Assembled size: 457 program words on each DSP core it runs on (0.2.1: 476); 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses. The USB package of this version (a0d6c006, ABI 6) has 712 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -107,7 +107,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 195.5 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 184.9 (OCTV 176.8, VINT 158.7, CLIP 159.2), static floor 172; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 254.9 cycles a sample. Not read on a unit: 0.2.1, at 283.7 instructions, on the author's MKII (package 756c26df, 15 December 2026): the DSP load of T1-T4 rose 9.4 points with it on T1 FX2.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 195.5 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 184.9 (OCTV 176.8, VINT 158.7, CLIP 159.2), static floor 172; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 254.9 cycles a sample. On the owner's MKII, eight on T1-T4 and eight on T5-T8 at the settings it starts with read a DSP peak of 54 % and 61 %. 0.2.1, at 283.7 instructions, on the author's MKII (package 756c26df, 15 December 2026): the DSP load of T1-T4 rose 9.4 points with it on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -130,13 +130,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "195.5 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 0.67 of LO-FI (290.06) and 0.59 of DJ EQ (330.94); VINT and CLIP 0.59 of LO-FI. Chip timing is unmeasured.",
+        "rationale": "195.5 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 0.67 of LO-FI (290.06) and 0.59 of DJ EQ (330.94); VINT and CLIP 0.59 of LO-FI. On the owner's MKII eight on T1-T4 and eight on T5-T8, at the settings it starts with, read a DSP peak of 54 % and 61 %; the dearest setting is not timed on a unit.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "457 DSP program words shared on each core (0.2.1's package: 547), 80 state words an instance, no buffer.",
+        "rationale": "457 DSP program words shared on each core (0.2.1: 476), 80 state words an instance, no buffer.",
         "source": "TESTING.md"
       }
     }

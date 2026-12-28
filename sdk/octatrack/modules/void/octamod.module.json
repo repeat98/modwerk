@@ -119,11 +119,11 @@
       "Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape; stock mute alone cuts it.",
       "Part saved with id 0x21 on stock reads as DARK REV slot names.",
       "Stage 1 used id2pos LEVEL placement: twin MEM window blocks pick:NAME / device:test chooser scan.",
-      "Keep, power-cycle persistence and listening taste not run in Stage 1 (Stage 2)."
+      "0.1.0 passed Keep, a power cycle and a listening check on an MKII (2 December 2026). 0.1.2 has run on an MKII as an unsaved trial only: nobody has listened to it there, and a saved project and a power cycle with it are not tested."
     ]
   },
   "resources": {
-    "recorded": "2026-12-26 in dsp_host for 0.1.2; the CPU price is 0.1.1's, MKII 2026-12-04.",
+    "recorded": "2026-12-26 in dsp_host for 0.1.2; CPU price read on an MKII, 2026-12-28.",
     "storage": {
       "label": "DSP program / state",
       "display": "1042 words program + P table; 68-word state; no FX buffer",
@@ -139,15 +139,15 @@
       "value": 141.0,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Dearest case of perf.py bench with a trig split, in dsp_host. Chip model 189 cycles/sample there, 162 unsplit. Not read on a unit.",
+      "conditions": "Dearest case of perf.py bench with a trig split, in dsp_host. Chip model 189 cycles/sample there, 162 unsplit. An emulator figure, not a unit reading.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "One instance at the dearest knobs, in the DSP emulator; eight per core in the stress render. Stock LO-FI 275.44, SPRING REV 257.5, DJ EQ 293.38 under stock_dsp_bench. No unit has timed 0.1.2.",
+      "conditions": "One instance at the dearest knobs, in the DSP emulator; eight per core in the stress render. Stock LO-FI 275.44, SPRING REV 257.5, DJ EQ 293.38 under stock_dsp_bench. On an MKII, eight copies of 0.1.2 on T1 to T4 and eight on T5 to T8, at the settings it starts with, peaked at 32 % and 41 % DSP load; full slots at the dearest knobs were not run there.",
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "0.1.1: frame-interrupt price 0.1 on MKII twin 0c8b6906 (evidence/cpu-price.json). 0.1.2 changes DSP code only and has not been priced.",
+        "rationale": "0.1.1: frame-interrupt price 0.1 on MKII twin 0c8b6906. 0.1.2 changes DSP code only and read 0 % of a frame, at rest and in use, on an MKII on 28 December 2026.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {

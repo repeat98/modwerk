@@ -1,6 +1,6 @@
 # Tuned Comb
 
-A stereo comb filter whose note stays in tune, for any audio track, on FX1 or FX2, by Bryan T (@bryantysinger). Version 0.1.1-experimental: the same comb for about a third less DSP, not tested on a unit. 0.1.0 ran on the owner's MKII on the Modwerk base and was not listened to there.
+A stereo comb filter whose note stays in tune, for any audio track, on FX1 or FX2, by Bryan T (@bryantysinger). Version 0.1.1-experimental: the same comb for about a third less DSP. Both 0.1.0 and 0.1.1 ran on the owner's MKII on the Modwerk base; nobody has listened to either there.
 
 ## Overview
 
@@ -37,7 +37,7 @@ FX2 works the same way: FUNC + FX2 for its SETUP page.
 - An insert on its own effect id, so no stock effect is replaced. It patches nothing in the stock OS and claims no keys or screens.
 - **No FUNC stops yet:** in octabam, holding FUNCTION while turning a knob steps through stops (octaves, quarter tones, octave-spaced LP, set decay times). Those are ColdFire knob handlers, and a Modwerk USB package's page cannot carry one yet, so here FUNCTION + turn does what it does on the stock comb.
 - Runs on FX1 or FX2 of any audio track, on both DSP cores. Its two delay lines take 3,072 words: all of an FX1 slot's buffer, or the first 3,072 of an FX2 slot's.
-- On FX2, bases before 0.8.12 refuse it on a fourth track of a DSP core (T4 or T8 when T1-T3 or T5-T7 already have it), as they do other FX2 effects that read their slot's buffer. Base 0.8.12 has a buffer for all four.
+- On FX2, bases before 0.8.12 refuse it on a fourth track of a DSP core (T4 or T8 when T1-T3 or T5-T7 already have it), as they do other FX2 effects that read their slot's buffer. Base 0.8.12 has a buffer for all four; with Sidechain Compressor installed, 0.1.1 needs base 0.8.13 for that.
 - **Modwerk differs from octabam here:** octabam's SLOTS build setting chose between an FX1-only build (an FX2 instance a dry pass, so it could sit beside octabam's bus servers) and FX1+FX2. Modwerk has no bus servers and its base places an effect on either slot, so this port is the FX1+FX2 build, always.
 - Heavier than the stock comb on the DSP: at most 215 executed instructions a sample in dsp_host, about twice stock COMB FILTER and two thirds of SPRING REV (0.1.0: 333). On the owner's MKII (base 0.8.6) 0.1.0 added nothing measurable to the frame interrupt, at rest or on one slot, and it was admitted on a busy pattern (TESTING.md).
 - After a trig, a knob move can land up to 16 samples (0.36 ms) later than in 0.1.0, and up to 32 (0.73 ms) with LP below 127 while knobs or LFOs keep moving. The comb itself comes in about 2 ms after the effect starts; the dry track passes from the first sample.
@@ -45,7 +45,9 @@ FX2 works the same way: FUNC + FX2 for its SETUP page.
 
 ## Tests and measurements
 
-0.1.1 is not tested on a unit. In the DSP emulator it plays 0.1.0's sound bit for bit, knobs held or moving, unless a trig splits the frame. With a split, held knobs give the same samples too, but for about one setting in 25 with LP below 127, where the loop settles up to 0.003 samples from 0.1.0's. The cycle model's dearest frame falls from 421 to 287 cycles a sample and the program from 1,336 to 1,310 words. Details: [TESTING.md](TESTING.md).
+0.1.1 ran on the owner's MKII on 28 December 2026 (a development build of base 0.8.13, started from RAM): every knob turned while playing, and eight copies on T1 to T4 and eight on T5 to T8 at once at the settings it starts with (MIX at 0), without a stop or a skipped frame. Listening, a saved project, a power cycle and an MKI are open.
+
+In the DSP emulator it plays 0.1.0's sound bit for bit, knobs held or moving, unless a trig splits the frame. With a split, held knobs give the same samples too, but for about one setting in 25 with LP below 127, where the loop settles up to 0.003 samples from 0.1.0's. The cycle model's dearest frame falls from 421 to 287 cycles a sample and the program from 1,336 to 1,310 words. Details: [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 

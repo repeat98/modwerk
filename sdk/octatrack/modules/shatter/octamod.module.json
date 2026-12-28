@@ -60,7 +60,7 @@
       "name": "CRSH",
       "default": 0,
       "count": 128,
-      "doc": "Bit-depth and sample-rate reduction together.",
+      "doc": "Sample-rate reduction.",
       "labels": null
     },
     {
@@ -118,13 +118,13 @@
     ],
     "uiClaims": [],
     "limitations": [
-      "0.1.1 has not run on a unit. The 0.1.0 package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C.",
+      "0.1.1 has run on an Octatrack MKII as an unsaved trial only: nobody has listened to it there, and a saved project and a power cycle with it are not tested. The 0.1.0 package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C.",
       "The current development base refused a USB module set containing SHATTER and Analog BD with RUNTIME_CONFLICT; combined playback is untested. Card placement has not been tested. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-26 in dsp_host for 0.1.1; the CPU price is 0.1.0's, MKII 2026-12-06.",
+    "recorded": "2026-12-26 in dsp_host for 0.1.1; CPU price read on an MKII, 2026-12-28.",
     "storage": {
       "label": "DSP program / state",
       "display": "485 words / 38-word state",
@@ -140,11 +140,11 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "Dearest case of perf.py with a trig split, in dsp_host: 200.9 executed instructions/sample. Chip model 301 cycles/sample there, 275 unsplit. Not read on a unit.",
+      "conditions": "Dearest case of perf.py with a trig split, in dsp_host: 200.9 executed instructions/sample. Chip model 301 cycles/sample there, 275 unsplit. An emulator figure, not a unit reading.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "One instance at its dearest knobs, in the DSP emulator; eight per core in the stress render. No unit has timed 0.1.1.",
+      "conditions": "One instance at its dearest knobs, in the DSP emulator; eight per core in the stress render. On an MKII, eight copies of 0.1.1 on T1 to T4 and eight on T5 to T8, at the settings it starts with, peaked at 37 % and 45 % DSP load; full slots at the dearest knobs were not run there.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",

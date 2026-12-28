@@ -5,8 +5,8 @@ Version: 0.1.3-experimental · author: @devilfish707 · algorithm: JClones (MIT)
 ![TapeHead: the smoothstep curve, and a sine before and after](presentation/thumbnail.svg)
 
 Experimental module. 0.1.3 renders the same samples as 0.1.2 for less than
-half of the DSP work, 100.5 instructions a sample instead of 274. It is not
-tested on a unit. 0.1.2 changed the level the tape model is driven at, so
+half of the DSP work, 100.5 instructions a sample instead of 274. It has
+run on an MKII, but nobody has listened to it there yet. 0.1.2 changed the level the tape model is driven at, so
 TapeHead on an Octatrack saturates as much as the JSFX does in a DAW, and was
 heard on an MKII by the author (2 Oct 2026; about three minutes on seven
 tracks with p-locks and scenes). Native render, cycles, memory and
@@ -94,7 +94,7 @@ bypassed.
   sample, 105.0 in a block with a trig split. The chip model prices that
   block at 124.5 cycles a sample. The base books 105 executed at 7/4, 184
   cycles, so eight instances on one core (FX1 and FX2 on four tracks) take
-  1,470 of the 3,120 cycles modules may use there. Not measured on a unit.
+  1,470 of the 3,120 cycles modules may use there.
 - Projects saved with 0.1.1, 0.1.2 or the octabam build keep working: the ID (0x1f) and the
   slot layout (DRIVE, TRIM, COLOR on slots 0–2, COLOR a 3-way select) are
   unchanged.
@@ -148,12 +148,18 @@ See [TESTING.md](TESTING.md) for commands and numbers. In short:
 - **Composed build:** `tapehead-spring` builds, packs into
   `OCTATRACK_OCTABAM7.bin` with a valid checksum. `verify_menu`,
   `verify_initregs`, `verify_replaces --image` and `label_fmt` pass.
-- **On hardware (MKII, 2 Oct 2026):** after 0.1.1 under-saturated, the level
+- **0.1.3 on hardware (MKII, 28 Dec 2026):** an unsaved trial, without a stop
+  or a skipped frame. Every knob was turned end to end while playing, and
+  eight copies on T1 to T4 plus eight on T5 to T8 ran at once, at the settings
+  it starts with. DSP load peaked at 33 % on T1 to T4 and 42 % on T5 to T8.
+  Still open: a listen on a unit, a saved project opened there, and a power
+  cycle with it installed.
+- **0.1.2 on hardware (MKII, 2 Oct 2026):** after 0.1.1 under-saturated, the level
   fix (OCTABAM6) was compared with the JSFX and reported working. This
   source's image (OCTABAM7) sounded the same over about three minutes with
   TapeHead on seven tracks under p-lock automation and scenes. A listening
   test, not a stress run.
-- **Hardware coverage:** author-reported operation and parameter locks, accepted by the owner. Model, duration and maximum tested load are unknown. The owner removed the mandatory one-hour stress run; the complete record is in [hardware evidence](evidence/hardware.md).
+- **Hardware coverage of 0.1.2:** author-reported operation and parameter locks, accepted by the owner. Model, duration and maximum tested load are unknown. The owner removed the mandatory one-hour stress run; the complete record is in [hardware evidence](evidence/hardware.md).
 
 ## Authorship and licences
 

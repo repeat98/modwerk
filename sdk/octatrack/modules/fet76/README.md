@@ -1,6 +1,6 @@
 # FET76
 
-Version 0.1.1-experimental · by MaMarko (Marko Brajković, GitHub braikomarko-hub) · imported from octabam. 0.1.1 renders the same samples as 0.1.0 for about 40 % fewer DSP instructions and is not tested on a unit. 0.1.0 ran on the owner's MKII (test procedure steps 6 to 11, 8 December 2026), not yet listened to.
+Version 0.1.1-experimental · by MaMarko (Marko Brajković, GitHub braikomarko-hub) · imported from octabam. 0.1.1 renders the same samples as 0.1.0 for about 40 % fewer DSP instructions. It ran on the owner's MKII on 28 December 2026 ([TESTING.md](TESTING.md)). 0.1.0 ran on the same unit (test procedure steps 6 to 11, 8 December 2026). Nobody has listened to either there.
 
 ## Overview
 
@@ -33,11 +33,13 @@ On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to FET76 and press
 - Stereo-linked: the louder of the two channels drives one gain, so the image does not shift.
 - No buffer and nothing outside its own state block: it runs beside any other module. The effect id is assigned by the Modwerk base at install.
 - The ratios come out near 4, 8, 12 and 20:1 a few dB over the threshold. The buttons' thresholds at INPT 64, ALL's numbers, the size of the FET's harmonic and the coupling between the two release capacitors are the author's choices, not published values.
-- 0.1.0 ran on the owner's MKII (see TESTING.md), not yet listened to; 0.1.1 has not run on a unit. Reported upstream, not seen here: octabam's record says the author's octabam images have carried FET76 on an MKI since 2 Nov 2026, mostly on the master track, with no defect noticed by ear.
+- 0.1.0 and 0.1.1 ran on the owner's MKII (see [TESTING.md](TESTING.md)); neither has been listened to there. Eight copies of 0.1.1 on T1 to T4 and eight on T5 to T8 (FX1 and FX2) ran at once, at the settings it starts with. Reported upstream, not seen here: octabam's record says the author's octabam images have carried FET76 on an MKI since 2 Nov 2026, mostly on the master track, with no defect noticed by ear.
 
 ## Tests and measurements
 
-0.1.1 is 0.1.0 bit for bit in the DSP emulator: every ratio button and REV, knob extremes, moving knobs, a trig split at every position, both DSP cores and eight copies on each at once. The dearest block executes 186.5 instructions a sample (0.1.0: 305), 242.8 cycles in the chip model (484.6). The program is 501 words on each core with its table (544). Not tested on a unit.
+0.1.1 is 0.1.0 bit for bit in the DSP emulator: every ratio button and REV, knob extremes, moving knobs, a trig split at every position, both DSP cores and eight copies on each at once. The dearest block executes 186.5 instructions a sample (0.1.0: 305), 242.8 cycles in the chip model (484.6). The program is 501 words on each core with its table (544).
+
+On the owner's MKII (28 December 2026, a development build of base 0.8.13 started from RAM) every knob of 0.1.1 was turned end to end while it played on T1, then on T1 and T5. Then it ran in both effect slots of all eight tracks at once, at the settings it starts with. No frame was skipped. Still open for 0.1.1: listening, a saved project, a power cycle and an MKI. Details in [TESTING.md](TESTING.md).
 
 0.1.0: on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
 

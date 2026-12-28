@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.2-experimental · by @jrs1717 · **0.1.2 is not tested on a unit.** 0.1.1 passed the test procedure on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
+Version 0.1.2-experimental · by @jrs1717 · 0.1.2 ran on the Modwerk owner's MKII on 28 December 2026 without a stop, up to one on every track's FX2. Nobody has listened to it on a unit yet. 0.1.1 passed the test procedure on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 
@@ -43,14 +43,16 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end
 
 - Loopbox or Glitchbox? Loopbox keeps a short loop going under the track: layered at several speeds, overdubbed or gliding. Glitchbox (a separate module) throws parts of the track back on the beat: chopped, stuttered or stepped through pitches, a glitch at a time. Each takes a track's FX2.
 - DUB stops recording the track into the ring while a dub loop plays (the loop is recorded into in place); it records again once the loop ends.
-- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window).
+- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). With Sidechain Compressor installed, the full number of copies needs base 0.8.13.
 - Loops follow the project's tempo but not yet the pattern's steps, track speed or swing, like Glitchbox: free-running tempo slices until the base has a step clock for effects ([issue #2491](https://github.com/repeat98/modwerk/issues/2491)).
 - After a second of silent input no loop starts; after four seconds any loop or tail stops, so a stopped track falls silent. The watch listens to the mono sum the ring records.
 - It prefers effect id 10, as Fuzzbox, Glitchbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.
 
 ## Tests and measurements
 
-0.1.2 needs about 40 % less of the DSP than 0.1.1 in our chip model: 388 cycles a sample at worst, where 0.1.1 takes 649. With TYPE, TIME and RPT left alone it matched 0.1.1 sample for sample in 80 of 80 random runs. If TIME or RPT is turned while a loop plays, a jump that 0.1.1 also makes can come a few samples earlier or later. Turned to DUB in the middle of a loop, it starts to record once the old loop's other heads have faded, within about 43 ms. All of this comes from the DSP emulator. No unit has run this version yet.
+0.1.2 needs about 40 % less of the DSP than 0.1.1 in our chip model: 388 cycles a sample at worst, where 0.1.1 takes 649. With TYPE, TIME and RPT left alone it matched 0.1.1 sample for sample in 80 of 80 random runs. If TIME or RPT is turned while a loop plays, a jump that 0.1.1 also makes can come a few samples earlier or later. Turned to DUB in the middle of a loop, it starts to record once the old loop's other heads have faded, within about 43 ms. All of this comes from the DSP emulator.
+
+On the Modwerk owner's MKII every knob was turned while playing. Four on T1-T4 and four on T5-T8 then played at once at the settings it starts with, with a FILTER on every FX1, and again beside Sidechain Compressor. Nobody has listened to it on a unit yet, and no saved project was opened with it.
 
 See [TESTING.md](TESTING.md).
 

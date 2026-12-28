@@ -37,7 +37,7 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
     {
       version: '0.8.13', title: 'No sync notice after a base update', note: '2026-12-26-octatrack-no-sync-notice',
       changes: [
-        { area: 'Startup', detail: 'The Octatrack says MODULES LOADED after a base update, no longer SYNC FOR ALL MODULES. Modules that still wait for a sync are listed under MODULES > MISSING.' },
+        { area: 'Startup', detail: 'The Octatrack says MODULES LOADED after a base update, no longer SYNC FOR ALL MODULES. Sync once all the same: Sidechain Compressor, Analog BD, Output Matrix, CC Map, Recorder Loop and USB Audio stay off until you do.' },
       ],
     },
     {

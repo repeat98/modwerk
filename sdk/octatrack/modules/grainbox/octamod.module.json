@@ -147,13 +147,13 @@
     ],
     "uiClaims": [],
     "limitations": [
-      "0.1.1 is not tested on a unit. Hardware evidence is of 0.1.0 on the author's MKII. An earlier faster engine stopped that unit's DSP and was never released (TESTING.md); its cause was not found, so try this version unsaved first.",
-      "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+      "0.1.1 ran on the Modwerk owner's MKII on 28 December 2026 without a stop: every knob turned while playing, then one on every track's FX2 at the settings it starts with, with a FILTER on every FX1. Nobody has listened to it on a unit yet, and no saved project was opened with it. The test procedure ran on 0.1.0 on the author's MKII. An earlier faster engine stopped that unit's DSP and was never released (TESTING.md); its cause was not found, so try this version with an unsaved project first.",
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,831 words). On FX1 it passes the track dry.",
       "Mono capture: the grains are the track's mono sum, spread across the stereo field.",
       "FDBK 127 freezes the ring on purpose: the texture holds, even after the transport stops, until FDBK is turned down.",
-      "Not run on a unit: Grainbox beside Sidechain Compressor (its key window starts right after the ring), and TIME 1/2 at 30 BPM; each is checked only in dsp_host.",
+      "Beside Sidechain Compressor (its key window starts right after the ring) Grainbox played on all eight FX2 slots on the owner's MKII; that count needs base 0.8.13. Not run on a unit: TIME 1/2 at 30 BPM, checked only in dsp_host.",
       "Analog BD currently requires stock DSP effects; Grainbox is declared incompatible with it like other custom DSP effects.",
-      "Up to 300 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 425 cycles a sample at worst (0.1.0: 687). No unit has timed this version."
+      "Up to 300 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 425 cycles a sample at worst (0.1.0: 687). On the owner's MKII each further copy took about 240 to 260 cycles at the two settings read."
     ],
     "effectId": 10
   },
@@ -165,7 +165,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Assembled engine.asm: 1,659 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); it writes 15,831 words, +0..+15830 of the FX2 slot's 16K Y delay buffer and claims 15,870, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data in the last package (the effect's descriptor and menu, unchanged), no bss.",
+      "conditions": "Assembled engine.asm: 1,659 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); it writes and claims 15,831 words, +0..+15830 of the FX2 slot's 16K Y delay buffer, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data in the last package (the effect's descriptor and menu, unchanged), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -174,7 +174,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 297.1 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 12; unsplit 223.9 to 244.1; the per-sample loops alone 172. Against SPRING REV 314.19 (0.95x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 424.5 cycles a sample with a trig split, 313.0 without. Not timed on a unit.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 297.1 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 12; unsplit 223.9 to 244.1; the per-sample loops alone 172. Against SPRING REV 314.19 (0.95x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 424.5 cycles a sample with a trig split, 313.0 without. On the owner's MKII each further copy took about 240 to 260 cycles a sample at the two settings read.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -197,13 +197,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "297.1 executed instructions a sample worst case (0.95 of SPRING REV's 314.19, 0.90 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample, a stage at a time over the block. Four a core is 1,200 of 3,120. Chip timing of this version is unmeasured.",
+        "rationale": "297.1 executed instructions a sample worst case (0.95 of SPRING REV's 314.19, 0.90 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample, a stage at a time over the block. Four a core is 1,200 of 3,120. On the owner's MKII each further copy took about 240 to 260 cycles a sample at the two settings read.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "1,659 program words once a core, 130 state words and the FX2 slot's own delay buffer per instance (15,870 words, which every stock reverb or delay on that slot would also take), 1,196 bytes of ColdFire code and data.",
+        "rationale": "1,659 program words once a core, 130 state words and the FX2 slot's own delay buffer per instance (15,831 words, which every stock reverb or delay on that slot would also take), 1,196 bytes of ColdFire code and data.",
         "source": "TESTING.md"
       }
     }

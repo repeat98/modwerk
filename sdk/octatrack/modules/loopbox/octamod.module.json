@@ -145,13 +145,13 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "0.1.2 is not tested on a unit. Hardware evidence is of 0.1.1, and of the author's cheaper engine this version starts from (pull request 2747, package b3abea7a), both on the author's MKII.",
+      "0.1.2 ran on the Modwerk owner's MKII on 28 December 2026: every knob turned while playing, then one on every track's FX2 at the settings it starts with, with a FILTER on every FX1 and again beside Sidechain Compressor (that count needs base 0.8.13). Nobody has listened to it on a unit yet, and no saved project was opened with it. The test procedure ran on 0.1.1, and on the author's cheaper engine this version starts from (pull request 2747, package b3abea7a), both on the author's MKII.",
       "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
       "Mono capture: the loops replay the track's mono sum; WIDE spreads LAYER's and SLIDE's extra loops left and right.",
       "Loops follow the project's tempo, not yet the pattern's steps, track speed or swing; the owner agreed on issue #2491 that free-running tempo slices are fine until the base has a step clock for effects.",
       "After a second of silent input no loop starts; after four seconds any loop or tail stops. The watch listens to the mono sum the ring records, so a source exactly out of phase between L and R counts as silence.",
       "It prefers effect id 10, as Fuzzbox, Glitchbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.",
-      "Up to 257 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 388 cycles a sample at worst (0.1.1: 649). No unit has timed this version."
+      "Up to 257 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 388 cycles a sample at worst (0.1.1: 649). On the owner's MKII each further copy took about 220 to 240 cycles at the two settings read."
     ],
     "effectId": 10
   },
@@ -172,7 +172,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 256.9 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 13; unsplit 207.4 to 219.2; the per-sample loops alone 157. Against SPRING REV 314.19 (0.82x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 387.8 cycles a sample with a trig split, 308.4 without. Not timed on a unit.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 256.9 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 13; unsplit 207.4 to 219.2; the per-sample loops alone 157. Against SPRING REV 314.19 (0.82x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 387.8 cycles a sample with a trig split, 308.4 without. On the owner's MKII each further copy took about 220 to 240 cycles a sample at the two settings read.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -195,7 +195,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "256.9 executed instructions a sample worst case (0.82 of SPRING REV's 314.19, 0.78 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample, a stage at a time over the block. Four a core is 1,028 of 3,120. Chip timing of this version is unmeasured.",
+        "rationale": "256.9 executed instructions a sample worst case (0.82 of SPRING REV's 314.19, 0.78 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample, a stage at a time over the block. Four a core is 1,028 of 3,120. On the owner's MKII each further copy took about 220 to 240 cycles a sample at the two settings read.",
         "source": "evidence/performance.json"
       },
       "memory": {

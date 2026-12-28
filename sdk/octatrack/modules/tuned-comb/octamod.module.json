@@ -76,10 +76,10 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "0.1.1 is not tested on a unit; its gates render it in dsp_host against the float reference and against 0.1.0. 0.1.0 passed the test procedure on the owner's MKII (9 December 2026) and was not listened to there.",
+      "0.1.1 ran on the owner's MKII on 28 December 2026: every knob turned while playing, and eight copies on T1-T4 and eight on T5-T8 at once at the settings it starts with (MIX at 0). Nobody has listened to it there; a saved project, a power cycle and an MKI are open. Its gates render it in dsp_host against the float reference and against 0.1.0. 0.1.0 passed the test procedure on the same unit (9 December 2026) and was not listened to there.",
       "Heavier than the stock comb on the DSP: at most 215 executed instructions a sample in dsp_host, about twice stock COMB FILTER and two thirds of SPRING REV.",
       "FUNCTION + turn steps as on the stock COMB FILTER: octabam's stops (octaves, quarter tones, octave-spaced LP, set decay times) need a knob handler a USB package cannot carry yet.",
-      "It uses 3,072 words of its slot's buffer for its two delay lines: all of an FX1 slot's, the first 3,072 of an FX2 slot's.",
+      "It uses 3,072 words of its slot's buffer for its two delay lines: all of an FX1 slot's, the first 3,072 of an FX2 slot's. With Sidechain Compressor installed, 0.1.1 needs base 0.8.13 for FX2 on all eight tracks.",
       "Analog BD currently requires stock DSP effects, so Tuned Comb is refused beside it like other custom DSP effects."
     ]
   },
@@ -91,7 +91,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,310 assembled program words on each DSP core it runs on (its 175-word table included); 64 words of state per instance (r7+$00..$3f); 3,072 words of the slot's buffer in Y memory for its two delay lines, from the buffer's first word on both slots. ColdFire code and data as in 0.1.0 (280 bytes, no bss). The 0.1.1 USB package is not built yet.",
+      "conditions": "1,310 assembled program words on each DSP core it runs on (its 175-word table included); 64 words of state per instance (r7+$00..$3f); 3,072 words of the slot's buffer in Y memory for its two delay lines, from the buffer's first word on both slots. ColdFire code and data as in 0.1.0 (280 bytes, no bss).",
       "source": "TESTING.md"
     },
     "processing": {
@@ -100,7 +100,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "The dearest frame executes 214.9 with a trig split (0.1.0: 302.6 once started, 340.0 in its first frame); the one frame that also runs init 223.3. Compared with stock by benchmark_stock_dsp.py's method (what the empty effect runs subtracted): worst 210.56 (static floor 156), against COMB FILTER 107.94 and 330.94 for the dearest stock effect (0.1.0: 333.44). Executed instructions, not chip cycles; the cycle model's dearest frame is 287 cycles a sample (0.1.0: 421). No unit has timed 0.1.1; 0.1.0 raised the DSP load of T1-T4 by 8.7 points on T1 FX2.",
+      "conditions": "The dearest frame executes 214.9 with a trig split (0.1.0: 302.6 once started, 340.0 in its first frame); the one frame that also runs init 223.3. Compared with stock by benchmark_stock_dsp.py's method (what the empty effect runs subtracted): worst 210.56 (static floor 156), against COMB FILTER 107.94 and 330.94 for the dearest stock effect (0.1.0: 333.44). Executed instructions, not chip cycles; the cycle model's dearest frame is 287 cycles a sample (0.1.0: 421). No unit has timed 0.1.1 at its dearest settings; 0.1.0 raised the DSP load of T1-T4 by 8.7 points on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -123,7 +123,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "210.56 executed instructions a sample worst case, 1.95 of COMB FILTER (107.94) and 0.64 of the dearest stock effect (330.94). Chip timing of this version is unmeasured.",
+        "rationale": "210.56 executed instructions a sample worst case, 1.95 of COMB FILTER (107.94) and 0.64 of the dearest stock effect (330.94). Chip timing of this version at its dearest settings is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {

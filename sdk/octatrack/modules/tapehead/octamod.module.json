@@ -68,9 +68,9 @@
     "limitations": [
       "The JSFX Clip switch is not exposed. Clip is always on (the JSFX default), because Q1.23 cannot carry the unclipped mode.",
       "Corner frequencies assume 44.1 kHz, the rate every Octamod effect assumes.",
-      "This revision changes the sound of the octabam build heard on 12 Sep 2026: three defects were fixed (see TESTING.md). The OCTABAM2 test image of this revision was flashed and listened to on 2 Oct 2026; it has not been stress-tested.",
+      "0.1.1 changed the sound of the octabam build heard on 12 Sep 2026: three defects were fixed (see TESTING.md). Its OCTABAM2 test image was flashed and listened to on 2 Oct 2026; it was not stress-tested.",
       "Effect ID 0x1f, priority 17 and layout letter 4 were checked free against the eleven Octamod modules only.",
-      "Hardware operation and parameter locks are author-reported; the Octatrack model, duration and maximum tested load were not specified.",
+      "0.1.3 has run on an Octatrack MKII as an unsaved trial only, with up to eight copies on T1 to T4 and eight on T5 to T8 at the settings it starts with; nobody has listened to it there, and a saved project and a power cycle with it are not tested. For 0.1.2, hardware operation and parameter locks are author-reported; the Octatrack model, duration and maximum tested load were not specified.",
       "As with other modules, a crowded selection can exceed DSP or menu space and is refused by the builder.",
       "Analog BD currently requires stock DSP effects; the builder refuses TapeHead together with Analog BD."
     ]

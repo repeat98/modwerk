@@ -1,6 +1,6 @@
 # Grainbox
 
-Version 0.1.1-experimental · by @jrs1717 · **0.1.1 is not tested on a unit.** 0.1.0 passed the test procedure on the author's MKII (package 808a2cdb, steps 1-11); on the earlier package 192662ab, with the same sound bit for bit, the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
+Version 0.1.1-experimental · by @jrs1717 · 0.1.1 ran on the Modwerk owner's MKII on 28 December 2026 without a stop, up to one on every track's FX2. Nobody has listened to it on a unit yet. 0.1.0 passed the test procedure on the author's MKII (package 808a2cdb, steps 1-11); on the earlier package 192662ab, with the same sound bit for bit, the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
 
 ## Overview
 
@@ -42,7 +42,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the en
 
 ## Compatibility and limitations
 
-- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry.
+- FX2 only: the capture ring needs an FX2 slot's buffer (15,831 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry. With Sidechain Compressor installed, the full number of copies needs base 0.8.13.
 - Textures follow the project's tempo but not yet the pattern's steps, track speed or swing: free-running tempo slices until the base has a step clock for effects ([issue #2491](https://github.com/repeat98/modwerk/issues/2491)).
 - After a second of silent input no texture starts; after four seconds any texture or tail stops. The watch listens to the track's own input, so feedback cannot keep a stopped track going.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.
@@ -52,7 +52,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the en
 
 0.1.1 needs about 38 % less of the DSP than 0.1.0 in our chip model: 425 cycles a sample at worst, where 0.1.0 takes 687. In our random tests it matched 0.1.0 sample for sample in 94 of 95 runs without trigs and with FDBK under 127; the other differed by less than -90 dBFS. With trigs the grains can differ. A trig splits a block in two, and 0.1.0 then let grains grow twice as fast as the ring fills. That happened when SHAP was turned, and also with no knob turned, after a slow grain had forced the length down. The default SHAP is too short for the second case: with one trig a 16th and still knobs, SHAP 46 and below played the same samples as 0.1.0 in every TYPE and VAR, and SHAP 64 and above did not in all of them. Turning SHAP on a track that trigs clicks less for it. All of this comes from the DSP emulator.
 
-No unit has run this version yet. An earlier faster engine stopped the DSP of the author's unit in December 2026, and its cause was never found. It was not released. Try this version with an unsaved project first.
+On the Modwerk owner's MKII every knob was turned while playing. Four on T1-T4 and four on T5-T8 then played at once at the settings it starts with, with a FILTER on every FX1, and again beside Sidechain Compressor. Nothing stopped. Nobody has listened to it on a unit yet, and no saved project was opened with it. An earlier faster engine stopped the DSP of the author's unit in December 2026, and its cause was never found. It was not released. Try this version with an unsaved project first.
 
 See [TESTING.md](TESTING.md).
 
@@ -74,5 +74,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- grainbox --cycles 300 --cycles-kind executed --state 130 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- grainbox --cycles 425 --cycles-kind hardware --state 130 --buffer 15831 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft grainbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

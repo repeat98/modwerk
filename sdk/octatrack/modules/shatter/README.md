@@ -2,7 +2,7 @@
 
 Version 0.1.1-experimental · by @ilia-murzinov
 
-0.1.1 is the sound of 0.1.0 for less DSP time. It has not run on a unit yet; the unit results in [TESTING.md](TESTING.md) are of 0.1.0.
+0.1.1 is the sound of 0.1.0 for less DSP time. It has run on an MKII, but nobody has listened to it there yet. The unit results are in [TESTING.md](TESTING.md).
 
 ## Overview
 
@@ -37,11 +37,13 @@ Select an audio track. Hold [FUNC] and press [FX2] to open FX2 SETUP. Turn LEVEL
 
 ## Compatibility and limitations
 
-SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2 and appears below the stock effects in FX2 SETUP. The current base refused SHATTER and Analog BD in one USB set. Card placement has not been tested. Folding, clipping and crush intentionally create strong harmonics and aliasing at extreme settings. High feedback can leave a tail after the input stops.
+SHATTER targets Octatrack MKI and MKII with OS 1.40C. Over USB it loads into FX1 or FX2; the pictures here show FX2 SETUP, where it appears below the stock effects. The current base refused SHATTER and Analog BD in one USB set. Card placement has not been tested. Folding, clipping and crush intentionally create strong harmonics and aliasing at extreme settings. High feedback can leave a tail after the input stops.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. 0.1.1 needs 301 instead of 435 cycles a sample in our chip model (worst case, a trig inside the block) and 485 instead of 624 program words. In the DSP emulator it is 0.1.0 sample for sample (`identity.py`, part of `verify.py`). Not tested on a unit.
+See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. 0.1.1 needs 301 instead of 435 cycles a sample in our chip model (worst case, a trig inside the block) and 485 instead of 624 program words. In the DSP emulator it is 0.1.0 sample for sample (`identity.py`, part of `verify.py`).
+
+On 28 December 2026 0.1.1 ran on an Octatrack MKII as an unsaved trial, without a stop or a skipped frame: every knob turned end to end while playing, and eight copies on T1 to T4 plus eight on T5 to T8 at once, at the settings it starts with. DSP load peaked at 37 % on T1 to T4 and 45 % on T5 to T8. Still open: a listen on a unit, a saved project opened there, and a power cycle with it installed.
 
 Try it on your unit: `npm run module:dev -- shatter --cycles 201 --cycles-kind executed --state 38`.
 

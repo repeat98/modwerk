@@ -21,7 +21,7 @@
     "label": "RINGBANK",
     "family": "Filter",
     "summary": "Experimental FX: four high-Q bandpass rings on every hit; PIT1–PIT4, DECY, MIX, and on SETUP GN, SCAL, LIM.",
-    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time and has not run on a unit yet; 0.1.0 matched the octabam port on MKII trials. Treat loud SCAL and FX2 id 0x20 as works-in-progress.",
+    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time. It ran on an Octatrack MKII in all sixteen FX slots at once, at the settings it starts with; nobody has listened to it there yet. 0.1.0 matched the octabam port on MKII trials. Treat loud SCAL and FX2 id 0x20 as works-in-progress.",
     "highlights": [
       "0.1.1-experimental: the same sound for less than half of the DSP time",
       "Four detunable bandpass peaks (PIT1–PIT4); DECY and LIM shape the bank",
@@ -150,11 +150,11 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "Worst block in dsp_host with a trig split, SCAL, LIM and all GN at 127: 213.6 executed instructions/sample, 209.4 above the empty effect NONE. Chip model 282 cycles/sample there, 254 unsplit. Not read on a unit.",
+      "conditions": "Worst block in dsp_host with a trig split, SCAL, LIM and all GN at 127: 213.6 executed instructions/sample, 209.4 above the empty effect NONE. Chip model 282 cycles/sample there, 254 unsplit. An emulator figure, not a unit reading.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "One instance at the dearest knobs with LIM on, in the DSP emulator; eight per core in the stress render. No unit has timed 0.1.1.",
+      "conditions": "One instance at the dearest knobs with LIM on, in the DSP emulator; eight per core in the stress render. On an MKII, eight copies of 0.1.1 on T1 to T4 and eight on T5 to T8, at the settings it starts with, peaked at 57 % and 68 % DSP load; full slots at the dearest knobs were not run there.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",

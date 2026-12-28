@@ -95,7 +95,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "0.1.0 ran on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); 0.1.1 has not run on a unit. Neither has been listened to there.",
+      "0.1.1 ran on the owner's MKII (28 December 2026): every knob turned while playing on T1 and T5, then eight copies on T1 to T4 and eight on T5 to T8 at once, at the settings it starts with. 0.1.0 ran there by the test procedure (steps 6 to 11, 8 December 2026). Neither has been listened to there. Not done with 0.1.1: a saved project, a power cycle, an MKI.",
       "The effect id is assigned by the Modwerk base at install; a Part saved with FET76 shows the base's id on stock OS."
     ],
     "effectId": 10
@@ -108,7 +108,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Assembled size: 358 words of code and 143 of table on each DSP core it runs on; 51 words of state per instance (r7 $00-$32); no delay buffer. The USB package of this version is not built yet; 0.1.0's had 816 bytes of ColdFire code and data, no bss.",
+      "conditions": "Assembled size: 358 words of code and 143 of table on each DSP core it runs on; 51 words of state per instance (r7 $00-$32); no delay buffer. The USB package has 816 bytes of ColdFire code and data, no bss, as 0.1.0's had.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -117,7 +117,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record: worst 186.5 executed instructions a sample (static floor 172), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the chip model prices the same block at 242.8 cycles a sample. Not read on a unit: 0.1.0, at 305 instructions, raised the DSP load of T1-T4 by 11.2 points on T1 FX2.",
+      "conditions": "perf:audit record: worst 186.5 executed instructions a sample (static floor 172), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the chip model prices the same block at 242.8 cycles a sample. On the owner's MKII (28 December 2026) eight copies on T1-T4 and eight on T5-T8, at the settings it starts with, peaked at 52 % and 60 % of the DSP. 0.1.0, at 305 instructions, raised the DSP load of T1-T4 by 11.2 points on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -140,7 +140,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "186.5 executed instructions a sample worst case, 2.59 of COMPRESSOR (72.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "rationale": "186.5 executed instructions a sample worst case, 2.59 of COMPRESSOR (72.06) and 0.56 of the dearest stock effect (330.94). On the unit eight copies on T1-T4 and eight on T5-T8, at the settings it starts with, peaked at 52 % and 60 % of the DSP.",
         "source": "evidence/performance.json"
       },
       "memory": {

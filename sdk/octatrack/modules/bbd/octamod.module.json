@@ -109,15 +109,15 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "0.1.3 is not tested on a unit. 0.1.1 ran on the owner's MKII over USB (15 October 2026): install, both cores, two instances on core 1, Part switches, removal and reinstall, the stop kill and its release, chip load. MKI, MIDI load, project save and reload and a power cycle on that version, and the card build's stop-kill hook on hardware are untested.",
-      "On today's beta base a DSP core holds BBD's 1,065 words beside what the bank's Parts keep loaded there: core 0 (T5-T8) has 2,361 words, so a bank whose Parts keep DARK REV on T5-T8 refuses BBD there (DSP MEMORY FULL); core 1 (T1-T4) has 3,234. One instance a core fits the DSP budget beside seven stock effects; a second fits on core 1 only.",
+      "0.1.3 ran on the owner's MKII (28 December 2026): every knob turned while playing on T1 and T5, then four copies on T1 to T4 and four on T5 to T8 at once, at the settings it starts with and with FILTER on every FX1. Nobody has listened to it there. Not done with 0.1.3: a saved project, a power cycle, an MKI. 0.1.1 ran on the owner's MKII over USB (15 October 2026): install, both cores, two instances on core 1, Part switches, removal and reinstall, the stop kill and its release, chip load. MKI, MIDI load, project save and reload and a power cycle on that version, and the card build's stop-kill hook on hardware are untested.",
+      "On today's beta base a DSP core holds BBD's 1,065 words beside what the bank's Parts keep loaded there: core 0 (T5-T8) has 2,361 words, so a bank whose Parts keep DARK REV on T5-T8 refuses BBD there (DSP MEMORY FULL); core 1 (T1-T4) has 3,234. Four fit on T1 to T4 and four on T5 to T8 with FILTER on every FX1; beside dearer effects fewer fit.",
       "Over USB it needs the Modwerk beta base with the ev_tail_kill event (ba89721d or later) and keeps its card effect id, 14: a set where another module holds id 14 is refused.",
       "FX2 only: the bucket line needs the 16K-word delay buffer the OS gives FX2 instances.",
       "With stock DSP code built in, BBD's 1,065 words take the space of SPRING REV and PLATE REV, which leave the FX2 chooser (DARK REV calls a 35-word routine inside SPRING REV's code, so BBD is placed from PLATE REV's start, clear of it); a saved project that uses either on FX2 plays that slot dry. Every other stock effect stays, DARK REV bit-identical to stock. Other modules in the same build can change the choice.",
       "Free-running TIME: the DSP side has no tempo word, so the delay does not follow tempo, track speed or swing.",
       "Mono bucket line: the wet is the same on both channels; the dry stays stereo.",
       "Aliasing is the bucket brigade's own: -44 dBc for a 1.1 kHz tone at the fastest clock, -37 dBc at the slowest.",
-      "Up to 279 executed instructions per sample with trig splits in the stock benchmark, beside CHORUS 293, SPRING REV 314 and DJ EQ 331; 241 without splits. Its dearest block, counted alone, runs 284, and the cycle model gives it 354 cycles a sample (0.1.2: 405 and 594). No unit has timed this version.",
+      "Up to 279 executed instructions per sample with trig splits in the stock benchmark, beside CHORUS 293, SPRING REV 314 and DJ EQ 331; 241 without splits. Its dearest block, counted alone, runs 284, and the cycle model gives it 354 cycles a sample (0.1.2: 405 and 594). On the owner's MKII each further copy took 260 to 270 cycles a sample at the settings it starts with, and at most 290 at the dearest settings tried.",
       "STGS, LIM and HPF are on the SETUP page: the OS does not lock, modulate or scene them."
     ],
     "effectId": 14
@@ -153,7 +153,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "278.69 executed instructions/sample worst case with trig splits against SPRING REV 314.19, CHORUS 293.06 and DJ EQ 330.94 (the dearest stock effect) under the same cases (0.1.2: 399.31); four per core are 912 of 3,120 static cycles. Chip timing of this version is unmeasured.",
+        "rationale": "278.69 executed instructions/sample worst case with trig splits against SPRING REV 314.19, CHORUS 293.06 and DJ EQ 330.94 (the dearest stock effect) under the same cases (0.1.2: 399.31); four per core are 912 of 3,120 static cycles. On the owner's MKII each further copy took at most 290 cycles a sample at the dearest settings tried.",
         "source": "TESTING.md"
       },
       "memory": {

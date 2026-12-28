@@ -126,8 +126,8 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "0.1.1 has not run on a unit; what is reported from one is 0.1.0's.",
-      "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit (package ab55aa03).",
+      "0.1.1 ran on the Modwerk owner's MKII on 28 December 2026: every knob turned while playing, then eight on T1-T4 and eight on T5-T8 at once at the settings it starts with. Nobody has listened to it on a unit yet, and no saved project was opened with it. With Sidechain Compressor installed, the full number of copies on FX2 needs base 0.8.13.",
+      "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit with 0.1.0 (package ab55aa03).",
       "The tape sits 5.8 ms (256 samples) behind the track, and MIX 0 is the dry track at the same delay, so the two blend without combing."
     ],
     "effectId": 10
@@ -140,7 +140,7 @@
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "Assembled size: 1,116 program words on each DSP core it runs on (0.1.0: 1,235); 120 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), words 1,024 to 2,047 of it, on FX1 or FX2. The USB package of this version is not built yet; 0.1.0's (ab55aa03, ABI 6) had 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+      "conditions": "Assembled size: 1,116 program words on each DSP core it runs on (0.1.0: 1,235); 120 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), words 1,024 to 2,047 of it, on FX1 or FX2. The USB package of this version (f793b1ed, ABI 6) has, as 0.1.0's (ab55aa03) had, 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -149,7 +149,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 212.2 executed instructions a sample at the dearest setting with a trig split of 1 frame (214.9 in the dearest block the event generator can reach), unsplit 170.8 to 171.4, static loop floor 130 (0.1.0: 264.1, 220.2 and 192); SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 313.2 cycles a sample. Not read on a unit. 0.1.0 on the author's MKII: the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2, measured on 534be9f6 before the cost pass.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 212.2 executed instructions a sample at the dearest setting with a trig split of 1 frame (214.9 in the dearest block the event generator can reach), unsplit 170.8 to 171.4, static loop floor 130 (0.1.0: 264.1, 220.2 and 192); SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 313.2 cycles a sample. On the owner's MKII, eight on T1-T4 and eight on T5-T8 at the settings it starts with read a DSP peak of 52 % and 60 %. 0.1.0 on the author's MKII: the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2, measured on 534be9f6 before the cost pass.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -172,7 +172,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "214.9 executed instructions a sample worst case (0.68 of SPRING REV's 314.19, 0.65 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. Chip timing is unmeasured for this version; six of 0.1.0 were admitted at once on the unit.",
+        "rationale": "214.9 executed instructions a sample worst case (0.68 of SPRING REV's 314.19, 0.65 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. On the owner's MKII eight on T1-T4 and eight on T5-T8, at the settings it starts with, read a DSP peak of 52 % and 60 %; the dearest setting is not timed on a unit. Six of 0.1.0 were admitted at once on the unit.",
         "source": "evidence/performance.json"
       },
       "memory": {

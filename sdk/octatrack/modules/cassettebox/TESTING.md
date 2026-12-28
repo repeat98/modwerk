@@ -29,7 +29,7 @@ What changed in `engine.asm`:
 
 Two differences from 0.1.0, both in `reference.py`:
 
-- The first hiss word of the left channel is halved against the generator's word before it instead of against 0. Only the first moments after the effect loads differ. The most found in 768 loads (every DECK on every slot of both cores): -32.3 dBFS, inside the hiss of HISS 127 on POCKT, and 782 samples (18 ms) until every sample is the same again.
+- The first hiss word of the left channel is halved against the generator's word before it instead of against 0. Only the first moments after the effect loads differ. The most found in 768 loads (every DECK on every slot of both cores): -32.3 dBFS, inside the hiss of HISS 127 on POCKT, and 782 samples (18 ms) until every sample is the same again. A later run of 372 other starts found the last differing sample at 934 (21 ms).
 - The head's limit is 495 samples behind the writer, not 509. The head never gets there: over every state of the generator the wander stays within 0.13 of its range, so with drift, flutter, the pinch roller, WIDE, a crease and a full hiccup all at their worst at once the head is at most 466 samples behind (`test_ring_and_delays` leaves the roller and the crease out).
 
 What ran on this engine:

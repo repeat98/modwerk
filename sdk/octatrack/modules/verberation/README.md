@@ -1,6 +1,6 @@
 # Verberation
 
-Version 0.1.1-experimental · by Sam Banks (sambanks) · imported from octabam · a draft. 0.1.1 is the same sound for less DSP and is not tested on a unit. 0.1.0 ran on the owner's MKII (test procedure steps 6 to 11, 8 December 2026) and was not listened to there.
+Version 0.1.1-experimental · by Sam Banks (sambanks) · imported from octabam · a draft. 0.1.1 is the same sound for less DSP. It ran on the owner's MKII on 28 December 2026 ([TESTING.md](TESTING.md)). 0.1.0 ran on the same unit (test procedure steps 6 to 11, 8 December 2026). Nobody has listened to either there.
 
 ## Overview
 
@@ -48,16 +48,18 @@ STOP, STOP, STOP cuts the tail, as it cuts the stock reverbs'; the reverb is bac
 
 ## Compatibility and limitations
 
-- FX2 only: the tank is a 14,366-word ring in the FX2 instance buffer.
+- FX2 only: the tank is a 14,366-word ring in the FX2 instance buffer. Four copies on T1 to T4 and four on T5 to T8 ran at once, at the settings it starts with and with FILTER on every FX1. With Sidechain Compressor installed, 0.1.1 needs base 0.8.13 to fit on all eight tracks.
 - The stop kill is a subscriber to the base's ev_tail_kill hook. It knows the effect by its id, 0x22, so its package keeps that id when it is listed: a set where another module holds 0x22 is refused.
 - Analog BD refuses it, as it does every effect not in its companion list.
 - What is not ported: octabam's VERB PLATE, VERB ROOM and VERB HALL rows on the stock reverbs' ids, and VERB PARTS, which moved Parts saved with a stock reverb onto VERBERATION. Here a Part saved with PLATE, SPRING or DARK REV keeps the stock reverb.
 - SIZE, PRE, MOD, RATE and GAIN are on the SETUP page, so the OS does not lock, modulate or scene them.
-- The 14,366-word ring uses a non-power-of-2 modulo with (Rn+Nn) addressing, which no stock code uses at this size. 0.1.0 ran it on a unit; 0.1.1 steps its pointers through the ring in other strides and has not.
+- The 14,366-word ring uses a non-power-of-2 modulo with (Rn+Nn) addressing, which no stock code uses at this size. 0.1.0 ran it on a unit. 0.1.1 steps its pointers through the ring in other strides and has run on the owner's MKII too.
 
 ## Tests and measurements
 
-0.1.1 is not tested on a unit. In the DSP emulator its output equals 0.1.0's bit for bit. The worst case falls from 280.5 to 205.8 executed instructions a sample (stock PLATE REV: 218.25), the cycle model's dearest block from 473 to 256 cycles a sample, and the program from 822 to 677 words. Delay memory stays 14,366 words.
+In the DSP emulator 0.1.1's output equals 0.1.0's bit for bit. The worst case falls from 280.5 to 205.8 executed instructions a sample (stock PLATE REV: 218.25), the cycle model's dearest block from 473 to 256 cycles a sample, and the program from 822 to 677 words. Delay memory stays 14,366 words.
+
+On the owner's MKII (28 December 2026, a development build of base 0.8.13 started from RAM) every knob of 0.1.1 was turned end to end while it played on T1, then on T1 and T5. Then it ran on FX2 of all eight tracks at once, at the settings it starts with. No frame was skipped. Still open for 0.1.1: listening, a saved project, a power cycle and an MKI. Details: [TESTING.md](TESTING.md).
 
 0.1.0: on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Upstream did not run VERBERATION itself on a unit either. As reported upstream, its predecessor GATE VERB (a different, larger ring and no page 2) had cursory testing on the author's MKII (16 Oct 2026) and a measured slot cost of 7.76 % on a unit (27 Oct 2026), where its audio check flagged its dearest settings (every knob at 127) for clicks, static, level and clipping. None of that is evidence for this build. Details: [TESTING.md](TESTING.md).
 
