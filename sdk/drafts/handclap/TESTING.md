@@ -77,3 +77,11 @@ Installed the same 0.1.1 package `038b5473f89d` alongside the 37 modules present
 Jason reported saving HCTEST with different sounds on T1 and T2. After startup he confirmed all six SRC and six SRC SETUP settings on each track survived and both tracks sounded the same. The release base exposes the assignments over USB. Knob values and listening results are player observations. An explicit project RELOAD was not tested in this run.
 
 After Jason switched to MODTEST A01, USB showed HANDCLAP free for removal. Removal saved successfully. All 37 original inventory entries matched byte for byte, with 37 saved, 37 live and nothing missing.
+
+## 0.1.2-experimental playback candidate, 28 December 2026
+
+Revision `8386a9751`, package SHA-256 `88412c968ded377d1ad9c247db460234e8de0a9285395f94a9f42bf22201fe0f`. Rebuilding 0.1.1 first reproduced the MKII-tested package hash. Draft doctor, package identification and cycle scan passed. No emulator run.
+
+- Compared the new gain operation with signed division for 256 texture byte values at all 31,001 gains. Both output channels matched. Tested phase wrap, stereo writes and silent buffer bounds for spans of 0–16 samples.
+- The four host reference patches matched byte for byte. A separate host comparison with 0.1.1 across 200,000 variable-length calls on eight tracks with changing controls and retriggers produced identical 13,598,112-byte stereo buffers.
+- ColdFire assembly has no sample-sign branches in the copy loop. The copy function saves six registers instead of ten. The silent loop clears eight output words per iteration. Code and data shrank from 36,460 to 36,216 bytes. These observations do not measure CPU time. The admission reservation is unchanged.
