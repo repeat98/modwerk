@@ -84,7 +84,7 @@ bypassed.
   Euclid's 16) and harness letter `4`. The ledger check found no clash with
   the eleven Octamod modules; `make modules` stays the arbiter.
 - OS 1.40C only, as for every Octamod module. MKI and MKII use the same DSP
-  code; the MKII panel has been captured in the emulator only.
+  code; the MKII panel has been captured on a unit, the MKI panel has not.
 - 44.1 kHz is assumed for the COLOR corners.
 - AMP VOL is part of the drive. At VOL 64 a 0 dBFS sample just reaches the
   JSFX's input clip; above it, full-scale peaks are hard-clipped at the
@@ -175,11 +175,7 @@ See [TESTING.md](TESTING.md) for commands and numbers. In short:
 
 ## Screens and audio
 
-Captured with 0.1.2; 0.1.3 does not change the menu, controls or labels.
-They come from the MKII panel of the Octamod emulator running the 0.1.2
-hardware test image (`hardware-test-remix.py`, BUILD=7): real LCD pixels, not
-a reconstruction. They are byte-identical to the 0.1.1 captures: 0.1.2 does
-not change the menu, controls or labels.
+Real LCD pictures of 0.1.3, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ![TAPEHEAD assigned in FX2 SETUP](media/ot-location.png)
 
@@ -200,7 +196,7 @@ not change the menu, controls or labels.
 | `gen_constants.py` | prints every hex constant in `tapehead.asm` |
 | `benchmark.py` | instruction counts against stock SPRING REV (needs your local 1.40C) |
 | `hardware-test-remix.py` | the remix the OCTABAM2 test image was built from |
-| `media/` | emulator LCD captures and their provenance |
+| `media/` | LCD pictures from a unit and their provenance |
 | `octamod.module.json` | website metadata |
 | `evidence/` | cycles, exact memory, benchmark and attributed hardware reports |
 | `presentation/thumbnail.svg` | the card illustration |
@@ -216,7 +212,7 @@ See [the actual report](evidence/hardware.md), [worst-case code-cycle model](evi
 [exact memory inventory](evidence/memory.md) and [reproduced full benchmark](evidence/benchmark.md).
 The static model prices eight inserts per core, including split/reselection
 overhead; it is not a chip wall-clock measurement or a hardware maximum-load pass.
-Fresh actual monochrome LCD captures were reviewed in the MKII emulator.
+The LCD pictures come from an MKII and were compared with the earlier emulator captures.
 The [native/browser integration record](evidence/parity.md) includes complete
 composition and packaging identities, refusal coverage and reproduction steps.
 

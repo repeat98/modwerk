@@ -73,13 +73,13 @@ What Modwerk changed: the setup code in `verberation.asm` (constants written onc
 
 ## Screens and audio
 
-Captured from the unit's LCD over USB on 8 December 2026 (media/capture.json): the FX2 SETUP chooser with its SETUP page, and the main page. No audio preview yet.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. They show the FX2 SETUP chooser with its SETUP page, and the main page. No audio preview yet.
 
 ![Octatrack FX2 SETUP: the effect list with Verberation selected at the bottom.](media/verberation-fx2-setup.png)
 
 Select an audio track, hold FUNC and press FX2, turn LEVEL to Verberation and press YES. Its SETUP page holds TYPE (labelled with the type it is set to, PLAT here), SIZE, PRE, MOD, RATE and GAIN.
 
-![Octatrack FX2 page of Verberation on track 2, pattern C02: TIME, DIFF, GATE, HP, LP and MIX at their defaults.](media/verberation-fx2-page.png)
+![Octatrack FX2 page of Verberation on track 2, pattern D01: TIME, DIFF, GATE, HP, LP and MIX at their defaults.](media/verberation-fx2-page.png)
 
 Press FX2 for its page. TIME (A), DIFF (B) and GATE (C) shape the tail, HP (D) and LP (E) filter it, MIX (F) sets dry and wet.
 

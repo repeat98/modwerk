@@ -62,7 +62,7 @@ Original code by @jrs1717 under the MIT licence in LICENSE. It starts from the a
 
 ## Screens and audio
 
-![FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled ORBIT, TONE, VAR, WIDE, BLUR and FDBK.](media/ot-location.png)
+![FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled CLOUD, TONE, VAR, WIDE, BLUR and FDBK.](media/ot-location.png)
 
 Hold FUNC and press FX2: Grainbox is chosen at the end of the effect list, with TYPE (here ORBIT), TONE and VAR on the top row and WIDE, BLUR and FDBK below.
 
@@ -70,7 +70,7 @@ Hold FUNC and press FX2: Grainbox is chosen at the end of the effect list, with 
 
 Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.
 
-Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `media/capture.json`. No audio preview yet.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. No audio preview yet.
 
 ## Develop
 

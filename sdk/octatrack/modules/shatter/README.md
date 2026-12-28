@@ -55,7 +55,7 @@ Ilia Murzinov is the original SHATTER module author named in the native manifest
 
 ## Screens and audio
 
-The following captures show the actual Octatrack MKII LCD over USB. The submitter reports an earlier audio recording, which is not included here.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. The submitter reports an earlier audio recording, which is not included here.
 
 ![SHATTER selected in FX2 SETUP. MODE, TONE, RATE and LIM are shown on the right.](media/setup.png)
 

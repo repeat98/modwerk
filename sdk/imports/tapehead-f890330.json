@@ -32,7 +32,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/README.md",
       "sourceSha256": "1a8b29da8f007d16b5d37711eca62dc26c14f5bc8fd82b9401eac01db100c16d",
-      "vendoredSha256": "49469c50c6fd5ddfc183052a5270067536aa67c0b5d5b465ffa83cbbda62ffd9",
+      "vendoredSha256": "6be8ebcdb676e4767b76833424a138e91c073b413d50870a8a042033cfd5b665",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {
@@ -180,8 +180,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/media/capture.json",
       "sourceSha256": "5f5553a4e5adf7e92da3c33f9b8e2fa8dea6c0165dcbce866157da20e9750b58",
-      "vendoredSha256": "e164c6a1a0da3b23baf7f3b7cec80b1c4d88ea024cff241ee22e165910d37171",
-      "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft"
+      "vendoredSha256": "f2e29071bea26643bb8c3c71ddc67e87a07925c01b269c75c55772f230f766b8",
+      "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "e164c6a1a0da3b23baf7f3b7cec80b1c4d88ea024cff241ee22e165910d37171",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/octamod.module.json",
@@ -189,7 +196,7 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/octamod.module.json",
       "sourceSha256": "6207c42c6714787669c462f2a1760b9a1d4e112404f94708e73412d6b18889d9",
-      "vendoredSha256": "adacfed28ad761bbbaa3a307904529db0e4b34d341901aabbca4878615959b4a",
+      "vendoredSha256": "d31cdc49cf424d801af95d753fb86b827419ecf0f28c1aa45533f4a3292ba371",
       "note": "Octamod release integration: status, licence path, pinned source/evidence revision and parity record; native DSP and manifest unchanged from the draft",
       "localUpdates": [
         {
@@ -279,8 +286,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/media/ot-color.png",
       "sourceSha256": "3a332ec2af2420d9a914f6be081efb040880017fe52f1f0d064907089279eb23",
-      "vendoredSha256": "3a332ec2af2420d9a914f6be081efb040880017fe52f1f0d064907089279eb23",
-      "note": "Imported unchanged"
+      "vendoredSha256": "3dc1c32cd9a2503e7b16ea44a3e279ea0d1e3cf576b418b236f23b0d95d26f91",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "3a332ec2af2420d9a914f6be081efb040880017fe52f1f0d064907089279eb23",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/media/ot-controls.png",
@@ -288,8 +302,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/media/ot-controls.png",
       "sourceSha256": "21a1f1b3f276edcfe7e16836d63743e759c5a9f6cae58dd7f2d38ca6cc23fef3",
-      "vendoredSha256": "21a1f1b3f276edcfe7e16836d63743e759c5a9f6cae58dd7f2d38ca6cc23fef3",
-      "note": "Imported unchanged"
+      "vendoredSha256": "713f7ce21f1ba200949732cb80c249a6d13388374c056545c40b6b08e28e586e",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "21a1f1b3f276edcfe7e16836d63743e759c5a9f6cae58dd7f2d38ca6cc23fef3",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     },
     {
       "path": "modules/tapehead/media/ot-location.png",
@@ -297,8 +318,15 @@
       "revision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
       "sourcePath": "sdk/drafts/tapehead/media/ot-location.png",
       "sourceSha256": "1ce79afcc79eee6bd9473bafc0c0e7a6c84f7c1555fa0874255f11cbd3b09d61",
-      "vendoredSha256": "1ce79afcc79eee6bd9473bafc0c0e7a6c84f7c1555fa0874255f11cbd3b09d61",
-      "note": "Imported unchanged"
+      "vendoredSha256": "9c2f23eae796b99fad07ea7f4c669605b64fb50457b884dcbb42b6ef1dc290a0",
+      "note": "Imported unchanged",
+      "localUpdates": [
+        {
+          "moduleVersion": "0.1.3-experimental",
+          "previousVendoredSha256": "1ce79afcc79eee6bd9473bafc0c0e7a6c84f7c1555fa0874255f11cbd3b09d61",
+          "reason": "Faster DSP code with the same output; original upstream and import fingerprints retained."
+        }
+      ]
     }
   ]
 }

@@ -210,9 +210,7 @@ Banks). Octatrack is a trademark of Elektron Music Machines; no Elektron firmwar
 
 ## Screens and audio
 
-Captured from the real 128×64 LCD in the headless ColdFire emulator, running a private build that carries
-E-Verb ([media/capture.json](media/capture.json) has the panel sequence and hashes). Emulator captures show
-the interface only, not sound or hardware behaviour.
+Real LCD pictures of 0.1.3, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ![FX2 SETUP: E-Verb chosen at the end of the effect list; the SETUP knobs TILT, PRE and REV above EDCY and ESIZ.](media/ot-setup.png)
 

@@ -2,7 +2,7 @@
 
 ## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
 
-Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/`.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0; `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/` are of 0.1.1.
 
 What changed: one loop body serves left and right, the knob values stay in registers and one six-word table, CRSH's rate is one shift instead of seven steps, and the sample loop finds LIM's peak itself. r1, r3 and r4 are set to step linearly at the start of every call, so an effect before SHATTER cannot leave them wrapping. Knobs, the FOLD table, defaults and latency are unchanged. The DSP source is `shatter.asm`; `upstream/` is the unchanged import.
 

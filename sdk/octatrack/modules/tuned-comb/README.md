@@ -65,7 +65,7 @@ The author's README and usage page are kept unchanged in `upstream/`.
 
 ## Screens and audio
 
-Captured from the unit's LCD over USB on 8 December 2026 (media/capture.json): the FX1 chooser, the FX1 page and the FX2 page. No audio preview yet.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. They show the FX1 chooser, the FX1 page and the FX2 page. No audio preview yet.
 
 ![Octatrack FX1 SETUP: the effect list with TUNED COMB selected at the bottom.](media/tuned-comb-fx1-setup.png)
 

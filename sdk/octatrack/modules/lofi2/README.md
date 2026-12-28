@@ -106,9 +106,9 @@ No Elektron firmware, extracted stock code or tables are included. Stock LO-FI's
 
 ## Screens and audio
 
-Real LCD captures from the headless emulator on a private native build of 0.1.1's source (image SHA-256 `cd0f7d5a…31559`), 21 October 2026; they are byte-identical to the 13 October captures of the earlier source (`3d63406d…`). They show the interface, not hardware behaviour or sound.
+Real LCD pictures of 0.1.2, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
-1. ![FX2 SETUP with LOFI2 highlighted under NONE; knobs RNGE, MODE and AMPH on the right.](media/ot-setup.png)
+1. ![FX2 SETUP with LOFI2 highlighted at the end of the effect list; knobs RNGE, MODE and AMPH on the right.](media/ot-setup.png)
    Hold FUNC and press FX2, turn LEVEL to LOFI2 and press YES. SETUP shows RNGE, MODE and AMPH.
 2. ![FX2 main page of LOFI2 with FREQ, MIX and GAIN above SRR, BRR and LPF.](media/ot-main.png)
    The main page at its defaults, a passthrough.

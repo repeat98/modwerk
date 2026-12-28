@@ -7,7 +7,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.2 against 0.1.1, 26 December 2026: the same sound for less DSP time
 
-Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0 or 0.1.1, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0 or 0.1.1, and so is `evidence/hardware.md`; `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/` are of 0.1.2.
 
 What changed: each stage (noise, filters, DRV, AM, WID, BAL) runs over the whole block instead of one long loop with a branch per stage per sample, and only the FDBK loop goes sample by sample. The three scratch buffers of 16 words lie in the instance's own block. The code for AB, CD, EXT and the physical input, which no setting could reach, is gone; it is still in `upstream/modules/void/void.asm`. r1 to r5 are set to step linearly at the start of every call, and init sets r5 so before it clears the state: 0.1.1 did not, and an r5 left wrapping by another effect would have kept part of the state uncleared. Knobs, tables, defaults and latency are unchanged.
 

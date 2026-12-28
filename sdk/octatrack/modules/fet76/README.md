@@ -51,13 +51,13 @@ What Modwerk changed: the base assigns the effect id (no octabam registry id or 
 
 ## Screens and audio
 
-Captured with 0.1.0 from the unit's LCD over USB on 8 December 2026 (media/capture.json); 0.1.1 changes no page: the FX2 SETUP chooser, the main page and the FX1 chooser. No audio preview yet.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. They show the FX2 SETUP chooser, the main page and the FX1 chooser. No audio preview yet.
 
 ![Octatrack FX2 SETUP: the effect list with FET76 selected at the bottom.](media/fet76-fx2-setup.png)
 
 Select an audio track, hold FUNC and press FX2, turn LEVEL to FET76 and press YES. Its SETUP page holds REV (LN or BLUE).
 
-![Octatrack FX2 page of FET76 on track 2, pattern C02: INPT, OUTP, ATK, REL, RATI and MIX at their defaults.](media/fet76-fx2-page.png)
+![Octatrack FX2 page of FET76 on track 2, pattern D01: INPT, OUTP, ATK, REL, RATI and MIX at their defaults.](media/fet76-fx2-page.png)
 
 Press FX2 for its page. INPT (A) drives into the fixed threshold, OUTP (B) sets the output, ATK (C) and REL (D) the attack and release, RATI (E) picks the ratio buttons and MIX (F) sets dry and wet.
 

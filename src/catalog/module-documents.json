@@ -1442,53 +1442,53 @@
       "media": [
         {
           "path": "media/ot-location.png",
-          "captureType": "emulator",
-          "caption": "TAPEHEAD assigned in FX2 SETUP, in the row SPRING REV has on a stock unit. It has no SETUP controls.",
-          "alt": "TAPEHEAD assigned in FX2 SETUP, in the row SPRING REV has on a stock unit. It has no SETUP controls.",
-          "credit": "Octamod contributors (headless capture)",
+          "captureType": "hardware",
+          "caption": "TAPEHEAD assigned in FX2 SETUP, at the end of the effect list. It has no SETUP controls.",
+          "alt": "TAPEHEAD assigned in FX2 SETUP, at the end of the effect list. It has no SETUP controls.",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-            "setup": "ot_emu (MKII panel) on 1.40C composed with the tapehead-spring remix: stock effects, TAPEHEAD in SPRING REV's FX2 row, stock DSP code built in; empty scratch card; transport stopped; actual 128x64 LCD pixels at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-controls.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "TAPEHEAD on the main FX2 page: DRIVE, TRIM and COLOR at their defaults 36, 18 and NORM.",
           "alt": "TAPEHEAD on the main FX2 page: DRIVE, TRIM and COLOR at their defaults 36, 18 and NORM.",
-          "credit": "Octamod contributors (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-            "setup": "ot_emu (MKII panel) on 1.40C composed with the tapehead-spring remix: stock effects, TAPEHEAD in SPRING REV's FX2 row, stock DSP code built in; empty scratch card; transport stopped; actual 128x64 LCD pixels at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-color.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "COLOR is a three-way select that prints its value: MED shown here, between NORM and BRGT.",
           "alt": "COLOR is a three-way select that prints its value: MED shown here, between NORM and BRGT.",
-          "credit": "Octamod contributors (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main, COLOR = MED",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-            "setup": "ot_emu (MKII panel) on 1.40C composed with the tapehead-spring remix: stock effects, TAPEHEAD in SPRING REV's FX2 row, stock DSP code built in; empty scratch card; transport stopped; actual 128x64 LCD pixels at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -1995,87 +1995,87 @@
       "media": [
         {
           "path": "media/ot-setup.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb and press YES.",
           "alt": "FX2 SETUP with E-Verb highlighted at the end of the effect list; knobs TILT, PRE and REV above EDCY and ESIZ.",
-          "credit": "user1303836 (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-main.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Press FX2: SIZE sets the size of the space and DCY how long the tail lasts.",
           "alt": "FX2 main page of E-Verb with SIZE, DCY and ABSB above DPTH, SPD and MIX, all at their defaults.",
-          "credit": "user1303836 (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-mix.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Turn MIX (encoder F) to 100 for mostly reverb. MIX 0 is the exact dry signal.",
           "alt": "FX2 main page with SIZE, DCY and ABSB above DPTH, SPD and MIX; MIX shows 100.",
-          "credit": "user1303836 (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-depth.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Turn DPTH right to +56 for a rising octave shimmer; left of 0 gives a chorus.",
           "alt": "FX2 main page with DPTH at +56 and MIX at 100.",
-          "credit": "user1303836 (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-reverse.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "In SETUP, turn REV ON so the pre-delay plays backwards and hits swell in.",
           "alt": "FX2 SETUP with E-Verb selected and REV showing ON.",
-          "credit": "user1303836 (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -2314,53 +2314,53 @@
       "media": [
         {
           "path": "media/ot-setup.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, turn LEVEL to BBD DELAY and press YES; STGS 4096 gives longer delays.",
           "alt": "FX2 SETUP with BBD DELAY highlighted at the end of the effect list; STGS and LIM above, HPF below.",
-          "credit": "JamCones (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "bd2015f269010c19a8f080e743bb2962f949e8320b687a515140db568b6f9bb0",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-main.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Press FX2 and play a short sound: TIME sets the delay, MIX how loud the echo is.",
           "alt": "FX2 main page of BBD DELAY with TIME, FDBK and FRZ above TONE, FREQ and MIX, all at their defaults.",
-          "credit": "JamCones (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "bd2015f269010c19a8f080e743bb2962f949e8320b687a515140db568b6f9bb0",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-feedback.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Turn FDBK to 70 for repeating echoes and TONE left for resonant repeats.",
           "alt": "FX2 main page of BBD DELAY with FDBK at 70, TONE at -24 and FREQ at 44.",
-          "credit": "JamCones (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
-            "imageSha256": "bd2015f269010c19a8f080e743bb2962f949e8320b687a515140db568b6f9bb0",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -2606,87 +2606,87 @@
       "media": [
         {
           "path": "media/ot-setup.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, turn LEVEL to LOFI2 and press YES; MODE picks ring modulator or frequency shifter.",
-          "alt": "FX2 SETUP with LOFI2 highlighted under NONE in the effect list; knobs RNGE, MODE and AMPH on the right.",
-          "credit": "Modwerk contributors (headless capture)",
+          "alt": "FX2 SETUP with LOFI2 highlighted at the end of the effect list; knobs RNGE, MODE and AMPH on the right.",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "cd0f7d5a8c090bd3a46017e63224dc25f798c899571174e8079abee829c31559",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; private native build of the upstream lofi2 test remix (LOFI2 beside twelve stock effects, PLATE REV and SPRING REV given up); 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-main.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Press FX2: the defaults leave the track unchanged, so raise SRR and BRR for lo-fi grit.",
           "alt": "FX2 main page of LOFI2 with FREQ, MIX and GAIN above SRR, BRR and LPF.",
-          "credit": "Modwerk contributors (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "cd0f7d5a8c090bd3a46017e63224dc25f798c899571174e8079abee829c31559",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; private native build of the upstream lofi2 test remix (LOFI2 beside twelve stock effects, PLATE REV and SPRING REV given up); 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-ring.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Turn MIX to 127 and FREQ to 64 for full ring modulation.",
           "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127; GAIN, SRR, BRR and LPF below.",
-          "credit": "Modwerk contributors (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main, RING",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "cd0f7d5a8c090bd3a46017e63224dc25f798c899571174e8079abee829c31559",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; private native build of the upstream lofi2 test remix (LOFI2 beside twelve stock effects, PLATE REV and SPRING REV given up); 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-mode-up.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Back in SETUP, turn MODE to UP or DOWN to shift every partial up or down.",
           "alt": "FX2 SETUP of LOFI2 with MODE showing UP beneath its knob; RNGE and AMPH beside it.",
-          "credit": "Modwerk contributors (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP, MODE = UP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "cd0f7d5a8c090bd3a46017e63224dc25f798c899571174e8079abee829c31559",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; private native build of the upstream lofi2 test remix (LOFI2 beside twelve stock effects, PLATE REV and SPRING REV given up); 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-shift.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "With MODE on UP the third knob becomes FDBK, the shifter's feedback, at 60 here.",
           "alt": "FX2 main page of LOFI2 in shift mode: FREQ, MIX and FDBK at 60 above SRR, BRR and LPF.",
-          "credit": "Modwerk contributors (headless capture)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 main, MODE = UP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "cd0f7d5a8c090bd3a46017e63224dc25f798c899571174e8079abee829c31559",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; private native build of the upstream lofi2 test remix (LOFI2 beside twelve stock effects, PLATE REV and SPRING REV given up); 128×64 LCD at integer scale 6."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -4677,16 +4677,16 @@
           "captureType": "hardware",
           "caption": "On a playing track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
           "alt": "FX2 SETUP with RINGBANK highlighted in the effect list.",
-          "credit": "Ilia Murzinov",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-            "setup": "MKII LCD over USB (png step), dev twin 46a4d71d, package 8ee6b57e, Part 1 T2 FX2, stopped transport, scale 2, 29 Nov 2026."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4694,16 +4694,16 @@
           "captureType": "hardware",
           "caption": "Press FX2 and play a drum hit: PIT1 to PIT4 tune the four rings, DECY sets how long they sing.",
           "alt": "FX2 performance page with PIT1–PIT4, DECY and MIX.",
-          "credit": "Ilia Murzinov",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-            "setup": "FX2 performance page after RINGBANK on T2; same USB capture session."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -4941,16 +4941,16 @@
           "captureType": "hardware",
           "caption": "On a track, hold FUNC and press FX2, turn LEVEL to VOID, press YES.",
           "alt": "FX2 SETUP chooser with VOID highlighted.",
-          "credit": "Ilia Murzinov",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "575427731d5c2ba65772e52b8fab43adacaca95a7e323d44fa6a9a10a78b776b",
-            "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FUNC+FX2 chooser with VOID highlighted via id2pos LEVEL."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -4958,33 +4958,33 @@
           "captureType": "hardware",
           "caption": "Press FX2 and raise BAL to blend noise into the track and RATE to speed up its LFO.",
           "alt": "Track page with FX2 VOID and six main knobs.",
-          "credit": "Ilia Murzinov",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "fd26b437d91be0c8c6003064ffc474294f2d35e51b9e7729373f365ae248dc53",
-            "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 main page after YES."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/ot-setup.png",
           "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, then set SRC to TRCK so the track's own level opens the noise.",
-          "alt": "FX2 SETUP page with MODE ATK WID SRC.",
-          "credit": "Ilia Murzinov",
+          "alt": "FX2 SETUP page with MODE, ATK, WID at 100 and SRC on TRCK.",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "c2bd45b3089ad68b080940e4784729b074ef22c8d76a8470969901d2a2598731",
-            "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 SETUP with MODE ATK WID SRC."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -5183,16 +5183,16 @@
           "captureType": "hardware",
           "caption": "Hold FUNC and press FX1, turn LEVEL to Fuzzbox and press YES; MODE picks the voicing (here SUST), SPUT on knob C.",
           "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to SUST, knob C the SPUT knob.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
-            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.1 (package 0ddbf0c5) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at its defaults (MODE SUST, SPUT 0); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image."
+            "moduleVersion": "0.2.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -5200,16 +5200,16 @@
           "captureType": "hardware",
           "caption": "Press FX1 and turn DIST up for more sustain, TONE left for a woolly sound or right for a cutting one.",
           "alt": "FX1 main page titled Fuzzbox with knobs DIST, TONE, VOL and MIX.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
-            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.1 (package 0ddbf0c5) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at its defaults (MODE SUST, SPUT 0); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image."
+            "moduleVersion": "0.2.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -5847,17 +5847,17 @@
           "path": "media/ot-location.png",
           "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, turn LEVEL to LOOPBOX and press YES; TYPE picks layered, overdubbed or gliding loops.",
-          "alt": "FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SLIDE, DIRT, VAR, WIDE, RAND and DGRD.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "alt": "FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled LAYER, DIRT, VAR, WIDE, RAND and DGRD.",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -5865,16 +5865,16 @@
           "captureType": "hardware",
           "caption": "Press FX2 on a drum loop and turn ACT and MIX to 127 to hear only the loops.",
           "alt": "FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base."
+            "moduleVersion": "0.1.2-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -6835,17 +6835,17 @@
           "path": "media/ot-location.png",
           "captureType": "hardware",
           "caption": "Hold FUNC and press FX2, turn LEVEL to GRAINBOX and press YES; TYPE picks a cloud, a drone or plucks.",
-          "alt": "FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled ORBIT, TONE, VAR, WIDE, BLUR and FDBK.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "alt": "FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled CLOUD, TONE, VAR, WIDE, BLUR and FDBK.",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Grainbox 0.1.0-experimental (package 7ee24439) kept beside 27 modules; the author's project, pattern A01, a track's FX2 on Grainbox with TYPE ORBIT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's and Loopbox's captures on the same base."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -6853,16 +6853,16 @@
           "captureType": "hardware",
           "caption": "Press FX2 on a pad and turn ACT and MIX to 127 to hear only the grains.",
           "alt": "FX2 main page titled Grainbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Grainbox 0.1.0-experimental (package 7ee24439) kept beside 27 modules; the author's project, pattern A01, a track's FX2 on Grainbox with TYPE ORBIT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's and Loopbox's captures on the same base."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -7102,17 +7102,17 @@
           "path": "media/ot-location.png",
           "captureType": "hardware",
           "caption": "Hold FUNC and press FX1, turn LEVEL to CASSETTEBOX and press YES; DECK picks the machine.",
-          "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled POCKT (DECK), WIDE, DUST, GLCH, TONE and AGE.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled HOME (DECK), WIDE, DUST, GLCH, TONE and AGE.",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -7120,16 +7120,16 @@
           "captureType": "hardware",
           "caption": "Press FX1 and raise DRFT and FLUT for a seasick warble. MIX 0 is dry.",
           "alt": "FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.",
-          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -7360,16 +7360,16 @@
           "captureType": "hardware",
           "caption": "Press FX2 and raise FOLD or CRSH for harsh harmonics or a stepped, lo-fi sound. MIX 0 is dry.",
           "alt": "Octatrack FX2 controls page showing SHATTER, with DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
-          "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "Octatrack MKII on OS 1.40C, RAM-booted development twin 117eb07f2ebc8040; package 7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837 in a reversible trial; bank A pattern 02, Part 2, T1 FX2 selected; LCD read over USB."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -7377,16 +7377,16 @@
           "captureType": "hardware",
           "caption": "Choose SHATTER in FX2 SETUP; its MODE picks hard or soft clipping, or CHAOS feedback.",
           "alt": "Octatrack FX2 SETUP with SHATTER selected and controls MODE, TONE, RATE and LIM.",
-          "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
+          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "Octatrack MKII on OS 1.40C, RAM-booted development twin 117eb07f2ebc8040; package 7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837 in a reversible trial; bank A pattern 02, Part 2, SHATTER selected in T1 FX2 SETUP; LCD read over USB."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -7931,16 +7931,16 @@
             "page": "FX2 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). FET76 ran alone as a 150-second RAM trial of package d31be0ab, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/fet76-fx2-page.png",
           "captureType": "hardware",
           "caption": "Press FX2 for its page. INPT (A) drives into the fixed threshold, OUTP (B) sets the output, ATK (C) and REL (D) the attack and release, RATI (E) picks the ratio buttons and MIX (F) sets dry and wet.",
-          "alt": "Octatrack FX2 page of FET76 on track 2, pattern C02: INPT, OUTP, ATK, REL, RATI and MIX at their defaults.",
+          "alt": "Octatrack FX2 page of FET76 on track 2, pattern D01: INPT, OUTP, ATK, REL, RATI and MIX at their defaults.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -7948,9 +7948,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). FET76 ran alone as a 150-second RAM trial of package d31be0ab, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -7965,9 +7965,9 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). FET76 ran alone as a 150-second RAM trial of package d31be0ab, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -8580,16 +8580,16 @@
             "page": "FX2 SETUP (effect chooser)",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Verberation ran alone as a 150-second RAM trial of package cfd77ecd, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/verberation-fx2-page.png",
           "captureType": "hardware",
           "caption": "Press FX2 for its page. TIME (A), DIFF (B) and GATE (C) shape the tail, HP (D) and LP (E) filter it, MIX (F) sets dry and wet.",
-          "alt": "Octatrack FX2 page of Verberation on track 2, pattern C02: TIME, DIFF, GATE, HP, LP and MIX at their defaults.",
+          "alt": "Octatrack FX2 page of Verberation on track 2, pattern D01: TIME, DIFF, GATE, HP, LP and MIX at their defaults.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -8597,9 +8597,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Verberation ran alone as a 150-second RAM trial of package cfd77ecd, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -9329,9 +9329,9 @@
             "page": "FX1 SETUP (effect chooser)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Tuned Comb ran alone as a RAM trial of package 77ecdfce, the one the test procedure ran (built by module:dev from this draft with 334 executed cycles declared), built from c8361cf78 with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX1 for the chooser and FX1 for the page, then the same on FX2. The unit was on pattern C05, the price run's medium pattern. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -9346,9 +9346,9 @@
             "page": "FX1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Tuned Comb ran alone as a RAM trial of package 77ecdfce, the one the test procedure ran (built by module:dev from this draft with 334 executed cycles declared), built from c8361cf78 with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX1 for the chooser and FX1 for the page, then the same on FX2. The unit was on pattern C05, the price run's medium pattern. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -9363,9 +9363,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Tuned Comb ran alone as a RAM trial of package 77ecdfce, the one the test procedure ran (built by module:dev from this draft with 334 executed cycles declared), built from c8361cf78 with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX1 for the chooser and FX1 for the page, then the same on FX2. The unit was on pattern C05, the price run's medium pattern. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]

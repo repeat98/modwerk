@@ -211,8 +211,7 @@ BD. No Elektron firmware, extracted routines or tables.
 
 ## Screens and audio
 
-Real LCD captures from the headless emulator on the site's own build of BBD
-beside the stock effects (MAIN `bc53d1b3…`; provenance in `media/capture.json`):
+Real LCD pictures of 0.1.3, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ![FX2 SETUP with BBD DELAY selected: STGS and LIM above, HPF below](media/ot-setup.png)
 

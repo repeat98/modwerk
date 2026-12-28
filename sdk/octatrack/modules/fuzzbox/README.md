@@ -72,7 +72,7 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The voici
 
 ![Fuzzbox main page: DIST, TONE, VOL, MIX](media/ot-controls.png)
 
-Both captured on the author's Octatrack over USB from 0.2.1 (package 0ddbf0c5; the screens are the same in 756c26df) (media/capture.json).
+Real LCD pictures of 0.2.2, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ## Develop
 

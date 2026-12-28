@@ -64,7 +64,7 @@ ilia-murzinov, MIT (`LICENSE`). Ported from [sambanks/octabam](https://github.co
 
 ## Screens and audio
 
-MKII captures over USB during Stage 1 trial (package `333dd706…`); provenance in `media/capture.json`. No audio preview file yet.
+Real LCD pictures of 0.1.2, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. No audio preview file yet.
 
 ![FX2 SETUP with VOID highlighted](media/ot-chooser.png)
 

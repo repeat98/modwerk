@@ -10,7 +10,7 @@ Source pin: `sambanks/octabam` `fb2e276616b2cebef5a38e9b0281566166b82b2c` (`modu
 
 ## 0.1.1 against 0.1.0, 26 December 2026: the same sound for less DSP time
 
-Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so are `evidence/cpu-price.json`, `evidence/frame-cost.json`, `evidence/hardware.md` and the pictures in `media/`.
+Everything up to the unit table ran in the DSP emulator on a Mac. Every unit result further down is of 0.1.0, and so is `evidence/hardware.md`; `evidence/cpu-price.json`, `evidence/frame-cost.json` and the pictures in `media/` are of 0.1.1.
 
 What changed: one loop body serves left and right, the four band-passes run in a loop inside it instead of eight subroutine calls, constants stay in registers, one table lookup serves DECY, SCAL and the four PITs, and the sample loop finds LIM's peak itself. LIM's gain pass is one loop instead of two. r1 to r5 are set to step linearly at the start of every call. Knobs, tables, defaults and latency are unchanged. State is 58 words ($00 to $39) in a new order.
 

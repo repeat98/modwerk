@@ -71,7 +71,7 @@ DSP from `sambanks/octabam` `modules/resonator` at `fb2e276616b2cebef5a38e9b0281
 
 ## Screens and audio
 
-MKII captures over USB (package `8ee6b57e…`); provenance in `media/capture.json`. A dedicated FX SETUP frame for GN/SCAL/LIM is still to capture. No audio preview yet.
+Real LCD pictures of 0.1.1, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. No audio preview yet.
 
 ![FX2 SETUP with RINGBANK in the effect list](media/ot-setup-chooser.png)
 

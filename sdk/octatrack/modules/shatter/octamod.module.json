@@ -210,7 +210,7 @@
     {
       "path": "media/controls.png",
       "captureType": "hardware",
-      "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "caption": "Press FX2 and raise FOLD or CRSH for harsh harmonics or a stepped, lo-fi sound. MIX 0 is dry.",
@@ -219,15 +219,15 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "setup": "Octatrack MKII on OS 1.40C, RAM-booted development twin 117eb07f2ebc8040; package 7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837 in a reversible trial; bank A pattern 02, Part 2, T1 FX2 selected; LCD read over USB.",
-        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
+        "moduleVersion": "0.1.1-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
       }
     },
     {
       "path": "media/setup.png",
       "captureType": "hardware",
-      "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "caption": "Choose SHATTER in FX2 SETUP; its MODE picks hard or soft clipping, or CHAOS feedback.",
@@ -236,9 +236,9 @@
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "setup": "Octatrack MKII on OS 1.40C, RAM-booted development twin 117eb07f2ebc8040; package 7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837 in a reversible trial; bank A pattern 02, Part 2, SHATTER selected in T1 FX2 SETUP; LCD read over USB.",
-        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
+        "moduleVersion": "0.1.1-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
       }
     }
   ],
