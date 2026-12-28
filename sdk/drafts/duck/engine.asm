@@ -1,10 +1,13 @@
-; DUCK. State X:(r7+0..4): live reduction Q22, previous phase, reduction
-; at the last wrap, target depth, cycle position in percent Q16.
+; DUCK. State X:(r7+0..6): live reduction Q22, previous phase, reduction
+; at the last wrap, target depth, cycle position in percent Q16,
+; last rate plus one (zero at rest), waiting for a new grid point.
 init:
         clr     a
         move    a,x:(r7)
         move    a,x:(r7+1)
         move    a,x:(r7+2)
+        move    a,x:(r7+5)
+        move    a,x:(r7+6)
         rts
 proc:
 ; The base owns the stream pointers. No assigned lane means dry.
@@ -33,6 +36,20 @@ proc:
 ; Eight steps in Q15, folded to the selected duration.
         move    x:(r6+3),b
         lsr     #16,b
+        move    x:(r7+5),x0
+        add     #>1,b
+        move    b1,x:(r7+5)
+        cmp     x0,b
+        beq     samegrid
+        move    x0,b
+        tst     b
+        beq     samegrid
+        move    b1,x:(r7+6)
+        clr     b
+        move    b,x:(r7+1)
+samegrid:
+        move    x:(r7+5),b
+        sub     #>1,b
         move    #>2,x0
         cmp     x0,b
         bge     folded
@@ -42,6 +59,21 @@ proc:
         lsl     #1,a
 folded:
         and     #>$7fff,a
+        move    x:(r7+6),b
+        tst     b
+        beq     normal
+        move    #>1,x0                ; exactly on a new pulse
+        cmp     x0,a
+        blt     joined
+        move    x:(r7+1),x0
+        cmp     x0,a
+        blt     joined
+        move    a1,x:(r7+1)
+        bra     recovered
+joined:
+        clr     b
+        move    b,x:(r7+6)
+normal:
         move    x:(r7+1),x0
         move    a1,x:(r7+1)
         cmp     x0,a
@@ -56,6 +88,8 @@ ascending:
         move    a1,x:(r7+4)
 ; 100 percent corresponds to exactly 0x400000 reduction.
         move    x:(r6),a
+        tst     a
+        beq     recovered
         move    #>$640000,x0
         cmp     x0,a
         tgt     x0,a
@@ -105,6 +139,8 @@ stopped:
         clr     a
         move    a,x:(r7+1)
         move    a,x:(r7+2)
+        move    a,x:(r7+5)
+        move    a,x:(r7+6)
 recovered:
         clr     a
 ramp:

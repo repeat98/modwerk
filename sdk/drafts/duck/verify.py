@@ -58,6 +58,14 @@ def check():
                 actual = G.run(asm, [inst], image=dynamic).outputs[0][1]
                 error = max(abs(a-b) for a,b in zip(actual, reference(phases, knobs)))
                 gate(f"RATE {rate} ATK {attack} REL {release} max error", error < 32, str(error))
+        # Switch from half to eighth mid-cycle. No pulse until the next
+        # eighth boundary. The zero-depth lock must then silence modulation.
+        change = G.Instance(left, right, (100, 0, 100, 2),
+                            rows={200: (100, 0, 100, 0), 540: (0, 50, 90, 0)})
+        level = G.run(asm, [change], image=dynamic).outputs[0][1]
+        gate("New grid waits for the next eighth", min(level[220*16:512*16]) == 4000000
+             and level[530*16] < 100000)
+        gate("AMT zero during a dip", min(level[560*16:]) == 4000000)
         noise = [G.noise(2048, 0.9, seed) for seed in (1, 2)]
         for label, inputs, knobs in [
             ("Stopped", stream(phase=65535), (80, 1, 60, 1)),

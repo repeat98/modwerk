@@ -15,6 +15,6 @@ with tempfile.TemporaryDirectory() as work:
     raw = Path(work) / "duck.mwrm"
     subprocess.run(["node", "scripts/module-dev.mjs", "duck", "--build-only",
                     "--slots", "both", "--cycles", "60", "--cycles-kind", "modeled",
-                    "--state", "5", "--out", str(raw)], cwd=root, check=True)
+                    "--state", "7", "--out", str(raw)], cwd=root, check=True)
     out.write_bytes(abi9.upgrade(raw.read_bytes(), abi9.base_features(["programs"])))
 print(f"DUCK: {out} ({out.stat().st_size} bytes, ABI 9)")
