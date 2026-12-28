@@ -1,6 +1,6 @@
 # Octatrack base 0.8.13, 26 to 28 December 2026
 
-The base knows the buffer sizes of seven faster delay and tape effects, and no longer shows SYNC FOR ALL MODULES. It comes with new versions of fourteen effects. The code ran on one MKII from RAM as a development build. The release image has not run on a unit, and nothing was flashed.
+The base knows the buffer sizes of seven faster delay and tape effects, and no longer shows SYNC FOR ALL MODULES. It comes with new versions of fourteen effects. The code ran on one MKII from RAM as a development build. The owner then flashed the release image (below).
 
 ## Comparison with 0.8.12
 
@@ -83,9 +83,13 @@ Module memory of the fourteen packages: [module pool record](2026-12-28-octatrac
 
 A Part set up with each old version and still in memory kept its effect and every byte when the new version replaced it, and played without a fault (`ot_emu`, all fourteen). No Part was saved to a card or loaded from one.
 
+## The release image, flashed
+
+On 28 December 2026 the owner flashed the release image `027aa40c` on the same MKII: "flashing worked". Read over USB after the restart: base `027aa40c`, 26 of the 27 saved modules back, no skipped or late frame. Sidechain Compressor stayed out (refusal 0x102) until its sync, as it does after every new base. The unit's log holds a freeze entry from the upgrade itself, with the same addresses as at the 0.8.12 flash; the crash and stall counters did not move. The saved set still held the old versions of the fourteen effects.
+
 ## Not tested on a unit
 
-- The release image, flashing it and a power cycle with it.
+- The new versions of the fourteen effects on the release image, and a power cycle with them saved.
 - The missing notice after a base update.
 - A saved project opened with the new versions.
 - Listening by ear; the owner heard emulator renders of Grainbox, Loopbox and Tuned Comb.
