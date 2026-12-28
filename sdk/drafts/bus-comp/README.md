@@ -28,8 +28,8 @@ On an audio track (T8 when it is the master), hold FUNC and press FX1 or FX2, tu
 
 ## Quick tutorial
 
-1. Put BUS COMP on the master track's FX1 and play a full pattern. Leave RAT at 4 and REL at AUTO.
-2. Turn THRS down until the loudest hits are held, then bring the level back with MKUP. Set SCHP to 150 so the kick stops pushing the mix down, and try REL 1/8 or 1/4 for a compression that breathes with the tempo.
+1. Put BUS COMP on the master track's FX1 (T8): hold FUNC and press FX1, turn LEVEL to BUS COMP and press YES. Play a full pattern. Leave RAT at 4 and REL at AUTO.
+2. Turn THRS down until the loudest hits are held and the bar moves, then bring the level back with MKUP. Set SCHP to 150 so the kick stops pushing the mix down, and try REL 1/8 or 1/4 for a compression that breathes with the tempo.
 3. Turn LCMP ON to even out the bass under SCHP, and add a little SAT for warmth. For parallel compression, lower MIX. MIX 0 is the dry track exactly; selecting NONE removes the effect.
 
 ## Compatibility and limitations
