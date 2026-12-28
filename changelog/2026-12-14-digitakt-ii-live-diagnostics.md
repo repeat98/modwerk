@@ -1,0 +1,1 @@
+You can now include live Digitakt II readings when sharing diagnostics. They show CPU and DSP load, modules, connection losses and playback on bases that report it. Turn this on in Setup or under Security & data in your account.

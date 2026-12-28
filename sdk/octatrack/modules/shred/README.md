@@ -4,11 +4,7 @@ Version 0.1.0-experimental · by @GnocchiBalboa · experimental: tested on the a
 
 ## Overview
 
-A kick shaper for FX1 or FX2 of a kick track: it turns a plain bass drum into a hard techno or hardcore kick. Three EQ bells shape the kick before a drive: a boost on the fundamental, a cut beside it that tightens the boom, and a third, higher bell for the bite. The drive squares the kick off into a hard clip. A high-cut then closes over the distortion, and each trig of the track opens it and lets it close again, so every kick starts bright and ends round.
-
-HDCR adds the hardtekk attack: for a moment after each trig the lows stay out of the drive, so the first milliseconds of the kick are a distorted mid tone before the body comes in. It also raises the third bell.
-
-Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit, so the numbers behave like the stock knobs you know. SHRED works in mono: it sums the two sides and writes the same signal to both.
+SHRED turns chopped-up loops into hard techno and hardcore kicks and basslines. Three EQ bells shape it before a drive: a +24 dB boost on the fundamental, a -24 dB cut beside it that shapes the boom, and a higher bell for different flavours of bite. The drive squares the kick off into a hard clip, as the stock FILTER's DIST does. A high-cut then closes over the distortion; each trig of the track opens it (ENV) and lets it close again (DCY), so every kick starts bright and ends round. HDCR keeps the lows out of the drive for a moment after each trig, so the kick starts with a distorted mid tone before its body comes in, and raises the third bell. Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit. It works in mono.
 
 ## Controls
 
@@ -45,10 +41,10 @@ On MKI, FUNC is labelled FUNCTION. The envelope and HDCR start on the trigs of t
 
 ## Quick tutorial
 
-1. Put a plain kick sample on a track with a trig on every beat, select the track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Play: the defaults already make it a hard, distorted kick that opens on every trig.
-2. Press FX1 and turn FRQ1 and FRQ2 slowly: the boom moves and tightens. Turn FRQ3 for more or less bite.
-3. Turn HDCR to about 30: each kick now starts with a short distorted click before its body. Turn DCY to hear the high-cut close faster or slower after each kick.
-4. Hold FUNC and press FX1, then turn DIST down to 0 for a clean, EQ'd kick and back up for the distortion. To compare with the dry kick, choose another effect in the slot's SETUP.
+1. Choose a sample with many overlapping drums. Put a trig on step 1 and set STRT to where a kick sits in the sample.
+2. Select SHRED: hold FUNC, press FX1, turn LEVEL to SHRED and press YES. Turn FRQ1 to set the kick's body, FRQ2 to shape its tone further and FRQ3 to shape the bite up high. Set the kick's punch with ENV and DCY. Turn up HDCR to enter hardcore territory.
+3. Put another trig on step 3, or on steps 3 and 4: these are the bassline. On those steps, lock ENV and HDCR to 0, and STRT to a spot without a kick. Try different STRT values, the FRQ knobs and other samples for endless variations of harsh hard techno kicks and basslines.
+4. The result is usually quite mid-heavy. Shape it further with an EQ: push the low bass and the top highs for production-ready results.
 
 ## Compatibility and limitations
 
@@ -59,7 +55,7 @@ On MKI, FUNC is labelled FUNCTION. The envelope and HDCR start on the trigs of t
 - The envelope and HDCR follow only the trigs of the track SHRED sits on. A track without trigs (a thru machine, say) never opens the high-cut: CUT alone sets it.
 - It reads the trig from the track's frame record, a place found in the emulator and confirmed on an MKI with the Modwerk base (TESTING.md). Not tested on an MKII. When the base offers its step clock, SHRED will read the trig from there.
 - Cost: at most about 201 executed DSP instructions a sample in dsp_host (a trig splitting a block, every knob moving, HDCR running), 0.64x stock SPRING REV's worst (314). Measured on the unit: TESTING.md.
-- The bells have fixed gains (+24, -24 and +16 to +23 dB): SHRED is a shaper for kicks, not a general EQ. On full-range material it boosts the lows hard.
+- The bells have fixed gains (+24, -24 and +16 to +23 dB): SHRED is a shaper for kicks and basslines, not a general EQ. On full-range material it boosts the lows hard.
 
 ## Tests and measurements
 
@@ -71,7 +67,9 @@ Original code by @GnocchiBalboa under the MIT licence in [LICENSE](LICENSE). The
 
 ## Screens and audio
 
-Captured from the LCD of an MKI over USB on 5 December 2026; provenance and hashes are in [media/capture.json](media/capture.json). No audio recording yet.
+Captured from the LCD of an MKI over USB on 5 December 2026; provenance and hashes are in [media/capture.json](media/capture.json).
+
+**Audio preview.** [Listen](media/audio-preview.mp3). Recorded by the author from an Octatrack MKI over USB audio: the author's own drum loops through SHRED, with the stock EQUALIZER on FX2 after it. Peak lowered by 2 dB with a 5 ms fade-in for this preview, otherwise as recorded. Settings and module build were not recorded; this clip adds no hardware qualification. Source identity and encoding are in [audio preview provenance](media/audio-preview.json).
 
 ![EFFECT 1 SETUP: SHRED marked in the effect list, beside Q1, Q2, Q3, DIST and CUT](media/shred-setup.png)
 

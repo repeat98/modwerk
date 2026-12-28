@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import type { Database, Env, Statement } from './platform'
+import { HttpError } from './security'
+import { machineStability } from './machine-stability'
 import baseVersions from '../sdk/machines/octatrack/base-versions.json'
-import authors from '../.github/module-authors.json'
-import { CONFIRMED } from './recognition'
-import { DIAGNOSTIC_CONSENT_DAYS } from '../src/community/octatrack-diagnostics-contract'
+import { DAY, HOUR, STABILITY_HOURS_PER_RUN, STABILITY_ATTEMPTS, SETTLE_MS, dayOf, hourOf, iso, reportParams, stabilityReports, stabilitySharers } from './stability-source'
 import {
-  STABILITY_DAYS, STABILITY_DROPOUT_GAP_US, STABILITY_LOAD_BIN, STABILITY_MIN_SHARERS, STABILITY_PROBLEMS, STABILITY_WARNINGS,
+  hasStability, STABILITY_DAYS, STABILITY_DROPOUT_GAP_US, STABILITY_LOAD_BIN, STABILITY_MIN_SHARERS, STABILITY_PROBLEMS, STABILITY_WARNINGS,
   type PublicStability, type StabilityBase, type StabilityDay, type StabilityProblems, type StabilityWarnings,
 } from '../src/community/stability-contract'
 
@@ -34,13 +34,7 @@ import {
  * Records from unit starts on a base that is not a published version (development builds), or whose base is unknown,
  * and members who develop count nowhere. */
 
-const HOUR = 3600000, DAY = 86400000
-/** Finished hours one cron run processes at most: a run reads at most this many hours of reports. */
-export const STABILITY_HOURS_PER_RUN = 3
-/** Runs that may fail on one hour before it is passed over. */
-export const STABILITY_ATTEMPTS = 3
-/** A finished hour waits this long, so a report stored with a time just inside it has landed. */
-const SETTLE_MS = 2 * 60000
+export { STABILITY_HOURS_PER_RUN, STABILITY_ATTEMPTS }
 /** The stored answer is rebuilt from the snapshots (a few dozen rows) when older than this, for a new UTC day. */
 const ANSWER_MINUTES = 30
 const BINS = Math.ceil(1000 / STABILITY_LOAD_BIN)
@@ -52,33 +46,8 @@ const KINDS = [...STABILITY_PROBLEMS, ...STABILITY_WARNINGS]
  * incidents match their first eight hex digits. Any other identity (a development build) counts nowhere. */
 const VERSIONS = JSON.stringify(baseVersions.bases.flatMap(base => base.identities.map(identity => [identity, base.version])))
 const VERSION_ORDER = baseVersions.bases.map(base => base.version)
-/** GitHub accounts of registered module authors (.github/module-authors.json), as text like users.github_id. */
-const AUTHORS = JSON.stringify(Object.values(authors.accounts).map(String))
-
-/** A member who develops: the owner or a developer by role, an administrator, the same through the GitHub developer
- * identity they sign in with, a confirmed maintainer claim (server/member-roles.ts claimedDevelopers, which also earns
- * the developer role), or a registered module author. Their reports count nowhere. One parameter: AUTHORS. */
-const DEVELOPS = `(u.role IN ('developer','owner') OR u.is_admin=1
-    OR EXISTS(SELECT 1 FROM member_developers l JOIN users d ON d.id=l.developer_id WHERE l.member_id=u.id AND (d.role IN ('developer','owner') OR d.is_admin=1))
-    OR EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=u.id OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=u.id AND l.developer_id=d.id)))
-    OR EXISTS(SELECT 1 FROM json_each(?) a WHERE a.value=u.github_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=a.value) OR EXISTS(SELECT 1 FROM member_developers l JOIN users d ON d.id=l.developer_id WHERE l.member_id=u.id AND d.github_id=a.value)))`
-
-/** Reports stored from `from` to `to` (an hour's, or the day's so far) under the admin readers' consent rules (consent on
- * and given within 90 days, members verified and not suspended), without developers. `who` ('m:' or 'g:' and the
- * stored key) never leaves SQL except to be digested (sharerKeys). Nine parameters: reportParams. */
-const REPORTS = `r AS (SELECT 'm:'||e.user_id AS who,e.data_json AS d FROM octatrack_diagnostic_events e JOIN users u ON u.id=e.user_id JOIN octatrack_diagnostic_consent c ON c.user_id=e.user_id
-    WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND u.suspended=0 AND u.email_verified=1
-      AND json_extract(e.data_json,'$.event')='device_log' AND NOT ${DEVELOPS}
-  UNION ALL SELECT 'g:'||e.guest_id,e.data_json FROM octatrack_guest_diagnostic_events e JOIN octatrack_guest_diagnostic_consent c ON c.guest_id=e.guest_id
-    WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND json_extract(e.data_json,'$.event')='device_log')`
-
-/** Everyone who still shares and stored a report in the window (the day so far), with the same rules as REPORTS but
- * read from the indexed times and the consent rows, never the reports' JSON. Nine parameters: reportParams. */
-const SHARERS = `SELECT 'm:'||u.id AS who FROM users u JOIN octatrack_diagnostic_consent c ON c.user_id=u.id
-    WHERE u.id IN (SELECT user_id FROM octatrack_diagnostic_events WHERE created_at>=? AND created_at<?) AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=?
-      AND u.suspended=0 AND u.email_verified=1 AND NOT ${DEVELOPS}
-  UNION ALL SELECT 'g:'||c.guest_id FROM octatrack_guest_diagnostic_consent c
-    WHERE c.guest_id IN (SELECT guest_id FROM octatrack_guest_diagnostic_events WHERE created_at>=? AND created_at<?) AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=?`
+// The untagged stream alone carries Octatrack BASE incidents. Never join another machine on the same boot number.
+const REPORTS = stabilityReports("json_extract(e.data_json,'$.event')='device_log' AND json_extract(e.data_json,'$.machine') IS NULL")
 
 /** Which base each unit start ran: the log's BASE incident, right after each START, holds the first four bytes of the
  * base's identity (diag.h). `starts` has the hour's, with the published version or NULL (a development build). A log
@@ -107,24 +76,7 @@ fresh AS (SELECT i.sharer,substr(o.who,1,2)='m:' AS member,o.boot,o.seq,${BOOT_V
   FROM once o JOIN ids i ON i.who=o.who LEFT JOIN starts s ON s.who=o.who AND s.boot=o.boot LEFT JOIN stability_boots b ON b.sharer=i.sharer AND b.boot=o.boot
   WHERE ${BOOT_VERSION} IS NOT NULL AND NOT EXISTS(SELECT 1 FROM stability_seen n WHERE n.sharer=i.sharer AND n.boot=o.boot AND n.seq=o.seq))`
 
-const iso = (ms: number) => new Date(ms).toISOString()
-const dayOf = (ms: number) => iso(ms).slice(0, 10)
-const hourOf = (ms: number) => iso(ms).slice(0, 13)
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
-const reportParams = (from: number, to: number, now: number) => {
-  const window = [iso(from), iso(to), iso(now - DIAGNOSTIC_CONSENT_DAYS * DAY), iso(now)]
-  return [...window, AUTHORS, ...window]
-}
-
-/** The sharer keys an hour's records are stored under: HMAC-SHA-256 of `who`, keyed with the backend secret the usage
- * counts use, cut to 128 bits. The same sharer gets the same key across hours, so a re-upload is recognised. */
-async function sharerKeys(secret: string, whos: string[]) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  return Promise.all(whos.map(async who => {
-    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('modwerk-stability-v1:' + who)))
-    return [who, Array.from(mac.subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('')]
-  }))
-}
 
 /** Processes one finished hour, all or nothing: the hour's marker goes first, so a second run on the same hour fails
  * on it and changes nothing. The digests cover everyone who still shares and stored a report today (SHARERS): the
@@ -132,11 +84,10 @@ async function sharerKeys(secret: string, whos: string[]) {
  * developer) are deleted before the day's waiting hours are published, if they reach the threshold. */
 async function processHour(db: Database, secret: string, start: number, now: number) {
   const params = [...reportParams(start, start + HOUR, now), VERSIONS], day = dayOf(start), hour = hourOf(start)
-  const today = reportParams(Date.parse(day + 'T00:00:00Z'), start + HOUR, now)
-  const whos = (await db.prepare(SHARERS).bind(...today).all<{ who: string }>()).results.map(row => row.who)
-  const ids = JSON.stringify(await sharerKeys(secret, whos))
+  const people = await stabilitySharers(db, secret, Date.parse(day + 'T00:00:00Z'), start + HOUR, now)
+  const ids = JSON.stringify(people.map(({ who, sharer }) => [who, sharer]))
   const statements: Statement[] = [db.prepare('INSERT INTO stability_hours(hour,done_at) VALUES(?,?)').bind(hour, iso(now))]
-  if (whos.length) statements.push(
+  if (people.length) statements.push(
     db.prepare(`WITH ${RECORDS} INSERT INTO stability_work(day,hour,sharer,member,version,samples,cpu,dsp,timed,dropouts,freeze,crash,stall,hot,shed)
       SELECT ?,?,sharer,MAX(member),version,SUM(CASE WHEN kind='load' THEN w ELSE 0 END),SUM(CASE WHEN kind='load' THEN cpu*w ELSE 0 END),SUM(CASE WHEN kind='load' THEN dsp*w ELSE 0 END),
         SUM(kind='load' AND gap IS NOT NULL),SUM(kind='load' AND gap IS NOT NULL AND gap>${STABILITY_DROPOUT_GAP_US}),${KINDS.map(kind => `SUM(kind='${kind}')`).join(',')}
@@ -306,7 +257,11 @@ export async function storeStability(db: Database, now = Date.now()): Promise<st
 
 /** The stored answer as JSON text, built here from the snapshots (never from reports) when missing or older than
  * ANSWER_MINUTES. */
-export async function readStability(db: Database, now = Date.now()): Promise<string> {
+export async function readStability(db: Database, now = Date.now(), machine: string | null = null): Promise<string> {
+  if (machine !== null && !hasStability(machine)) throw new HttpError(400, 'Unknown stability machine.')
+  if (machine !== null && machine !== 'octatrack') {
+    return JSON.stringify(await machineStability(db, machine, now))
+  }
   const saved = await db.prepare("SELECT body FROM shared_read_cache WHERE key='stability' AND computed_at>?").bind(now - ANSWER_MINUTES * 60000).first<{ body: string }>()
   return saved ? saved.body : storeStability(db, now)
 }
@@ -322,6 +277,10 @@ export function stabilityCleanup(db: Database, now = new Date()): Statement[] {
     db.prepare('DELETE FROM stability_hours WHERE hour<?').bind(seen), db.prepare('DELETE FROM stability_seen WHERE day<?').bind(seen),
     db.prepare('DELETE FROM stability_boots WHERE day<?').bind(seen), db.prepare('DELETE FROM stability_attempts WHERE hour<?').bind(seen),
     db.prepare('DELETE FROM stability_work WHERE ' + left).bind(stale), db.prepare('DELETE FROM stability_work_bins WHERE ' + left).bind(stale),
+    db.prepare('DELETE FROM stability_machine_days WHERE day<?').bind(shown),
+    db.prepare('DELETE FROM stability_machine_hours WHERE hour<?').bind(seen),
+    db.prepare('DELETE FROM stability_machine_seen WHERE day<?').bind(seen),
+    db.prepare('DELETE FROM stability_machine_work WHERE day<?').bind(shown),
     // Share links (server/stability-shares.ts) 30 days after they expired or were withdrawn.
     db.prepare('DELETE FROM stability_shares WHERE expires_at<? OR revoked_at<?').bind(iso(ms - 30 * DAY), iso(ms - 30 * DAY)),
   ]

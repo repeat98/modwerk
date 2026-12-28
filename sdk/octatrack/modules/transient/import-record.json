@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/transient",
+  "modules": [
+    "transient"
+  ],
+  "author": {
+    "github": "Ignorato",
+    "pullRequests": [
+      "https://github.com/sambanks/octabam/pull/560"
+    ],
+    "contributors": [
+      {
+        "github": "yvesrosius",
+        "name": "Yves Rosius",
+        "pullRequests": [
+          "https://github.com/sambanks/octabam/pull/1186"
+        ]
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "transient.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/transient/transient.asm",
+      "sourceBytes": 12307,
+      "sourceGitBlob": "3aa758d56180aa5a14cf1b6b79850520f434edbf",
+      "sourceSha256": "b2f768da9f29a33ea7dffdcc57748987ba8061a14520de2b5143a8385574b4f1",
+      "vendoredSha256": "b2f768da9f29a33ea7dffdcc57748987ba8061a14520de2b5143a8385574b4f1",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "transient_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/transient/transient_ref.py",
+      "sourceBytes": 6561,
+      "sourceGitBlob": "639e7a3dfc7251fc55f6df8019e6371a61f40700",
+      "sourceSha256": "3523fd99c6402c1ef6d67758718360cd4b8ad46c90dbf0f1a578233ea12230df",
+      "vendoredSha256": "3523fd99c6402c1ef6d67758718360cd4b8ad46c90dbf0f1a578233ea12230df",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "DESIGN.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/transient/DESIGN.md",
+      "sourceBytes": 4904,
+      "sourceGitBlob": "c19585e28fa8a1e7d2cf2d7f1d2f0291024ac8f9",
+      "sourceSha256": "85e1f425cb25b616147e9fd38df899308a30b83344c5d76b4c0b5c3a0be75382",
+      "vendoredSha256": "85e1f425cb25b616147e9fd38df899308a30b83344c5d76b4c0b5c3a0be75382",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/transient/manifest.py",
+      "sourceBytes": 3997,
+      "sourceGitBlob": "36aee1636f527d9e4c0612b874f91d041a365a5d",
+      "sourceSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3",
+      "vendoredSha256": "dd42ac2e6d476c83f877285a67b9efbb612d80dff3ef54def61b47fb9de66710",
+      "transforms": [
+        "Evidence(Level.UNIT, ...) becomes this SDK's proof=Proof.RENDER, with Ignorato's MKII run (images OCTABAM2 and OCTABAM3, 3 Oct 2026) named in proof_note; the Evidence and Level imports become Proof.",
+        "Harness layout_char \"N\" -> None: this tree's layout letters are unique and the gate needs none.",
+        "Gate path tools/verify/verify_transient.py -> modules/transient/verify.py; the priority comment no longer names octabam's RESONATOR/VOID stack (the value 19 is kept).",
+        "A paragraph in the docstring says where it comes from and what changed."
+      ]
+    },
+    {
+      "path": "verify.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_transient.py",
+      "sourceBytes": 11323,
+      "sourceGitBlob": "dd5090f75167e3f6ee347df2fa836806bc9087d0",
+      "sourceSha256": "abeb27c41620932fc64b0a4c64da6d30085d520ce1f181c125db8d2dbb7d7566",
+      "vendoredSha256": "72acd9593f1aefc23f29d13ccfc3673b6f13629d87d8798db7c3a592b8607339",
+      "transforms": [
+        "Moved from tools/verify/ into the module folder; the usage line follows the new location.",
+        "In place of octabam's audition image, registry and SEND guard (none of which this tree has), the script assembles transient.asm with dsp_asm at P:$2000, its P table at P:$3000, and renders it in dsp_host with its own frame context, as Modwerk's VOID gate does; init and proc come from the assembler's symbols.",
+        "FRAMES 15 -> 16: the frame context the script writes runs 16-sample blocks. With 15 the law gates read 0.35 dB off the reference; with 16 they read upstream's own figures (0.062 dB).",
+        "Every other check, input and limit is unchanged."
+      ]
+    },
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/transient/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/transient/README.md",
+      "sourceBytes": 1810,
+      "sourceGitBlob": "0c36278fee2179be4e00c17c497f5bacc82dd177",
+      "sourceSha256": "ce8a48722bf95adc4f2a7ccbc4b1564e0cc61156ff09cb860ffd6c3e5e98a42c",
+      "vendoredSha256": "ce8a48722bf95adc4f2a7ccbc4b1564e0cc61156ff09cb860ffd6c3e5e98a42c",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/transient/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/transient/manifest.py",
+      "sourceBytes": 3997,
+      "sourceGitBlob": "36aee1636f527d9e4c0612b874f91d041a365a5d",
+      "sourceSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3",
+      "vendoredSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "65f109be110ca50e49ad0258b5c65b0601e092e5fdf0b1e436690f0fa42c5a8f",
+      "transforms": [
+        "A header naming TRANSIENT's authors and the files each wrote, then octabam's MIT licence unchanged."
+      ]
+    }
+  ]
+}

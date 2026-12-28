@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_key", "fn": "tmu_key"}
+  ]
+}

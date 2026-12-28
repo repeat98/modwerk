@@ -84,7 +84,7 @@ def _common(data, i, j, k, limit):
     return limit
 
 
-def pack(data, compress=True):
+def pack(data, compress=True, *, lazy=False):
     """The bare stream: literals and matches, then the end marker."""
     data = bytes(data)
     s = _Stream()
@@ -93,6 +93,7 @@ def pack(data, compress=True):
         for b in data:
             s.literal(b)
         return s.end()
+    depth = 96 if lazy else WINDOW
     table = {}
     get = table.get
     last = n - 4
@@ -103,7 +104,7 @@ def pack(data, compress=True):
         best = off = 0
         if seen:
             limit = min(MAXCOUNT, n - i)
-            for j in reversed(seen[-WINDOW:]):
+            for j in reversed(seen[-depth:]):
                 d = i - j
                 if d > MAXOFF:
                     break  # the rest are older still
@@ -118,8 +119,20 @@ def pack(data, compress=True):
             table[key] = [i]
         else:
             seen.append(i)
-            if len(seen) > 4 * WINDOW:
-                del seen[:-WINDOW]
+            if len(seen) > 4 * depth:
+                del seen[:-depth]
+        # For new OT .run sections spend a literal when the next match
+        # would cover at least one more byte. Look after recording i so
+        # overlapping matches at distance one count too.
+        if lazy and off and best + 1 <= min(MAXCOUNT, n - i - 1):
+            p = i + 1
+            prefix = data[p:p + best + 1]
+            for j in reversed(get(prefix[:3], [])[-depth:]):
+                if p - j > MAXOFF:
+                    break
+                if data.startswith(prefix, j):
+                    off = 0
+                    break
         if off:
             s.match(off, best)
             for p in range(i + 1, min(i + best, last + 1)):
@@ -129,8 +142,8 @@ def pack(data, compress=True):
                     table[key] = [p]
                 else:
                     seen.append(p)
-                    if len(seen) > 4 * WINDOW:
-                        del seen[:-WINDOW]
+                    if len(seen) > 4 * depth:
+                        del seen[:-depth]
             i += best
         else:
             s.literal(data[i])
@@ -140,7 +153,7 @@ def pack(data, compress=True):
     return s.end()
 
 
-def pack_section(data, compress=True):
+def pack_section(data, compress=True, *, lazy=False):
     """A u32 stream length, the u32 sum of the stream's bytes, then the stream."""
-    stream = pack(data, compress)
+    stream = pack(data, compress, lazy=lazy)
     return struct.pack('>II', len(stream), sum(stream) & 0xFFFFFFFF) + stream

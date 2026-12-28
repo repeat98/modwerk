@@ -166,7 +166,11 @@ void modwerk_fxpage_drop(unsigned id)
     serves[id] = 0;
     built_recipe[id] = 0;
     checked_recipe[id] = 0; checked_bytes[id] = 0;
+    for (unsigned w = 0; w < WIDE; ++w) wide[id][w][0] = wide[id][w][1] = 0;
     rows();
+    /* Stock may still hold this page: it draws what an unlisted handle shows, never the removed formatters (#2616). */
+    const volatile uint8_t *shown = AT(unlisted());
+    for (unsigned i = 0; i < PAGE; ++i) pages[id][i] = shown[i];
 }
 
 /* MODE renames follow the track being drawn (issue #2042). A select that renames its neighbours (Euclid's TYPE:
@@ -201,12 +205,28 @@ void modwerk_fxpage_names(uint32_t page, uint32_t track, uint32_t part, uint32_t
     }
 }
 
+/* Stock's OS 1.40C widgets a recipe may name at a slot (0xfa + 4 * slot), by their low halves
+ * (0x4004xxxx): the five-position select (0x40046ab4), the three- or four-position select
+ * (0x40046c28), the two-value switch (0x40046f10), the seven-position switch (0x40047084) and the
+ * switch the package builder writes for stepped controls of at most five values (0x40047254).
+ * Before 0.8.7 the base took any word here; 0.8.7 to 0.8.10 refused all but the last. */
+static int stock_widget(uint32_t code)
+{
+    static const uint16_t low[] = {0x6ab4u, 0x6c28u, 0x6f10u, 0x7084u, 0x7254u};
+    if (code >> 16 != 0x4004u) return 0;
+    for (unsigned i = 0; i < sizeof low / sizeof low[0]; ++i) if ((code & 0xffffu) == low[i]) return 1;
+    return 0;
+}
+
 /* Walk the entire recipe, including each padded record, before either path
  * writes a descriptor, formatter fixup or chooser entry. */
+#ifndef MODWERK_HOST
+__attribute__((optimize("Oz")))
+#endif
 static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots,uint32_t *records)
 {
-    if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || be32(p)!=0x4d575047u) return 0;
-    uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0;
+    if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || p[45] || be32(p)!=0x4d575047u) return 0;
+    uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0, widget_mask=0, stock_mask=0, widget_min=UINT32_MAX;
     if (bytes>UINT32_MAX-low || donor-DONOR_LOW>DONOR_HIGH-PAGE-DONOR_LOW) return 0;
     uint8_t digest[MU_DIGEST_BYTES];mu_sha256(AT(donor),PAGE,digest);
     for(unsigned i=0;i<MU_DIGEST_BYTES;++i) if(digest[i]!=p[8+i]) return 0;
@@ -214,6 +234,20 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         if(at>bytes || bytes-at<8u) return 0;
         uint32_t address=be16(p+at),width=p[at+2];
         if((width!=1u && width!=4u) || address>PAGE-width) return 0;
+        uint32_t widget_offset=address-0xfau;
+        if(width==4u && widget_offset<=44u && !(widget_offset&3u)) {
+            uint32_t code=be32(p+at+4u);
+            if(!code) continue;
+            unsigned slot=widget_offset>>2;
+            /* A slot may name stock's OS 1.40C widgets more than once (patches apply in order, the
+             * last one stays), but a module callback only alone. Only callbacks need relocation. */
+            if(stock_widget(code)) { if(widget_mask&(1u<<slot)) return 0; stock_mask|=1u<<slot; continue; }
+            if((widget_mask|stock_mask)&(1u<<slot)) return 0;
+            widget_mask|=1u<<slot;
+            uint32_t offset=code-low;
+            if(offset>=bytes || code&1u) return 0;
+            if(offset<widget_min) widget_min=offset;
+        }
     }
     for(unsigned i=0;i<p[43];++i) {
         if(at>bytes || bytes-at<4u) return 0;
@@ -243,6 +277,7 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         next=code-low+length;
         record+=(12u+2u*f[1]+3u)&~3u;
     }
+    if(widget_min<next) return 0;
     if(records) *records=at;
     return 1;
 }

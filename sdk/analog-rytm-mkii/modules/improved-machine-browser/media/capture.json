@@ -2,35 +2,41 @@
   "schemaVersion": 1,
   "machine": "analog-rytm-mkii",
   "moduleId": "improved-machine-browser",
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.2.0-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-11-08T23:00:00Z",
-  "imageSha256": "b80f699128b096aeced35fc8840aa3dd1800c694288609baab85e802dff68e6e",
-  "build": "Modwerk's linker: Modwerk base for core-ar2 0.7 (plain variant ba530f45) + this folder's Improved Machine Browser 0.1.0-experimental, materialised against stock OS 1.74, --version MB03",
+  "capturedAt": "2026-12-23T07:35:00Z",
+  "imageSha256": "0430ce70d133a3fd48054767bfc80eb66a2d28cadc353577e4b5969dc8ec7a61",
+  "build": "Modwerk's linker: the published plain Modwerk base 8c2aecf9 + this folder's Improved Machine Browser 0.2.0-experimental, materialised against stock OS 1.74, --version BP02",
   "emulator": {
     "name": "rytm-emu",
     "repository": "https://github.com/trigcondition/rytm-emu",
     "binary": "dtboot",
-    "settings": "revision 2ac0f1f; no card; JIT on; DTBOOT_END_PNG at the end of each run"
+    "settings": "revision 2ac0f1f (the author's local build with a RAM-boot patch); no card (starts formatted); JIT on; DTBOOT_STEPS with DTBOOT_PNG_DIR writes a frame after each key"
   },
-  "conditions": "SETUP: boot MB03 for 4000M with NO pressed six times from 2000M to close the notices, snapshot; the default kit, BD track, SRC page. Each capture loads that snapshot, opens the machine list with FUNC held from 4100M and SRC at 4120M (outline on BD PLASTIC), runs the listed --press events (12M each) and ends 700M-800M after the snapshot.",
+  "conditions": "Cold boot; eight NO presses from 7003M, 300M apart, close the calibration notices. FUNC + SRC opens the machine list on BD PLASTIC, the default kit's BD machine. One run makes all four frames: each is the screen after the key its name gives. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
   "captures": [
     {
       "path": "media/browse.png",
-      "frame": "end.png",
-      "plan": "DOWN, DOWN",
+      "frame": "step12_DOWN.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=e dtboot BP02.syx --instr 14300M --every 1000M --press NO@7003M:12M --press NO@7303M:12M --press NO@7603M:12M --press NO@7903M:12M --press NO@8203M:12M --press NO@8503M:12M --press NO@8803M:12M --press NO@9103M:12M --press FUNC@11003M:300M --press SRC@11103M:12M --press DOWN@11503M:12M --press DOWN@11703M:12M --press UP@11903M:12M --press UP@12103M:12M --press FUNC@12303M:500M --press DOWN@12403M:12M --press YES@12603M:12M --press UP@13003M:12M --press UP@13203M:12M --press UP@13403M:12M --press YES@13603M:12M",
       "sha256": "af216b767a0b75f7b6a159a3ea9bf94cd7488b50ee367df408c82bf8bc3888ac"
     },
     {
       "path": "media/section-jump.png",
-      "frame": "end.png",
-      "plan": "FUNC held, DOWN",
+      "frame": "step15_DOWN.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=e dtboot BP02.syx --instr 14300M --every 1000M --press NO@7003M:12M --press NO@7303M:12M --press NO@7603M:12M --press NO@7903M:12M --press NO@8203M:12M --press NO@8503M:12M --press NO@8803M:12M --press NO@9103M:12M --press FUNC@11003M:300M --press SRC@11103M:12M --press DOWN@11503M:12M --press DOWN@11703M:12M --press UP@11903M:12M --press UP@12103M:12M --press FUNC@12303M:500M --press DOWN@12403M:12M --press YES@12603M:12M --press UP@13003M:12M --press UP@13203M:12M --press UP@13403M:12M --press YES@13603M:12M",
       "sha256": "37d1f99e0057ab7e1d3b83a42d3222441346b3a20eedfc84edf13313c82f3ff7"
     },
     {
+      "path": "media/load-stay.png",
+      "frame": "step16_YES.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=e dtboot BP02.syx --instr 14300M --every 1000M --press NO@7003M:12M --press NO@7303M:12M --press NO@7603M:12M --press NO@7903M:12M --press NO@8203M:12M --press NO@8503M:12M --press NO@8803M:12M --press NO@9103M:12M --press FUNC@11003M:300M --press SRC@11103M:12M --press DOWN@11503M:12M --press DOWN@11703M:12M --press UP@11903M:12M --press UP@12103M:12M --press FUNC@12303M:500M --press DOWN@12403M:12M --press YES@12603M:12M --press UP@13003M:12M --press UP@13203M:12M --press UP@13403M:12M --press YES@13603M:12M",
+      "sha256": "f045657c6066568187f3b4cc474523bd7eb3784f1e5a57b2d4d1728fec2b501b"
+    },
+    {
       "path": "media/confirmed.png",
-      "frame": "end.png",
-      "plan": "DOWN, YES",
+      "frame": "step21_YES.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=e dtboot BP02.syx --instr 14300M --every 1000M --press NO@7003M:12M --press NO@7303M:12M --press NO@7603M:12M --press NO@7903M:12M --press NO@8203M:12M --press NO@8503M:12M --press NO@8803M:12M --press NO@9103M:12M --press FUNC@11003M:300M --press SRC@11103M:12M --press DOWN@11503M:12M --press DOWN@11703M:12M --press UP@11903M:12M --press UP@12103M:12M --press FUNC@12303M:500M --press DOWN@12403M:12M --press YES@12603M:12M --press UP@13003M:12M --press UP@13203M:12M --press UP@13403M:12M --press YES@13603M:12M",
       "sha256": "34259ce3bb9efb41a3c6becb746fe58120efc9f6f2f3ad61abdcc7db3b609747"
     }
   ]

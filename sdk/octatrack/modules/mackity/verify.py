@@ -10,8 +10,9 @@ dispatcher, the panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as the mnemonic written: every product is
-     the signed mpy/mac x0,y1 form (no mpysu/macsu), there is no rep, and
-     the state stays inside X:(r7+$00..$1f).
+     one of the seven signed mpy/mac forms the source uses (no mpysu/macsu),
+     there is no rep, and no offset passes the scratch's $37 (above it the
+     loops walk pointers; perf.py's guard run watches the writes).
   2. Bit for bit the model in reference.py (which test_reference.py holds
      to upstream's algorithm): stereo noise at the defaults, a loud tone at
      TRIM 127, knob automation over both knobs' ranges, a 5-frame trig split
@@ -160,13 +161,13 @@ def main():
         body = [l.split(";")[0].strip() for l in src.splitlines()]
         dis = disassemble(blob)
         products = [l for l in dis if re.search(r"\b(mpy|mac)", l)]
-        signed = all(re.search(r"\b(mpy|mac)\s+x0,y1,[ab]\b", l) for l in products)
+        signed = all(re.search(r"\b(mpy|mac)\s+-?(x0,x0|y0,y0|x0,y1|y0,x0|x1,x0|x1,y0|y1,y0),[ab]\b", l) for l in products)
         wanted = sum(1 for l in body if re.match(r"(mpy|mac)\s", l))
-        gate("1 products are signed mpy/mac x0,y1", signed and len(products) == wanted,
+        gate("1 products are signed mpy/mac forms", signed and len(products) == wanted,
              f"({len(products)} in the disassembly, {wanted} in the source)")
         gate("1 no rep, no mpysu/macsu", not any(re.search(r"\brep\b|mpysu|macsu", l) for l in dis))
         offsets = [int(m, 16) for m in re.findall(r"\(r7\+\$([0-9a-f]+)\)", src)]
-        gate("1 state inside X:(r7+$00..$1f)", max(offsets) <= 0x1f, f"(highest $%02x)" % max(offsets))
+        gate("1 offsets inside X:(r7+$00..$37)", max(offsets) <= 0x37, f"(highest $%02x)" % max(offsets))
 
         # 2. bit for bit the model
         n = 16 * 160

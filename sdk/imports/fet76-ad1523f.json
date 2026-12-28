@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/fet76",
+  "modules": [
+    "fet76"
+  ],
+  "files": [
+    {
+      "path": "upstream/modules/fet76/README.md",
+      "sourcePath": "modules/fet76/README.md",
+      "sourceBytes": 5100,
+      "sourceGitBlob": "12b63d1d3d42210537ebec2642e84eb4b0930bdb",
+      "sourceSha256": "6551ca35fb72b078bd802329e7950fba1e581d69d0eb9ab42a0c75935ceb55a4",
+      "vendoredSha256": "6551ca35fb72b078bd802329e7950fba1e581d69d0eb9ab42a0c75935ceb55a4"
+    },
+    {
+      "path": "upstream/modules/fet76/fet76.tmpl.asm",
+      "sourcePath": "modules/fet76/fet76.tmpl.asm",
+      "sourceBytes": 17157,
+      "sourceGitBlob": "822585c79fffc2f230c73b57228436788341faa7",
+      "sourceSha256": "e66402587dfbdcd87fed06b38fb3ec04c91b1ad38fed3ee48bbce38671c2aebe",
+      "vendoredSha256": "e66402587dfbdcd87fed06b38fb3ec04c91b1ad38fed3ee48bbce38671c2aebe"
+    },
+    {
+      "path": "upstream/modules/fet76/fet76_ref.py",
+      "sourcePath": "modules/fet76/fet76_ref.py",
+      "sourceBytes": 13437,
+      "sourceGitBlob": "1022b69c1e4981a0cd09b94f2927c8ee1a2c4a3c",
+      "sourceSha256": "e1797d1198f69b4257d0a6a38d7e8af7dde031cb6d2d01974f5f4b3b98446bb1",
+      "vendoredSha256": "e1797d1198f69b4257d0a6a38d7e8af7dde031cb6d2d01974f5f4b3b98446bb1"
+    },
+    {
+      "path": "upstream/modules/fet76/manifest.py",
+      "sourcePath": "modules/fet76/manifest.py",
+      "sourceBytes": 8456,
+      "sourceGitBlob": "bbe515f4c25ca23b5b0862bd965536be590a7964",
+      "sourceSha256": "d25e7269be77a9c7996e36f830e18167e0cfbf565577aee75d2f281bc438a878",
+      "vendoredSha256": "d25e7269be77a9c7996e36f830e18167e0cfbf565577aee75d2f281bc438a878"
+    },
+    {
+      "path": "upstream/tools/verify/verify_fet76.py",
+      "sourcePath": "tools/verify/verify_fet76.py",
+      "sourceBytes": 10968,
+      "sourceGitBlob": "6df831ec65b6a6e3b756ff65db65d7b5c51dfea4",
+      "sourceSha256": "c69ef3ac1f0b270b3a22c1bbc48620a9e7bc6e6de351aaf11795af029a20d87c",
+      "vendoredSha256": "c69ef3ac1f0b270b3a22c1bbc48620a9e7bc6e6de351aaf11795af029a20d87c"
+    },
+    {
+      "path": "upstream/LICENSE",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    }
+  ]
+}

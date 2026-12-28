@@ -1,14 +1,13 @@
 # Midi Mode 2 — upstream review draft
 
-**Current upstream experiment: 0.0.20.** Read [BANK_LOAD_EVENTS.md](BANK_LOAD_EVENTS.md) for the paired-event adapter, failure-path host checks and explicit result-less-hook limitations. It builds with `--shared-bank-events`; hardware/native-load qualification and public catalogue registration remain pending. [UPSTREAM_REVIEW.md](UPSTREAM_REVIEW.md) retains the initial submission status.
+**Current follow-up: 0.0.26-experimental.** LEVEL now has its own per-MIDI-track OFF/CC0–127 assignment, visible in SRC SETUP, with the native audio-style value/bar on MIDI pages. Use it for an Ableton track/instrument volume, a MIDI mixer level, or any other destination mapped to the chosen CC. Read [LEVEL_CC.md](LEVEL_CC.md) for controls and [FOLLOWUP_0.0.26.md](FOLLOWUP_0.0.26.md) for the exact build, completed checks and developer-reported hardware results. This follows the draft merged in PR #1903; it does not add a public catalogue release.
 
 **Historical local-fork candidate: 0.0.19-experimental.** This compatibility update targets the published 5 November base `462fbd2b…` and its updated Sidechain Compressor / Mute Modes packages. The authored MIDI package is byte-identical to 0.0.18; all 24 patch sites and 25 stock-copy guards match the new base and have no declared base-owned overlap. All eight installer selections and the actual host C loader lifecycle passed offline. Hardware execution and restart on this base are **not tested**. See [the hardware test steps](HARDWARE_TEST_0.0.19.md).
 
 Historical 0.0.18 base/package pins are retained in `evidence/compatibility-0.0.18.json`. Its physical measurements and reports remain tied to that older base. The independent 0.0.13 / label-only 0.0.17 fixture remains unchanged.
 
 Unqualified development draft. A stock-free USB trial package can be compiled
-by the local app; no public catalogue entry or release is added. Hardware and
-saved-project persistence are not qualified. Use only a disposable test project
+by the local app; no public catalogue entry or release is added. Release qualification and compatibility with newer bases remain separate from the completed functional checks in the follow-up report. Use only a disposable test project
 for trials. The local page offers explicit Keep, removal and restart checks;
 it does not flash firmware. The user reported restoration and working controls on 0.0.4
 after restart; 0.0.7 bank overrides have not been tested on hardware; independently bound hardware qualification remains outstanding.
@@ -31,7 +30,7 @@ unqualified. See TESTING.md.
 The presentation name is **Midi Mode 2**. The installed development identity
 remains `midi-cc-slots`; no native code or package hash changes for the name.
 The [proposed module copy](presentation/COPY.md),
-[original CC Map-style artwork](presentation/thumbnail.svg) and
+[current knob-and-LEVEL sleeve](presentation/sleeve.svg) (the [original routing artwork](presentation/thumbnail.svg) is retained) and
 [reviewed CC and naming emulator gallery](media/README.md) are ready for review.
 They do not register or publish the module.
 
@@ -435,3 +434,7 @@ older tested base and companion hashes; it does not silently upgrade hardware.
 See [release measurements](MEASUREMENTS.md), [local site setup](LOCAL_SITE.md), [storage lessons](HARDWARE_NOTES.md) and
 [installer instructions](USB_CARD_INSTALLER.md). The working C14/C16 files remain
 private and unchanged. New-base hardware qualification remains pending.
+
+## Local 0.0.21 name-storage repair
+
+The stock name editor can retain old suffix bytes after a shortened name’s NUL. The current candidate serializes only the visible string into a zeroed record and validates that record before writing it. Strict reading and all journal/native-bank recovery checks remain intact. `--canonical-names` selects this candidate; omitting it reproduces the earlier 0.0.20 shared-event build and the historical 0.0.13 path. Run `python3 -B sdk/drafts/midi-cc-slots/test_name_storage.py` for shortening, clearing, bank overrides, protected-template copying and rejection-before-write regressions. Existing damaged profiles require a separately reviewed repair; no automatic migration of malformed records is performed.

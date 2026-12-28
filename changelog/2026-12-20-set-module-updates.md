@@ -1,0 +1,1 @@
+The Octatrack and Digitakt II set pages highlight updates for modules running on the connected machine. The count sits next to “Editing” in the sidebar. New additions get the current USB version when you sync. When the Octatrack can’t identify which versions changed, the sync review explains which modules it will refresh.

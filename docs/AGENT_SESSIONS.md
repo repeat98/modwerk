@@ -32,7 +32,7 @@ When the developer answers "always" or "never", save it with `npm run session --
 
 ## What leaves the computer
 
-Only the conversation: the developer's prompts, the agent's replies, and one line per tool call (the command or file it touched, and whether it failed). The script finds the session's transcript (Claude Code's in `~/.claude/projects/`, Codex's in `~/.codex/sessions/`, Cursor's under `~/.cursor/projects/<encoded-cwd>/agent-transcripts/`) and removes, before anything is sent:
+Only the conversation: the developer's prompts, the agent's replies, and one line per tool call (the command or file it touched, and whether it failed). The script finds the session's transcript (Claude Code's in `~/.claude/projects/`, Codex's by active thread ID in `~/.codex/sessions/`, Cursor's under `~/.cursor/projects/<encoded-cwd>/agent-transcripts/`) and removes, before anything is sent:
 
 - every tool output (including the output of commands the developer ran with `!`, which keep only the command), the agent's thinking, injected context (skill bodies, hook output, compaction summaries, context files) and subagent turns;
 - code blocks longer than 12 lines, hex dumps, runs of hex values and long data blobs;

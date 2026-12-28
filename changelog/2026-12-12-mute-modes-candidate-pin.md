@@ -1,0 +1,1 @@
+Fix: `npm run octatrack:module-packages` builds again: Mute Modes' candidate recipe pins its current manifest, CPU price, performance and capture records (every package rebuilds byte for byte), and an SDK test now catches a stale candidate pin without the m68k toolchain.

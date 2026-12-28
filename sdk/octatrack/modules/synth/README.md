@@ -1,4 +1,10 @@
-# FM Synth — 0.1.5 experimental
+# FM Synth — 0.1.7 experimental
+
+FM Synth 0.1.7 softens bass attacks, ends held notes on STOP and skips the oscillator loop when the last voice fades. This includes chords. It needs base 0.8.6 or later. On an MKII with HOLD and REL at INF, one STOP brought the FM render meter back to zero in mono and with a four-voice chord. See [TESTING.md](TESTING.md) for the comparison and remaining checks.
+
+**Two limits observed on base 0.8.8.** After switching to FM SYNTH, the live sound can retain FLEX values even when the Part shows FM defaults. Move the SRC knobs and return them to the intended values if the first note sounds off. An open USB Audio stream can also make the base mute FM SYNTH to protect playback. Close the stream if the display says USB AUDIO STREAM.
+
+FM Synth 0.1.6 is 0.1.5 built for Modwerk base 0.8.6. That base owns the 22 places in the Octatrack's code that FM Synth's engine hangs on as shared hooks, so 0.1.5, which patched them itself, is refused there; 0.1.6 subscribes to the hooks instead. A double press of the track key on an FM SYNTH track now opens the machine list. Its CPU price is 10 % of a frame a track (0.1.5: 4), as measured on base 0.8.6. Sound and controls are unchanged, and it needs base 0.8.6 or later. What follows describes 0.1.5, whose behaviour 0.1.6 keeps.
 
 FM Synth 0.1.5 rests while nothing in the project uses it: while no track of any Part is FM SYNTH, no FLEX slot holds a legacy FMSYNTH sample and GLIDE is off, its frame-interrupt sites hold the stock bytes and the frame never enters its code. Picking FM SYNTH wakes it before the pick commits; a project load that brings an FM track wakes it within a UI tick. A silent FM track was meant to cost less, but on an MKII a track that had played notes still cost about 11 points of the frame interrupt on an empty pattern and while stopped; a fix is to follow (TESTING.md). Sound and controls are 0.1.4's (TESTING.md). Its CPU price, measured again on 0.1.5 on an MKII, is 4 % of a frame a track (0.1.4: 6), so the base's CPU budget no longer refuses an FM Synth track of a Part on its own.
 
@@ -26,14 +32,19 @@ The dedicated machine plays without a sample. On an MKII at 140 BPM, installing 
 | SRC F | DEC | raw 40 ≈ 199 ms; 0…127 | Decay of modulation index, separate from amplitude. |
 | LFO C | VOIC | effective 1; 1…4 | Paraphonic voices. Inherited raw values outside 1…4 normalize to 1. |
 | LFO F | CHRD | ----; 32 shapes × 4 inversions | Chord shape and inversion; raw `shape<<2 | inversion`. |
+| AMP A | ATK | 4 · 0…127 | Fade-in time. The shortest ramp is about 6 ms at C4 and 16 ms at C2. |
+| AMP B | HOLD | 32 ≈ 2¼ steps · 0…127 | Gate time from the trig, including the attack. INF waits for a new trig, key release, MIDI note-off or transport stop. |
+| AMP C | REL | 64 ≈ 0.3 s · 0…127 | Fade after the gate closes. INF gives the longest fade, about 12 s from full level. |
 | FUNC+AMP F | LEG | OFF / MONO / POLY | Retrigger or overlapping mono/paraphonic legato. |
 | PROJECT > CONTROL > SEQUENCER | SCALE | OFF; 24 scales | Scale quantization of pitch edits and chromatic playing. |
 | Same menu | ROOT | C; 12 roots | Key of the active scale. |
 | Same menu | GLIDE | OFF; raw 0…127 | Pitch slide time, interpreted with LEG. |
 
-AMP ATK, HOLD and REL are inherited Part values and shape the engine’s own gain envelope. First selection initializes the twelve SRC main/setup bytes and preserves them on reselection. It retains the other existing Part controls. LFO3’s speed and depth become VOIC/CHRD; its depth contribution is muted. Four voices share the track’s filtering and envelope path. The original [author documentation](upstream/synth/README.md) describes chord shapes, MIDI, keyboard recording and envelope details; those broader paths have not been qualified for this adaptation.
+The first time you pick FM SYNTH on a track it sets ATK 4, HOLD 32 and REL 64. Selecting it again keeps your settings. HOLD starts counting at the trig, so a short gate can end during a slow attack. For a sustained bass note, set HOLD to INF. Release the key to hear the REL fade. STOP or pause closes every open gate with a short fade, even with both HOLD and REL at INF. You can play again immediately while stopped.
 
-With ATK at 0 and a short HOLD or REL, a voice starts and stops abruptly and can click on every trig, as stock machines can. Raise ATK a few steps or lengthen REL to soften it ([#557](https://github.com/repeat98/modwerk/issues/557)).
+Fast attacks round off at both ends and take roughly a carrier cycle on low notes, up to about 93 ms. This softens the click described in [#557](https://github.com/repeat98/modwerk/issues/557). A retrigger over a sounding mono note continues from its current level and phase. SRC DEC changes the modulation depth over time, independently of AMP.
+
+LFO3 speed and depth become VOIC and CHRD. Each voice has its own gain envelope and shares the track’s filter and effects. See the [original author documentation](upstream/synth/README.md) for chord shapes, MIDI and keyboard recording.
 
 ## Usage
 
@@ -43,8 +54,8 @@ Start with one audio track and a simple trig pattern; the tutorial below selects
 
 1. Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.
 2. Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.
-3. Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.
-4. Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way.
+3. Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.
+4. Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES.
 
 For scales and glide, open PROJECT > CONTROL > SEQUENCER. Select SCALE, ROOT or GLIDE with UP/DOWN and turn LEVEL. SCALE OFF restores unquantized pitch.
 
@@ -56,14 +67,14 @@ OS 1.40C only. Parts store internal FLEX kind 1 plus `FM/1` in unused NEIGHBOR b
 
 The matching quantizer is bundled privately because FM shares its mailbox and scale accessor. Do not combine with the public Scale Quantizer or Analog BD: their hooks/caves overlap. The shared builders agree across 110 current configurations (31 built, 79 refused), including compatible companion modules. Only standalone FM playback is audio-tested; mixed builds have byte-parity evidence, not audio stress evidence. Legacy marker recognition remains in the upstream engine, but the verified route uses the dedicated chooser.
 
-One-track mono/four-voice playback and MIDI selector recovery pass in emulation. Eight simultaneous audio tracks, modulation, external MIDI note/CC traffic, parameter locks, neighbouring sample playback, Part/pattern changes, save/reload and real hardware are not tested. Do not infer real-time headroom or project persistence from the UI/storage smoke.
+One-track mono/four-voice playback and MIDI selector recovery pass in emulation. Eight simultaneous audio tracks, modulation, external MIDI note/CC traffic, parameter locks, neighbouring sample playback, Part/pattern changes, save/reload and real hardware beyond the MKII trial above are untested. Do not infer real-time headroom or project persistence from the UI/storage smoke.
 
 LFO1 and LFO2 list FLEX's destination names on an FM SYNTH track, because the machine's SRC page is a copy of FLEX's. Each name stands for the SRC knob in the same position: STRT is RATO, LEN is INDX, RATE is FINE, RTRG is FDBK and RTIM is DEC; PTCH is PTCH ([#589](https://github.com/repeat98/modwerk/issues/589)). Whether an LFO on these destinations changes the FM sound is not tested.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). Source compilation and all 110 native/browser comparisons pass. Fresh LCD captures show the chooser and controls. The original MIDI selector freezes in Octemu; the patched selector changes modes and returns to SRC. Mono and four-voice playback at maximum AMP VOL produce about 18.06 dB lower peaks and double-STOP reaches silence. The original audio runs did not reproduce the reported static, so hardware confirmation remains necessary. Prior 0.1.1 storage checks are retained as historical evidence only.
-The shared native platform reserves 1,707 × 6,144 = 10,487,808 audio-arena bytes. This reservation is not the module’s complete memory inventory. Chip worst-case cycles and current hardware are unmeasured/untested. `qualification.example.json` is a pending worksheet, not publication evidence.
+See [TESTING.md](TESTING.md) for the MKII trial, ColdFire measurements and emulator results. The gallery and older headroom and MIDI selector checks come from previous builds. Developer listening and full qualification remain open.
+The shared native platform reserves 1,707 × 6,144 = 10,487,808 audio-arena bytes. This reservation is not the module’s complete memory inventory. Chip worst-case cycles and complete memory bounds remain unknown. `qualification.example.json` is a pending worksheet, not publication evidence.
 
 ## Authorship and licences
 
@@ -75,7 +86,7 @@ No firmware, extracted stock byte blobs/tables, cards, RAM dumps or compiled ima
 
 
 **Audio preview.** [Listen](media/audio-preview.mp3). A Vector-generated minor synth phrase at 128 BPM, entered as FM note locks. INDX sweeps 44→92 and FDBK 0→28, with Mini Verb in FX2 (DECAY 96, DAMP 58, MIX 36). One common gain, no added gaps or external samples. Captured from FM Synth 0.1.2 and Mini Verb 0.2.1 running in Octemu on a computer; no physical-hardware recording. VECTOR’s generator supplies the notes offline; the instrument sequencer plays the FM locks. Exact sequence, settings, image identity, panel walk and render details are in [audio-preview.json](media/audio-preview.json); [media rights](media/LICENSE.md) covers the generated audio.
-These seven fresh current-code captures show the controls. They are actual monochrome emulator LCD exports, visually reviewed, bound to the byte-identical current native image in [media/capture.json](media/capture.json). They are emulator evidence; no hardware capture is claimed. See [media/LICENSE.md](media/LICENSE.md) for the interface rights declaration and [presentation/thumbnail.svg](presentation/thumbnail.svg) for original art.
+These seven [earlier emulator captures](media/capture.json) show the same controls. See [media/LICENSE.md](media/LICENSE.md) for the interface rights declaration and [presentation/thumbnail.svg](presentation/thumbnail.svg) for original art.
 
 ![FM SYNTH is the dedicated sixth machine row in SRC SETUP.](media/ot-location.png)
 

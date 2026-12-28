@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Earlier decoder by irpina in Digiemu, a fork of Digikit, via Elekloader. See sdk/imports/DIGIKIT.md.
 // Modwerk's ColdFire ISA_C + EMAC instruction classifier: the length, op class, flags and control flow of
 // one instruction, enough to keep a linear sweep in step. Not a disassembler. ../coldfire-isa.ts and
 // coldfire-kit.ts pick a variant and export the public API.

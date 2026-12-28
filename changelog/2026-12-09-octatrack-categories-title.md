@@ -1,0 +1,1 @@
+Site: the Octatrack page at `#octatrack/categories` is titled "Octatrack MKI / MKII" in the same weight, letter-spacing and position as the machine name on the module library, so opening a category no longer nudges the title.

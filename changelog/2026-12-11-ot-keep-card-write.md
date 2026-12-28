@@ -1,0 +1,1 @@
+Developer tools: after an Octatrack Keep, `npm run device -- try/set/remove --accept` watches for up to 20 seconds and says whether the kept set reached the card, from the base's live pending-save flag. A set kept while the unit plays stays unsaved until a panel STOP and is lost at the next power cycle; the card-writes guide now says so.

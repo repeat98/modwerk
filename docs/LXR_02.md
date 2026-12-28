@@ -33,7 +33,7 @@ GPL-3.0-only with section 7 terms ([NOTICE.md](https://github.com/erica-synths/l
 | Module | C source against the base's SDK, GPL-3.0-compatible | Module contract |
 | Build | `arm-none-eabi-gcc` does not run in the browser | CI or a build service, see below |
 | Install | SD-card updater for the base; modules as files on the SD card (proposal) | Base loader |
-| USB link | USB-MIDI is already there: SysEx for status, trial, Keep and Undo, like the Octatrack's link | Not started |
+| USB link | USB-MIDI is already there: SysEx for status, installation and removal, like the Octatrack's link | Not started |
 | Recovery | The official update from the SD card | None |
 | Budgets | DSP time per audio block, ITCM 16 KB, RAM, flash 992 KB | Measure what stock leaves free |
 
@@ -43,7 +43,7 @@ Whole images per module selection would need a native build for every combinatio
 
 1. **One base per version**, built in CI from the pinned upstream commit plus Modwerk's own changes, installed once with the SD-card updater. Its source is this repository.
 2. **Modules as position-independent code** that the base loads from a folder on the SD card into RAM at boot, built in CI per module version. Installing a module set means writing files to the card: no reflash, and the official update still restores everything.
-3. **A USB-MIDI SysEx link** that the [runtime loader](../sdk/runtime/loader/README.md#porting-to-another-machine) and the MCP's device tools drive, for review, trial in RAM, Keep (written to the SD card) and Undo, like the Octatrack. The Cortex-M7 glue needs its own port: cleaning the data cache and invalidating the instruction cache after a load, and pausing audio DMA.
+3. **A USB-MIDI SysEx link** that the [runtime loader](../sdk/runtime/loader/README.md#porting-to-another-machine) and the MCP's device tools drive, to review a set, install it and verify the SD card write. The Cortex-M7 glue needs its own port: cleaning the data cache and invalidating the instruction cache after a load, and pausing audio DMA.
 
 ## Decisions for the owner
 

@@ -13,8 +13,9 @@
 //   --added-at 2026-11-25T08:23:53Z          the catalogue entry's addedAt (default: now, UTC)
 //   --upstream-dir DIR                       a clone of the port's upstream repository: the import record's source hashes are
 //                                            read there at the recorded revision instead of from the vendored copies
-//   --source-path upstream/FILE=PATH         where an upstream/ file sits in that repository (default: the manifest's
-//                                            source.path/FILE, and a licence file at the repository root)
+//   --source-path upstream/FILE=PATH         where an upstream/ file sits in that repository (default: FILE itself when
+//                                            it already starts with the manifest's source.path, as octabam ports keep
+//                                            their files, else source.path/FILE; a licence file at the repository root)
 //
 // Every check runs before anything is written: the draft carries its qualification record (or the owner's approval), and the
 // doctor's experimental lines must be green (module:doctor -- --draft).
@@ -276,7 +277,7 @@ function plan(t, id, settings) {
       const licence = path => LICENCE_FILE.test(basename(path)) && path.split('/').length === 2
       const files = [...paths.filter(path => !licence(path)), ...paths.filter(licence)].map(path => {
         const vendored = t.read(folder + '/' + path), rest = path.slice('upstream/'.length)
-        const sourcePath = settings.sourcePaths[path] ?? (licence(path) ? rest : source.path ? `${source.path}/${rest}` : refuse(`${id}: the manifest's source block has no path; give --source-path ${path}=PATH.`))
+        const sourcePath = settings.sourcePaths[path] ?? (licence(path) ? rest : source.path ? (rest.startsWith(source.path + '/') ? rest : `${source.path}/${rest}`) : refuse(`${id}: the manifest's source block has no path; give --source-path ${path}=PATH.`))
         const original = settings.upstreamDir ? upstreamBytes(settings.upstreamDir, revision, sourcePath) : vendored
         return { path, sourcePath, sourceBytes: original.length, sourceGitBlob: gitBlob(original), sourceSha256: sha256(original), vendoredSha256: sha256(vendored) }
       })

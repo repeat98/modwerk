@@ -8,6 +8,13 @@ Read from the developer's own OS 1.40C (disassembly) and checked under ot_emu; n
   when the Part has nothing saved, else copies the saved Part (0x18b2 bytes) over the bank's working copy and over the
   working Part at 0x100a4ece + part * 0x18b2, clears the Part's edited bits and returns 1. The callers show
   `PART %d RELOADED` or `SAVE PART FIRST`.
+- Only those two callers name the first text (0x400b41aa), each in the operand of a pea right after the call returned
+  non-zero: 0x4005e082 (FUNC + CUE) and 0x4002dd74 (the Part menu). 0.2.0 points both to its own text. Each caller has
+  32 bytes for the formatted text: its stack frame, and 0x460d1040.
+- FUNC + CUE's handler 0x4005e038 is the press of the CUE record (key code 0x2a) in two key tables, at 0x400bf574 and
+  0x400bf8ce. Stock copies such addresses into a RAM key map (0x46c7d8de) when its input layers change, so a module's
+  address there can outlive the module: 0.2.0 leaves the tables alone. Every press is answered from one call,
+  0x40031920, with the key and the press above its return address 0x40031922 on the stack: that is what the module looks for.
 - Entry: `lea -32(%sp),%sp ; movem.l %d2-%d5/%a2-%a3,(%sp)` (8 bytes), the module's jmp site; it replays them and
   continues at 0x4004aabc.
 

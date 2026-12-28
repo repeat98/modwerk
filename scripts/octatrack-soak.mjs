@@ -100,8 +100,17 @@ export function readHealth(reply) {
  * (they stop only when a DSP stops: dsp.c) and so must the sys task's watch ticks (a frozen UI). */
 export function monitor({ framesStillMs = 600, ticksStillMs = 1500 } = {}) {
   let last = null, framesAt = 0, ticksAt = 0
+  // Keep the samples either side of the stop even when many polls separate it from detection.
+  // A later poll can show a newly waiting job. It cannot say the job caused the stop.
+  let previous, current, firstStill
   return (h, now) => {
     if (h.error) return { reason: 'link', detail: h.error }
+    const sample = { at: now, health: h }
+    if (!last || h.frames !== last.frames) {
+      previous = current
+      current = sample
+      firstStill = undefined
+    } else firstStill ??= sample
     if (!last) { last = h; framesAt = ticksAt = now; return null }
     const moved = key => h[key] !== last[key]
     let verdict = null
@@ -113,6 +122,10 @@ export function monitor({ framesStillMs = 600, ticksStillMs = 1500 } = {}) {
       else if (now - framesAt >= framesStillMs) verdict = { reason: 'frames stopped', detail: `DSP frames at ${h.frames} for ${now - framesAt} ms` }
       if (moved('ticks')) ticksAt = now
       else if (!verdict && now - ticksAt >= ticksStillMs) verdict = { reason: 'frozen', detail: `watch ticks at ${h.ticks} for ${now - ticksAt} ms` }
+    }
+    if (verdict?.reason === 'stall' || verdict?.reason === 'frames stopped') {
+      verdict.frameTrace = [...new Set([previous, current, firstStill, sample])].filter(Boolean)
+        .map(({ at, health }) => ({ msBeforeDetection: now - at, ...health }))
     }
     last = h
     return verdict
@@ -240,7 +253,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     seconds: { type: 'string', default: '180' }, rate: { type: 'string', default: '20' }, seed: { type: 'string' },
     profile: { type: 'string', default: 'mix' }, programs: { type: 'string', default: '0-3' },
     'pc-channel': { type: 'string', default: '1' }, 'auto-channel': { type: 'string', default: '1' },
-    midi: { type: 'string', default: '127.0.0.1:50124' }, log: { type: 'string' }, replay: { type: 'string' }, until: { type: 'string' },
+    midi: { type: 'string', default: process.env.MODWERK_SOAK_MIDI ?? '127.0.0.1:50124' }, log: { type: 'string' }, replay: { type: 'string' }, until: { type: 'string' },
     shrink: { type: 'boolean' }, reset: { type: 'string' }, hold: { type: 'string', default: '26' }, settle: { type: 'string', default: '2' },
   } })
   const socket = process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock'

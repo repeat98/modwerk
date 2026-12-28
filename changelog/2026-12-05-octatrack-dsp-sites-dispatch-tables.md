@@ -1,0 +1,1 @@
+- Octatrack base: `dsp_sites.py --check` refuses a feature's X region that meets the base's FX dispatch tables (X:$7a92 on, init and proc for every effect id), on either core.

@@ -29,6 +29,8 @@ cc 25 64
 wait 300
 mem t3 0x8000e5d4 2
 expect t3 == 4000
+# the read and the next CC must not go out at the same instant: in the emulator the read then saw 7f00
+wait 300
 cc 25 127
 wait 300
 mem t4 0x8000e5d4 2

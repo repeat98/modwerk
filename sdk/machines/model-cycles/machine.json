@@ -5,7 +5,7 @@
   "name": "Model:Cycles",
   "status": "preview",
   "summary": "Six-track FM groovebox. Modwerk's own base runs on units, built in the browser from your OS 1.13 file and sent over USB.",
-  "deviceMaintainer": "durchgemacht",
+  "deviceMaintainers": ["durchgemacht"],
   "firmware": {
     "releases": [
       {
@@ -38,6 +38,11 @@
     "tools": "done"
   },
   "research": [
+    {
+      "label": "Digiemu",
+      "url": "https://github.com/elekloader/digiemu",
+      "note": "The Model:Cycles base tests used Digiemu, a fork of Em D’s Digikit, for boot, playback and LED checks."
+    },
     {
       "label": "elekloader core-mc",
       "url": "https://github.com/elekloader/elekloader/tree/v0.11.0/mods/core-mc",

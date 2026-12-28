@@ -1,0 +1,1 @@
+The dot on Picks in the sidebar now comes back while the site stays open: it checks for changed picks every minute, when you return to the tab and after a lost connection, instead of only when the page loads.

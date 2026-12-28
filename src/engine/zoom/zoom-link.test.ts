@@ -56,6 +56,8 @@ describe('the Zoom file protocol', () => {
     expect([liveSlots('2.10'), liveSlots('M201'), liveSlots('M204'), liveSlots('M310'), liveSlots(undefined)]).toEqual([3, 3, 6, 6, 3])
     const on = (firmware: string, deviceId = 0x61) => canEditPatches({ deviceId, model: 'MS-70CDR', firmware })
     expect([on('2.10'), on('M201'), on('D004'), on('M204'), on('2.00'), on('D005'), on('M204', 0x58)]).toEqual([true, true, true, true, false, false, false])
+    // The MS-50G: Zoom's 3.10 only, never MIDISTOMP or another Zoom version on it, nor the MS-70CDR's 2.10 rule.
+    expect([on('3.10', 0x58), on('3.00', 0x58), on('2.10', 0x58), on('3.10', 0x5f)]).toEqual([true, false, false, false])
   })
 })
 
@@ -88,14 +90,35 @@ describe('the Zoom link', () => {
     expect(pedal.sent.filter(m => m[1] === 0x52)).toEqual([[0xf0, 0x52, 0, 0x61, 0x29, 0xf7]])
   })
 
-  it('leaves other models and update mode alone and reports a missing patch reply', async () => {
-    for (const pedal of [fakeZoomPedal({ deviceId: 0x58 }), fakeZoomPedal({ firmware: '1.10' })]) {
+  it('leaves other models, the MS-50G off Zoom’s 3.10, and update mode alone and reports a missing patch reply', async () => {
+    const others = [{ deviceId: 0x58, firmware: 'M204' }, { deviceId: 0x58, firmware: '3.00' }, { deviceId: 0x58, firmware: '1.10' }, { deviceId: 0x5f, firmware: '3.10' }, { firmware: '1.10' }]
+    for (const pedal of others.map(options => fakeZoomPedal({ ...options, patch: fakeCurrentPatch('Hidden', [], options.deviceId) }))) {
       const link = await connected(pedal, 30)
       await expect(link.currentPatch()).rejects.toThrow('normal mode')
       expect(pedal.sent.some(m => m[1] === 0x52)).toBe(false)
     }
     const link = await connected(fakeZoomPedal({ patch: fakeCurrentPatch('Short', []).slice(0, -2) }), 30)
     await expect(link.currentPatch()).rejects.toThrow('did not return its active patch')
+  })
+
+  it('reads, changes and saves the patch of an MS-50G on Zoom’s 3.10, asking it by its own device id', async () => {
+    const fifty = Array.from({ length: 50 }, (_, at) => fakeCurrentPatch('Patch ' + (at + 1), [{ index: 0, gid: 4, fxid: 16, values: [at] }], 0x58))
+    const pedal = fakeZoomPedal({ deviceId: 0x58, firmware: '3.10', patches: fifty, program: 4 }), link = await connected(pedal)
+    expect(link.getState().identity).toMatchObject({ deviceId: 0x58, model: 'MS-50G', firmware: '3.10' })
+    const shown = await link.currentPatch()
+    expect(shown).toEqual({ name: 'Patch 5', slots: [{ index: 0, gid: 4, fxid: 16, enabled: true, values: [4, 0, 0, 0, 0, 0, 0, 0, 0] }] })
+    const applied = await link.applyPatchChanges(shown, [{ slot: 0, parameter: 0, value: 77 }, { name: 'Fifty G' }])
+    expect(applied).toEqual({ name: 'Fifty G', slots: [{ index: 0, gid: 4, fxid: 16, enabled: true, values: [77, 0, 0, 0, 0, 0, 0, 0, 0] }] })
+    expect((await link.savePatch(9, applied)).name).toBe('Fifty G')
+    expect(parseCurrentPatch(pedal.patches![9])?.slots[0].values[0]).toBe(77)
+    expect(parseCurrentPatch(pedal.patches![4])?.name).toBe('Patch 5')
+    // Every Zoom SysEx went to the MS-50G's id; the edit buffer it was sent carries that id too.
+    const zoom = pedal.sent.filter(m => m[1] === 0x52)
+    expect(zoom.length).toBeGreaterThan(0)
+    expect(zoom.every(m => m[3] === 0x58)).toBe(true)
+    expect(zoom.some(m => m[4] === 0x28 && m.length === 146)).toBe(true)
+    expect(pedal.sent.filter(m => m[1] === 0x52 && m[4] === 0x32).map(m => m[8])).toEqual([9])
+    await expect(link.openPatch(50)).rejects.toThrow('The MS-50G has patches 1 to 50.')
   })
 
   it('sends no patch writes for an unsupported firmware or if a patch changed since reading', async () => {
@@ -218,6 +241,22 @@ describe('the Zoom link', () => {
     it('reads every header in the group when the list is out of ID order', async () => {
       const pedal = fakeZoomPedal({ files: effects([...names].reverse()) }), link = await connected(pedal), files = await link.listFiles()
       expect((await link.patchEffects(patch(8 * 21), files)).get('6/168')?.file.name).toBe('E20.ZDL')
+    })
+    it('shows how many headers it reads out of ID order, and keeps each one as it comes', async () => {
+      // As on an MS-50G, whose list is alphabetical: the first lookup reads the group header by header.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const pedal = fakeZoomPedal({ files: effects([...names].reverse()) })
+      const link = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await link.connect()
+      const files = await link.listFiles(), labels: string[] = [], writes: number[] = []
+      const stop = link.subscribe(() => { const { progress } = link.getState(); if (progress?.label === 'Finding the patch’s effects') labels.push(progress.done + '/' + progress.total) })
+      const setItem = storage.setItem
+      storage.setItem = (k, v) => { writes.push(JSON.parse(v).heads.length); setItem(k, v) }
+      await link.patchEffects(patch(8 * 21), files)
+      stop()
+      expect(labels.at(-1)).toBe('32/32')
+      // Kept header by header, not once at the end.
+      expect(writes.filter(n => n > 0).length).toBeGreaterThan(10)
     })
     it('still refuses to guess between two files with the same ID', async () => {
       const files = effects(), twin = withFakeEffectControls(fakeEffect('E20B.ZDL', 6, 168, '2.00'), 'Twin', [['Rate', 100]])

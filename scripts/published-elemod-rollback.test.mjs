@@ -46,6 +46,12 @@ it('accepts the published module and verified pins, including when the working t
   await expect(verify()).rejects.toThrow('module files')
 })
 
+it('keeps package identity checks compatible with older catalogs that lack derived Kit sizes', async () => {
+  const { verify } = fixture()
+  readVendoredElekloader.mockResolvedValue({ catalog: { mods: [{ ...pin, kitDataBytes: 64 }] } })
+  await expect(verify()).resolves.toBeUndefined()
+})
+
 it('requires all live package pins and the same version and bytes', async () => {
   const { verify, live } = fixture()
   for (const mods of [[], [{ ...pin, version: '0.9.0' }], [{ ...pin, sha256: 'b'.repeat(64) }], [pin, { ...pin, file: 'other.elemod' }]]) {

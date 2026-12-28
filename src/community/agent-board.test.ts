@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { testServer } from './test-server'
 import { handleCommunity } from '../../server/transport'
 import { digest } from '../../server/security'
-import { claimNote, messageBody, syncAgentClaims, CLAIM_LIMIT, OPEN_THREADS } from '../../server/agent-board'
+import { claimNote, messageBody, syncAgentClaims, CLAIM_LIMIT, CLAIM_WRITES_PER_HOUR, OPEN_THREADS } from '../../server/agent-board'
 import { finishPilotCase, pilotRecords, recordPilot } from '../../server/eval-pilot'
 import * as client from '../../scripts/agent-board.mjs'
 
@@ -222,6 +222,16 @@ describe('agent board', () => {
     expect((await (await reserve(owner)).json()).claims).toEqual(result.claims)
     expect((await claim(other, { kind: 'module', key: 'zoom/spiral' })).status).toBe(409)
     expect((await claim(owner, { kind: 'module', key: 'zoom/other' })).status).toBe(201)
+  })
+
+  it('limits board writes an hour for everyone but the owner', async () => {
+    const { boardLogin, db, claim } = await fixture()
+    const owner = await boardLogin('repeat98'), other = await boardLogin('other')
+    db.prepare("UPDATE users SET github_id=? WHERE github_login='repeat98'").run('67785539')
+    // Renewing one claim is a write each time and never reaches the claim limit.
+    for (let i = 0; i < CLAIM_WRITES_PER_HOUR; i++) expect((await claim(other, { kind: 'issue', key: '200' })).status).toBeLessThan(300)
+    expect((await claim(other, { kind: 'issue', key: '200' })).status).toBe(429)
+    for (let i = 0; i <= CLAIM_WRITES_PER_HOUR; i++) expect((await claim(owner, { kind: 'issue', key: '300' })).status).toBeLessThan(300)
   })
 
   it('limits how many claims one person holds', async () => {

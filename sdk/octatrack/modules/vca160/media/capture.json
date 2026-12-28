@@ -1,0 +1,60 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "24d2a20b4aef75abef0fc0d29669d6c2dc222c7371d4dcbb5a4adda1095f1625",
+ "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+ "sourceDirty": true,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). VCA160 ran alone as a 150-second RAM trial of package 24d2a20b, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "pickid:T2:FX2",
+  "FUNC+FX2",
+  "capture vca160-fx2-setup.png",
+  "FX2",
+  "capture vca160-fx2-page.png",
+  "pickid:T2:FX1",
+  "FUNC+FX1",
+  "capture vca160-fx1-setup.png"
+ ],
+ "images": [
+  {
+   "path": "vca160-fx2-setup.png",
+   "sha256": "e391125c8572b54cff83b93858a7c6e63c0e05f34c0fa51c17f74a1cd1d1973f",
+   "scale": 2,
+   "page": "FX2 SETUP (effect chooser)",
+   "state": "Select an audio track, hold FUNC and press FX2, turn LEVEL to VCA160 and press YES. Its SETUP page holds KNEE."
+  },
+  {
+   "path": "vca160-fx2-page.png",
+   "sha256": "76f08239e7c826a2cddc08453053dd9b803a078b93bdbeac78c0e4d7ac1ec11e",
+   "scale": 2,
+   "page": "FX2",
+   "state": "Press FX2 for its page. THRS (A) sets the threshold, RATI (B) the ratio, OUT (C) the level, KEY (D) what the detector hears and MIX (E) dry and wet."
+  },
+  {
+   "path": "vca160-fx1-setup.png",
+   "sha256": "d5bd75044d9f5301fac371fc8f014e2624692e840e0f579be684e6e817edf149",
+   "scale": 2,
+   "page": "FX1 SETUP (effect chooser)",
+   "state": "It fits FX1 too: FUNC + FX1, LEVEL to VCA160, YES."
+  }
+ ]
+}

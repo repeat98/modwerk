@@ -4,6 +4,7 @@ import { buildDt2RenderSection, unpackDt2SharcSection, type Dt2RenderPlan } from
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
+import { DIGITAKT_MK2 } from '../elektron/devices'
 import { DT2_BASE_SHARC, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
 
 const code8 = btoa('\x01\x02\x03\x04\x05\x06\x07\x08')
@@ -60,6 +61,22 @@ describe('the machines a module registers', () => {
     const mod = machineMod([[7, 0]])
     mod.contribute[0].relocs[0].target = 'sym:missing'
     expect(() => dt2RegisteredMachines('m', mod)).toThrow('cannot be read')
+  })
+
+  it('reads a record the package copies from the stock image, as the development base\'s test machine is', () => {
+    // The record's eight bytes: two from the end of one stock copy, six from the start of the next.
+    const stockMain = new Uint8Array(64)
+    stockMain.set([0xaa, 0xbb, 0, 0, 0, 7], 8)
+    stockMain.set([0, 0, 0, 4, 0xcc, 0xdd], 32)
+    const mod = machineMod([[9, 0]])
+    const run = mod.sections['.run'] as unknown as { length: number; parts: unknown[] }
+    run.parts = [...run.parts, { kind: 'stock', addr: DIGITAKT_MK2.mainLoad + 8, length: 6 }, { kind: 'stock', addr: DIGITAKT_MK2.mainLoad + 32, length: 6 }]
+    run.length += 12
+    mod.symbols.set('machine0', ['.run', 18])
+    expect(dt2RegisteredMachines('dev', mod, stockMain)).toEqual([{ module: 'dev', type: 7, standsFor: 4 }])
+    expect(() => dt2RegisteredMachines('dev', mod)).toThrow('cannot be read') // no stock image to copy from
+    mod.symbols.set('machine0', ['.run', 22]) // runs past the section
+    expect(() => dt2RegisteredMachines('dev', mod, stockMain)).toThrow('cannot be read')
   })
 })
 
@@ -121,6 +138,17 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000]))!
     expect(slot(plan, DT2_BASE_SHARC.frameSlots, 0)).toEqual(jump(sharcProgramCounter(0x200d0000)))
     for (let k = 1; k < 4; k++) expect(slot(plan, DT2_BASE_SHARC.frameSlots, k)).toEqual(RTS)
+  })
+
+  it('reserves the private USB slots, starts both disabled and rejects linked aliases', async () => {
+    const stock = sharc()
+    const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000], true))!
+    expect(block(plan, 0x200c0fc0)).toEqual(new Uint8Array(8))
+    expect(slot(plan, DT2_BASE_SHARC.playerSlots, 1)).toEqual(jump(sharcProgramCounter(0x200e0000)))
+    expect(slot(plan, DT2_BASE_SHARC.playerSlots, 2)).toEqual(jump(sharcProgramCounter(0x200e8000)))
+    await expect(planDt2MachineParts(stock, [{ module: 'test', type: 9, standsFor: 0 }], [], [], true)).rejects.toThrow(/reserved/)
+    const part = { ...fixture, allocations: [{ address: 0x200dfffc, bytes: new Uint8Array(8), code: true }] }
+    await expect(planDt2MachineParts(stock, [], [part], [], true)).rejects.toThrow(/reserved/)
   })
 
   it('refuses a set whose stock section is not the pinned one', async () => {

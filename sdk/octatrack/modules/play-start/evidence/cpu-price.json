@@ -1,0 +1,68 @@
+{
+  "module": "play-start",
+  "version": "0.2.0-experimental",
+  "base": "development twin ad5835d6 of beta base 0.8.5",
+  "scene": "author's unit, the current pattern, Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-09T21:22:54.755Z",
+  "result": {
+    "id": "play-start",
+    "version": "0.2.0-experimental",
+    "packageSha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3",
+    "before": {
+      "frame": 43.8,
+      "frameMax": 82.8,
+      "frames": 67554,
+      "skipped": 0,
+      "cpu": 58.9,
+      "dsp1to4": 40.8,
+      "dsp5to8": 45.6,
+      "dsp1to4Peak": 42.5,
+      "dsp5to8Peak": 46.8,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.1,
+        "dsp1to4": 0.2,
+        "dsp5to8": 0.2,
+        "frameMax": 0.2,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRest": {
+      "frame": 43.8,
+      "frameMax": 82.5,
+      "frames": 67545,
+      "skipped": 0,
+      "cpu": 58.7,
+      "dsp1to4": 41.4,
+      "dsp5to8": 45.1,
+      "dsp1to4Peak": 42.7,
+      "dsp5to8Peak": 46.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0.2,
+        "frameMax": 0.3,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 1.1
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": -0.2,
+      "dsp1to4": 0.6,
+      "dsp5to8": -0.5,
+      "dsp1to4Peak": 0.2,
+      "dsp5to8Peak": 0.1
+    },
+    "rolledBack": true
+  }
+}

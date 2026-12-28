@@ -4,7 +4,7 @@
 
 Imported sources stay exact. Apply after the base's DSP/WIDTH edits. The board
 policy must bind every effect handle to its actual source/package generation;
-this adapter neither admits a module nor assumes head safety from a name.
+this adapter admits no module.
 """
 def buffers(text):
     changes = (

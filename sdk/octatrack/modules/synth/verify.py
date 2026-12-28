@@ -78,13 +78,18 @@ def main():
                 assert port.peek(part+60+t*30,3)==b'FM\x01','FM Part signature'
                 assert port.peek(shadow+60+t*30,3)==b'FM\x01','FM shadow signature'
                 assert port.peek(part+0x30+t*30,6)==bytes([64,12,32,64,0,40]),'FM defaults'
+                for at,where in ((part+0x120+24*t,'Part'),(shadow+0x120+24*t,'shadow'),(0x80000810+72*t+12,'live lane')):
+                    assert port.peek(at,3)==bytes([4,32,64]),'FM AMP seed (ATK 4 HOLD 32 REL 64) in the '+where
                 print(f'Panel selection/readback passed on T{t+1}',flush=True)
             assert port.peek(bank+idx*6322+0x8f04a,40)==slots,'Sample slots changed'
             report['checks']['eightTrackSelection']='passed';report['checks']['sampleSlotsUnchanged']='passed';report['checks']['partAndShadowSignature']='passed'
             port.press('T1');port.press('SRC');port.knob('C',13)
             value=port.peek(part+0x32,1)
+            port.press('AMP');port.knob('B',5)
+            hold=port.peek(part+0x121,1)
             port.press('FUNC','SRC');port.press('YES');port.press('SRC')
             assert port.peek(part+0x32,1)==value,'Reselect reset controls'
+            assert port.peek(part+0x121,1)==hold!=bytes([32]),'Reselect reset the AMP page'
             report['checks']['reselectPreservesControls']='passed'
             # Return to FLEX via the same machine selector; clear only our signature.
             port.press('FUNC','SRC')

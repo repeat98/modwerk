@@ -159,7 +159,7 @@
     {
       "path": "media/thr-max.png",
       "kind": "screenshot",
-      "caption": "COMPRESSOR page with RAT at MAX: THR at 96 reads -36dB.",
+      "caption": "On the FX track press AMP and turn THR: it reads in dB where the compressor starts, here -36dB.",
       "alt": "COMPRESSOR page, the first knob's value reading -36dB above the labels ATK, REL and MUP, with RAT showing MAX.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -175,7 +175,7 @@
     {
       "path": "media/thr-ratio.png",
       "kind": "screenshot",
-      "caption": "The same THR with RAT at 1:2: it reads -18dB, 18 dB later.",
+      "caption": "Change RAT and the THR reading follows: at 1:2 the same knob position reads -18dB, as lower ratios start later.",
       "alt": "COMPRESSOR page, the first knob's value reading -18dB, with RAT showing 1:2.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -191,7 +191,7 @@
     {
       "path": "media/mup.png",
       "kind": "screenshot",
-      "caption": "MUP at 32 reads +20.6dB of makeup.",
+      "caption": "Turn MUP to set the makeup gain added after the compressor, shown in dB.",
       "alt": "COMPRESSOR page, the fourth knob's value reading +20.6dB, the first knob labelled THR.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

@@ -28,7 +28,8 @@
       "purpose": "patch-candidate",
       "address": "0x40120006",
       "length": 6,
-      "sha256": "95b3c22a63466192adcc9f707d7200e3f702dc72faf5a9334605545dbdfc1109"
+      "sha256": "95b3c22a63466192adcc9f707d7200e3f702dc72faf5a9334605545dbdfc1109",
+      "owner": "mw_link_router"
     },
     {
       "name": "Stock SysEx sender entry",

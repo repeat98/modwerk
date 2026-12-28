@@ -1,6 +1,6 @@
 # Glitchbox
 
-Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII on the shipped package (8d67a364, steps 1-11); the author kept it, listened and power-cycled: "Everything looks good".
+Version 0.1.1-experimental · by @jrs1717 · an earlier build of 0.1.1 (f3a0dc68, the same engine, declaring a higher DSP cost) passed test procedure steps 1-10 on the author's MKII and was kept there. The package here has not run on a unit yet. See [TESTING.md](TESTING.md).
 
 ## Overview
 

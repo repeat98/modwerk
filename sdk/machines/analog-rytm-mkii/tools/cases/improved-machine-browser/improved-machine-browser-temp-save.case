@@ -1,0 +1,52 @@
+# Improved Machine Browser (0.2.0-experimental): beside Temp Save, whose FUNC + YES saves the pattern and the kit. In
+# the list it loads and saves nothing; on the SRC page it saves. The emulator only: it writes the kit's and the
+# pattern's saved copies.
+# BD's machine is read as the engine has it (one byte a track, 0x8000ea00): BD HARD 0, BD CLASSIC 1, BD FM 13, the
+# first three of BD's list on stock's machines.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+name: improved-machine-browser-temp-save
+state: changes
+target: emu
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+key DOWN
+wait 500
+key FUNC+YES
+wait 400
+screen nopopup
+mem a 0x8000ea00 1
+key NO
+wait 1500
+screen before
+key FUNC+YES
+wait 400
+screen popup
+key FUNC+SRC
+wait 250
+key DOWN
+wait 250
+key FUNC+YES
+wait 250
+screen over
+mem b 0x8000ea00 1
+wait 3000
+screen later
+key NO
+expect nopopup == open region 56 9 19 46
+expect a == 01
+expect popup != before region 20 12 80 34
+expect b == 0d
+expect later == open region 56 9 19 46

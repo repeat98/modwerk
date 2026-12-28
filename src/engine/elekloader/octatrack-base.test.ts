@@ -5,9 +5,8 @@ import { sha } from '../elektron/bytes.ts'
 import { loadAny } from '../elektron/firmware-build.ts'
 import metadata from '../assets/stock-dsp-metadata.json' with { type: 'json' }
 import type { StockDspCore } from '../stock-dsp.ts'
-import { baseIdentity, bootName, buildBase, fillBase, type BaseFill } from './octatrack-base.ts'
+import { baseIdentity, BOOT_NAME, buildBase, fillBase, type BaseFill } from './octatrack-base.ts'
 import { execFileSync } from 'node:child_process'
-import baseVersions from '../../../sdk/machines/octatrack/base-versions.json' with { type: 'json' }
 
 const cores = [{ tag: 'A', shared: [{ destination: 0x7d1, words: Uint32Array.of(0x0a0b0c, 0x0d0e0f) }],
   packages: [{ fxId: 4, words: Uint32Array.of(0x123456, 0xabcdef, 0x000001) }] }] as unknown as StockDspCore[]
@@ -17,14 +16,11 @@ const stripped = JSON.stringify({
 })
 
 describe('the name the Octatrack shows at boot', () => {
-  const released = baseVersions.bases.at(-1)!
-  it('is MW and the released version, MODWERK for a base without one, the same in build_core.py', () => {
-    expect(bootName(released.identities[0])).toBe('MW ' + released.version)
-    expect(bootName('f'.repeat(64))).toBe('MODWERK')
-    const python = (identity: string) => execFileSync('python3', ['-B', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import build_core; print(build_core.update_name(sys.argv[2]))',
-      fileURLToPath(new URL('../../../sdk/machines/octatrack/elekloader', import.meta.url)), identity], { encoding: 'utf8' }).trim()
-    expect(python(released.identities[0])).toBe(bootName(released.identities[0]))
-    expect(python('f'.repeat(64))).toBe('MODWERK')
+  it('is MODWERK for every base, the same in build_core.py (a USB update never rewrites it)', () => {
+    const python = execFileSync('python3', ['-B', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import build_core; print(build_core.UPDATE_NAME)',
+      fileURLToPath(new URL('../../../sdk/machines/octatrack/elekloader', import.meta.url))], { encoding: 'utf8' }).trim()
+    expect(BOOT_NAME).toBe('MODWERK')
+    expect(python).toBe(BOOT_NAME)
   })
 })
 

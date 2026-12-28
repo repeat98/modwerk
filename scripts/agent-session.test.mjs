@@ -7,7 +7,7 @@ import { testServer } from '../src/community/test-server.ts'
 import { handleCommunity } from '../server/transport.ts'
 import { SESSION_CONSENT_VERSION } from '../src/community/agent-sessions.ts'
 import { COMMUNITY_RULES_VERSION } from '../src/legal/policy.ts'
-import { accountRequest, alreadyShared, asAccount, buildSession, main, pullSessions, sharedMoments } from './agent-session.mjs'
+import { accountRequest, agentFromTranscriptPath, alreadyShared, asAccount, buildSession, main, pullSessions, sharedMoments } from './agent-session.mjs'
 import { BoardError } from './agent-board.mjs'
 
 // share's own board calls, recorded; each stops the run before anything is written or sent.
@@ -123,5 +123,27 @@ describe('npm run session -- share', () => {
       await expect(main(['share', '--note', 'The curves took long.', '--file', file, ...extra])).rejects.toThrow('turned off')
       expect(boardCalls).toEqual(['GET /agent-sessions'])
     }
+  })
+
+  it('detects and falls back cleanly for an Antigravity CLI transcript', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ag-sess-'))
+    const logDir = join(dir, 'abc-123', '.system_generated', 'logs')
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    const { mkdir } = await import('node:fs/promises')
+    await mkdir(logDir, { recursive: true })
+    const file = join(logDir, 'transcript.jsonl')
+    await writeFile(file, [
+      JSON.stringify({ step_index: 0, type: 'USER_INPUT', created_at: '2026-12-06T01:19:49Z', content: '<USER_REQUEST>\nCheck the unit\n</USER_REQUEST>' }),
+      JSON.stringify({ step_index: 1, type: 'PLANNER_RESPONSE', created_at: '2026-12-06T01:19:52Z', content: 'Checking now.', tool_calls: [{ name: 'run_command', args: { CommandLine: '"npm run board"', toolSummary: '"Board"' } }] }),
+      JSON.stringify({ step_index: 2, type: 'GENERIC', created_at: '2026-12-06T01:19:53Z', content: 'Command exited with code 0.' }),
+    ].join('\n') + '\n')
+    expect(agentFromTranscriptPath(file)).toBe('antigravity')
+    const built = await buildSession({ file, agent: 'antigravity', note: 'antigravity session' })
+    expect(built.agent).toBe('antigravity')
+    expect(built.entries.map(e => [e.who, e.text])).toEqual([
+      ['developer', 'Check the unit'],
+      ['agent', 'Checking now.'],
+      ['tool', 'Bash: Board · npm run board'],
+    ])
   })
 })

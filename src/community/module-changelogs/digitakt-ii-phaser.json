@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Sweep through 4, 6, 8 or 12 stages. Set the sweep free or sync it to the pattern.",
+      "Push feedback in either direction to change the shape of the peaks.",
+      "The effect page now credits Sam Banks (documentation only)."
+    ]
+  }
+]

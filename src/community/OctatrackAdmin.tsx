@@ -13,7 +13,7 @@ const plural = (count: number, word: string) => format(count) + ' ' + word + (co
 const dateLabel = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const percent = (part: number, whole: number) => whole ? Math.round(part / whole * 100) + '%' : '—'
 type Metric = Exclude<keyof AdminOctatrackDay, 'day'>
-const METRICS: [Metric, string][] = [['installs', 'First base reports'], ['started', 'USB syncs started'], ['kept', 'Syncs kept'], ['failed', 'Syncs failed'], ['undone', 'Syncs undone']]
+const METRICS: [Metric, string][] = [['installs', 'First base reports'], ['started', 'USB syncs started'], ['kept', 'Syncs saved'], ['failed', 'Syncs failed'], ['undone', 'Syncs rolled back']]
 /** diag.h's incident kinds: the ones that show a problem (the Stability view's words), then the routine records
  * every start and set change leaves. */
 const PROBLEMS: Record<string, string> = STABILITY_PROBLEM_LABELS
@@ -73,7 +73,7 @@ export function OctatrackAdminReport({ data, loading, error, refresh, metric, on
         <small className="statistics-change">{format(sharing.membersNew + sharing.guestsNew)} switched on in 7 days</small>
         {sharing.members > sharing.membersCurrent && <small>{plural(sharing.members - sharing.membersCurrent, 'member')} on an earlier consent text, still sharing (they are not asked again)</small>}</div>
       <div><dt>Sharers on the current base</dt><dd>{percent(onCurrent, onBase)}</dd><small>{format(onCurrent)} of {plural(onBase, 'sharer')} who reported a base in 30 days</small></div>
-      <div><dt>Syncs kept, 7 days</dt><dd>{percent(kept, started)}</dd><small>{format(kept)} kept of {plural(started, 'sync')} started</small><small>{format(failed)} failed · {format(undone)} undone · everyone</small></div>
+      <div><dt>Syncs saved, 7 days</dt><dd>{percent(kept, started)}</dd><small>{format(kept)} saved of {plural(started, 'sync')} started</small><small>{format(failed)} failed · {format(undone)} rolled back · everyone</small></div>
     </dl>
     <figure className="visitors-chart">
       <div className="statistics-chart-heading"><figcaption>Daily</figcaption><label><span className="sr-only">Chart metric</span><select value={metric} onChange={event => onMetric(event.target.value as Metric)}>{METRICS.map(([key, title]) => <option key={key} value={key}>{title}</option>)}</select></label></div>

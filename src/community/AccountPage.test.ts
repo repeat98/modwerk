@@ -138,3 +138,11 @@ describe('combined Modwerk account layout',()=>{
   expect(html).not.toContain('href="#developer"')
  })
 })
+describe('leaving the beta',()=>{
+ const page=(betaTester:boolean)=>renderToStaticMarkup(createElement(CommunityContext.Provider,{value:{session:{...session,user:{...session.user!,betaTester}},developer:null,catalog:[],refresh:async()=>{},refreshDeveloper:async()=>{}}},createElement(AccountPage,{route:'account'})))
+ it('offers Leave beta to a tester among the account actions, and to nobody else',()=>{
+  expect(page(true)).toMatch(/<div class="account-member-actions">.*<button class="text-button">Leave beta<\/button>.*<\/div>/)
+  expect(page(false)).not.toContain('Leave beta')
+  expect(render('account')).not.toContain('Leave beta')
+ })
+})

@@ -34,7 +34,7 @@ Each lane gets its own small context: its work, the other open items by title, a
 
 ## When something breaks
 
-A source that cannot be read (Discord, the forum, the board) takes only itself out of the pass: pull requests and issues are still reviewed. The owner gets one urgent to-do a day naming the source, and it goes away when the source is back. The same happens when the review itself fails three passes in a row.
+A source that cannot be read (Discord, the forum, the board) takes only itself out of the pass: pull requests and issues are still reviewed. The owner gets one urgent to-do a day naming the source, and it goes away when the source is back. The same happens when the review itself fails three passes in a row, and the to-do names the cause. A pull request that lists 3,000 changed files or more is past what GitHub shows, so the bot holds back its proposals for it, leaves the owner a to-do and finishes the pass.
 
 ## How it improves
 
@@ -54,9 +54,9 @@ Without the model, every pass checks the latest run of each workflow on `main`. 
 
 TARS reads every Discord channel and active thread it can see, minus the repository variable `DISCORD_IGNORE_CHANNELS`, and the model drafts a reply to anyone who needs help (`discord_reply`). There is no daily cap. What stops spam is the rule set: only a message nobody has answered (no later message from TARS or `DISCORD_OWNER_ID`, no reply to it), one reply per message ever, 1 h for a Stop, no mentions at all (`allowed_mentions` is empty), and links only to Modwerk. Anything the model is unsure of becomes a `/modwerk-discord <message link>` to-do. Discord needs the secret `DISCORD_BOT_TOKEN` and the variable `DISCORD_GUILD_ID`.
 
-On the site, TARS answers in the forum and the shoutbox as the system account `tars` (migration 0093), with the same rules: a thread whose last post is not from TARS or the owner, or a shout no helper has answered since, one reply each, 1 h for a Stop (`forum_reply`, `shout_reply`). The Worker posts through the site's own forum and shoutbox handlers, so limits and notifications are the same as anyone's, and refuses with 409 if someone answered first. Like the `modwerk` system author, `tars` has no verified email, so it stays out of member lists, @-suggestions and announcement audiences. `POST /api/maintenance-bot/tars/avatar` sets its picture through the site's avatar upload. Every public reply follows the prompt's "How you write": the answer first, plain words, kind, one step at a time.
+TARS does not post in the site's forum or shoutbox: an AI answering members there is not how Modwerk wants to look. The system account `tars` (migration 0093) remains for its agent-board replies and keeps the posts it wrote before 19 Dec 2026. Like the `modwerk` system author, it has no verified email, so it stays out of member lists, @-suggestions and announcement audiences. `POST /api/maintenance-bot/tars/avatar` sets its picture through the site's avatar upload.
 
-The repository is public, and so are the job logs and artifacts. The model's output is never printed, the executor logs counts only, and the proposals travel between the jobs encrypted with the bot key.
+The repository is public, and so are the job logs and artifacts. The model's output is never printed, the executor logs counts and the number of a pull request or issue it could not read, and the proposals travel between the jobs encrypted with the bot key.
 
 The [five-fix eval pilot](AGENT_EVALS.md#five-fix-pilot) checks newly merged Node fixes for gaps in the replay suite. TARS opens one GitHub issue per gap (labelled `workflow` and `help wanted`, skipped when an issue already names the source PR) and reports how many cases land on main.
 

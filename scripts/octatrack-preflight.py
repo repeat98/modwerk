@@ -63,10 +63,18 @@ def unit_problems(pick=None, soak_bank=False):
         problems.append('the unit is in arranger mode, and the unit steps need pattern mode: leave it with FUNC + PATTERN '
                         '(`npm run device -- do FUNC+PATTERN`)')
     bank, pattern = qualify.mem(CURRENT, 2)
-    if not qualify.part_saved_equal():
-        problems.append('Part %d of bank %s differs from its saved copy, and device:test refuses such a Part: go to a bank and Part '
-                        'whose working copy equals its saved one (docs/OCTATRACK_DRIVING.md, The rules), or `npm run device -- do '
-                        'reload` if its changes may go' % (qualify.mem(qualify.PART, 1)[0] + 1, 'ABCDEFGHIJKLMNOP'[bank]))
+    part = qualify.mem(qualify.PART, 1)[0]
+    working, saved = qualify.part_copy(part), qualify.part_copy(part, saved=True)
+    if working != saved:
+        differ = [i for i, (a, b) in enumerate(zip(working, saved)) if a != b]
+        # A Part saved while a module added an LFO destination (30 and up) names it in the saved copy; without that module
+        # installed the working copy reads a stock one, so the two differ by that byte alone and saving once more settles it.
+        hint = (' Only %d byte(s) differ (offset %s: %d working, %d saved): a Part saved with an LFO on a destination a module adds '
+                'reads a stock one while that module is not installed. Save it again, or reload it with the module installed.'
+                % (len(differ), ', '.join(hex(i) for i in differ[:3]), working[differ[0]], saved[differ[0]])) if len(differ) <= 3 and saved[differ[0]] >= 30 else ''
+        problems.append('Part %d of bank %s differs from its saved copy in %d byte(s), and device:test refuses such a Part: go to a bank '
+                        'and Part whose working copy equals its saved one (docs/OCTATRACK_DRIVING.md, The rules), or `npm run device -- '
+                        'do reload` if its changes may go.%s' % (part + 1, 'ABCDEFGHIJKLMNOP'[bank], len(differ), hint))
     if soak_bank and bank >= 8:
         problems.append('the unit is on bank %s, and the soak (step 8) selects patterns of the bank it starts on by program change, '
                         'which reaches banks A to H only (programs 0-127): go to a test bank from B to H, or pass --soak-programs '

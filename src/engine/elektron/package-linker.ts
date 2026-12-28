@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/link.ts). Modwerk browser version, 2026-11-27.
 // The linker: linkable module packages (format 2) into one patched main OS.
 //
 // A format-2 package is a relocatable object in JSON: its sections (.boot for the core only, .run, .fast, .bss), the

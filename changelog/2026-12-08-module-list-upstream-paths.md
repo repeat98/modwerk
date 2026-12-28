@@ -1,0 +1,1 @@
+Development: `npm run module:list` records an octabam port's upstream files at their path in octabam. A port keeps them as `upstream/modules/<id>/FILE`, and the import record named them `modules/<id>/modules/<id>/FILE`, a path octabam does not have, so `--upstream-dir` could not read them without a `--source-path` for every file.

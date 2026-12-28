@@ -1,0 +1,1 @@
+Octatrack base: two new hooks for modules. `ev_knob_turned` tells every subscriber which parameter a knob turn on an audio track's SRC, LFO, AMP, FX1 or FX2 page just stored, without changing anything Scale Quantizer or FM Synth see. `ev_lfo_setup_store` lets one module change the value an LFO SETUP turn is about to store, claimed per encoder. LFO Learn is their first user.

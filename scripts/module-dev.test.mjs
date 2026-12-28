@@ -11,7 +11,9 @@ const dev = (...args) => spawnSync(process.execPath, ['scripts/module-dev.mjs', 
 const python = pythonCommand()
 // The builds need what CI's quick check does not install: Elekloader's checkout (npm run upstream:tools) and Octabam's dsp_asm.
 const upstream = join(homedir(), '.cache/modwerk-upstream')
-const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
+// The tools in ~/.cache/modwerk-upstream can be a Linux build (made under WSL into the Windows home), which Windows cannot run.
+const runsHere = path => existsSync(path) && !(process.platform === 'win32' && readFileSync(path).subarray(0, 4).toString('latin1') === '\x7fELF')
+const tools = existsSync(join(upstream, 'elekloader/elekloader')) && runsHere(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
 const published = id => JSON.parse(readFileSync(join(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')).packages.find(row => row.id === id)
 
 describe('module:dev', () => {
@@ -36,6 +38,30 @@ describe('module:dev', () => {
       expect(readFileSync(file).equals(readFileSync(join(root, 'public', published('miniverb').path)))).toBe(true)
     } finally { rmSync(out, { recursive: true, force: true }) }
   }, 120_000)
+
+  // The unit shows 15 characters: a longer catalogue name goes out under its package row's "unitName", as the site's package does.
+  it.skipIf(!tools || spawnSync('m68k-elf-as', ['--version']).status !== 0)('builds a listed module with a long name exactly as the site publishes it', () => {
+    const out = mkdtempSync(join(tmpdir(), 'modwerk-dev-test.')), row = published('quick-fill-trig-condition')
+    try {
+      expect(row.unitName).toBeTruthy()
+      const file = join(out, row.id + '.mwrm'), result = dev(row.id, '--listed', '--build-only', '--out', file)
+      expect(result.status, result.stderr).toBe(0)
+      expect(readFileSync(file).equals(readFileSync(join(root, 'public', row.path)))).toBe(true)
+    } finally { rmSync(out, { recursive: true, force: true }) }
+  }, 120_000)
+
+  it('names a package by its unitName, else by the catalogue, else by the first 15 characters of a draft\'s own name', () => {
+    const code = [
+      'import importlib.util',
+      "spec = importlib.util.spec_from_file_location('dev', 'scripts/module-dev-package.py')",
+      'dev = importlib.util.module_from_spec(spec); spec.loader.exec_module(dev)',
+      "long = dict(name='A Name Past Fifteen')",
+      "row = dict(unitName='Short Name')",
+      'print([dev.unit_name(row, long, True), dev.unit_name(row, long, False), dev.unit_name({}, long, True), dev.unit_name({}, long, False)])',
+    ].join('\n')
+    const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
+    expect(result.stdout.trim(), result.stderr).toBe("['Short Name', 'Short Name', None, 'A Name Past Fif']")
+  })
 
   // A draft has no committed page recipe, so module-dev-package.py derives one from its manifest. Derived for listed effects, it must
   // equal their committed recipes, and its packing must equal build.py's.
@@ -83,7 +109,7 @@ describe('module:dev', () => {
     expect(nameless.status).toBe(2)
     expect(nameless.stderr).toContain('--pick T1:FX2:NAME')
     const device = (...args) => spawnSync(process.execPath, ['scripts/device.mjs', ...args, '--socket', join(tmpdir(), 'absent.sock')], { cwd: root, encoding: 'utf8' })
-    expect(device('try', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
+    expect(device('test', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
     expect(device('status', '--pick', 'T1:FX2:A').status).toBe(2)
   })
 
@@ -100,7 +126,7 @@ describe('module:dev', () => {
       expect(result.status, result.stderr).toBe(0)
       const lines = result.stdout.trim().split('\n')
       expect(lines[0]).toBe('Built ' + out)
-      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['try', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
+      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['test', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
     } finally { rmSync(stubs, { recursive: true, force: true }) }
   }, 60_000)
 })

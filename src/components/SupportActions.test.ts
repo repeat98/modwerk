@@ -27,7 +27,7 @@ beforeEach(async () => {
   stop = link.start()
   await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
   unit.refusal = 7
-  await link.update('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
+  await link.installModules('Grain', [{ module: 'Grain', data: new Uint8Array(2048) }])
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); stop(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 

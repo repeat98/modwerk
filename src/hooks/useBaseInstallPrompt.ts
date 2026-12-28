@@ -17,11 +17,11 @@ export function unitForPrompt(state?: LinkState): 'current' | 'older' | 'connect
 /** Whether the site was deployed again since this page loaded: the page it serves now loads another entry script. Such a
  * page knows an older published base (the host caches pages for 10 minutes and bases change with deploys), so it must
  * neither call the unit's newer base older nor send its own. Development builds and a failed check count as current. */
-export async function siteUpdated() {
+export async function siteUpdated(signal?: AbortSignal) {
   const entry = document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src')
   if (!entry) return false
   try {
-    const response = await fetch(location.pathname, { cache: 'no-store' })
+    const response = await fetch(location.pathname, { cache: 'no-store', signal })
     return response.ok && !(await response.text()).includes(entry)
   } catch { return false }
 }

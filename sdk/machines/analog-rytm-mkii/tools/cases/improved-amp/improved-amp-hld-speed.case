@@ -31,6 +31,8 @@ cc 82 0
 cc 83 0
 cc 10 64
 cc 7 100
+# the values the CCs set show as text for a moment (seen in the emulator): let them lapse before the first screen
+wait 2500
 nudge B +1 per 3
 wait 750
 screen h42

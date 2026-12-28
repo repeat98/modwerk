@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "moduleId": "shred",
+  "catalogModuleVersion": "0.1.0-experimental",
+  "recordedModuleVersion": null,
+  "rendered": "2026-12-07",
+  "file": "media/audio-preview.mp3",
+  "sha256": "ac6c7bf95d5786ca3bc0041b948353b45d3dbbbfad6aaf3392b90845a276877e",
+  "seconds": 33.1,
+  "method": "Author-supplied recording: an Octatrack MKI recorded over USB audio by the author, SHRED with the stock EQUALIZER on FX2 after it. Whole file used, no crop; one common gain and a 5 ms fade-in, then MP3. Knob settings and the module build were not recorded.",
+  "sample": {
+    "name": "SHRED Demo.wav",
+    "originalPcmSha256": "f34cb4c5cff2a82b873ee3af355545ce746c2685332e1be08767a6d28ff7a15f",
+    "originalFormat": {
+      "sampleRateHz": 44100,
+      "channels": 2,
+      "sampleBits": 16,
+      "frames": 1459863,
+      "seconds": 33.1
+    },
+    "permission": "The module's author supplied the file and asked for it as SHRED's preview on 2026-12-07.",
+    "license": "LicenseRef-Author-Provided-Audio-Permission",
+    "credit": "Recording and drum loops by GnocchiBalboa (self-made, no factory samples)."
+  },
+  "passes": [
+    {
+      "label": "Author's SHRED demo",
+      "start": 0,
+      "duration": 33.1,
+      "settings": null
+    }
+  ],
+  "encoding": {
+    "format": "MP3",
+    "sampleRateHz": 44100,
+    "channels": 2,
+    "bitrateKbps": 192,
+    "decodedPeakDbfs": -1.99,
+    "gainDb": -2.0,
+    "fadeInMs": 5,
+    "loudnessMatch": "single common peak gain",
+    "limiter": false
+  },
+  "validation": {
+    "nonzeroAudio": true,
+    "decodedPeakBelowMinus1Dbfs": true,
+    "clippedSamples": 0,
+    "sourceClippedSamples": 2
+  },
+  "limitations": [
+    "Author-supplied audio; the knob settings, the recorded module build and the stock EQUALIZER's settings were not recorded or independently verified."
+  ]
+}

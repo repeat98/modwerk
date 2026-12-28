@@ -15,7 +15,6 @@ let dir, saved
 const world = items => async (path, method, body) => {
   if (path === '/state' && method === 'PUT') { saved = body; return {} }
   if (path === '/state') return { paused: false, items }
-  if (path === '/forum') return { threads: [], shouts: [] }
   return path === '/todos' ? { todos: [] } : { actions: [] }
 }
 const read = name => JSON.parse(readFileSync(join(dir, name), 'utf8'))
@@ -30,7 +29,7 @@ afterEach(() => { vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true
 it('records what is open on its first pass and starts no model', async () => {
   bot.mockReset().mockImplementation(world(''))
   await import('./snapshot.mjs')
-  expect(Object.keys(JSON.parse(saved.items)).sort()).toEqual(['i9', 'p5', 's'])
+  expect(Object.keys(JSON.parse(saved.items)).sort()).toEqual(['i9', 'p5'])
   expect(existsSync(join(dir, 'hard.json'))).toBe(false)
   expect(existsSync(join(dir, 'light.json'))).toBe(false)
 })

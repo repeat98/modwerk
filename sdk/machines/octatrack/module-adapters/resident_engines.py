@@ -386,12 +386,16 @@ def manager(text):
 
 def transport(text):
     """The generated transfer.c, after resident_driver.transport."""
-    text = _change(text, '    if(op==10u && (id&~(c ? 13u:15u) || init&~(c ? 13u:15u) || proc)) return 0;',
-                   '    if(op==10u && (proc>=0x2000u || (!proc && (id&~(c ? 13u:15u) || init&~(c ? 13u:15u))))) return 0;\n'
+    # The features each core carries, from the ledger (dsp-sites.json): a CAS names only those, a PLACE one of them.
+    # Core 0 runs payload A, core 1 payload B. These were the literals 15 and 13, so a fifth feature (BlackPyramids,
+    # bit 16) was refused every CAS and PLACE and its engine never ran (MKI, 30 November 2026).
+    mask = '(c ? %du:%du)' % (resident_dsp.ALLOWED['B'], resident_dsp.ALLOWED['A'])
+    text = _change(text, '    if(op==10u && (id&~%s || init&~%s || proc)) return 0;' % (mask, mask),
+                   '    if(op==10u && (proc>=0x2000u || (!proc && (id&~%s || init&~%s)))) return 0;\n' % (mask, mask) +
                    '    /* PLACE (word 7 the engine\'s words, 1..0x1fff): one on-demand feature this core carries; offset 0\n'
                    '     * unplaces, else a table offset inside the arena (the receiver bounds the engine\'s end by its\n'
                    '     * permanent block). */\n'
-                   '    if(op==10u && proc && ((id!=1u && id!=2u && id!=4u && id!=8u) || id&~(c ? 13u:15u) ||\n'
+                   '    if(op==10u && proc && (!id || (id&(id-1u)) || id&~%s ||\n' % mask +
                    '       (init && (init<DL_CODE_START || init>=dl_pool_words[c])))) return 0;', 'transport PLACE')
     # Op 12 (the receiver's slot record word, dsp_programs.c): word 4 the record word 0-63, word 5 the value's low 16 bits,
     # word 7 its high 8.

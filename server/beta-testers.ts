@@ -48,6 +48,6 @@ export async function adminBetaTesterRoutes(request: Request, db: Database, path
     ]),
     db.prepare('INSERT INTO forum_moderation(id,actor_id,target,action,reason) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND beta_tester=?)').bind(crypto.randomUUID(), actorId, member.id, body.betaTester ? 'beta-tester:grant' : 'beta-tester:remove', reason, member.id, Number(body.betaTester)),
   ]) as { results: unknown[] }[]
-  if (!results[0].results.length) throw new HttpError(409, 'The beta tester pool is full (50 people).')
+  if (!results[0].results.length) throw new HttpError(409, `The beta tester pool is full (${BETA_TESTER_LIMIT} people).`)
   return response({ ok: true })
 }

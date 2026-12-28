@@ -1,0 +1,1 @@
+Site: the New badge next to Support Modwerk now shows how much of this month's running costs Ko-fi tips have covered, from 0% to past 100%. Hover it for what is still needed or how much the month went over; the support page's bars say the same under each month.

@@ -18,6 +18,7 @@ import type { NotificationLine } from './notification-text'
 import { dismissPublicAnnouncement, latestPublicAnnouncement, pageBusy, publicAnnouncementDismissed, publicAnnouncementLine } from './public-announcement'
 import { countSupportPrompt, trackAnnouncement, trackUsage } from './usage'
 import { answerSupportPrompt } from './support-prompt'
+import { EmailFrequencySurveyCard, type EmailFrequencySurveyCardState } from './EmailFrequencySurveyCard'
 
 /** The same card is used in the public prompt and the operator's preview. It never takes focus. `signup` adds Create account to a Discord card. */
 export function PublicAnnouncementCard({ line: given, signup, onDismiss, onOpen }: { line: NotificationLine; signup?: string; onDismiss: () => void; onOpen: (action?: 'signup') => void }) {
@@ -62,51 +63,59 @@ export function PublicAnnouncement({ enabled, next }: { enabled: boolean; next: 
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const previewCopy = preview === 'previews-announcement' ? audioPreviewAnnouncement : discordInvitation
   if (preview) return previewDismissed ? null : <aside className="public-announcement" aria-label="Public announcement"><PublicAnnouncementCard line={{ kind: 'announcement', text: previewCopy.title, excerpt: previewCopy.body, href: preview === 'previews-announcement' ? AUDIO_PREVIEW_GUIDE_HREF : DEVELOPMENT_DISCORD_URL, ids: ['preview'], seen: false, created_at: '', actor: null, official: true, avatar: null }} signup={preview === 'discord-visitor' ? accountHref('register', next) : undefined} onDismiss={() => setPreviewDismissed(true)} onOpen={() => setPreviewDismissed(true)} /></aside>
-  // Account changes reload only the public acknowledgement state; no private content enters this surface.
+  // A new account starts with its own survey eligibility and public acknowledgements.
   return <PublicAnnouncementContent key={session.user?.id ?? 'visitor'} memberId={memberId} signup={session.user ? undefined : accountHref('register', next)} enabled={enabled && !loading} />
 }
 function PublicAnnouncementContent({ memberId, signup, enabled }: { memberId: string | null; signup?: string; enabled: boolean }) {
   const member = !!memberId
-  const [item, setItem] = useState<BellItem | null>(null), [visible, setVisible] = useState(false), counted = useRef(''), presented = useRef('')
+  const [news, setNews] = useState<BellItem | null>(null), [visible, setVisible] = useState<string | null>(null), counted = useRef(''), presented = useRef('')
+  const [survey, setSurvey] = useState<EmailFrequencySurveyCardState | null>(null)
   const [failed, setFailed] = useState(false), [revision, setRevision] = useState(0)
+  const item = survey ? null : news
+  const promptId = survey ? 'email-frequency-survey' : item?.id
   const discord = item?.url === DEVELOPMENT_DISCORD_URL
   useEffect(() => {
     const controller = new AbortController()
-    void api<{ items: BellItem[] }>(member ? '/announcements/mine' : '/announcements', { signal: controller.signal }).then(value => {
+    void api<{ items: BellItem[]; showEmailFrequencySurvey?: boolean }>(member ? '/announcements/mine' : '/announcements', { signal: controller.signal }).then(value => {
       // The anonymous feed carries no member state; local dismissal supplies it instead.
-      if (!controller.signal.aborted) { setFailed(false); setItem(latestPublicAnnouncement(member ? value.items : value.items.map(item => ({ ...item, seen: false })))) }
+      if (!controller.signal.aborted) {
+        setFailed(false)
+        setNews(latestPublicAnnouncement(member ? value.items : value.items.map(item => ({ ...item, seen: false }))))
+        setSurvey(member && value.showEmailFrequencySurvey ? 'open' : null)
+      }
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) }) // Optional news never interrupts the local workspace on a failed read.
     return () => controller.abort()
   }, [member, revision])
   useReconnectRetry(failed, setRevision)
   useEffect(() => {
-    if (!item) return
+    if (!promptId) return
+    const activeId = promptId
     let timer: number | undefined, cancelled = false
     // Members still claim a handled browser invitation so it stays quiet on other devices too.
-    const retired = () => publicAnnouncementDismissed(item.id) || (item.url === DEVELOPMENT_DISCORD_URL && presented.current !== item.id && discordInviteHandledHere())
+    const retired = () => item && (publicAnnouncementDismissed(item.id) || (item.url === DEVELOPMENT_DISCORD_URL && presented.current !== item.id && discordInviteHandledHere()))
     const blocked = () => !enabled || pageBusy()
     function check() {
-      if (retired()) {
-        if (memberId && item!.url === DEVELOPMENT_DISCORD_URL) void claimDiscordInvite(memberId).catch(() => {})
-        setItem(null); return
+      if (item && retired()) {
+        if (memberId && item.url === DEVELOPMENT_DISCORD_URL) void claimDiscordInvite(memberId).catch(() => {})
+        setNews(null); return
       }
       if (blocked()) {
-        window.clearTimeout(timer); timer = undefined; setVisible(false)
+        window.clearTimeout(timer); timer = undefined; setVisible(null)
       } else if (timer === undefined) {
         // Let the page settle. No countdown, sound, backdrop, auto-dismiss or focus change.
         timer = window.setTimeout(() => {
-          if (retired()) { setItem(null); return }
+          if (retired()) { setNews(null); return }
           if (blocked()) { timer = undefined; return }
-          if (item!.url !== DEVELOPMENT_DISCORD_URL || presented.current === item!.id) { setVisible(true); return }
+          if (item?.url !== DEVELOPMENT_DISCORD_URL || presented.current === item.id) { setVisible(activeId); return }
           // Claim only once the card can appear, preserving existing browser/account markers.
           void claimDiscordInvite(memberId).then(result => {
             if (cancelled) return
-            if (!result.show) { setItem(null); return }
-            presented.current = item!.id
+            if (!result.show) { setNews(null); return }
+            presented.current = item.id
             timer = undefined
-            if (!blocked()) setVisible(true)
+            if (!blocked()) setVisible(activeId)
             else check()
-          }).catch(() => { if (!cancelled) setItem(null) })
+          }).catch(() => { if (!cancelled) setNews(null) })
         }, 4000)
       }
     }
@@ -117,10 +126,10 @@ function PublicAnnouncementContent({ memberId, signup, enabled }: { memberId: st
     window.addEventListener('storage', check)
     check()
     return () => { cancelled = true; window.clearTimeout(timer); observer.disconnect(); document.removeEventListener('visibilitychange', check); document.removeEventListener('focusin', check); document.removeEventListener('focusout', check); window.removeEventListener('storage', check) }
-  }, [enabled, item, memberId])
+  }, [enabled, item, memberId, promptId])
   // Once per card on this page, however often a dialog hides and reveals it. Signed-out views of a Discord card also keep the visitor invitation totals.
   useEffect(() => {
-    if (!visible || !item || counted.current === item.id) return
+    if (!item || visible !== item.id || counted.current === item.id) return
     counted.current = item.id
     trackAnnouncement('announcement_shown', item.id)
     if (discord) trackUsage(signup ? 'discord_visitor_prompt_shown' : 'discord_member_prompt_shown')
@@ -131,9 +140,11 @@ function PublicAnnouncementContent({ memberId, signup, enabled }: { memberId: st
     if (discord) {
       trackUsage(signup ? action === 'signup' ? 'discord_visitor_signup_clicked' : action === 'open' ? 'discord_visitor_join_clicked' : 'discord_visitor_dismissed' : action === 'open' ? 'discord_member_join_clicked' : 'discord_member_dismissed')
     }
-    dismissPublicAnnouncement(item.id); setItem(null)
+    dismissPublicAnnouncement(item.id); setNews(null)
     if (member) void post('/announcements/mine', { ids: [item.id] }, 'PATCH').catch(() => {})
   }
-  if (!enabled || !item || !visible) return null
+  if (!enabled || !promptId || visible !== promptId) return null
+  if (survey) return <aside className="public-announcement" aria-label="Email frequency survey"><EmailFrequencySurveyCard state={survey} onChange={setSurvey} /></aside>
+  if (!item) return null
   return <aside className="public-announcement" aria-label="Public announcement"><PublicAnnouncementCard line={publicAnnouncementLine(item)} signup={signup} onDismiss={() => acknowledge('dismiss')} onOpen={action => acknowledge(action ?? 'open')} /></aside>
 }

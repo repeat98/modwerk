@@ -1,0 +1,63 @@
+{
+  "tag": "TRNS",
+  "name": "TRANSIENT",
+  "order": 14,
+  "main": [
+    {
+      "name": "Attack",
+      "label": "ATCK",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Sustain",
+      "label": "SUST",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Time",
+      "label": "TIME",
+      "kind": "plain",
+      "initial": 40
+    },
+    {
+      "name": "Output",
+      "label": "OUT",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    },
+    null
+  ],
+  "setup": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 9393,
+    "each": 6023,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_transient.c"
+    ],
+    "api": "set",
+    "stateBytes": 40
+  },
+  "license": "MIT",
+  "credits": "TRANSIENT by Ignorato in octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/transient; C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/transient/transient_ref.py"
+}

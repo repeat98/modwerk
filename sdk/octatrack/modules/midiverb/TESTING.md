@@ -16,6 +16,41 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
   - *Stress* (`python3 stress.py`, Midiverb II #69 the dear program half the time): eight instances pass as before; worst block per core 1,347.5 and 1,326.4 executed instructions a sample. Its test driver's call count moved from r7+$1e, now an LFO's, to r7+$40.
   - *Cost:* dsp_host's worst block 330.4 executed instructions a sample (Midiverb II #69), static.py 325.1; sdk/cycle-scan's model 595.0 cycles a sample (Midiverb II #69; the chorus and flange programs 581.8-595.0, every other at most 576.2, the median of the 225 397.2), the cap 726. The LFO update takes 123 instructions (two triangles) to 221 (two sines) once every eighth program sample; the tick and the four pointer moves cost every program sample. Forms the released engine never ran on a unit: `move (r5)+n5` modulo the ring, `move (r4)+n4` and `jmp (r1)`.
 
+## 0.2.1: a program another effect has overwritten (24 and 25 December 2026)
+
+Midiverb's program lies in its FX2 buffer and its words are jump offsets. While the base settles a Part change, another effect can write into the same buffer; 0.2.0 then jumped through that audio and the DSP stopped. 0.2.1 adds the program's words up before every call and compares them with what the last call left. On a mismatch it goes silent and takes the program from the stream again. It also compares its buffer with the allocator's table before every call: the base moves a slot to a free buffer without running the effect's init, and Midiverb then starts afresh in the new one.
+
+- **The case itself** (`python3 verify.py`): one word of the program is written over mid-play. 0.2.1 goes silent, loads again and plays, bit for bit as the model; 0.2.0's engine makes `dsp_host` fail. In the seventh case the table's entry changes mid-play: the engine starts afresh in the new buffer, bit for bit, and a word another effect wrote into the old one stays as it was. Without the comparison the case fails.
+- **The sound:** `verify.py --all`, all 225 programs, unsplit and split at frames 1 and 7, bit-exact against the model 0.2.0 passed. `stress.py` passes: 0 clobbers, worst block per core 1,622.0 and 1,531.2 executed instructions a sample (0.2.0: 1,347.5 and 1,326.4). The eight now run on the unit's state blocks ($300 a track) and each core's audio at X:$80-$17f; before, `dsp_host` put instance 7's audio over the allocator's table.
+- **Part changes on a whole Octatrack** (`ot_emu` with both DSP cores, the package built from this source, a trig on step 1 of every track): Part 1 has MIDIVERB on T3 and T7, Part 3 DELAY on every FX2, Part 2 DARK REV on T1 and T5 and MIDIVERB on T3 and T7; Parts 1, 3, 2 played in turn. 0.2.0 stopped the DSP 23 ms after the change to Part 2 on base 0.8.9 and 25 ms after it on the development tree of 23 December. 0.2.1 ran on without a stop, Parts 3, 2, 1, 2, 1, 2 on 0.8.9 and Parts 3, 2, 1, 2 on that tree. In the first Part 2 DARK REV and Midiverb shared a buffer for up to 61 ms, until the base moved T3 and T7; Midiverb followed at once and played from 97 to 121 ms after the change, and through every later change without a gap. An earlier build of 0.2.1 without that step stayed in DARK REV's buffer: silent whenever Part 2 played, its reloads clearing DARK REV's stored tail (a mean of 3,074 nonzero words in T1's first 15,360; 12,861 with the step). With Midiverb on T1, T2, T4, T5, T6 and T8 at once, each played on the buffer its own table entry names (0.8.9).
+- **DSP cost:** the dearest program, Midiverb II #69, 330.4 to 399.5 executed instructions a sample at a trig split; in the cycle model 595.0 to 633.1 chip cycles, the median program 397.2 to 417.7. The unit read 613.3 where the model said 595.0, so 0.2.1 should read about 651 on T1-T4. It reads 653.1 (below), so the package declares 654 instead of 632.
+- **CPU cost:** PROG's count per bank comes from `stream.h` instead of a search in every frame. `mv_frame` takes 245 ColdFire instructions instead of 610 with Midiverb I on the active track, 245 instead of 298 with Midiverb II, 217 instead of 259 with another track active. Old and new code left the same bytes in 7,680 compared frames. `test_values.py` checks the counts against the table.
+
+### On a unit, 25 December 2026
+
+The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin `ca3f8750` of base 0.8.11. The release package (`414757198d10`) ran in unsaved trials with every track muted. None of them left a crash or stall record.
+
+- **Part changes.** 200 Part changes while playing, each of which moves its buffer: no stop, no skipped frame, longest frame 90.3 %, no DSP or DMA error.
+- **DSP time.** Midiverb II #50, #55, #61, #64 and #69, transport stopped, each against NONE in the same slot, six readings of about a second: 639.5 to 653.1 chip cycles a sample on T1 (core 1) and 616.8 to 630.4 on T5 (core 0). The highest single window was 653.1 on T1 and 671.2 on T5. #69 is the dearest program in the cycle model and was the dearest here. This run used the package before its declared figure went from 632 to 654 (`5a7524ea8adf`, the same code).
+- **CPU.** In use on T1 FX2 it added 1.9 points to the average audio frame (0.2.0: 2.3), installed and unused 0 ([record](evidence/cpu-price.json)). One to four instances added +2.9, +1.3, +1.2, +2.6 points ([record](evidence/frame-cost.json)). It was admitted on an empty pattern (longest frame 33.1 %) and on a medium one (79.9 %), and nothing dropped.
+- **Sound.** 0.2.0 and 0.2.1 were recorded over USB one after the other at the default settings. The best-matching bars differ by -43 to -45 dB, two bars of 0.2.0 by -47 dB, and the track without an effect by -44 to -47 dB in the same bars.
+- **Screens.** All five were taken again with this package.
+
+Not done: listening by ear, all 225 programs on the unit, a saved Part or project with it, a power cycle with it installed, an MKI and the unit steps of the test procedure (6 to 11).
+
+### Test procedure: midiverb 0.2.1-experimental, 25 December 2026, software steps
+
+Build: revision `73cd4c875`, package SHA-256 `414757198d109d29197a2cdbcdbaece31290466e4841cb6fa5cd524eaa6a53e7`. `npm run test:procedure -- midiverb --package public/octatrack-modules/midiverb/0.2.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day is listed under "On a unit, 25 December 2026".
+
+### perf:audit, 0.2.1 (`npm run perf:audit -- check sdk/octatrack/modules/midiverb/evidence/performance.json --stamp`, emulator figures)
+
+| Check | Result |
+| --- | --- |
+| record | dsp record for midiverb@0.2.1-experimental |
+| cycles | 4 x 358.6 = 1434.4 of 3120 per sample per core (46%), measured 399.5 per instance |
+| stock benchmark | 399.5 vs DARK REV 242.38 (1.65x); the dearest stock effect is 330.94; justified in the record |
+| stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
 ## On the unit
 
 - **0.2.0 on the owner's MKII, 27 Nov 2026** (OS 1.40C, development twin `46c30886` of main's base 0.8.2, built from `48f4a9b9c`; Dev17 bank C, Part 1 as loaded after the RAM boot, C04, 126 BPM). Every trial was rolled back. None logged a crash, stall, freeze or skipped track.

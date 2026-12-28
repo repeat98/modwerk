@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/trig-mute",
+  "modules": [
+    "trig-mute"
+  ],
+  "author": {
+    "github": "Hteah",
+    "repository": "https://github.com/Hteah/ot-mods",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth",
+        "role": "octabam pull request preparation and the emulator gate verify_trig_mute.py"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "trigmute.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/trigmute.s",
+      "sourceBytes": 11913,
+      "sourceGitBlob": "2011fde3449a86448da31e10d51c6c040d3b9d40",
+      "sourceSha256": "d40a3ed68f9ead532d1f0ccb0460999510e70e83f7eb6a84fa214d8d997dcc00",
+      "vendoredSha256": "6a041c45165dd5c802fc687efb8ce39b57e34d3840917a5aeea4060bd9fb267e",
+      "transforms": [
+        "The trig-held layer's key-row table TMU_KEYS (octabam's SymbolRef repoint of 0x400bee78) and the layer handler tmu_func with its jumps to stock's FUNC press and release are removed.",
+        "tmu_key, the base's module_key handler (C convention, returns nonzero to take the key), takes FUNC only in GRID RECORDING on an audio track with held step keys that are down and the trig-held layer on top (LEFT routed to stock's TRIG + LEFT/RIGHT handler 0x400435c4, or the trig popup open), as Quick Fill Trig Condition reads it; it takes the release of a press it took. The mute toggle itself is Hteah's code unchanged.",
+        "Header comments say what Modwerk changed; tmu_gate, tmu_lbl, tmu_rd, tmu_wr, tmu_led, tmu_trac, tmu_sample, the strings and the data are unchanged."
+      ]
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/manifest.py",
+      "sourceBytes": 3269,
+      "sourceGitBlob": "f644dcecffe7f19c15bc555fddc4149c29f8c625",
+      "sourceSha256": "0de3be2612972f6856c3ababbb9a0c619dee101d6b067b06aadee0a61510df53",
+      "vendoredSha256": "91de873b7cab118bd726986d5f090f72ffcc23509c35999b1fe742407351a0f0",
+      "transforms": [
+        "Rewritten in this SDK's schema: each Detour and the Poke keep upstream's site, length, symbol and write, with the stock bytes replaced by stock_guard(address, length, SHA-256) of those bytes (verify.py checks they agree).",
+        "The SymbolRef to TMU_KEYS is dropped (the key comes through runtime.json's module_key); proof PORT -> UNTESTED with upstream's run named as reported; the gate is modules/trig-mute/verify.py.",
+        "The docstring says where the module comes from and what changed."
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/LICENSE",
+      "sourceBytes": 1324,
+      "sourceGitBlob": "052b36840417e6c734a5c466a994a230a5e4ee8f",
+      "sourceSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "vendoredSha256": "5e0e4fbf624e8b54b8c9e067b0999d02529af626e2b55af183ec24466dbe0c8f",
+      "transforms": [
+        "Hteah's MIT text and copyright line unchanged; the paragraph about ot-mods' overlay/ files (not in this module) is dropped and the Elektron trademark note of Modwerk's modules is appended. The verbatim file is upstream/modules/trig-mute/LICENSE."
+      ]
+    },
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/trig-mute/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/LICENSE",
+      "sourceBytes": 1324,
+      "sourceGitBlob": "052b36840417e6c734a5c466a994a230a5e4ee8f",
+      "sourceSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "vendoredSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/trig-mute/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/README.md",
+      "sourceBytes": 1928,
+      "sourceGitBlob": "08cc40c46da389978d972512558893df11566e7b",
+      "sourceSha256": "0f7e195557f684d9bcd3f373130d3113856d137ecd15e6f763347d6c5a498254",
+      "vendoredSha256": "0f7e195557f684d9bcd3f373130d3113856d137ecd15e6f763347d6c5a498254",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/trig-mute/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/manifest.py",
+      "sourceBytes": 3269,
+      "sourceGitBlob": "f644dcecffe7f19c15bc555fddc4149c29f8c625",
+      "sourceSha256": "0de3be2612972f6856c3ababbb9a0c619dee101d6b067b06aadee0a61510df53",
+      "vendoredSha256": "0de3be2612972f6856c3ababbb9a0c619dee101d6b067b06aadee0a61510df53",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/trig-mute/trigmute.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/trig-mute/trigmute.s",
+      "sourceBytes": 11913,
+      "sourceGitBlob": "2011fde3449a86448da31e10d51c6c040d3b9d40",
+      "sourceSha256": "d40a3ed68f9ead532d1f0ccb0460999510e70e83f7eb6a84fa214d8d997dcc00",
+      "vendoredSha256": "d40a3ed68f9ead532d1f0ccb0460999510e70e83f7eb6a84fa214d8d997dcc00",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/tools/verify/verify_trig_mute.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_trig_mute.py",
+      "sourceBytes": 11493,
+      "sourceGitBlob": "a350b0f744de6c1bfa650e40c1211499ddd9d4cc",
+      "sourceSha256": "49c9bf114f7359446beb7b49cd81795822c1d59ec829bbd5865d1e5a428e65a2",
+      "vendoredSha256": "49c9bf114f7359446beb7b49cd81795822c1d59ec829bbd5865d1e5a428e65a2",
+      "note": "Imported unchanged: 8thmyth's octabam emulator gate, kept for reference (needs octabam's image builder, not run here)"
+    }
+  ]
+}

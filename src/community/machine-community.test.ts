@@ -84,16 +84,17 @@ describe('machine-aware community',()=>{
     expect(sharedConfiguration(old)).toEqual(old)
     for(const extra of [{firmware:'untrusted bytes'},{device:'analog-rytm'},{device:'digitakt'},{moduleVersions:{}}])expect(()=>sharedConfiguration({...old,...extra})).toThrow()
   }))
-  it('accepts structured reports for both new machines without pretending they have Octatrack logs',()=>withDigitoneTwin(async()=>{
+  it('accepts structured reports for every new machine without pretending they have Octatrack logs',()=>withDigitoneTwin(async()=>{
     const {call,member}=await fixture(),reporter=await member()
-    for(const [machine,model,os] of [['digitakt','mk1','1.53'],['digitone','mk1','1.44']]){
-      const report={...details,context:{...context,machine,model,os},maintainerSharing:true}
-      const result=await call('/modules/'+machine+'-digiperform/issues','POST',report,reporter.token)
+    // Digitakt II has no variants, so its model is the machine name; its reports were refused until 14 Dec 2026.
+    for(const [machine,model,os,module] of [['digitakt','mk1','1.53','digiperform'],['digitone','mk1','1.44','digiperform'],['digitakt-ii','Digitakt II','1.17','chord-arp']]){
+      const report={...details,context:{...context,machine,model,os,modules:[{id:module,version:'0.1.1-experimental'}]},maintainerSharing:true}
+      const result=await call('/modules/'+machine+'-'+module+'/issues','POST',report,reporter.token)
       expect(await result.clone().json()).not.toHaveProperty('error');expect(result.status).toBe(201)
-      for(const extra of [{log:'untrusted bytes'},{firmware:'bytes'},{logMissing:{reason:'other'}},{context:{...report.context,machine:'octatrack'}},{context:{...report.context,modules:[{id:'miniverb',version:'0.1.0'}]}},{context:{...report.context,modules:[]}},{context:{...report.context,os:'99.99'}},{context:{...report.context,keepStockFx2:true}}])expect((await call('/modules/'+machine+'-digiperform/issues','POST',{...report,...extra},reporter.token)).status).toBe(400)
+      for(const extra of [{log:'untrusted bytes'},{firmware:'bytes'},{logMissing:{reason:'other'}},{context:{...report.context,machine:'octatrack'}},{context:{...report.context,modules:[{id:'miniverb',version:'0.1.0'}]}},{context:{...report.context,modules:[]}},{context:{...report.context,os:'99.99'}},{context:{...report.context,keepStockFx2:true}}])expect((await call('/modules/'+machine+'-'+module+'/issues','POST',{...report,...extra},reporter.token)).status).toBe(400)
     }
     expect((await call('/modules/miniverb/issues','POST',{...details,context},reporter.token)).status).toBe(400)
-    const mine=await(await call('/issues/mine','GET',undefined,reporter.token)).json();expect(mine).toHaveLength(2)
+    const mine=await(await call('/issues/mine','GET',undefined,reporter.token)).json();expect(mine).toHaveLength(3)
     expect(mine.every((report:{maintainer_sharing:number})=>report.maintainer_sharing===1)).toBe(true)
   }))
   it('refuses a member past their report limit before counting the address or the site',async()=>{
@@ -115,6 +116,19 @@ describe('GitHub developer claims and private report access',()=>{
     expect((await(await call('/developer/auth/session','GET',undefined,pretender.token)).json()).user).toBeNull()
     expect((await call('/developer/modules','GET',undefined,pretender.token)).status).toBe(401)
     expect((await call('/developer/issues','GET',undefined,pretender.token)).status).toBe(401)
+  })
+  it('claims every module the catalog declares for the handle at sign-in, keeping a revoked claim revoked',async()=>{
+    const {call,githubLogin,db}=await fixture(),handle=COMMUNITY_MODULES.find(module=>module.id==='miniverb')!.author
+    const declared=COMMUNITY_MODULES.filter(module=>module.maintainers.some(login=>login.toLowerCase()===handle.toLowerCase())).map(module=>module.id).sort()
+    expect(declared.length).toBeGreaterThan(1)
+    // An earlier identity's revoked claim on one module belongs to the administrator, not to a new sign-in.
+    db.prepare("INSERT INTO users(id,display_name,github_id,github_login,suspended) VALUES('old',?,'7',?,1)").run('@'+handle,handle)
+    db.prepare("INSERT INTO module_maintainers(module_id,user_id,github_login,revoked) VALUES(?,'old',?,1)").run(declared[0],handle)
+    const login=await githubLogin(handle)
+    const listed=await(await call('/developer/modules','GET',undefined,'',login.token)).json() as {id:string;claimed:boolean}[]
+    expect(listed.filter(module=>module.claimed).map(module=>module.id).sort()).toEqual(declared.slice(1))
+    expect(db.prepare("SELECT COUNT(*) AS count FROM developer_events WHERE action='module-claimed' AND note='automatic'").get()!.count).toBe(declared.length-1)
+    expect(db.prepare("SELECT revoked FROM module_maintainers WHERE module_id=? AND user_id='old'").get(declared[0])).toEqual({revoked:1})
   })
   it('matches catalog handles without case sensitivity and rechecks both pending handoffs and existing sessions',async()=>{
     const {call,githubLogin,db}=await fixture(),login=await githubLogin('ROMSETS')

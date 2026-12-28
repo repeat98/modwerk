@@ -1,0 +1,1 @@
+Site administrators can now grant a verified member read-only access to shared diagnostics for 7, 30 or 90 days and revoke it at any time. The member opens Diagnostics from their account without setting up a key.

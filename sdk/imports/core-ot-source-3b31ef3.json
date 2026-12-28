@@ -1,0 +1,32 @@
+{
+ "schemaVersion": 1,
+ "recorded": "2026-12-14",
+ "decision": "Historical import of irpina's Elekloader core 0.3.1 for Octatrack OS 1.40C on 2026-11-28. The paths and hashes below describe the four files at importCommit. Modwerk replaced core-ot/ with core/ later that day.",
+ "repository": "https://github.com/elekloader/elekloader",
+ "revision": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40",
+ "license": "GPL-2.0-or-later",
+ "importCommit": "607cb058fc13f3739691b082f962b0f574fb102a",
+ "replacedBy": "ab3387d6035928f1a874e69acb44bb82db690a77",
+ "files": [
+  {
+   "from": "mods/core-ot/bus.s",
+   "to": "sdk/machines/octatrack/elekloader/core-ot/bus.s",
+   "sha256": "43bbaa2a5949fe2ab1f0e7fae03b8706fc94c65b39c2c3b3bf0b66feea55f0f2"
+  },
+  {
+   "from": "mods/core-ot/core-ot.s",
+   "to": "sdk/machines/octatrack/elekloader/core-ot/core-ot.s",
+   "sha256": "a7344fd97d97dcbf5472f7615aa311f09e62c400342fac7f646949e423e8de3d"
+  },
+  {
+   "from": "mods/core-ot/gate.s",
+   "to": "sdk/machines/octatrack/elekloader/core-ot/gate.s",
+   "sha256": "d2981fef0b8132eabe21893e85fc62ef704b188378dc5b72e9caed88c29def50"
+  },
+  {
+   "from": "mods/core-ot/mod.json",
+   "to": "sdk/machines/octatrack/elekloader/core-ot/mod.json",
+   "sha256": "d08358f2e39e02b1e8bfaf17db2b86d5ca97d15a4fd681ce44df25f5c3bea43c"
+  }
+ ]
+}

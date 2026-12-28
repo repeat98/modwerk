@@ -6,9 +6,10 @@ import { moduleBuildPending } from '../catalog/build-support'
 import { moduleHardwareEvidence } from '../catalog/module-evidence'
 import { moduleStability, type ModuleStability } from '../catalog/module-stability'
 import { LIBRARY_CATEGORY_LABELS, type FirmwareModule, type ModuleCategory } from '../catalog/modules'
-import { downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
+import { compactCount, downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { moduleHref } from '../routing'
+import { BookmarkButton } from './BookmarkButton'
 import { Icon } from './Icon'
 import { ModulePreview } from './ModulePreview'
 import { ModuleRelease } from './ModuleRelease'
@@ -54,7 +55,7 @@ export function AddButton({ name, selected, onToggle, configure = false, conflic
   return <button ref={ref} className={'add-button ' + (selected ? 'is-added' : '')} aria-label={label} title={label} aria-pressed={selected} onClick={onToggle}><Icon name={selected ? 'check' : configure ? 'sliders' : 'plus'} size={15} /><span>{selected ? 'Added' : configure ? 'Configure' : 'Add'}</span></button>
 }
 
-// Working reports, likes and downloads on one line, strongest signal first. An unavailable count shows a dash so a
+// Working reports, bookmarks and downloads on one line, strongest signal first. An unavailable count shows a dash so a
 // loaded zero stays distinct from a service that did not answer.
 // Sorted by downloads over a period, the card counts that period, so the numbers read in the order shown.
 export function CardStats({ statistics: stats, children }: { statistics?: ModuleStatistics; children?: ReactNode }) {
@@ -63,20 +64,18 @@ export function CardStats({ statistics: stats, children }: { statistics?: Module
   if (stats && !stats.worksReports && !stats.likes && !downloads && !children) return null
   return <div className="card-stats">
     {stats?.worksReports !== 0 && <ModuleWorksCount count={stats?.worksReports} compact/>}
-    {stats?.likes !== 0 && <span className="card-stat"><Icon name="heart" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'like' : 'likes'}</span></span>}
-    {downloads !== 0 && <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : downloads.toLocaleString()}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>}
+    {stats?.likes !== 0 && <span className="card-stat"><Icon name="bookmark" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'bookmark' : 'bookmarks'}</span></span>}
+    {downloads !== 0 && <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : compactCount(downloads)}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>}
     {children}
   </div>
 }
 
-// The stability grade, explained on hover and to screen readers. Its colour and three-step meter follow the level; a
-// confirmed bug shows a warning mark instead of the meter.
-// It sits on the counters line as the meter alone; only a confirmed bug is spelled out.
+// The stability grade, read out to screen readers; only a confirmed bug shows on the card, as a warning mark and its count.
 export function CardProof({ stability, statistics, name, compared, canCompare, onCompare }: { stability: ModuleStability; statistics?: ModuleStatistics; name: string; compared: boolean; canCompare: boolean; onCompare: () => void }) {
   const waiting = statistics?.needsInfoIssues ?? 0, review = Math.max(0,(statistics?.unconfirmedIssues ?? 0) - waiting)
   const grade = { limited: 'Limited testing', pending: 'Build pending', 'in-use': 'In regular use', proven: 'Widely used', reported: stability.label }[stability.level]
   return <div className="card-proof" data-level={stability.level}>
-    <span className="card-proof-grade" title={stability.label + '. ' + stability.detail}>{stability.level === 'reported' ? <Icon name="warn" size={12} /> : <span className="grade-meter" aria-hidden="true"><span /><span /><span /></span>}<span className={'card-proof-grade-label' + (stability.level === 'reported' ? '' : ' sr-only')}>{grade}</span><span className="sr-only">. {stability.detail}</span></span>
+    <span className="card-proof-grade" title={stability.level === 'reported' ? stability.label + '. ' + stability.detail : undefined}>{stability.level === 'reported' && <Icon name="warn" size={12} />}<span className={'card-proof-grade-label' + (stability.level === 'reported' ? '' : ' sr-only')}>{grade}</span><span className="sr-only">. {stability.detail}</span></span>
     {(review > 0 || waiting > 0) && <span className="card-proof-reports">
       {review > 0 && <span className="card-proof-count is-review" title={review.toLocaleString() + ' unconfirmed ' + (review === 1 ? 'report' : 'reports')}><Icon name="message" size={13} />{review.toLocaleString()}<span className="sr-only"> unconfirmed {review === 1 ? 'report' : 'reports'}</span></span>}
       {waiting > 0 && <span className="card-proof-count is-waiting" title={waiting.toLocaleString() + ' waiting for reporter details'}><Icon name="help" size={13} />{waiting.toLocaleString()}<span className="sr-only"> waiting for reporter details</span></span>}
@@ -85,10 +84,12 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
   </div>
 }
 
-// Live or Studio (module-cautions.ts moduleStage); the reason is in the badge's title and read out to screen readers.
+// Stable or Studio (module-cautions.ts moduleStage), otherwise Early; the reason is in the badge's title and read out
+// to screen readers.
+export const EARLY_DETAIL = 'Early days: play your set with it at home before you take it on stage. Stable needs a CPU reading and a hardware test of this version, and time in regular use with no open confirmed bug.'
 export function StageBadge({ id, descriptionId, statistics }: { id: string; descriptionId?: string; statistics?: ModuleStatistics }) {
-  const stage = moduleStage(id, statistics)
-  return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
+  const stage = moduleStage(id, statistics) ?? { stage: 'early', badge: 'Early', detail: EARLY_DETAIL }
+  return <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span>
 }
 
 // A card's text under the name, the same on every machine: who made it, then what it is (its category's ink before it)
@@ -110,21 +111,21 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const trigger = useRef<HTMLButtonElement>(null)
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
-  const caution = moduleStage(module.id, statistics)
   const preview = <ModulePreview id={module.id} card />
   return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={module.category}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
       {preview}
       <div className="hover-info"><span>{module.description}</span><strong>Explore module <Icon name="arrow" size={15} /></strong></div>
     </a>}
+    {!prompt.open && <BookmarkButton id={module.id} name={module.name} />}
     <div className="module-card-body" inert={prompt.open}>
       <div className="module-card-title">
-        <div className="module-card-heading"><a href={moduleHref(module.id)} aria-describedby={caution ? cautionId : undefined} onClick={onBrowse} onAuxClick={onBrowse}>{module.name}</a>{isBetaModule(module.id) && <span className="module-beta-badge">Beta</span>}<ModuleRelease module={module} viewedVersion={viewedVersion} baseline={baseline} /></div>
+        <div className="module-card-heading"><a href={moduleHref(module.id)} aria-describedby={cautionId} onClick={onBrowse} onAuxClick={onBrowse}>{module.name}</a>{isBetaModule(module.id) && <span className="module-beta-badge">Beta</span>}<ModuleRelease module={module} viewedVersion={viewedVersion} baseline={baseline} /></div>
         <AddButton ref={trigger} name={module.name} selected={selected} onToggle={onToggle} configure={comesWithBase(module.id)} conflict={prompt.conflict && { block: prompt.conflict, open: prompt.open, controls: prompt.id, onAsk: prompt.toggle }} blocked={refusesAdd(pending) ? pending : undefined} />
       </div>
       <CardFacts name={module.authorName} url={module.authorUrl} contributors={module.contributors} category={module.category} type={module.type} place={module.detail} />
       {module.id === USB_AUDIO_MODULE && <span className="module-compatibility-badge module-card-compatibility"><Icon name="wave" size={12} />Outbox 8 compatible</span>}
-      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}{caution && <StageBadge id={module.id} descriptionId={cautionId} statistics={statistics} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
+      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}<StageBadge id={module.id} descriptionId={cautionId} statistics={statistics} /><CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
     </div>
     {prompt.conflict && prompt.open && <AddBlockPrompt id={prompt.id} name={module.name} block={prompt.conflict} onCancel={prompt.close}
       onSwap={() => { onSwap?.(prompt.conflict?.swapRemoveIds ?? []); prompt.close() }} onAddAnyway={() => { onToggle(); prompt.close() }} />}

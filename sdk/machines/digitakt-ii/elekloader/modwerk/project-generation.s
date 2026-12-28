@@ -46,6 +46,7 @@ project_changed:
         movew   %ccr,%d0
         movel   %d0,%sp@(16)
         addql   #1,core_project_generation
+        jsr     mw_runtime_sync         /* runtime packages' copies of it (base/runtime-rows.c), before any callback */
         jsr     core_project_clear_kitdata
         movel   24(%sp),-(%sp)
         jsr     core_project_archive_load

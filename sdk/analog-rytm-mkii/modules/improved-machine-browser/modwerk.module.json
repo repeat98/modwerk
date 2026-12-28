@@ -2,7 +2,7 @@
  "schemaVersion": 3,
  "id": "improved-machine-browser",
  "name": "Improved Machine Browser",
- "version": "0.1.0-experimental",
+ "version": "0.2.0-experimental",
  "machine": "analog-rytm-mkii",
  "category": "system",
  "exclusive": false,
@@ -19,11 +19,12 @@
  "presentation": {
   "label": "MACHINE BROWSER",
   "family": "Workflow",
-  "summary": "Browse the machine list without loading each machine, and jump between its sections with FUNC + UP or DOWN. YES loads.",
-  "overview": "Stock loads every machine the machine list's outline passes, so the track's sound and SRC page change while you scroll. Here UP, DOWN and the knobs only move the outline: nothing loads until YES, and NO leaves the track as it was. FUNC + DOWN jumps to the first machine of the next section (BD, SD, SY and so on), and FUNC + UP to the top of the current section, then of the one above.",
+  "summary": "Browse the machine list without loading each machine, and jump between its sections with FUNC + UP or DOWN. YES loads; FUNC + YES loads and leaves the list open.",
+  "overview": "Stock loads every machine the machine list's outline passes, so the track's sound and SRC page change while you scroll. Here UP, DOWN and the knobs only move the outline: nothing loads until YES. FUNC + YES loads the outlined machine and leaves the list open, so you can play it, move on and load the next. FUNC + DOWN jumps to the first machine of the next section (BD, SD, SY and so on), and FUNC + UP to the top of the current section, then of the one above.",
   "highlights": [
    "Scroll the machine list without changing the track's sound",
-   "YES loads the outlined machine, NO changes nothing",
+   "YES loads the outlined machine and closes the list, NO only closes it",
+   "FUNC + YES loads it and leaves the list open, to compare machines by ear",
    "FUNC + UP or DOWN jumps between the list's sections",
    "Knobs A-H browse as the arrows do, with FUNC for sections"
   ],
@@ -31,7 +32,8 @@
    "Press SRC twice to open the machine list on the BD track.",
    "Press DOWN a few times: the outline moves and the header asks Confirm? Y/N, but the BD keeps its machine and its SRC page.",
    "Press FUNC + DOWN: the outline jumps to SY DUAL VCO, the first machine of the next section. FUNC + UP goes back to the top of the BD section.",
-   "Press YES: the outlined machine loads and the list closes. Open it again, scroll and press NO: nothing changed."
+   "Press YES: the outlined machine loads and the list closes. Open it again, scroll and press NO: nothing changed.",
+   "Open it again, outline a machine and press FUNC + YES: it loads, its row fills and the list stays. Tap the pad, move on and press FUNC + YES again; NO closes the list and keeps the last one."
   ]
  },
  "access": {
@@ -39,11 +41,12 @@
   "steps": [
    "Open the machine list with SRC pressed twice.",
    "UP and DOWN, or a turn of any knob A-H, move the outline one machine without loading it.",
-   "FUNC + DOWN or FUNC + UP jumps between sections. YES loads the outlined machine, NO closes the list unchanged."
+   "FUNC + DOWN or FUNC + UP jumps between sections. YES loads the outlined machine and closes the list; FUNC + YES loads it and leaves the list open; NO closes the list."
   ],
   "screenshots": [
    "media/browse.png",
-   "media/section-jump.png"
+   "media/section-jump.png",
+   "media/load-stay.png"
   ]
  },
  "controls": [],
@@ -54,7 +57,8 @@
   "requires": [],
   "conflicts": [],
   "limitations": [
-   "Tapping the track's pad in the list plays the machine the track has, not the outlined one: press YES to hear a machine.",
+   "Tapping the track's pad in the list plays the machine the track has, not the outlined one: press FUNC + YES to load it and hear it.",
+   "Loading a machine sets its SRC knobs to their defaults, as on stock, and NO does not bring back the knobs a machine had before a load: reload the kit for that.",
    "Sections are the list's own dotted lines: with the Modwerk base's machine list sections, a mod machine sits in its section; without them it sits above BD."
   ]
  },
@@ -70,11 +74,12 @@
    "ui:UP and DOWN in the machine list",
    "ui:FUNC + UP and FUNC + DOWN in the machine list",
    "ui:knobs A-H in the machine list",
-   "ui:YES in the machine list"
+   "ui:YES in the machine list",
+   "ui:FUNC + YES in the machine list"
   ]
  },
  "resources": {
-  "memoryBytes": 1072,
+  "memoryBytes": 1524,
   "fastBytes": 0,
   "load": {
    "display": "UI only",
@@ -84,29 +89,29 @@
  },
  "evidence": {
   "tier": "author-hardware",
-  "moduleVersion": "0.1.0-experimental",
-  "sourceSha256": "66b2bc167447d7411186966a35217fc4aa31736abc7e92f8f1ca7cbb319741e8",
+  "moduleVersion": "0.2.0-experimental",
+  "sourceSha256": "74719f66a10d1e43c8a6b4d56b2abe0bdda5a758770d9d496ebf8c46e4105cf9",
   "reports": [
    "TESTING.md"
   ],
   "hardware": {
    "model": "Analog Rytm MKII",
    "release": "1.74",
-   "testedOn": "2026-11-08",
+   "testedOn": "2026-12-23",
    "tester": "npp1993",
-   "durationMinutes": null,
-   "summary": "npp1993 (the author) flashed test builds MBC2 (sha256 31f0c670) and MBC3 (sha256 4aa63f8e; the author's 16-module set with Improved Machine Browser 0.1.0-experimental) on an Analog Rytm MKII, OS 1.74. Reported: UP, DOWN and knob turns move the outline without loading, held arrows repeat, YES loads with stock's Confirmed!, NO changes nothing, and FUNC + UP, FUNC + DOWN and FUNC + knob jump between the tops of sections, on BD and another track; a knob pushed while turning goes faster, as on stock. MBC2 read FUNC + knob wrongly; MBC3, this source, fixed it.",
+   "durationMinutes": 7,
+   "summary": "0.2.0 on npp1993's (the author's) Analog Rytm MKII, OS 1.74, from RAM, 23 Dec 2026, run by the author's automated test rig with the author's go; the machine was read from the engine's memory. Alone on this repository's development base (BP01, set CRC 30775e61), 7 of 7 cases, and the same 7 inside a private set of 45 modules (BY04, set CRC dca9b798): FUNC + YES loads one machine after another from one open list, also with FUNC let go first, YES held, a pad pressed in between and under a popup; YES loads and closes; NO, FLTR, SMPL, SRC and another track close the list and keep the machine and its knobs; the pad plays the machine just loaded. 0.1.0 was played by hand on the same unit, 8 Nov 2026: arrows, knobs, section jumps, YES and NO.",
    "limitations": [
-    "Run beside 16 other modules, not alone.",
-    "MIDI out of a load was not checked.",
-    "Duration not recorded."
+    "Run by an automated rig on development bases; the published plain base with this package has run in rytm-emu only.",
+    "Knob turns were not run with 0.2.0; that code is 0.1.0's.",
+    "MIDI out of a load was not checked."
    ]
   },
   "verifiedBy": null
  },
  "tests": {
   "report": "TESTING.md",
-  "summary": "On a unit (MBC3, the author's 16-module set): browsing without loading, YES and NO, held arrows, knob turns and FUNC section jumps with the arrows and the knobs, as reported. rytm-emu on OS 1.74, alone on the base and in the set: arrows, section jumps, YES and NO (TESTING.md).",
+  "summary": "0.2.0 on the author's MKII from RAM, alone on Modwerk's development base and in a private set: FUNC + YES, repeated loads, held keys, the pad between loads, YES, NO, FLTR, SMPL, SRC, a track change and a popup above the list. rytm-emu on OS 1.74: the same but the pad, alone and beside Dice Lock, Quick Mod Assign and Temp Save (TESTING.md).",
   "documentation": {
    "tutorial": {
     "title": "Quick tutorial",
@@ -114,12 +119,14 @@
      "Press SRC twice to open the machine list on the BD track.",
      "Press DOWN a few times: the outline moves and the header asks Confirm? Y/N, but the BD keeps its machine and its SRC page.",
      "Press FUNC + DOWN: the outline jumps to SY DUAL VCO, the first machine of the next section. FUNC + UP goes back to the top of the BD section.",
-     "Press YES: the outlined machine loads and the list closes. Open it again, scroll and press NO: nothing changed."
+     "Press YES: the outlined machine loads and the list closes. Open it again, scroll and press NO: nothing changed.",
+     "Open it again, outline a machine and press FUNC + YES: it loads, its row fills and the list stays. Tap the pad, move on and press FUNC + YES again; NO closes the list and keeps the last one."
     ]
    },
    "screenshots": [
     "media/browse.png",
     "media/section-jump.png",
+    "media/load-stay.png",
     "media/confirmed.png"
    ],
    "captureRecord": "media/capture.json"
@@ -143,7 +150,7 @@
   {
    "path": "media/browse.png",
    "kind": "screenshot",
-   "caption": "Machine list after DOWN twice: the outline on BD SHARP and Confirm? Y/N, while BD PLASTIC stays loaded and its SRC page shows behind.",
+   "caption": "Press SRC twice for the machine list and press DOWN: the outline moves, but the loaded machine stays until YES.",
    "alt": "Machine list; BD PLASTIC filled as the loaded machine, BD SHARP outlined; header CONFIRM? Y/N.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -151,15 +158,15 @@
    "capture": {
     "type": "emulator",
     "release": "1.74",
-    "moduleVersion": "0.1.0-experimental",
-    "imageSha256": "b80f699128b096aeced35fc8840aa3dd1800c694288609baab85e802dff68e6e",
-    "setup": "Headless rytm-emu (dtboot) running MB03: the Modwerk base for core-ar2 0.7 and this folder's Improved Machine Browser 0.1.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+    "moduleVersion": "0.2.0-experimental",
+    "imageSha256": "0430ce70d133a3fd48054767bfc80eb66a2d28cadc353577e4b5969dc8ec7a61",
+    "setup": "Headless rytm-emu (dtboot) running BP02: the published plain Modwerk base 8c2aecf9 and this folder's Improved Machine Browser 0.2.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
    }
   },
   {
    "path": "media/section-jump.png",
    "kind": "screenshot",
-   "caption": "FUNC + DOWN from BD PLASTIC: the outline jumps past the dotted line to SY DUAL VCO, the first machine of the next section.",
+   "caption": "Hold FUNC and press DOWN to jump to the first machine of the next section; FUNC + UP goes back.",
    "alt": "Machine list; a dotted line under BD ACOUSTIC, then SY DUAL VCO outlined beside a keyboard icon.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -167,15 +174,31 @@
    "capture": {
     "type": "emulator",
     "release": "1.74",
-    "moduleVersion": "0.1.0-experimental",
-    "imageSha256": "b80f699128b096aeced35fc8840aa3dd1800c694288609baab85e802dff68e6e",
-    "setup": "Headless rytm-emu (dtboot) running MB03: the Modwerk base for core-ar2 0.7 and this folder's Improved Machine Browser 0.1.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+    "moduleVersion": "0.2.0-experimental",
+    "imageSha256": "0430ce70d133a3fd48054767bfc80eb66a2d28cadc353577e4b5969dc8ec7a61",
+    "setup": "Headless rytm-emu (dtboot) running BP02: the published plain Modwerk base 8c2aecf9 and this folder's Improved Machine Browser 0.2.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+   }
+  },
+  {
+   "path": "media/load-stay.png",
+   "kind": "screenshot",
+   "caption": "Hold FUNC and press YES to load the outlined machine and stay in the list: play it, move on, load the next.",
+   "alt": "Machine list still open; SY DUAL VCO filled as the loaded machine, its TUN, DET, CFG and BND controls behind; header CONFIRMED!.",
+   "credit": "Nathaniel Pavel documentation capture; Elektron interface",
+   "license": "LicenseRef-Rytm-UI-Documentation",
+   "source": "original",
+   "capture": {
+    "type": "emulator",
+    "release": "1.74",
+    "moduleVersion": "0.2.0-experimental",
+    "imageSha256": "0430ce70d133a3fd48054767bfc80eb66a2d28cadc353577e4b5969dc8ec7a61",
+    "setup": "Headless rytm-emu (dtboot) running BP02: the published plain Modwerk base 8c2aecf9 and this folder's Improved Machine Browser 0.2.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
    }
   },
   {
    "path": "media/confirmed.png",
    "kind": "screenshot",
-   "caption": "DOWN, then YES: BD SILKY loads, the list closes and stock shows Confirmed!.",
+   "caption": "Press YES to load the outlined machine and close the list; NO closes it and keeps the machine the track has.",
    "alt": "SRC page of BD SILKY (TUN SWT SWD DEC, HLD DUS CLK LEV); header CONFIRMED!.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -183,9 +206,9 @@
    "capture": {
     "type": "emulator",
     "release": "1.74",
-    "moduleVersion": "0.1.0-experimental",
-    "imageSha256": "b80f699128b096aeced35fc8840aa3dd1800c694288609baab85e802dff68e6e",
-    "setup": "Headless rytm-emu (dtboot) running MB03: the Modwerk base for core-ar2 0.7 and this folder's Improved Machine Browser 0.1.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+    "moduleVersion": "0.2.0-experimental",
+    "imageSha256": "0430ce70d133a3fd48054767bfc80eb66a2d28cadc353577e4b5969dc8ec7a61",
+    "setup": "Headless rytm-emu (dtboot) running BP02: the published plain Modwerk base 8c2aecf9 and this folder's Improved Machine Browser 0.2.0-experimental, linked by Modwerk on stock OS 1.74, the default kit, BD track. Firmware-rendered 128x64 screen at 3x. UI documentation only."
    }
   }
  ]

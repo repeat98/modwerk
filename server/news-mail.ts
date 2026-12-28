@@ -1,3 +1,4 @@
+import { postPage } from './forum-pagination'
 import type { Database, Env } from './platform'
 import { tagMailLinks } from './site-link-tags'
 import { digest, HttpError, jsonBody, response } from './security'
@@ -17,6 +18,8 @@ import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
 
 export function newsMailLimit(env: Env) { return mailLimits(env, 'news').daily }
 const MESSAGES_PER_RUN = 20, RETRY_SECONDS = 300, MAX_ATTEMPTS = 3, LISTED = 50
+/** The News page lists this many mails, years of them at the current pace; the admin list stays at LISTED. */
+const PUBLIC_LISTED = 500
 const newId = 'lower(hex(randomblob(16)))'
 /** Members whose news consent is current and who can receive mail: verified, not suspended, sign-up complete. */
 const RECIPIENTS = `SELECT a.id,a.email FROM auth_users a JOIN users u ON u.id=a.id JOIN account_news_preferences n ON n.user_id=a.id
@@ -58,9 +61,13 @@ async function withinBudget(env: Env, db: Database) {
 export async function sendNewsMail(env: Env, db: Database, now = new Date()) {
   if (!emailReady(env) || !env.AUTH_SECRET || !env.APP_URL) return { sent: 0, queued: 0 }
   const seconds = Math.floor(now.getTime() / 1000)
+  // A retired template cannot be retried with new content. Hold those deliveries
+  // before LIMIT, claiming an attempt or charging the budget for other campaigns.
   const queue = (await db.prepare(`SELECT d.campaign_id,d.member_id,d.idempotency_key,d.attempts,c.id,c.subject,c.body,c.beta_invitation,c.template_version FROM news_deliveries d JOIN news_campaigns c ON c.id=d.campaign_id
-    WHERE d.status='queued' AND c.status='sending' AND (d.attempted_at IS NULL OR d.attempted_at<=?) ORDER BY c.scheduled_at,c.rowid,d.rowid LIMIT ?`)
-    .bind(seconds - RETRY_SECONDS, MESSAGES_PER_RUN).all<{ campaign_id: string; member_id: string; idempotency_key: string; attempts: number; subject: string; body: string; id: string; beta_invitation: number; template_version: string }>()).results
+    WHERE d.status='queued' AND c.status='sending' AND (d.attempted_at IS NULL OR d.attempted_at<=?)
+    AND c.template_version=CASE WHEN c.beta_invitation=1 THEN ? ELSE ? END
+    ORDER BY c.scheduled_at,c.rowid,d.rowid LIMIT ?`)
+    .bind(seconds - RETRY_SECONDS, BETA_NEWS_EMAIL_VERSION, NEWS_EMAIL_VERSION, MESSAGES_PER_RUN).all<{ campaign_id: string; member_id: string; idempotency_key: string; attempts: number; subject: string; body: string; id: string; beta_invitation: number; template_version: string }>()).results
   let sent = 0
   for (const [index, item] of queue.entries()) {
     const member = await db.prepare(RECIPIENTS + ' AND a.id=?').bind(NEWS_CONSENT_VERSION, item.member_id).first<{ id: string; email: string }>()
@@ -111,7 +118,7 @@ export async function suggestNewsDigest(db: Database, env: Env, now = new Date()
       (SELECT COUNT(*) FROM forum_reactions r JOIN forum_posts p ON p.id=r.post_id WHERE p.thread_id=t.id AND p.hidden=0 AND p.created_at>=?) AS likes
       FROM forum_threads t WHERE t.hidden=0 AND t.category<>'issues' AND (replies>0 OR likes>0) ORDER BY replies+likes DESC,t.updated_at DESC,t.id LIMIT 5`).bind(since, since).all<{ id: string; title: string; replies: number; likes: number }>(),
     db.prepare(`SELECT p.id,p.thread_id,t.title,u.username,
-      (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=t.id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS page
+      ${postPage()} AS page
       FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id
       WHERE p.id IN (SELECT m.post_id FROM forum_media m WHERE m.removed=0 AND m.post_id IS NOT NULL) AND p.hidden=0 AND t.hidden=0 AND t.category<>'issues' AND p.created_at>=?
       ORDER BY p.created_at DESC,p.rowid DESC LIMIT 5`).bind(since).all<{ id: string; thread_id: string; title: string; username: string | null; page: number }>(),
@@ -138,6 +145,13 @@ export async function suggestNewsDigest(db: Database, env: Env, now = new Date()
   return { subject: `This week on Modwerk · ${week}`, body }
 }
 
+/** The public News page (src/news/NewsPage.tsx): every news mail from the moment it is queued, newest first. A cancelled
+ * campaign stays off it, and so does a beta invitation, whose link is each recipient's own. Nothing about recipients. */
+export async function publicNewsMails(db: Database) {
+  return (await db.prepare(`SELECT id,subject,body,COALESCE(scheduled_at,created_at) AS sent_at FROM news_campaigns
+    WHERE status IN ('sending','sent') AND beta_invitation=0 ORDER BY sent_at DESC,rowid DESC LIMIT ${PUBLIC_LISTED}`).all<{ id: string; subject: string; body: string; sent_at: string }>()).results
+}
+
 const campaignRow = 'SELECT c.id,c.subject,c.body,c.status,c.beta_invitation,c.template_version,c.created_by,c.created_at,c.scheduled_at,c.recipient_count,' +
   ["sent", "failed", "skipped", "queued"].map(status => `(SELECT COUNT(*) FROM news_deliveries d WHERE d.campaign_id=c.id AND d.status='${status}') AS ${status}`).join(',') + ' FROM news_campaigns c'
 /** Operator-only: compose, test, queue and cancel news campaigns. Nothing here returns an address. */
@@ -146,10 +160,13 @@ export async function adminNews(request: Request, env: Env, db: Database, path: 
   if (path === '/api/admin/news' && request.method === 'GET') {
     const [optIns, campaigns, tester] = await Promise.all([
       db.prepare(`SELECT COUNT(*) AS total FROM (${RECIPIENTS})`).bind(NEWS_CONSENT_VERSION).first<{ total: number }>(),
-      db.prepare(campaignRow + ' ORDER BY c.created_at DESC,c.rowid DESC LIMIT ' + LISTED).all(),
+      db.prepare(campaignRow + ' ORDER BY c.created_at DESC,c.rowid DESC LIMIT ' + LISTED).all<Campaign>(),
       db.prepare('SELECT 1 AS verified FROM auth_users WHERE id=? AND emailVerified=1').bind(adminId).first(),
     ])
-    return response({ optIns: optIns?.total ?? 0, dailyLimit: newsMailLimit(env), emailAvailable: emailReady(env) && !!env.AUTH_SECRET && !!env.APP_URL, testAvailable: !!tester, campaigns: campaigns.results })
+    return response({ optIns: optIns?.total ?? 0, dailyLimit: newsMailLimit(env), emailAvailable: emailReady(env) && !!env.AUTH_SECRET && !!env.APP_URL, testAvailable: !!tester, campaigns: campaigns.results.map(row => (
+      row.status === 'sending' && row.template_version !== (row.beta_invitation ? BETA_NEWS_EMAIL_VERSION : NEWS_EMAIL_VERSION)
+        ? { ...row, templateUnavailable: true } : row
+    )) })
   }
   if (path === '/api/admin/news/suggest' && request.method === 'GET') return response(await suggestNewsDigest(db, env))
   if (path === '/api/admin/news/beta-invitation' && request.method === 'GET') return response(betaInvitationDraft)

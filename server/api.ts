@@ -9,7 +9,7 @@ import { audioPreviewRoutes } from './audio-previews'
 import { avatarRoutes } from './avatars'
 import { baseImageRoutes } from './base-images'
 import { messageRoutes } from './messages'
-import { notificationRoutes, notifyModuleMaintainers, unsubscribe, withdrawModuleLike } from './notifications'
+import { notificationRoutes, notifyModuleMaintainers, unsubscribe } from './notifications'
 import { notifyBugDevelopers, publicBugDetails } from './bug-reports'
 import { developerAuthentication, developerUser } from './developer-auth'
 import { developerApi } from './developers'
@@ -18,20 +18,25 @@ import { communityModule, moduleThreadId } from '../src/community/modules'
 import { ensureDiscussionThread, ensureModuleThreadsOnce } from './module-threads'
 import { validateDigiIssueContext } from '../src/community/digi-issue-context'
 import { recordAnonymousCount, recordUsage, recordModuleDownload, usageStatistics } from './usage'
-import { kofiCoverage, kofiWebhook } from './kofi'
+import { kofiCoverage, kofiSupporters, kofiWebhook } from './kofi'
 import { deviceSupportRoutes, maintainerSupportRoute } from './device-support'
+import { picksEditRoute, picksLatestRoute, picksRoute } from './maintainer-picks'
 import { sharedModuleStatistics } from './module-statistics'
 import { readStability } from './stability'
 import { sharedStability, stabilityShareRoutes } from './stability-shares'
+import { addBookmark, moduleBookmarkRoutes, removeBookmark } from './module-bookmarks'
 import { worksReportCount } from './hardware-reports'
 import { workingReportRoute } from './working-reports'
 import { membersOnline, sitePresenceRoute } from './presence'
 import { adminInsights } from './admin-insights'
+import { listModulePauses, modulePauseRoutes } from './module-pauses'
 import { adminAccounts } from './admin-accounts'
 import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
 import { adminAnnouncements, publicAnnouncementItems, publicAnnouncementRoutes } from './announcements'
+import { adminEmailFrequencySurvey, answerEmailFrequencySurvey } from './email-frequency-survey'
 import { adminNews, newsUnsubscribe } from './news-mail'
+import { ensureNewsThreads, latestNewsActivity, newsThreadCounts } from './news-threads'
 import { adminDiagnosticsMail, diagnosticsMailUnsubscribe } from './diagnostics-mail'
 import recipes from '../src/catalog/module-sets.json'
 import type { Database, Env, Media, User } from './platform'
@@ -43,6 +48,7 @@ import { MODULES } from '../src/catalog/modules'
 import { handleGithubWebhook, githubConfig, mirrorIssue, setGithubIssueState } from './github'
 import { publicIssueReplies } from './issue-replies'
 import { createConfigurationReport } from './configuration-reports'
+import { adminDiagnosticsAccess } from './diagnostics-access'
 import { octatrackDiagnosticRoutes } from './octatrack-diagnostics'
 import { remoteSessionRoutes } from './remote-sessions'
 import { agentBoardRoutes } from './agent-board'
@@ -94,6 +100,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       return (await maintenanceBotRoutes(request,env,env.DB,path))!
     }
     checkOrigin(request,env)
+    // Also cover clients opened before the hiatus, including guests and administrators.
+    if (env.FIRMWARE_PAUSED === 'true') {
+      if (path === '/api/bases') return response({ schema: 1, images: [] })
+      if (path === '/api/auth/build-access' || path.startsWith('/api/bases/') || path.startsWith('/api/digitakt-ii/midiverb/'))
+        throw new HttpError(403, 'Firmware builds, downloads and new installs are paused.')
+    }
     const auth = await authentication(request,env,path)
     if (auth) return auth
     if (/^\/api\/(submissions|review|repository)(?:\/|$)/.test(path)) throw new HttpError(410,'Module contributions and updates are accepted through GitHub pull requests only.')
@@ -107,10 +119,16 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (path === '/api/usage/count' && request.method === 'POST') return await recordAnonymousCount(request,env,db)
     if (path === '/api/support/coverage' && request.method === 'GET') return await kofiCoverage(env,db)
     if (path === '/api/support/maintainers' && request.method === 'GET') return await maintainerSupportRoute(db)
+    if (path === '/api/community/picks' && request.method === 'GET') return await picksRoute(db)
+    if (path === '/api/community/picks/latest' && request.method === 'GET') return await picksLatestRoute(db)
+    if (path === '/api/support/supporters' && request.method === 'GET') return await kofiSupporters(db)
     if (path === '/api/catalog' && request.method === 'GET') return response((await db.prepare("SELECT s.module_id,s.title,s.repository_url,s.description,s.usage,s.resource_notes,s.test_report_url,s.reviewed_at,strftime('%Y-%m-%dT%H:%M:%SZ',s.reviewed_at) AS updated_at,(SELECT strftime('%Y-%m-%dT%H:%M:%SZ', MIN(first.reviewed_at)) FROM submissions first WHERE first.module_id=s.module_id AND first.status='approved') AS added_at,u.github_login AS author FROM module_publications p JOIN submissions s ON s.id=p.submission_id JOIN users u ON u.id=s.owner_id ORDER BY s.reviewed_at DESC").all()).results)
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
+    if (path === '/api/news/latest' && request.method === 'GET') return response({ latest: await latestNewsActivity(db) })
+    // Modules an administrator paused from the site: every visitor's library reads them (src/community/module-pauses.ts).
+    if (path === '/api/module-pauses' && request.method === 'GET') return response({ pauses: await listModulePauses(db) })
     // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
     if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)
@@ -120,11 +138,18 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     const publicReply = request.method === 'POST' ? await publicIssueReplies(request,env,db,user) : null
     if (publicReply) return publicReply
     if (path === '/api/working-reports') return await workingReportRoute(request,db,user)
+    // Public, with the member's own likes when signed in. Reading the page creates the discussion thread of any new post.
+    if (path === '/api/news' && request.method === 'GET') {
+      const { mails } = await ensureNewsThreads(db)
+      const [announcements, threads] = await Promise.all([publicAnnouncementItems(db, undefined, 100), newsThreadCounts(db, user?.id)])
+      return response({ mails, announcements: announcements.filter(item => !item.module_id && !/^#(?:[a-z0-9-]+\/)?module\//.test(item.url ?? '')), threads })
+    }
     const announcements = await publicAnnouncementRoutes(request,db,user)
     if(announcements)return announcements
+    if (path === '/api/announcements/email-frequency-survey') return await answerEmailFrequencySurvey(request, db, user)
     // Private history rows name the administrator account that acted; the key falls back to the fixed administrator row.
     const adminId = await adminActor(request,env,db), admin = !!adminId
-    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env.DIAGNOSTICS_READ_KEY_SHA256)
+    const diagnostics = await octatrackDiagnosticRoutes(request,db,user,admin,env)
     if (diagnostics) return diagnostics
     const remote = await remoteSessionRoutes(request,env,db,user,adminId)
     if (remote) return remote
@@ -139,6 +164,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(support)return support
     const deviceSupport = await deviceSupportRoutes(request,env,db,signedDeveloper)
     if(deviceSupport)return deviceSupport
+    const picks = await picksEditRoute(request,db,signedDeveloper)
+    if(picks)return picks
     const developer = await developerApi(request,db,user,admin,signedDeveloper,adminId,env)
     if(developer)return developer
     const bases = await baseImageRoutes(request,env,user)
@@ -157,6 +184,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(discussion)return discussion
     const notifications = await notificationRoutes(request,env,db,user)
     if(notifications)return notifications
+    const bookmarks = await moduleBookmarkRoutes(request,db,user)
+    if(bookmarks)return bookmarks
     let match: RegExpMatchArray | null
     if ((match = path.match(/^\/api\/modules\/([a-z0-9-]+)\/changelog$/)) && request.method === 'GET') return await moduleChangelogRoute(db,match[1])
     if ((match = path.match(/^\/api\/modules\/([a-z0-9-]+)\/download$/)) && request.method === 'POST') return await moduleDownloadRoute(request,env,db,match[1],user)
@@ -174,12 +203,13 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (!isSet) await ensureModuleThreadsOnce(db)
       const [posts,statistics,media] = await Promise.all([
         isSet ? Promise.resolve({results:[]}) : db.prepare("SELECT p.id,p.body,p.created_at,u.display_name AS author,p.user_id,t.locked FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id WHERE t.id=? AND p.id<>t.id AND p.hidden=0 AND (t.hidden=0 OR ?=1) ORDER BY p.created_at DESC,p.rowid DESC LIMIT 100").bind(moduleThreadId(match[1]),Number(admin)).all<{id:string;body:string;created_at:string;author:string;user_id:string;locked:number}>(),
+        // `likes` and `liked` keep their names for pages already open, but count bookmarks since 8 Dec 2026.
         db.prepare(`WITH requested AS (SELECT ? AS module_id,? AS user_id) SELECT
           (SELECT AVG(value) FROM ratings WHERE module_id=requested.module_id) AS average,
           (SELECT COUNT(*) FROM ratings WHERE module_id=requested.module_id) AS count,
           COALESCE((SELECT value FROM ratings WHERE module_id=requested.module_id AND user_id=requested.user_id),0) AS ownRating,
-          (SELECT COUNT(*) FROM likes WHERE module_id=requested.module_id) AS likes,
-          EXISTS(SELECT 1 FROM likes WHERE module_id=requested.module_id AND user_id=requested.user_id) AS liked,
+          (SELECT COUNT(*) FROM module_bookmarks WHERE module_id=requested.module_id) AS likes,
+          EXISTS(SELECT 1 FROM module_bookmarks WHERE module_id=requested.module_id AND user_id=requested.user_id) AS liked,
           COALESCE((SELECT downloads FROM module_downloads WHERE module_id=requested.module_id),0) AS downloads,
           (SELECT value FROM module_download_meta WHERE key='collection_started') AS downloadsStarted,
           (SELECT COUNT(*) FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id WHERE t.id='module-' || requested.module_id AND p.id<>t.id AND p.hidden=0 AND t.hidden=0) AS discussionCount,
@@ -206,7 +236,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         if (!reply) throw new HttpError(500,'The reply could not be saved.')
         return response({ok:true,...await reply.json() as {id:string;page:number}})
       }
-      else if(match[2]==='like'){if(typeof body.liked!=='boolean')throw new HttpError(400,'Choose liked or unliked.');if(body.liked)await db.batch([db.prepare('INSERT INTO likes(module_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING').bind(match[1],owner.id),...notifyModuleMaintainers(db,match[1],'module_like',owner.id)]);else await db.batch([db.prepare('DELETE FROM likes WHERE module_id=? AND user_id=?').bind(match[1],owner.id),withdrawModuleLike(db,match[1],owner.id)])}
+      // A page from before bookmarks replaced likes (8 Dec 2026) still posts here: a like is a bookmark.
+      else if(match[2]==='like'){if(typeof body.liked!=='boolean')throw new HttpError(400,'Choose liked or unliked.');if(body.liked)await addBookmark(db,owner.id,match[1]);else await removeBookmark(db,owner.id,match[1])}
       else { const rating = Number(body.value); if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new HttpError(400,'Choose a rating from 1 to 5.'); await db.batch([db.prepare('INSERT INTO ratings(module_id,user_id,value) VALUES(?,?,?) ON CONFLICT(module_id,user_id) DO UPDATE SET value=excluded.value').bind(match[1],owner.id,rating),...notifyModuleMaintainers(db,match[1],'module_rating',owner.id)]) }
       return response({ok:true})
     }
@@ -243,7 +274,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if(body.visibility!==undefined&&body.visibility!=='forum'&&body.visibility!=='private')throw new HttpError(400,'Choose a public forum report or a private report.')
       const publicReport=body.visibility==='forum'
       const title=required(body.title,'Issue title',160),steps=optional(body.steps,'Steps to reproduce',3000),expected=optional(body.expected,'Expected result',1000),actual=required(body.actual,'What happened',2000)
-      const module=communityModule(match[1]),digi=module?.machine==='digitakt'||module?.machine==='digitone'
+      const module=communityModule(match[1]),digi=!!module&&module.machine!=='octatrack'
       if(!digi && body.context && typeof body.context==='object' && (body.context as Record<string,unknown>).machine && (body.context as Record<string,unknown>).machine!=='octatrack')throw new HttpError(400,'The report belongs to a different machine.')
       if(body.maintainerSharing!==undefined&&typeof body.maintainerSharing!=='boolean')throw new HttpError(400,'Choose whether to share with verified maintainers.')
       const attached=body.log!==undefined&&body.log!==null&&body.log!==''
@@ -291,6 +322,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     if (path.startsWith('/api/admin/')) {
       if (!admin) throw new HttpError(403,'Administrator access is required.')
+      if (path === '/api/admin/diagnostics-access') return await adminDiagnosticsAccess(request, db, adminId!)
+      if (path === '/api/admin/email-frequency-survey') return await adminEmailFrequencySurvey(request, db)
       if (path === '/api/admin/account-requests' && request.method === 'GET') {
         const view = url.searchParams.get('view')
         const active = "r.status IN ('requested','reviewing')"
@@ -302,6 +335,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       }
       if(path==='/api/admin/account-mail'&&request.method==='GET')return response((await db.prepare('SELECT day,purpose,accepted,failed,limited FROM account_mail_daily ORDER BY day DESC,purpose LIMIT 60').all()).results)
       if((match=path.match(/^\/api\/admin\/account-requests\/([a-zA-Z0-9-]+)$/))&&request.method==='PATCH')return reviewAccountRequest(request,db,match[1])
+      const pauses = await modulePauseRoutes(request, db, path, admin)
+      if (pauses) return pauses
       const announcements = await adminAnnouncements(request, db, path)
       if (announcements) return announcements
       const news = await adminNews(request, env, db, path, adminId)
@@ -311,7 +346,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (path === '/api/admin/insights' && request.method === 'GET') return response(await adminInsights(db))
       if (path === '/api/admin/octatrack' && request.method === 'GET') return response(await adminOctatrack(db))
       // The admin Stability view: the stored anonymous aggregates (server/stability.ts), never reports.
-      if (path === '/api/admin/stability' && request.method === 'GET') return response(JSON.parse(await readStability(db)))
+      if (path === '/api/admin/stability' && request.method === 'GET') return response(JSON.parse(await readStability(db, Date.now(), url.searchParams.get('machine'))))
       const stabilityShares = path.startsWith('/api/admin/stability/shares') ? await stabilityShareRoutes(request,db,path,adminId!) : null
       if (stabilityShares) return stabilityShares
       if (path === '/api/admin/unanswered-threads' && request.method === 'GET') return response(await unansweredThreads(db,new Date(),url.searchParams))
@@ -373,8 +408,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     return response({error:error instanceof HttpError ? error.message : 'The community service could not complete this request.'},error instanceof HttpError ? error.status : 500)
   }
 }
-/** Logs an unexpected failure for Workers Logs: method, path and the error only, never a body, query or header. */
+/** Route groups are constant strings. Paths, headers, provider errors and stacks may carry secrets. */
 export function reportFailure(request: Request, error: unknown) {
-  const detail = error instanceof Error ? error.stack ?? error.message : String(error)
-  console.error(`Unhandled failure in ${request.method} ${new URL(request.url).pathname}: ${detail}`)
+  const group = new URL(request.url).pathname.split('/')[2]
+  const route = ['auth', 'admin', 'developer', 'community', 'forum', 'modules', 'remote-sessions', 'octatrack', 'issues'].includes(group) ? group : 'other'
+  const method = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].includes(request.method) ? request.method : 'other'
+  console.error({ event: 'request_failed', method, route, kind: error instanceof TypeError ? 'type' : 'internal' })
 }

@@ -335,7 +335,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Hold FUNC and press FX2: Grainbox is chosen at the end of the effect list, with TYPE (here ORBIT), TONE and VAR on the top row and WIDE, BLUR and FDBK below.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to GRAINBOX and press YES; TYPE picks a cloud, a drone or plucks.",
       "alt": "FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled ORBIT, TONE, VAR, WIDE, BLUR and FDBK.",
       "otUi": {
         "page": "FX2 SETUP",
@@ -352,7 +352,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+      "caption": "Press FX2 on a pad and turn ACT and MIX to 127 to hear only the grains.",
       "alt": "FX2 main page titled Grainbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
       "otUi": {
         "page": "FX2",

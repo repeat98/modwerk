@@ -10,11 +10,14 @@ different route or control page; keep those under **More screenshots** on the
 site so the main walkthrough stays short. All required capture evidence must
 still be supplied, even when some pages are supplementary in the gallery.
 
-Write two or three short sentences per caption, naming the button/menu/encoder
-to use and what the change does. Include a small concrete example when it
-helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced pulses per
-cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does not teach
-usage. Neither does a description of the capture fixture. Keep capture
+Write one short sentence per caption, about 20 words, naming the button/menu/encoder
+to use and what the change does. Name only the one or two controls that
+matter for that step: the module page lists every control under **Controls &
+defaults** below the gallery and sets each all-caps word as a key label, so a
+caption full of labels reads as a row of boxes. Include a small concrete
+example when it helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced
+pulses per cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does
+not teach usage. Neither does a description of the capture fixture. Keep capture
 metadata in its evidence record and provenance line; mention a limitation in
 the caption when it affects how the pictured step should be understood.
 
@@ -32,6 +35,11 @@ with the module tutorial and control documentation. For website-only copy
 improvements to retained releases, edit `src/catalog/module-media-guides.ts`;
 bind each guide to the exact version and real declared paths, preserve media
 credits/licences and evidence, and review the guide when that version changes.
+A guide bound to an older version is ignored, so fold its wording into the new
+release's manifest. Change captions there too when a reviewed recipe pins the
+whole manifest (`standalone-recipes.json`, `candidate-recipes.json`: Play
+Modes, Tape Echo, Euclid, Mute Modes): a manifest edit makes their package
+rebuild refuse its inputs.
 
 
 The steps for a whole module are in [Add or port a module](ADD_A_MODULE.md); this document defines the capture contract.
@@ -208,7 +216,7 @@ and framebuffer data are removed by the script.
 
 `ot_emu --interactive` answers one line a command on stdin; a session script (WAVE's draft,
 `sdk/drafts/wave/tools/emu_session.py`) can then install a USB package over `--usb-host` with
-`npm run device -- try FILE --emulator --socket SOCK`. What it takes:
+`npm run device -- test FILE --emulator --socket SOCK`. What it takes:
 - `key ROW MASK` pushes the panel link's two bytes as they are, so ROW is the frame's header `0x20 | row`
   (key code `row * 8 + bit`), and `knob` takes `0x30 | encoder` (A-F = 0-5). A bare row number does nothing.
 - `--frame` is needed for a machine to render; `--mkii` opens SET DATE/TIME on a never-set clock (YES clears it).
@@ -216,13 +224,13 @@ and framebuffer data are removed by the script.
   ninth of 24 words a frame).
 - Without `--dsp` a session runs about ten times faster, for screens only (the firmware then shows DSP LOAD
   FAILED), and a package that carries a DSP engine (Analog BD) is refused at verify with loader refusal 3. Card samples do not play faithfully under the port, so compare levels against a sample on a unit.
-- A USB trial needs `--dsp --dsp-rt`, or no `--dsp` at all: under plain `--dsp` the session runs slower than real time and
+- A USB test needs `--dsp --dsp-rt`, or no `--dsp` at all: under plain `--dsp` the session runs slower than real time and
   `try` stops at "hello was not confirmed … Upload acknowledgement timed out" (Arr Rows' draft, 17 November 2026).
 - On macOS a Unix socket path is limited to 104 characters: with a longer `--usb-host` path (a scratch directory's
   often is) the emulator logs "cannot listen" and exits. Put the socket in `/tmp`.
 - A session that holds the bench itself ends after 120 wall seconds; `--usb-hold-ms` raises that.
-- From base 0.8, a package that reconnects USB (USB Audio) loses its trial about two seconds in under a scripted
-  host: the attach watchdog (#1985) takes the twin off the bus, which undoes the trial, and SETTINGS reads "NO MODULE
+- From base 0.8, a package that reconnects USB (USB Audio) loses its test package about two seconds in under a scripted
+  host: the attach watchdog (#1985) takes the twin off the bus, which restores the original set, and SETTINGS reads "NO MODULE
   HAS A SETTING". Keep the package on the emulator's scratch card before capturing its pages (USB Audio 0.4.0,
   23 November 2026).
 
@@ -275,7 +283,15 @@ module-relative PNGs, and `captureRecord` points to the provenance JSON. Each
 screenshot's `media.capture.type` identifies `emulator` or `hardware`.
 `modules:check -- --base origin/main` requires this record for new or updated Digi modules; existing unchanged imports remain readable during migration.
 `modules:check` checks those links, current module version, firmware/build
-identity, PNG hashes and monochrome pixels. UI documentation does not upgrade
+identity, PNG hashes and monochrome pixels.
+The owner can release one exact Digitakt II version without its hardware test
+or new captures in `sdk/approvals/digi-release-waivers.json`. The entry binds the
+version and the package SHA-256 and lists what it waives. `author-hardware`
+publishes the version's emulator evidence and shows the card as hardware
+untested. `current-version-screenshots` keeps the captures of
+`retainedUiVersion`, an earlier version whose screens the update did not change.
+Name that version in `tests.documentation.retainedUiVersion` and keep its PNGs,
+capture record and media metadata unchanged. UI documentation does not upgrade
 the module's hardware/audio/timing qualification.
 
 For native encoder regressions, send successive small `turn A 1 40` events
@@ -286,6 +302,8 @@ before/after actual panel input and check other tracks for isolation; do not
 inject parameter state.
 These readbacks establish software parameter mapping, not audible behavior,
 hardware timing or save/reboot persistence.
+
+[Digiemu](https://github.com/elekloader/digiemu/blob/c1b5735835923e328f8b4950d6ba927875e5b669/README.md#L293-L302) is based on Em D’s [Digikit](https://github.com/ElekLabs/digikit). The [emulator credits](../sdk/imports/DIGIKIT.md#research-and-emulator-runs) also cover Digitakt II captures made directly with Digikit.
 
 For local emulator captures, use digiemu revision
 `c1b5735835923e328f8b4950d6ba927875e5b669` with its six pinned Unicorn patches.

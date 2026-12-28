@@ -49,7 +49,25 @@ export type McLoad = {
   /** The dearest block since boot. */
   peakPercent: number
   windows: number; blocks: number
+  /** A sound chip's own block time, where the base sends it (the Digitakt II's from base 0.2.1, base/load.c). */
+  dsp?: McDspLoad
 }
+
+/** The Digitakt II sound chip's block handler time in cycles, over the same half-second windows. */
+export type McDspLoad = {
+  /** The window's average block; null when no block of it gave a measure. */
+  windowCycles: number | null
+  /** The window's dearest block. */
+  windowPeakCycles: number | null
+  /** The dearest block since boot. */
+  peakCycles: number
+  /** The window's blocks that gave a measure (750 when every one did). */
+  measured: number
+  /** The last word read from the reply, as it came. */
+  last: number
+}
+/** One Digitakt II sound chip block: 32 samples at 48 kHz on the 1 GHz core. */
+export const DT2_DSP_BLOCK_CYCLES = 1e9 * 32 / 48000
 
 /** A refusal by the unit's link, with its status byte. */
 export class McRefused extends Error {
@@ -85,16 +103,26 @@ export function parseMcIdent(payload: Uint8Array): McIdentity {
   }
 }
 
-/** load's payload; tenths of a percent on the wire. */
+/** load's payload; tenths of a percent on the wire, then (a Digitakt II base from 0.2.1) the sound chip's cycles. */
 export function parseMcLoad(payload: Uint8Array): McLoad {
   if (payload.length < 25) throw new Error('The link sent a short load reading.')
   const [avg, wmax, peak, windows, blocks] = [0, 1, 2, 3, 4].map(i => get32(payload, 5 * i))
-  return { windowPercent: windows ? avg / 10 : null, windowPeakPercent: windows ? wmax / 10 : null, peakPercent: peak / 10, windows, blocks }
+  const load: McLoad = { windowPercent: windows ? avg / 10 : null, windowPeakPercent: windows ? wmax / 10 : null, peakPercent: peak / 10, windows, blocks }
+  if (payload.length < 50) return load
+  const [cycles, cyclesMax, cyclesPeak, measured, last] = [5, 6, 7, 8, 9].map(i => get32(payload, 5 * i))
+  const valid = windows > 0 && measured > 0
+  return { ...load, dsp: { windowCycles: valid ? cycles : null, windowPeakCycles: valid ? cyclesMax : null, peakCycles: cyclesPeak, measured, last } }
 }
 
 /** A request over one line; `setOf`, when the machine's identity is not the Model:Cycles' layout, reads the set
- * identity from its `ident` payload (the Analog Rytm MKII's, rytm-link.ts). */
-export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & { setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null }
+ * identity from its `ident` payload (the Analog Rytm MKII's, rytm-link.ts); `uploadCommand`, when the machine takes a
+ * whole upload frame in one request rather than in parts (the Digitakt II's `upload`, dt2-link.ts). */
+export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & {
+  setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null
+  uploadCommand?: number
+  /** A machine with its own inventory format, including on the developer link. */
+  readModules?: () => Promise<McModules | null>
+}
 /** Requests to the connected Model:Cycles over one line: each gives its reply's payload, or null without a reply; the
  * whole is null without a unit. */
 export async function withMc<T>(access: MidiAccessLike, timeoutMs: number, work: (call: McCall) => Promise<T | null>): Promise<T | null> {
@@ -188,6 +216,14 @@ export function mcUploadBase(setCrc: number): string {
 export function mcUploadTransport(call: McCall): UploadTransport {
   return {
     async exchange(frame, signal) {
+      if (call.uploadCommand !== undefined) {
+        if (signal.aborted) throw new Error('The upload was cancelled.')
+        const payload = await call(call.uploadCommand, pack7(frame))
+        if (!payload) throw new Error('The unit did not answer an upload frame.')
+        const response = unpack7(payload)
+        if (response.length !== UPLOAD_RESPONSE) throw new Error(`The unit sent a ${response.length}-byte upload response.`)
+        return response
+      }
       for (let at = 0; at < frame.length; at += MC_PART_BYTES) {
         if (signal.aborted) throw new Error('The upload was cancelled.')
         if (!await call(UP_PART, [...put32(at), ...pack7(frame.subarray(at, at + MC_PART_BYTES))])) throw new Error('The Model:Cycles did not take an upload part.')
@@ -210,6 +246,7 @@ const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cy
   'feature', 'UI open', 'buffer']
 /** The runtime loader's pool and its live modules (`mods`, three entries a reply). */
 export async function mcModules(call: McCall): Promise<McModules | null> {
+  if (call.readModules) return call.readModules()
   const out: McModules = { free: 0, largest: 0, refusal: 'none', active: 0, modules: [] }
   for (let first = 0; ; ) {
     const p = await call(MODS, put32(first))
@@ -261,22 +298,43 @@ export function mcRemovalPackage(name: string): Uint8Array {
   return out
 }
 
-/** Put a package on trial: staged, published and running, the previous set kept for an undo. The unit undoes it by
- * itself after ten seconds without a link request (mcUploadSession's hello is one). */
-export async function mcTry(call: McCall, data: Uint8Array): Promise<UploadStatus | null> {
-  const session = await mcUploadSession(call)
+/** Publish a candidate. The loader restores the previous set after ten seconds without a request. */
+export async function mcPublish(source: McCall | UploadSession, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus, signal?: AbortSignal): Promise<UploadStatus | null> {
+  // A Digitakt II can check the session before displaying the batch. Reuse that same HELLO.
+  const session = typeof source === 'function' ? await mcUploadSession(source) : source
   if (!session) return null
-  await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK })
+  const current = session.status
+  if (reviewed && (current.phase !== 'normal' || !mcSameTransaction(current, reviewed) ||
+      current.generation !== reviewed.generation || current.active !== reviewed.active))
+    throw new Error('The device changed after review. Nothing was sent.')
+  await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK, progress, signal })
+  // stage checks between acknowledged chunks. A cancellation during VERIFY can
+  // still discard this candidate before publishing it.
+  if (signal?.aborted) {
+    await session.cancel()
+    signal.throwIfAborted()
+  }
   await session.activate()
   return session.startTrial()
 }
 
-/** End a trial: keep its set, or put the previous one back; then leave upload mode. */
-export async function mcFinish(call: McCall, keep: boolean): Promise<UploadStatus | null> {
+export class McTransferChanged extends Error {
+  constructor() { super('The transfer changed or ended. Check the installed modules before syncing again.') }
+}
+
+export function mcSameTransaction(current: UploadStatus, expected: UploadStatus) {
+  return current.session === expected.session && current.base === expected.base &&
+    current.currentTransaction === expected.currentTransaction && current.lastTransaction === expected.lastTransaction
+}
+
+/** A reconnect can find a different transfer of the same package. Only finish our own. */
+export async function mcFinish(call: McCall, save: boolean, expected: UploadStatus): Promise<UploadStatus | null> {
   const session = await mcUploadSession(call)
   if (!session) return null
-  if (!session.adopt() || !['trial', 'pending'].includes(session.status.phase)) throw new Error('Nothing is on trial.')
-  if (keep) { if (session.status.phase === 'trial') await session.holdTrial(); await session.accept() }
+  const current = session.status
+  if (current.phase !== 'trial' || !mcSameTransaction(current, expected) || current.generation !== expected.generation ||
+      current.active !== expected.active || !session.adopt()) throw new McTransferChanged()
+  if (save) { await session.holdTrial(); await session.accept() }
   else await session.rollback()
   return session.leaveUploadMode()
 }

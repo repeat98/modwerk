@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 2,
+  "id": "johnson-johnson",
+  "key": "JOHNSON JOHNSON",
+  "name": "Johnson Johnson",
+  "version": "0.1.2-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "STEP FX",
+    "family": "Multi",
+    "summary": "Set a rhythm for talking vowels, decimation, frequency shifting or FM in FX1 or FX2.",
+    "overview": "Shape every hit from a short pluck to a slow swell. DICE picks an effect per hit and repeats those choices for the same seed.",
+    "highlights": [
+      "Seven vowel gestures including GIBR",
+      "Decimation, signed frequency shifts and input-driven FM",
+      "Shape the envelope and isolate the hits at MIX 127"
+    ],
+    "usage": [
+      "Hold FUNC and press FX1 or FX2. Select JOHNSON X2 and turn setup C to change TYPE."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SEED",
+      "default": 11,
+      "count": 128,
+      "doc": "Recall one repeatable rhythm and its syllables.",
+      "labels": null
+    },
+    {
+      "name": "DENS",
+      "default": 44,
+      "count": 128,
+      "doc": "Set the number of hits. At zero every step follows the gap level set by MIX.",
+      "labels": null
+    },
+    {
+      "name": "VOIC",
+      "default": 0,
+      "count": 7,
+      "doc": "Choose one of seven programs for the active effect. GIBR draws from twenty vowel gestures.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "MOVE",
+      "default": 64,
+      "count": 128,
+      "doc": "Vowel speed, sample hold time, frequency shift amount or FM depth.",
+      "labels": null
+    },
+    {
+      "name": "MTH",
+      "default": 64,
+      "count": 128,
+      "doc": "Open the mouth or bend the hold time, shift or FM depth as the hit plays.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 86,
+      "count": 128,
+      "doc": "Blend the effect into hits. Above 96 fade the gaps out. At 127 hear only processed hits during playback.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 1,
+      "count": 3,
+      "doc": "EVEN spaces hits, RAND scatters them and FILL favours the end of the cycle.",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ]
+    },
+    {
+      "name": "VARY",
+      "default": 0,
+      "count": 128,
+      "doc": "Vary each hit by seed. Vowels borrow other sounds, GIBR varies mouth size, other types vary their motion.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 5,
+      "doc": "Choose vowels, sample-rate reduction, frequency shifting, audio-rate FM or a repeatable mix of all four.",
+      "labels": [
+        "VOWL",
+        "DECI",
+        "SHFT",
+        "FM",
+        "DICE"
+      ]
+    },
+    {
+      "name": "ENV",
+      "default": 64,
+      "count": 128,
+      "doc": "Shape the level of each hit inside GATE. Left for a short decay, centre for flat and right for a swell.",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 127,
+      "count": 128,
+      "doc": "How much of a selected step speaks before the original sound returns.",
+      "labels": null
+    },
+    {
+      "name": "STPS",
+      "default": 15,
+      "count": 64,
+      "doc": "Cycle length from 1 to 64 track steps. PLAY starts again at the first one.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Wet audio is the mono sum. MIX above 96 lowers the stereo sound between hits.",
+      "Each active slot takes one of eight stream lanes shared by both FX pages and other streaming modules.",
+      "The map shows Part values before locks and modulation."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-25",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1513 words / 52-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Each core shares 1,513 words of program and tables. Each insert takes 52 X words and no Y delay line. The ColdFire payload is 9,268 bytes.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "172 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "The highest host reading, 171.4, came from a quiet SHFT hit in DICE with a split at sample one. One copy on the unit added 2 points to its core at the default settings.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0.7,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-25",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 09e5b12b (base 0.8.12 development twin of 583540c7b); 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.4 % installed and used nowhere, 39 % on T1 FX2; CPU meter 64.7 % before, 65 % at rest, 67.1 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "Octatrack MKII, 1.40C, development twin 09e5b12b of base 0.8.12. One instance on T1 FX2, samples on all eight tracks. The DSP peak comes from the host with all controls moving.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "One instance on T1 FX2 added 0.7 points to the mean frame interrupt and 2.4 to the CPU meter. With no active instance the changes were 0.1 and 0.3.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "The peak was 171.4 executed instructions per sample in DICE, about 55% of the recorded SPRING REV reference. The chip model gives 270.7 cycles, 444.1 for 0.1.1. Eight copies in DICE brought T1–T4 to a peak of 50.4% on the unit, and T5–T8 to 58.8%.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "Each active DSP shares 4,539 bytes of program and tables. Each insert uses 156 bytes of X memory. The controller adds 9,268 bytes and borrows up to 304 stack bytes.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.1.2 ran on the owner's MKII in unsaved trials (25 and 26 December 2026): every TYPE on both cores, eight copies on four tracks, 40 Part changes, no stop and no skipped frame. Recordings of SHFT and FM match 0.1.1 to about 85 dB below the signal. In the emulator VOWL and DECI equal 0.1.1 bit for bit. Not tested: listening by ear, a saved project from 0.1.1, a power cycle, an MKI.",
+    "hardwareStatus": "historical",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "evidenceRevision": "e2896d1b53a1eceb7215887ea50b77f94085d494",
+    "documentation": {
+      "tutorial": {
+        "title": "Make a drum break talk",
+        "steps": [
+          "Play a bright drum break. Start in VOWL with RAND, SEED 11 and DENS 44. Turn C to GIBR. The first three syllables land on steps 3, 4 and 5.",
+          "On setup turn D left to ENV −32. Each hit now opens quickly and dies away over the step. Shorten GATE to 63 to fit that same shape into half a step. Turn ENV right to +32 for a swell instead.",
+          "Return ENV to 0 and GATE to 127. Switch TYPE to DECI, press the FX key and turn C to 8BIT. The sample rate drops away at the end of each hit. Turn HOLD up for rougher edges.",
+          "Switch TYPE to DICE and try P7. Its vowel hits use GIBR. Raise DENS to 96 for a busy fill. Turn MIX past 96 to lower the gaps. At 127 you hear only the processed hits.",
+          "Put VOWL in FX1 with STPS 15 and SHFT in FX2 with STPS 16. The two patterns drift past each other. Or leave FX2 free for a delay to catch the ends of words."
+        ]
+      },
+      "screenshots": [
+        "media/ot-setup.png",
+        "media/ot-controls.png",
+        "media/ot-setup2.png",
+        "media/ot-cycle.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original DSP by Jannik Aßfalg. Grid, map and placement adapted from his MIT-licensed Dub Johnson and Scat Johnson. No firmware, extracted tables or samples."
+  },
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "Loose Change at 125 BPM. Four bars of the full beat, then one bar of the dry input. At 9.60 s, GIBR makes the percussion talk. Hear DECI, SHFT and FM in isolation before the beat returns under DICE. Offline engine.asm render with a common gain across the comparison.",
+      "alt": "The kick and bass drop out, leaving metallic taps and chords that turn into vowel sounds. The beat returns under a changing pattern of effects.",
+      "credit": "repeat98, original synthetic loop and offline DSP render",
+      "license": "MIT, see media/LICENSE.md",
+      "source": "original"
+    },
+    {
+      "path": "media/ot-setup.png",
+      "captureType": "hardware",
+      "caption": "Choose JOHNSON X2 in FX1 and turn ENV left for a faster decay on each vowel.",
+      "alt": "T2 FX1 setup with JOHNSON X2 selected, TYPE on VOWL and ENV turned left.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "Turn C to GIBR and follow the tall bars to hear where each syllable lands.",
+      "alt": "T2 FX1 playing GIBR in VOWL on the 15-step grid with MOVE and MTH.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-setup2.png",
+      "captureType": "hardware",
+      "caption": "Select JOHNSON X2 again in FX2 and turn setup C to DICE for a different effect on each hit.",
+      "alt": "T2 FX2 setup with JOHNSON X2 selected and TYPE on DICE.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-cycle.png",
+      "captureType": "hardware",
+      "caption": "Try P7 with STPS at 64 while the shorter pattern in FX1 cycles underneath.",
+      "alt": "T2 FX2 playing program P7 in DICE over four rows of steps.",
+      "credit": "repeat98",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "e7501b26a5a75f9f7d93795a9a8ee7e768bd540d1092065ac667caed2c0a708b",
+        "setup": "Octatrack MKII on OS 1.40C, RAM development twin 09e5b12b of base 0.8.12. T2 of D01 during the unsaved trial of 27647850. LCD read over USB at 2×."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2",
+    "steps": [
+      "Hold FUNC and press FX1 or FX2. Turn LEVEL to JOHNSON X2 and press YES.",
+      "On setup turn C to choose TYPE. Press the FX key to see the moving pattern.",
+      "Play a loop. Turn C to GIBR in VOWL to hear a new syllable on each tall step.",
+      "Turn MIX to zero for the dry track."
+    ],
+    "screenshots": [
+      "media/ot-setup.png",
+      "media/ot-controls.png",
+      "media/ot-setup2.png",
+      "media/ot-cycle.png"
+    ]
+  }
+}

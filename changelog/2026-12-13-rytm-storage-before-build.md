@@ -1,0 +1,1 @@
+On the Analog Rytm MKII and Analog Four MKII, a set whose modules need more sound, kit or global storage than the instrument keeps is now refused while you pick it, before any build. The panel names what each module and the base takes (for example: the base 3, LFO RND 16, Sample Layer 40 of 56 sound bits).

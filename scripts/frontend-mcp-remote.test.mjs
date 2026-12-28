@@ -29,7 +29,7 @@ async function session({ scope = 'read', endsAt = new Date(Date.now() + 600000).
   const unit = fakeUnit('base'), [device] = await unit.usb.getDevices(), finished = []
   const core = new RemoteRelayCore({ scope, endsAt }, (reason, summary) => finished.push({ reason, summary }))
   const held = await holdUnit(device, tabLocks())
-  const member = new MemberRelay({ id: '00000000-0000-4000-8000-000000000000', scope, device, vendorInterface: held.vendorInterface, model: 'OCTATRACK MKII',
+  const member = new MemberRelay({ id: '00000000-0000-4000-8000-000000000000', scope, endsAt, device, vendorInterface: held.vendorInterface, model: 'OCTATRACK MKII',
     ticket: async () => 'f'.repeat(64), open: () => { const [browser, server] = socketPair(hopDelay); core.attach('member', server); setTimeout(() => browser.emit('open'), 0); return browser } })
   member.start('f'.repeat(64))
   let operatorEnd
@@ -83,7 +83,7 @@ describe('a read-only remote session', () => {
   it('checks again in the member’s browser, which holds the device', async () => {
     const { device } = await session()
     const [browser, server] = socketPair(), into = vi.spyOn(device, 'controlTransferIn')
-    const relay = new MemberRelay({ id: '00000000-0000-4000-8000-000000000001', scope: 'read', device, vendorInterface: 5, ticket: async () => 'f'.repeat(64), open: () => browser })
+    const relay = new MemberRelay({ id: '00000000-0000-4000-8000-000000000001', scope: 'read', endsAt: new Date(Date.now() + 60000).toISOString(), device, vendorInterface: 5, ticket: async () => 'f'.repeat(64), open: () => browser })
     relay.start('f'.repeat(64)); browser.emit('open'); await settle()
     // As if a relay had passed it on: the browser refuses it on its own.
     server.send(JSON.stringify({ type: 'transfer', id: 9, direction: 'in', request: 32, value: 0, index: 5, length: 480 }))
@@ -131,4 +131,42 @@ describe('a read-only remote session', () => {
     await expect(reading).rejects.toThrow(/disconnected/)
     remote.end()
   })
+})
+
+const read = id => ({ data: JSON.stringify({ type: 'transfer', id, direction: 'in', request: 3, value: 0, index: 5, length: 16 }) })
+it.each(['End', 'expiry', 'disconnect'])('drops queued and late member reads on %s', async reason => {
+  vi.useFakeTimers()
+  const pending = Promise.withResolvers(), device = { controlTransferIn: vi.fn(() => pending.promise) }
+  const [socket, replacement] = socketPair(), sockets = [socket, replacement]
+  const relay = new MemberRelay({ id: 'test', scope: 'read', endsAt: new Date(Date.now() + 1000).toISOString(),
+    device, vendorInterface: 5, ticket: async () => 'next', retryMs: 1, open: () => sockets.shift() })
+  try {
+    relay.start('first')
+    socket.emit('message', read(1)); socket.emit('message', read(2))
+    await Promise.resolve()
+    expect(device.controlTransferIn).toHaveBeenCalledOnce()
+    if (reason === 'End') relay.stop()
+    if (reason === 'expiry') vi.setSystemTime(Date.now() + 1000) // before the expiry timer gets a turn
+    if (reason === 'disconnect') { socket.emit('close'); await vi.advanceTimersByTimeAsync(2); expect(sockets).toHaveLength(0) }
+    pending.resolve({ status: 'ok', data: new DataView(new ArrayBuffer(16)) })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(device.controlTransferIn).toHaveBeenCalledOnce()
+    expect([...socket.sent, ...replacement.sent].some(data => JSON.parse(data).type === 'reply')).toBe(false)
+    if (reason === 'expiry') expect(relay.getState().ended).toBe('time')
+  } finally { relay.stop(); vi.useRealTimers() }
+})
+it.each(['revocation', 'expiry', 'replacement'])('rechecks relay authority after an outstanding lookup on %s', async reason => {
+  const pending = Promise.withResolvers(), [member, operator] = socketPair()
+  let now = 0
+  const core = new RemoteRelayCore({ scope: 'read', endsAt: new Date(500).toISOString(), authorize: () => pending.promise }, () => {}, () => now)
+  core.attach('member', member); core.attach('operator', operator)
+  member.emit('message', { data: JSON.stringify({ type: 'device', vendorInterface: 5 }) })
+  operator.emit('message', read(1))
+  await Promise.resolve()
+  if (reason === 'expiry') now = 500
+  if (reason === 'replacement') core.attach('operator', socketPair()[0])
+  pending.resolve(reason !== 'revocation')
+  await settle()
+  expect(member.sent.some(data => JSON.parse(data).type === 'transfer')).toBe(false)
+  expect(core.done).toBe(reason !== 'replacement')
 })

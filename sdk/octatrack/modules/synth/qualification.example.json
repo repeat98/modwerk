@@ -75,8 +75,8 @@
       "steps": [
         "Open a disposable project with FM Synth firmware. Select an audio track, hold FUNC and press SRC, select FM SYNTH with UP/DOWN and press YES. No sample is required.",
         "Press SRC. Set RATO to 1 and turn INDX from 0 upwards to hear a sine tone acquire FM harmonics. PTCH transposes it; FINE tunes it in cents; FDBK adds feedback; DEC shortens the modulation envelope.",
-        "Place a trig and press PLAY. Press LFO to set VOIC to 2–4 and CHRD to a chord if wanted. AMP ATK/HOLD/REL shape the gain envelope; FUNC+AMP exposes LEG.",
-        "Press STOP twice to silence the voice. To return to a sample machine, hold FUNC and press SRC, select FLEX or STATIC and press YES; assign the desired sample in the normal way."
+        "Place a trig and press PLAY. On AMP, set ATK for the onset, HOLD for the gate and REL for the fade. Try HOLD INF. Set VOIC and CHRD on LFO for chords. FUNC+AMP opens LEG.",
+        "Press STOP once while the pattern plays. A held FM note fades quickly. You can still play new notes while stopped. To return to samples, hold FUNC and press SRC, select FLEX or STATIC and press YES."
       ]
     },
     "screenshots": [

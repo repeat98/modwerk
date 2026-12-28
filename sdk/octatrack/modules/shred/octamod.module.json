@@ -15,17 +15,17 @@
   "presentation": {
     "label": "KICK SHAPER",
     "family": "Distortion",
-    "summary": "A kick shaper for FX1 or FX2: three EQ bells into a hard drive and a high-cut that each trig opens, with HDCR for the hardtekk attack.",
-    "overview": "SHRED turns a plain bass drum into a hard techno or hardcore kick. Three EQ bells shape it before a drive: a +24 dB boost on the fundamental, a -24 dB cut beside it that tightens the boom, and a higher bell for the bite. The drive squares the kick off into a hard clip, as the stock FILTER's DIST does. A high-cut then closes over the distortion; each trig of the track opens it (ENV) and lets it close again (DCY), so every kick starts bright and ends round. HDCR keeps the lows out of the drive for a moment after each trig, so the kick starts with a distorted mid tone before its body comes in, and raises the third bell. Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit. It works in mono.",
+    "summary": "A processing chain that turns chopped-up drum loops into industrial techno mayhem. Works best with busy, frequency-rich source material (hear the audio demo).",
+    "overview": "SHRED turns chopped-up loops into hard techno and hardcore kicks and basslines. Three EQ bells shape it before a drive: a +24 dB boost on the fundamental, a -24 dB cut beside it that shapes the boom, and a higher bell for different flavours of bite. The drive squares the kick off into a hard clip, as the stock FILTER's DIST does. A high-cut then closes over the distortion; each trig of the track opens it (ENV) and lets it close again (DCY), so every kick starts bright and ends round. HDCR keeps the lows out of the drive for a moment after each trig, so the kick starts with a distorted mid tone before its body comes in, and raises the third bell. Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit. It works in mono.",
     "highlights": [
-      "EQ, drive and a trig-opened high-cut in one slot, for kicks",
-      "HDCR: the hardtekk attack, a distorted mid tone before the body",
-      "Knobs that land where the stock EQ and FILTER do (measured)",
-      "No delay buffer: any track, FX1 or FX2, both DSP cores"
+      "A processing chain of a 3-band EQ, a drive and a high-cut filter",
+      "Made for all kinds of hard techno kicks and basslines",
+      "Turn up HDCR for hardcore and hardtekk sounds",
+      "Works best with busy, frequency-rich material, like full drum loops"
     ],
     "usage": [
       "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Press FX1 for FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR; hold FUNC and press FX1 for Q1, Q2, Q3, DIST and CUT.",
-      "Start at the defaults on a plain kick with a trig on every beat, then move FRQ1 and FRQ2 for the boom, FRQ3 for the bite, and turn HDCR to about 30 for the hardtekk click."
+      "Start with a busy drum loop and set STRT to a kick, then shape it with FRQ1, FRQ2, FRQ3, ENV and DCY; lock ENV and HDCR to 0 on other trigs for a bassline."
     ]
   },
   "controls": [
@@ -261,10 +261,10 @@
         "tutorial": {
           "title": "Quick tutorial",
           "steps": [
-            "Put a plain kick sample on a track with a trig on every beat, select the track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Play: the defaults already make it a hard, distorted kick that opens on every trig.",
-            "Press FX1 and turn FRQ1 and FRQ2 slowly: the boom moves and tightens. Turn FRQ3 for more or less bite.",
-            "Turn HDCR to about 30: each kick now starts with a short distorted click before its body. Turn DCY to hear the high-cut close faster or slower after each kick.",
-            "Hold FUNC and press FX1, then turn DIST down to 0 for a clean, EQ'd kick and back up for the distortion. To compare with the dry kick, choose another effect in the slot's SETUP."
+            "Choose a sample with many overlapping drums. Put a trig on step 1 and set STRT to where a kick sits in the sample.",
+            "Select SHRED: hold FUNC, press FX1, turn LEVEL to SHRED and press YES. Turn FRQ1 to set the kick's body, FRQ2 to shape its tone further and FRQ3 to shape the bite up high. Set the kick's punch with ENV and DCY. Turn up HDCR to enter hardcore territory.",
+            "Put another trig on step 3, or on steps 3 and 4: these are the bassline. On those steps, lock ENV and HDCR to 0, and STRT to a spot without a kick. Try different STRT values, the FRQ knobs and other samples for endless variations of harsh hard techno kicks and basslines.",
+            "The result is usually quite mid-heavy. Shape it further with an EQ: push the low bass and the top highs for production-ready results."
           ]
         },
         "screenshots": [
@@ -284,7 +284,7 @@
     {
       "path": "media/shred-setup.png",
       "captureType": "hardware",
-      "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. The same page holds Q1, Q2 and Q3 (the bells' widths, higher is narrower), DIST (the drive) and CUT (where the high-cut rests). Try DIST 0 for a clean, shaped kick, then back up to 85.",
+      "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES.",
       "alt": "Octatrack EFFECT 1 SETUP page: the effect list FLANGER, CHORUS, SPATIALIZER, COMB FILTER, COMPRESSOR, LO-FI and SHRED, with SHRED marked, beside the knobs Q1, Q2, Q3, DIST and CUT.",
       "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -301,7 +301,7 @@
     {
       "path": "media/shred-main.png",
       "captureType": "hardware",
-      "caption": "Press FX1. FRQ1 and FRQ2 set the boost and the cut on the kick's low end, FRQ3 the bite; ENV and DCY set how far each trig opens the high-cut and how fast it closes. Turn HDCR to about 30 for a short distorted click before each kick's body.",
+      "caption": "Press FX1 and turn FRQ1 and FRQ2 slowly to move and tighten the kick's boom.",
       "alt": "Octatrack FX1 page of track 1: knobs FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR, tempo 120.0, part 1 ONE, pattern A04, the status line FX1 SHRED.",
       "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -314,6 +314,15 @@
         "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
         "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: the main page."
       }
+    },
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "Recorded by the author from an Octatrack MKI over USB audio: the author's own drum loops through SHRED, with the stock EQUALIZER on FX2 after it. Peak lowered by 2 dB with a 5 ms fade-in for this preview, otherwise as recorded. Settings and module build were not recorded; this clip adds no hardware qualification.",
+      "alt": "About 33 seconds of chopped-up drum loops turned into hard, distorted techno kicks and basslines by SHRED.",
+      "credit": "Recording and drum loops by GnocchiBalboa",
+      "license": "LicenseRef-Author-Provided-Audio-Permission",
+      "source": "original"
     }
   ],
   "access": {

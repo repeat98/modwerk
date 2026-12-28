@@ -1,6 +1,6 @@
 # Proposal: a shared effect slot in the Digitakt II base
 
-Status: proposed for the Digitakt II cumulative base draft (#1999), for owner review. No base code yet. The design was chosen with the developer on 25 November 2026. Implementation, an emulator proof and a unit test image follow the owner's OK.
+Status: on 10 December 2026 the owner moved the effects from the Mixer page described here to each track’s own FX page ([insert effects proposal](2026-12-10-digitakt-ii-insert-fx.md)); the sound-chip half below stays. Before that: proposed for the Digitakt II cumulative base draft (#1999), for owner review. No base code yet. The design was chosen with the developer on 25 November 2026. Implementation, an emulator proof and a unit test image follow the owner's OK.
 
 ## Why
 
@@ -70,7 +70,7 @@ Each call has `I4` at that slot's context record: its track mask, its eight valu
 
 ### Cost and memory
 
-A block is 32 samples, 1,500 blocks a second, with 666,667 cycles of the 1 GHz sound chip. Stock's busy instructions per block, from the coupled emulator (digikit `sharc-live`, stock OS 1.17 and its stock sound chip, card-ready snapshot of the sidechain test card, panel scripted, 25 November 2026):
+A block is 32 samples, 1,500 blocks a second, with 666,667 cycles of the 1 GHz sound chip. Stock's busy instructions per block, from the coupled emulator ([Digikit `sharc-live`](https://github.com/ElekLabs/digikit/blob/26e92f0e05543c8d53f6a63fb06caa51b3f617d9/packages/emulator/boot/examples/sharc_live.rs), stock OS 1.17 and its stock sound chip, card-ready snapshot of the sidechain test card, panel scripted, 25 November 2026):
 
 | Stock scenario | Busy instructions per block (min / median / max) |
 | --- | --- |
@@ -81,7 +81,7 @@ A block is 32 samples, 1,500 blocks a second, with 666,667 cycles of the 1 GHz s
 
 Every track sounded (peak 0.69), and the effect tails ran longer with the knobs up. No block was missed, and the sound chip never ran out of idle time. The send effects and the master compressor appear to run in every block whatever their settings: turning the knobs up added at most about 20,000. The master compressor ran at the test project's settings. The emulator's sequencer plays only its first step, so a running pattern was not measured. The knobs took four encoder events each, not their full range. A busier figure on a unit would lower the budget below.
 
-As our own provisional assumption, not yet measured, the Digitakt II sound chip's real cycles are 1.13 (nominal) to 1.41 (high bound) times the emulator's busy instructions. The unit cycle count under "Acceptance before release" replaces this range before the base ships. Stock at its busiest is then 58-72% of the block. The slot budget is what keeps the busiest case under 85% at the high bound: 0.85 × 666,667 / 1.41 − 342,016 ≈ **60,000 busy instructions a block** for all effects together, about 19% at the nominal factor. A quarter of the block (160,000), the first draft's figure, would pass the block at the high bound, so it is dropped.
+For the provisional budget we rounded [Digikit’s Digitakt II cycle factors](https://github.com/ElekLabs/digikit/blob/26e92f0e05543c8d53f6a63fb06caa51b3f617d9/devices/cycle-factors.json#L12-L14) from 1.134327 (nominal) and 1.406521 (high bound) to 1.13 and 1.41 real cycles per emulated busy instruction. We applied those estimates to the counts above. The [10 December unit measurement](2026-12-10-digitakt-ii-insert-fx.md#the-budget-from-a-unit) gives a separate idle comparison. The busiest case still needs a unit measurement. Stock at its busiest is then 58-72% of the block. The slot budget is what keeps the busiest case under 85% at the high bound: 0.85 × 666,667 / 1.41 − 342,016 ≈ **60,000 busy instructions a block** for all effects together, about 19% at the nominal factor. A quarter of the block (160,000), the first draft's figure, would pass the block at the high bound, so it is dropped.
 
 A package declares its worst case in instructions per block, all sixteen tracks lit. The builder refuses a set whose effects' sum passes 60,000. Machine players and filters share the same budget, counted the same way in the filter proposal (#2180): each counts as its cost over the stock work it replaces, at the voices it can really hold, with nothing else subtracted. A playing stock SAMPLE voice is about 3,600 a block, so a Granula voice at about 17,000 counts about 13,400; a filter counts its cost over its stand-in's case. A new effect aims for the stock reverb's cost ([effects](../module-guides/effects.md#plan-the-dsp-budget-first)). Sidechain Comp's 9,060 fits. The budget is set again from a cycle count on a unit, with stock at its busiest and the slot full, before the base ships. Free L2 is shared with machine players (Granula and Morpha hold ranges above `0x200d0000`). A delay longer than about half a second needs external memory, which is a later base proposal (a shared delay-memory pool), not part of this one.
 

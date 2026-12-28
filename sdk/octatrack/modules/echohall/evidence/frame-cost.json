@@ -1,0 +1,55 @@
+{
+  "module": "echohall",
+  "version": "0.1.0",
+  "base": "development twin 638fe388 of base ddb56b72 (RAM-booted)",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "seconds": 8,
+  "measuredAt": "2026-12-10T09:40:20.627Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 3.5,
+  "each": 3.5,
+  "points": [
+    80.5,
+    79.3,
+    81.4,
+    84.9,
+    80.1
+  ],
+  "adds": [
+    -1.2,
+    0.9,
+    4.4,
+    -0.4
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 48.5,
+      "frame": 30.7,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 78.4,
+      "frame": 34.3,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

@@ -129,6 +129,8 @@ describe('module qualification hard gates',()=>{
       mkdirSync(resolve(root,'sdk','approvals'),{recursive:true});mkdirSync(folder)
       writeFileSync(resolve(folder,'manifest.py'),'SOURCE = 1\n')
       const document=parseModuleDocument(JSON.parse(readFileSync('sdk/octatrack/modules/euclid/octamod.module.json','utf8')))
+      // Captures of an earlier version, whatever Euclid's release shows today.
+      for(const item of document.media) if(item.otUi) item.otUi.moduleVersion='0.1.3-experimental'
       const approval={kind:'owner-approved-update',id:document.id,version:document.version,sourceSha256:await moduleNativeSourceSha256(folder,document),approvedBy:'repeat98',approvedOn:'2026-10-07',waived:['current-build-hardware','chip-worst-case-cycles','complete-memory-bounds','release-documentation'],ownerStatement:'Approved.',reason:'Test.',retainedUiVersion:'0.1.3-experimental'}
       const write=(value:object)=>writeFileSync(resolve(root,'sdk','approvals',document.id+'-build-approval.json'),JSON.stringify(value))
       const check=()=>requireFolderQualification(folder,document,new Map(),new Map(),{root})
@@ -154,6 +156,10 @@ describe('module qualification hard gates',()=>{
       expect(await requireFolderQualification(folder,document,frozen)).toBe('qualified')
       writeFileSync(resolve(folder,'manifest.py'),'raise AssertionError("changed unreviewed source")\n')
       await expect(requireFolderQualification(folder,document,frozen)).rejects.toThrow('source SHA-256 differs')
+      // The error names both ways out, short enough for module:doctor's 220-character module rules line.
+      const stale=await requireFolderQualification(folder,document,frozen).catch((error:Error)=>error.message)
+      expect(stale).toContain('if code changed, run the test procedure again; if not, npm run module:qualify -- '+document.id+' --rehash --write (--check lists what changed)')
+      expect(stale.length).toBeLessThanOrEqual(220)
       document.tests.qualification!.sourceSha256=await moduleNativeSourceSha256(folder,document)
       writeFileSync(resolve(folder,'runtime-data.txt'),'Original synthetic runtime coefficients\n')
       await expect(requireFolderQualification(folder,document,frozen)).rejects.toThrow('source SHA-256 differs')

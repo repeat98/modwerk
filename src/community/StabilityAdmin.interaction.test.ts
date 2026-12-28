@@ -64,14 +64,16 @@ it('announces only the columns the reader picks, not the figures a poll brings i
   expect(live()[0].textContent).toContain('over 10.0 hours')
 })
 
-it('shows a tab per machine, the Octatrack live, and an In construction panel for the others, kept in the URL', async () => {
+it('marks all four log sources live, keeps the tab in the URL and skips reads for unsupported devices', async () => {
   vi.mocked(api).mockResolvedValue(data)
   const open = (machine?: string) => act(async () => root.render(createElement(StabilityAdmin, { machine })))
   await open()
   const tabs = () => [...container.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')]
   const names = tabs().map(tab => tab.textContent)
   expect(names[0]).toBe('Octatrack MKI / MKII Live')
-  expect(names).toContain('Digitakt mk1'); expect(names).toContain('Analog Rytm MKII'); expect(new Set(names).size).toBe(names.length)
+  expect(names).toContain('Digitakt mk1'); expect(names).toContain('Analog Rytm MKII Live'); expect(new Set(names).size).toBe(names.length)
+  expect(tabs().filter(tab => tab.querySelector('.stability-tab-live')).map(tab => tab.id).sort()).toEqual(
+    ['analog-rytm-mkii', 'digitakt-ii', 'model-cycles', 'octatrack'].map(id => 'stability-tab-' + id))
   expect(container.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Machine')
   expect(tabs()[0].getAttribute('aria-selected')).toBe('true'); expect(tabs()[0].tabIndex).toBe(0); expect(tabs()[1].tabIndex).toBe(-1)
   const panel = container.querySelector('[role="tabpanel"]')!
@@ -109,4 +111,26 @@ it('shows a tab per machine, the Octatrack live, and an In construction panel fo
   // An unknown machine opens the Octatrack.
   await open('no-such-machine')
   expect(tabs()[0].getAttribute('aria-selected')).toBe('true')
+})
+
+it('changes data and charts with the selected machine, including gaps and separately sampled DT2 meters', async () => {
+  for (const machine of ['digitakt-ii', 'model-cycles', 'analog-rytm-mkii']) {
+    const dt2 = machine === 'digitakt-ii'
+    vi.mocked(api).mockResolvedValueOnce({ ...data, machine, daily: data.daily.map(({ start, closed }, i) => ({
+      start, closed, log: { windows: 12, freezes: 0, cpuMean: dt2 ? null : 315, hot: dt2 ? null : 1 },
+      timing: i === 0 ? null : { windows: 12, slow: 3 }, readings: dt2 ? { count: 6, cpuMean: 452, dspMean: 354 } : null,
+    })) })
+    await act(async () => root.render(createElement(StabilityAdmin, { machine })))
+    expect(api).toHaveBeenLastCalledWith('/admin/stability?machine=' + machine, expect.anything())
+    expect(container.textContent).not.toMatch(/Audio dropouts|By base version|busier core|In construction/)
+    expect(chart('Windows with a UI gap ≥1 s').querySelector('.statistics-selected')?.textContent).toContain('25.0%')
+    expect(chart('Windows with a UI gap ≥1 s').querySelectorAll('button.is-gap')).toHaveLength(1)
+    if (dt2) {
+      expect(chart('Sampled DSP').querySelector('.statistics-selected')?.textContent).toContain('35.4% · 6 readings')
+      expect(chart('High CPU load')).toBeUndefined()
+    } else {
+      expect(chart('Average CPU').querySelector('.statistics-selected')?.textContent).toContain('31.5%')
+      expect(chart('Sampled DSP')).toBeUndefined()
+    }
+  }
 })

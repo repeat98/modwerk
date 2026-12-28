@@ -1,0 +1,68 @@
+{
+  "module": "trig-mute",
+  "version": "0.1.0-experimental",
+  "base": "development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-07T13:26:36.744Z",
+  "result": {
+    "id": "trig-mute",
+    "version": "file",
+    "packageSha256": "458fdb79f7d58bb79b4c7d1d283a02b523adb589eb7b7a0711c484a28265d73d",
+    "before": {
+      "frame": 42.9,
+      "frameMax": 75.3,
+      "frames": 67252,
+      "skipped": 0,
+      "cpu": 60.5,
+      "dsp1to4": 38.4,
+      "dsp5to8": 45.7,
+      "dsp1to4Peak": 39.7,
+      "dsp5to8Peak": 46.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 3.7,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.7
+      }
+    },
+    "atRest": {
+      "frame": 42.9,
+      "frameMax": 73,
+      "frames": 67184,
+      "skipped": 0,
+      "cpu": 60.7,
+      "dsp1to4": 38.4,
+      "dsp5to8": 45.7,
+      "dsp1to4Peak": 39.8,
+      "dsp5to8Peak": 46.7,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.9,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.1,
+        "dsp1to4Peak": 0.2,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0.2,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": 0.2
+    },
+    "rolledBack": true
+  }
+}

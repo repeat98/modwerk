@@ -85,6 +85,9 @@ class Mido:
 class Output:
     """The first output named like `name`, through `system` (Winmm or Mido), opened again once when a send fails."""
 
+    DEFAULT_NAME = 'Octatrack'
+    DEV_FALLBACK_NAME = 'USB MIDI Device'
+
     def __init__(self, system, name, wait=time.sleep, log=print):
         self.system, self.name, self.wait, self.log, self.reopened = system, name, wait, log, 0
         self.port = self._open()
@@ -92,6 +95,10 @@ class Output:
     def _open(self):
         names = self.system.names()
         found = [n for n in names if self.name.lower() in n.lower()]
+        if not found and self.name == self.DEFAULT_NAME:
+            fallback = [n for n in names if self.DEV_FALLBACK_NAME.lower() in n.lower()]
+            if len(fallback) == 1:
+                found = fallback
         if not found: raise LookupError('No MIDI output named like %r: %s' % (self.name, ', '.join(names) or 'none'))
         port = self.system.open(found[0])
         self.opened = found[0]

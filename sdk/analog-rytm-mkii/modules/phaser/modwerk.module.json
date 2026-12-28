@@ -180,7 +180,7 @@
     {
       "path": "media/send-fx-phaser.png",
       "kind": "screenshot",
-      "caption": "SEND FX on the FX track with PHASER chosen: its eight controls, the send amount and LEV.",
+      "caption": "On the FX track press DELAY twice, hold FUNC and turn A to PHASER; SPD sets the rate, and SHP up steps the sweep.",
       "alt": "SEND FX page titled 03 PHASER, with SND 0, knobs SPD, DEP, SHP, LAG, LEV, FREQ, FDBK, STG and WDTH.",
       "credit": "stigmagit documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -196,7 +196,7 @@
     {
       "path": "media/send-page.png",
       "kind": "screenshot",
-      "caption": "SEND on a sound track, behind AMP: how much of BD goes to the send effect.",
+      "caption": "On a sound track press AMP twice and turn SND up to sweep it through the phaser.",
       "alt": "SEND FX BD page with one SND knob, and BD LEV at the bottom.",
       "credit": "stigmagit documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
