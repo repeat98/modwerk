@@ -155,6 +155,9 @@ A second review by a fresh agent found one fault in 090c102b: when a trig moved 
 - By hand, on T1 FX2 and T5 FX1 with different settings: each kept its own values; all eight knobs reached both ends while playing; Part 1, 2 and 1 again while playing kept them; the main and SETUP pages looked as the README says. SETUP opens on a quick double press of the FX key; a second press a second later does not open it.
 - Listened to by the author on F03 (PUSH PULL on T1 FX2, Bus Comp on T8 FX1): "listened to both modules, all OK".
 - Afterwards the unit was as before: Parts of bank F byte for byte, no module left, no new crash or stall record.
+- **A Part saved and reloaded** (the evening of the same day, the same base in RAM, 9fb521dd alone, ScRATCH F05, Part 2, PUSH PULL on T3 FX2 and T6 FX1). All eight knobs were set and the Part saved, every knob was turned to another value, and the Part reloaded, once stopped and once while playing. Each knob came back to its saved value on both tracks, and the whole Part (6322 bytes) equalled its saved copy. Bank F's 16 patterns and four Parts were the same afterwards; no new crash or stall record.
+  - It took two runs. In the first the whole Part also came back equal, but the script turned CPS, KPS and DELTA one click at a time, which does not move a stepped knob on the unit: on T6 those three were the same before and after, so that run did not test them. The second run turned them with more clicks and passed.
+  - Not tested: the saved Part after the unit was switched off and on.
 
 ### Kept on the unit (28 December 2026, MKII, OS 1.40C, flashed base be884ac6: the author's own build of 0.8.11 with two base fixes)
 

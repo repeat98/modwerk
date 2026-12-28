@@ -10767,7 +10767,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII, 28 December 2026, package 9fb521dd: test:procedure passed on a RAM-booted development twin of base 0.8.12 (six instances, 12 Part switches); the first soak landed no pattern change and was repeated with MIDI receive on (314 pattern changes, no fault). All eight knobs reached both ends on two tracks, and the author listened to it. Kept on the author's own base be884ac6; a project with it opened after restarts. Not run on a unit: a Part saved and reloaded with every knob compared. perf:audit worst 363.9 instructions a sample.",
+        "summary": "MKII, 28 December 2026, package 9fb521dd: test:procedure passed on a RAM-booted development twin of base 0.8.12 (six instances, 12 Part switches); the first soak landed no pattern change and was repeated with MIDI receive on (314 pattern changes, no fault). All eight knobs reached both ends on two tracks, and the author listened to it. Kept on the author's own base be884ac6; a project with it opened after restarts. A Part saved and reloaded, stopped and playing, gave back all eight knobs on two tracks. Not run on a unit: the knob values compared after a power cycle. perf:audit worst 363.9 instructions a sample.",
         "hardwareStatus": "reported",
         "evidenceRevision": "4594c8612c9ec1baaf083c047c153a10f9c6afac",
         "gates": [
@@ -10856,7 +10856,7 @@
             "tester": "Andrey-Sidorkin",
             "sourceRevision": "4594c8612c9ec1baaf083c047c153a10f9c6afac",
             "imageSha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857",
-            "summary": "On an Octatrack MKII, OS 1.40C, 28 December 2026, on the development twin of base 0.8.12 loaded into RAM, package 9fb521dd: the scripted unit pass, the cost measurement and the put back passed; six instances at once, 12 of 12 Part switches. The first soak landed no pattern change (the project ignored MIDI) and does not count; repeated with MIDI receive on it ran 2400 operations with 314 pattern changes, no crash, stall, freeze or skipped track. All eight knobs reached both ends on T1 FX2 and T5 FX1 while playing, with different settings on each, and the author listened to it beside Bus Comp and found it fine.",
+            "summary": "On an Octatrack MKII, OS 1.40C, 28 December 2026, on the development twin of base 0.8.12 loaded into RAM, package 9fb521dd: the scripted unit pass, the cost measurement and the put back passed; six instances at once, 12 of 12 Part switches. The first soak landed no pattern change (the project ignored MIDI) and does not count; repeated with MIDI receive on it ran 2400 operations with 314 pattern changes, no crash, stall, freeze or skipped track. All eight knobs reached both ends on T1 FX2 and T5 FX1 while playing, with different settings on each, and the author listened to it beside Bus Comp and found it fine. A Part saved with it on T3 FX2 and T6 FX1 and reloaded, stopped and playing, gave back all eight knobs and equalled its saved copy.",
             "limitations": [
               "Not run in this procedure: the emulator rehearsal (this package had its own emulator run on 28 December 2026, see TESTING.md).",
               "The soak played with the module installed but on no track, and its knob and level messages left the Part unchanged: it shows pattern changes, starts and stops, not knobs moved over MIDI.",
