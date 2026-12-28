@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 3,
+  "id": "ferric",
+  "name": "Ferric",
+  "version": "1.0.0",
+  "machine": "zoom-ms-70cdr",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg: Ferric",
+      "berbasoft: Ziddle's C effect SDK, whose runtime is in the file"
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "source": {
+    "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+    "revision": "6e2a17b14d3a9a2cbe6381249071f24401b94a04",
+    "path": "src/custom/ferric"
+  },
+  "presentation": {
+    "label": "FERRIC",
+    "family": "Tape echo",
+    "summary": "A three-head tape echo with wow, tape wear and saturation, note-value sync to the tapped tempo and seven head combinations.",
+    "overview": "Ferric is a tape echo with three playback heads. Repeats lose highs, thicken with level and drift in pitch the way tape does, and TIME glides like a motor changing speed. Its first six knobs follow the pedal's own TapeEcho3; WOW, AGE and HEADS are added.",
+    "highlights": [
+      "Seven combinations of three playback heads",
+      "Fifteen note values that follow the tapped tempo",
+      "Wow, tape age and record level each on a knob",
+      "Echo tails ring out when you switch the effect off"
+    ],
+    "usage": [
+      "Add Ferric to a patch from the Delay group and play a short note: one head repeats it.",
+      "Turn HEADS to 1+2+3 for the three-head pattern, and TIME to bend the pitch while it repeats.",
+      "Set SYNC to a note value and tap the tempo. Turn F.B to 90 for a wash that keeps building, and back down to stop it."
+    ]
+  },
+  "access": {
+    "location": "The pedal's effect list, Delay group, as Ferric.",
+    "steps": [
+      "Add Ferric to a patch from the effect list (Delay group).",
+      "Its knobs are on three pages: F.B, MIX, TIME; RecLv, SYNC, P-Amp; WOW, AGE, HEADS."
+    ],
+    "screenshots": [
+      "media/ferric-screen.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "F.B",
+      "default": 50,
+      "doc": "Repeats. With one head they build up by themselves from about 70, with several heads from about 75 to 85.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 45,
+      "doc": "The dry signal stays full up to 50; at 100 you hear the echo only.",
+      "labels": null
+    },
+    {
+      "name": "TIME",
+      "default": 350,
+      "doc": "Delay of the first playing head, 10 to 1000 ms (stored as 0 to 990, so the default 350 is 360 ms). Used while SYNC is off; it glides like a tape motor, so the pitch bends as you turn.",
+      "labels": null
+    },
+    {
+      "name": "RecLv",
+      "default": 50,
+      "doc": "Level onto the tape: higher is more saturated and compressed.",
+      "labels": null
+    },
+    {
+      "name": "SYNC",
+      "default": 0,
+      "doc": "Delay as a note value at the tapped tempo, or MIDI clock with MIDISTOMP. A note longer than about 4 seconds plays at half its length.",
+      "labels": [
+        "Off",
+        "1/16",
+        "1/8 triplet",
+        "1/16 dotted",
+        "1/8",
+        "1/4 triplet",
+        "1/8 dotted",
+        "1/4",
+        "1/4 dotted",
+        "1/4 x2",
+        "1/4 x3",
+        "1/4 x4",
+        "1/4 x5",
+        "1/4 x6",
+        "1/4 x7",
+        "1/4 x8"
+      ]
+    },
+    {
+      "name": "P-Amp",
+      "default": 0,
+      "doc": "A warm preamp on the dry signal and the echo.",
+      "labels": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "name": "WOW",
+      "default": 50,
+      "doc": "Pitch drift of the tape; its rate follows the tape speed.",
+      "labels": null
+    },
+    {
+      "name": "AGE",
+      "default": 50,
+      "doc": "Tape wear: 0 is a new, bright tape, 100 an old, dull and noisier one.",
+      "labels": null
+    },
+    {
+      "name": "HEADS",
+      "default": 0,
+      "doc": "Which of the three playback heads you hear. The first playing head lands on TIME or SYNC; the others follow at 1 : 1.89 : 2.735.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "1+2",
+        "2+3",
+        "1+3",
+        "1+2+3"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "2.10"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Not yet tested on a pedal in this exact file: 1.0.0 renames the build that was played and measured on an MS-70CDR.",
+      "A SYNC note longer than about 4 seconds plays at half its length: at 120 BPM that is 1/4 x8, at 60 BPM 1/4 x4 and up. A head beyond 4 seconds is silent.",
+      "The echo is mono: it takes the sum of left and right and plays the same on both sides. The dry signal stays stereo.",
+      "Switching the effect off does not stop repeats that build up by themselves. Turn F.B or MIX down.",
+      "Not yet tested on a pedal: tapping the tempo, and a saved patch after a power cycle.",
+      "Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP."
+    ]
+  },
+  "platform": {
+    "kind": "zdl",
+    "file": "Ferric.ZDL",
+    "effectId": {
+      "gid": 8,
+      "fxid": 441
+    },
+    "effectVersion": "1.00",
+    "dspCost": 70,
+    "binary": {
+      "sha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
+      "bytes": 29080,
+      "release": {
+        "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+        "tag": "ferric-1.00",
+        "asset": "Ferric.ZDL"
+      }
+    },
+    "screen": "static",
+    "pedals": [
+      {
+        "machine": "zoom-ms-70cdr",
+        "firmware": "2.10",
+        "status": "untested",
+        "report": null
+      }
+    ]
+  },
+  "resources": {
+    "memoryBytes": 29080,
+    "fastBytes": null,
+    "load": {
+      "display": "DSP 70 of 225 per patch",
+      "method": "static",
+      "conditions": "The cost Ferric declares, ten times its measured load: 6.1 % on average with one head and 6.9 % with three on an MS-70CDR with MIDISTOMP 2.0.5, measured on version 0.20 with the same sound code."
+    }
+  },
+  "evidence": {
+    "tier": "emulator",
+    "moduleVersion": "1.0.0",
+    "sourceSha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The release file has no code from Zoom's effects (check_no_stock.py), passes Ziddle's loader check and its run over every knob, and boots and draws its screen in the whole-pedal emulator. The same sound code was measured on an MS-70CDR under its earlier name.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Add Ferric to a patch from the Delay group and play a short note: one head repeats it.",
+          "Turn HEADS to 1+2+3 for the three-head pattern, and TIME to bend the pitch while it repeats.",
+          "Set SYNC to a note value and tap the tempo. Turn F.B to 90 for a wash that keeps building, and back down to stop it."
+        ]
+      },
+      "screenshots": [
+        "media/ferric-screen.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND 0BSD",
+    "file": "LICENSE",
+    "declaration": "Ferric is MIT (Jannik Aßfalg). The file also holds Ziddle's effect runtime (0BSD)."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Ferric thumbnail",
+      "alt": "Conceptual drawing of Ferric: two tape reels, three playback heads and fading repeats",
+      "credit": "Modwerk",
+      "license": "MIT",
+      "source": "Original illustration for Modwerk's library."
+    },
+    {
+      "path": "media/ferric-screen.png",
+      "kind": "screenshot",
+      "caption": "Ferric's screen",
+      "alt": "Pedal screen of Ferric: its name beside two tape reels, and the F.B, MIX and TIME dials",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Rendered by zoom-ms-emulator from this exact file.",
+      "capture": {
+        "type": "emulator",
+        "release": "2.10",
+        "moduleVersion": "1.0.0",
+        "imageSha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
+        "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and Ferric alone in the patch at its defaults, page 1."
+      }
+    }
+  ]
+}
