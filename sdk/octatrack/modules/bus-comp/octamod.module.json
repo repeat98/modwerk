@@ -218,20 +218,20 @@
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 1.3,
+      "value": 1.1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-28",
-      "conditions": "ScRATCH, F06, Part 1, stopped; base official base 0.8.12, development image, MKII, OS 1.40C; 6 readings of 8 s a state. Frame interrupt 39.7 % before, 39.6 % installed and used nowhere, 41 % on T1 FX2; CPU meter 56.3 % before, 56.3 % at rest, 57.7 % in use.",
+      "conditions": "ScRATCH, bank F, Part 1, stopped before each reading; F07 grid-recorded as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13), 80.1 % with stock alone; base official base 0.8.12, development image 7a94a76d, MKII, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 36.4 % before, 36.4 % installed and used nowhere, 37.5 % on T1 FX2; CPU meter 54.2 % before, 54.3 % at rest, 55.3 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on ScRATCH, F06, Part 1, stopped.",
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on ScRATCH, bank F, Part 1, the recorded medium pattern.",
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "On the unit the frame interrupt rose 1.3 points with it on T1 FX2 and did not rise with it installed and unused (-0.1). The instance curve is within the readings' noise, so no figure for further instances is claimed.",
+        "rationale": "On the unit the frame interrupt rose 1.1 points with it on T1 FX2 and did not rise with it installed and unused. The longest frame grew by about 1.5 points for each instance, close to the readings' noise.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
@@ -260,7 +260,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "8c13694c9bf4bdf12105b4780538b88d38a053bd40b2642e2c30532a55969430",
+      "sourceSha256": "1febbca1b6dfc602efbdbe1fde558ec62db0176a0272fccbd972e9578623979e",
       "cycles": [
         {
           "processor": "dsp",

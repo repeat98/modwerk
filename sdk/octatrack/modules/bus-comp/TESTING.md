@@ -147,7 +147,19 @@ Offline, on the DSP host (`verify.py`, 143 gates, all pass, 28 December 2026, wi
 
 ## Performance
 
-**Package `a82e4022`, 28 December 2026** (`device:price --readings 6 --curve T1,T3,T6,T7`, official base 0.8.12, development image, MKII, ScRATCH F06, measured on F03; `evidence/cpu-price.json`, `evidence/frame-cost.json`): at rest frame −0.1, CPU meter +0; in use on T1 FX2 frame +1.3, CPU meter +1.4, DSP +7.6 / +0.1. CPU price 1.3 % of a frame. Admitted on the empty (41.3 %) and the medium pattern (79.9 %), nothing dropped, no stall. The longest-frame curve is noise: −4.8, −3.1, −2.5 and −8.1 points for one to four instances here, and −1.7, +1.9, +2.3 and −1.3 in the procedure's own run with 3 readings (fit: first 1.5, each 0.4). So the "first 0, each 0" it wrote does not show that an instance is free. It also wrote "rest 5.1": the longest frame read 86.9 % with the module installed and unused against 81.8 % before, but its six readings were up to 9.4 points apart; the procedure's own run read 82.8 % against 81.6 %, under the tool's noise limit. The mean frame did not rise in either run. The 5.1 stays in the cost table, so the base reserves that much for an installed Bus Comp until a quieter measurement replaces it.
+**Package `a82e4022`, 28 December 2026** (`device:price --readings 6 --curve T1,T3,T6,T7`, official base 0.8.12, development image, MKII, ScRATCH F06, measured on F03; first measurement, replaced by the one below): at rest frame −0.1, CPU meter +0; in use on T1 FX2 frame +1.3, CPU meter +1.4, DSP +7.6 / +0.1. CPU price 1.3 % of a frame. Admitted on the empty (41.3 %) and the medium pattern (79.9 %), nothing dropped, no stall. The longest-frame curve is noise: −4.8, −3.1, −2.5 and −8.1 points for one to four instances here, and −1.7, +1.9, +2.3 and −1.3 in the procedure's own run with 3 readings (fit: first 1.5, each 0.4). So the "first 0, each 0" it wrote does not show that an instance is free. It also wrote "rest 5.1": the longest frame read 86.9 % with the module installed and unused against 81.8 % before, but its six readings were up to 9.4 points apart; the procedure's own run read 82.8 % against 81.6 %, under the tool's noise limit. The mean frame did not rise in either run. The measurement below replaces it.
+
+**Measured again the same evening on a steadier scene** (same package, base and unit; ScRATCH bank F, 8 readings of 16 s a state, on the medium pattern the tool records itself on F07: T1-T6, steps 1, 5, 9 and 13). Two runs, both listed:
+
+| | run 1, 21:05 | run 2, 21:18 |
+| --- | --- | --- |
+| Longest frame before (spread) | 83.6 % (3.4) | 83.3 % (3.7) |
+| Longest frame installed, unused (spread) | 82.3 % (1.3) | 82.4 % (2.6) |
+| Difference at rest | −1.3 | −0.9 |
+| Mean frame before, at rest, in use on T1 FX2 | 36.4, 36.5, 37.5 % | 36.4, 36.4, 37.5 % |
+| Curve fit: first, each | 1.2, 1.2 | 1.5, 1.5 |
+
+Before the visit I had set my own limit for a steady scene: a spread of at most 3 points. Neither run met it, because of the readings without the module (3.4 and 3.7). Both agree that the module adds nothing measurable at rest. `evidence/frame-cost.json` and `evidence/cpu-price.json` hold run 2, the later one and the dearer per instance: rest 0, first 1.5, each 1.5, CPU price 1.1 % of a frame. Admitted on the empty (41.3 %) and the medium pattern (81.1 %), nothing dropped, no stall.
 
 Earlier packages:
 
