@@ -12617,15 +12617,15 @@
       ]
     },
     {
-      "id": "bus-comp",
-      "key": "BUS COMP",
+      "id": "push-pull",
+      "key": "PUSH PULL",
       "author": "Andrey-Sidorkin",
       "fxId": 10,
       "donorAddress": 1074616560,
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "605d337bf92f343d329e8cc40c37bacf1906d113982070fa1e36b5fda9c06af9",
+      "sourceSha256": "ed761b1b49296396d3676e0201344b232e5d86320e56ce4e64195287f59e8dac",
       "integers": [
         {
           "offset": 3,
@@ -12635,12 +12635,17 @@
         {
           "offset": 94,
           "width": 1,
-          "value": 30
+          "value": 2
         },
         {
           "offset": 95,
           "width": 1,
-          "value": 5
+          "value": 0
+        },
+        {
+          "offset": 96,
+          "width": 1,
+          "value": 0
         },
         {
           "offset": 97,
@@ -12650,12 +12655,17 @@
         {
           "offset": 98,
           "width": 1,
-          "value": 6
+          "value": 64
+        },
+        {
+          "offset": 99,
+          "width": 1,
+          "value": 0
         },
         {
           "offset": 100,
           "width": 1,
-          "value": 2
+          "value": 0
         },
         {
           "offset": 101,
@@ -12665,7 +12675,7 @@
         {
           "offset": 102,
           "width": 1,
-          "value": 127
+          "value": 64
         },
         {
           "offset": 103,
@@ -12674,6 +12684,11 @@
         },
         {
           "offset": 104,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 105,
           "width": 1,
           "value": 0
         },
@@ -12805,25 +12820,10 @@
         {
           "offset": 250,
           "width": 4,
-          "value": 0
+          "value": 1074033236
         },
         {
           "offset": 298,
-          "width": 4,
-          "value": 0
-        },
-        {
-          "offset": 206,
-          "width": 4,
-          "value": 1073989400
-        },
-        {
-          "offset": 254,
-          "width": 4,
-          "value": 0
-        },
-        {
-          "offset": 302,
           "width": 4,
           "value": 0
         },
@@ -12835,7 +12835,7 @@
         {
           "offset": 262,
           "width": 4,
-          "value": 0
+          "value": 1074032772
         },
         {
           "offset": 310,
@@ -12843,54 +12843,24 @@
           "value": 0
         },
         {
-          "offset": 218,
+          "offset": 234,
           "width": 4,
-          "value": 1073989400
+          "value": 1073989536
         },
         {
-          "offset": 266,
+          "offset": 282,
           "width": 4,
           "value": 0
         },
         {
-          "offset": 314,
+          "offset": 330,
           "width": 4,
-          "value": 0
-        },
-        {
-          "offset": 226,
-          "width": 4,
-          "value": 1073989400
-        },
-        {
-          "offset": 274,
-          "width": 4,
-          "value": 1074033236
-        },
-        {
-          "offset": 322,
-          "width": 4,
-          "value": 0
-        },
-        {
-          "offset": 230,
-          "width": 4,
-          "value": 1073989400
-        },
-        {
-          "offset": 278,
-          "width": 4,
-          "value": 1074033236
-        },
-        {
-          "offset": 326,
-          "width": 4,
-          "value": 0
+          "value": 1073948900
         },
         {
           "offset": 154,
           "width": 4,
-          "value": 41
+          "value": 5
         },
         {
           "offset": 106,
@@ -12900,10 +12870,20 @@
         {
           "offset": 158,
           "width": 4,
-          "value": 21
+          "value": 128
         },
         {
           "offset": 110,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 162,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 114,
           "width": 4,
           "value": 0
         },
@@ -12920,7 +12900,7 @@
         {
           "offset": 170,
           "width": 4,
-          "value": 7
+          "value": 128
         },
         {
           "offset": 122,
@@ -12928,9 +12908,19 @@
           "value": 0
         },
         {
+          "offset": 174,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 126,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 178,
           "width": 4,
-          "value": 4
+          "value": 128
         },
         {
           "offset": 130,
@@ -12940,7 +12930,7 @@
         {
           "offset": 182,
           "width": 4,
-          "value": 5
+          "value": 128
         },
         {
           "offset": 134,
@@ -12978,9 +12968,14 @@
           "value": 0
         },
         {
-          "offset": 274,
+          "offset": 198,
           "width": 4,
-          "value": 1074031656
+          "value": 128
+        },
+        {
+          "offset": 150,
+          "width": 4,
+          "value": 0
         },
         {
           "offset": 242,
@@ -13000,69 +12995,84 @@
         {
           "offset": 398,
           "width": 4,
-          "value": 285282321
+          "value": 17895681
         },
         {
           "offset": 394,
           "width": 4,
-          "value": 273
+          "value": 257
         }
       ],
       "strings": [
         {
           "offset": 4,
           "width": 5,
-          "value": "BUSC"
+          "value": "PUSH"
         },
         {
           "offset": 9,
           "width": 13,
-          "value": "BUS COMP"
+          "value": "PUSH PULL"
         },
         {
           "offset": 22,
           "width": 6,
-          "value": "THRS"
+          "value": "CPS"
         },
         {
           "offset": 28,
           "width": 6,
-          "value": "MKUP"
+          "value": ""
+        },
+        {
+          "offset": 34,
+          "width": 6,
+          "value": "LBA"
         },
         {
           "offset": 40,
           "width": 6,
-          "value": "ATK"
+          "value": "KPS"
         },
         {
           "offset": 46,
           "width": 6,
-          "value": "REL"
+          "value": "HQ"
+        },
+        {
+          "offset": 52,
+          "width": 6,
+          "value": "HBA"
         },
         {
           "offset": 58,
           "width": 6,
-          "value": "RAT"
+          "value": "TUBE"
         },
         {
           "offset": 64,
           "width": 6,
-          "value": "SCHP"
+          "value": ""
         },
         {
           "offset": 70,
           "width": 6,
-          "value": "MIX"
+          "value": "OUT"
         },
         {
           "offset": 76,
           "width": 6,
-          "value": "SAT"
+          "value": ""
         },
         {
           "offset": 82,
           "width": 6,
-          "value": "LCMP"
+          "value": "DELTA"
+        },
+        {
+          "offset": 88,
+          "width": 6,
+          "value": ""
         }
       ]
     }

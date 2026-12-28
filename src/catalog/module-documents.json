@@ -10582,22 +10582,23 @@
     },
     {
       "schemaVersion": 2,
-      "id": "bus-comp",
-      "key": "BUS COMP",
-      "name": "Bus Comp",
+      "id": "push-pull",
+      "key": "PUSH PULL",
+      "name": "Push Pull",
       "version": "0.1.0-experimental",
       "category": "effects",
       "access": {
-        "location": "Audio track FX1 or FX2 SETUP, effect chooser row BUS COMP",
+        "location": "A track's FX1 or FX2 effect list.",
         "steps": [
-          "Select an audio track (T8 when it is the master) and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to BUS COMP and press YES.",
-          "Press the FX key for THRS, MKUP, ATK and REL. Hold FUNC and press it for RAT, SCHP, MIX, SAT and LCMP.",
-          "MIX 0 returns to the dry track, or select NONE."
+          "Install PUSH PULL on a unit running Modwerk base 0.8.11 or later, then select an audio track.",
+          "Hold FUNC and press FX1 (or FX2), turn LEVEL to PUSH PULL and press YES.",
+          "Press FX1 (or FX2) for CPS, LBA, KPS, HQ and HBA.",
+          "Press FX1 (or FX2) twice quickly, or hold FUNC and press it, for TUBE, OUT and DELTA on its SETUP page; press NO to close it."
         ],
         "screenshots": [
-          "media/bus-comp-fx1-setup.png",
-          "media/bus-comp-fx1-default.png",
-          "media/bus-comp-fx1-page.png"
+          "media/push-pull-chooser.png",
+          "media/push-pull-page.png",
+          "media/push-pull-setup.png"
         ]
       },
       "author": {
@@ -10608,174 +10609,89 @@
       },
       "nativeManifest": "manifest.py",
       "presentation": {
-        "label": "BUS COMP",
-        "family": "Dynamics",
-        "summary": "Bus compressor for the master or any track: threshold, ratio, attack, release, a detector high-pass so the bass does not trigger it, parallel mix.",
-        "overview": "A stereo-linked feed-forward compressor. Its detector listens through its own high-pass (SCHP), so the kick and bass do not pump the whole mix. Threshold in dB, four ratios, seven attack times, six release notes at the project tempo and AUTO, make-up gain, soft saturation, a bass compressor (LCMP) and a parallel MIX; MIX 0 is an exact passthrough.",
+        "label": "PUSH PULL",
+        "family": "EQ",
+        "summary": "A passive program EQ that boosts and cuts at once: a deep, tight low end on one knob, an airy top on another.",
+        "overview": "Like the classic passive program equalizers, each side boosts and cuts together. CPS picks the low corner (20 to 150 Hz) and LBA turns a low shelf up and, with it, a dip a few octaves above, so a kick or bass gets weight without mud: the low-end trick on one knob. KPS picks a high peak (3 to 16 kHz), HQ its width and HBA its boost, with a gentle shelf cut above it. On its SETUP page, TUBE adds a tube-like 2nd harmonic to the part below 3 kHz, beside the signal so the low end keeps its weight, OUT sets the level and DELTA plays only what the EQ changes. The curves were fitted to responses measured through software equalizers of this kind; the code and numbers are Modwerk's own.",
         "highlights": [
-          "Detector high-pass: the bass does not trigger the compressor",
-          "Threshold and make-up in dB; release in notes at the tempo, or AUTO",
-          "Parallel MIX and soft SAT"
+          "LBA: low shelf boost and the dip above it on one knob, at 20, 30, 60, 100 or 150 Hz",
+          "KPS, HQ and HBA: a high peak from 3 to 16 kHz with its width, and a shelf cut above it",
+          "TUBE: warm 2nd-harmonic colour on the lows and mids, the bass keeps its weight",
+          "DELTA: hear only what PUSH PULL adds or takes away"
         ],
         "usage": [
-          "On an audio track (T8 as master, or any track), hold FUNC and press FX1 or FX2, turn LEVEL to BUS COMP, press YES.",
-          "Lower THRS until the loud parts are held, bring the level back with MKUP, set ATK and REL. RAT is on the SETUP page: hold FUNC and press the FX key.",
-          "Raise SCHP so the bass stops pumping; lower MIX for parallel compression."
+          "Pick PUSH PULL in a kick or bass track's FX1 or FX2 list, leave CPS at 60, turn LBA to about 60 and lower OUT until the level matches; turn DELTA ON to hear what changed."
         ]
       },
       "controls": [
         {
-          "name": "THRS",
-          "default": 30,
-          "count": 41,
-          "doc": "Threshold in dBFS at the effect's input, -40 to 0. At 0 hardly anything is compressed; turn it down until the loud parts are held",
+          "name": "CPS",
+          "default": 2,
+          "count": 5,
+          "doc": "Low corner in Hz: 20, 30, 60, 100 or 150; the dip sits about three octaves above",
           "labels": [
-            "-40",
-            "-39",
-            "-38",
-            "-37",
-            "-36",
-            "-35",
-            "-34",
-            "-33",
-            "-32",
-            "-31",
-            "-30",
-            "-29",
-            "-28",
-            "-27",
-            "-26",
-            "-25",
-            "-24",
-            "-23",
-            "-22",
-            "-21",
-            "-20",
-            "-19",
-            "-18",
-            "-17",
-            "-16",
-            "-15",
-            "-14",
-            "-13",
-            "-12",
-            "-11",
-            "-10",
-            "-9",
-            "-8",
-            "-7",
-            "-6",
-            "-5",
-            "-4",
-            "-3",
-            "-2",
-            "-1",
-            "0"
+            "20",
+            "30",
+            "60",
+            "100",
+            "150"
           ]
         },
         {
-          "name": "MKUP",
-          "default": 5,
-          "count": 21,
-          "doc": "Make-up gain after the compressor, -5 to +15 dB",
-          "labels": [
-            "-5",
-            "-4",
-            "-3",
-            "-2",
-            "-1",
-            "0",
-            "+1",
-            "+2",
-            "+3",
-            "+4",
-            "+5",
-            "+6",
-            "+7",
-            "+8",
-            "+9",
-            "+10",
-            "+11",
-            "+12",
-            "+13",
-            "+14",
-            "+15"
-          ]
+          "name": "LBA",
+          "default": 0,
+          "count": 128,
+          "doc": "Low boost and cut together, even in dB along the knob: flat at 0, about +6 dB at 64, +10 to +11.5 dB at the corner with a -5 dB dip above at 127",
+          "labels": null
         },
         {
-          "name": "ATK",
+          "name": "KPS",
           "default": 4,
           "count": 7,
-          "doc": "Attack in milliseconds: 0.1, 0.3, 1, 3, 10, 30 or 100",
+          "doc": "High peak in kHz: 3, 4, 5, 8, 10, 12 or 16; the shelf cut above it follows",
           "labels": [
-            "0.1",
-            "0.3",
-            "1",
             "3",
-            "10",
-            "30",
-            "100"
-          ]
-        },
-        {
-          "name": "REL",
-          "default": 6,
-          "count": 7,
-          "doc": "Release as a note at the project tempo (1/32, 1/16, 1/8, 1/4, 1/2 or a bar), so the compressor lets go in time with the music; or AUTO, which lets go quickly after short peaks and more slowly after long ones",
-          "labels": [
-            "1/32",
-            "1/16",
-            "1/8",
-            "1/4",
-            "1/2",
-            "1BAR",
-            "AUTO"
-          ]
-        },
-        {
-          "name": "RAT",
-          "default": 2,
-          "count": 4,
-          "doc": "Ratio above the threshold: 1.5:1, 2:1, 4:1 or 10:1",
-          "labels": [
-            "1.5",
-            "2",
             "4",
-            "10"
+            "5",
+            "8",
+            "10",
+            "12",
+            "16"
           ]
         },
         {
-          "name": "SCHP",
-          "default": 0,
-          "count": 5,
-          "doc": "Detector high-pass in Hz (OFF, 60, 150, 250, 500): the bass below it does not trigger the compressor, but is turned down and made up together with the rest",
-          "labels": [
-            "OFF",
-            "60",
-            "150",
-            "250",
-            "500"
-          ]
-        },
-        {
-          "name": "MIX",
-          "default": 127,
+          "name": "HQ",
+          "default": 64,
           "count": 128,
-          "doc": "Parallel mix: 0 = the dry track exactly, 127 = the compressed track only",
+          "doc": "The high peak's width: sharp at 0, broad at 127",
           "labels": null
         },
         {
-          "name": "SAT",
+          "name": "HBA",
           "default": 0,
           "count": 128,
-          "doc": "Soft saturation after the compressor; 0 = off",
+          "doc": "High boost with a shelf cut above it, even in dB along the knob: flat at 0, a +12 dB peak at 127 (+18 to +20 dB with HQ sharp, +8 to +9 dB broad)",
           "labels": null
         },
         {
-          "name": "LCMP",
+          "name": "TUBE",
+          "default": 0,
+          "count": 128,
+          "doc": "Tube colour: 2nd and a little 3rd harmonic added to the part below 3 kHz, beside it, so the bass keeps its weight; off at 0, a loud bass's 2nd harmonic at -11 dB at 127",
+          "labels": null
+        },
+        {
+          "name": "OUT",
+          "default": 64,
+          "count": 128,
+          "doc": "Output level (OUT/64)^2: silence at -64, 0 dB at 0, +12 dB at +63",
+          "labels": null
+        },
+        {
+          "name": "DELTA",
           "default": 0,
           "count": 2,
-          "doc": "Bass compressor for the low band (up to about an octave above SCHP): quickly pulls loud bass notes down, at most 3 dB, and gives the level back slowly, so the bass gets more even without getting quieter. Needs SCHP on; OFF or SCHP OFF passes the signal exactly",
+          "doc": "ON plays only what PUSH PULL adds or takes away (wet minus dry)",
           "labels": [
             "OFF",
             "ON"
@@ -10789,65 +10705,71 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "Needs base 0.8.11 or later: bases 0.8.7 to 0.8.10 do not accept RAT's switch and leave BUS COMP out of the FX lists. Each BUS COMP takes one of the instrument's eight stream lanes for its gain-reduction bar; with all taken, the base shows STREAM FULL and refuses the pick. A Part load gives the slot its lane back when one is free; with none free it plays, and the bar's outline is dotted."
+          "Needs Modwerk base 0.8.11 or later: bases 0.8.7 to 0.8.10 install it but leave it out of the FX lists.",
+          "Experimental: rendered bit for bit against its model in dsp_host and run on an MKII over USB; not yet run on an MKI.",
+          "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md); over USB the base assigns the live id.",
+          "Every knob glides to its new value within a few milliseconds; DELTA switches at once.",
+          "Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.",
+          "Beside Sidechain Compressor, a project that opens on a Part with PUSH PULL and several more effects on T5-T8 can show SIDECHAIN PAUSED / DSP MEMORY; README says what brings the sidechain back.",
+          "TUBE adds its harmonics without oversampling, to the part below 3 kHz only: they hardly fold back unless the boosted signal passes full scale (TESTING.md, Sound quality)."
         ]
       },
       "resources": {
         "recorded": "2026-12-28",
         "storage": {
           "label": "DSP program / state",
-          "display": "1023 words / 132-word state",
+          "display": "1484 words / 92-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package a82e4022: 1023 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 3392 bytes of ColdFire code and data (the gain-reduction bar), no bss.",
+          "conditions": "USB package 9fb521dd: 1484 DSP program words on each core it runs on, 92 words of X state per instance, no delay buffer, no Y memory; 924 bytes of ColdFire code and data, no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "248 instructions/sample per instance",
+          "display": "364 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record: worst 247.5 executed instructions a sample with a trig split, 208.75 without, against COMPRESSOR 67.44, SPRING REV 257.50 and 293.38 for the dearest stock effect. Executed instructions on the DSP emulator, not chip cycles. On the unit the DSP load of T1-T4 rose 7.6 points with it on T1 FX2.",
+          "conditions": "perf:audit record: worst 363.9 executed instructions a sample (362.8 unsplit at the dearest setting, 363.9 with a trig split at frame 1; declared 366), against stock EQUALIZER 138 and DJ EQ 293.4, the dearest stock effect. Executed instructions, not chip cycles. On the unit, package 9fb521dd raised the DSP load of T1-T4 by 10.4 points on T1 FX2 (28 December 2026, 9 readings).",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on ScRATCH, bank F, Part 1, the recorded medium pattern.",
+          "conditions": "One instance at the dearest setting in dsp_host; on the unit, the frame-interrupt price on ScRATCH F06, playing, and the instance curve on T1, T3, T6 and T7.",
           "cpu": {
-            "level": "low",
+            "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "On the unit the frame interrupt rose 1.1 points with it on T1 FX2 and did not rise with it installed and unused. The longest frame grew by about 1.5 points for each instance, close to the readings' noise.",
+            "rationale": "On the unit, with package 9fb521dd (28 December 2026, 9 readings), the frame interrupt moved -0.2 points with it on T1 FX2 and 0 installed and unused (within the readings' spread); the instance curve read first 0, each 0.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
-            "level": "moderate",
+            "level": "high",
             "basis": "measured-comparison",
-            "rationale": "247.5 executed instructions a sample at worst: 3.67 of COMPRESSOR (67.44), 0.96 of SPRING REV (257.50) and 0.84 of the dearest stock effect (293.38). Chip timing is unmeasured.",
+            "rationale": "363.9 executed instructions a sample worst case: 2.64 x EQUALIZER (138), 1.24 x DJ EQ (293.4, the dearest stock effect), 1.41 x SPRING REV (257.5). Four fit a core (1464 of 3120). Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "9629 bytes at 8 instances, program and ColdFire code included, and no audio buffer (tests.qualification.memory).",
+            "rationale": "1484 program words shared per core, 92 state words per instance: 7584 bytes at eight instances (tests.qualification.memory).",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 1.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-28",
-          "conditions": "ScRATCH, bank F, Part 1, stopped before each reading; F07 grid-recorded as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13), 80.1 % with stock alone; base official base 0.8.12, development image 7a94a76d, MKII, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 36.4 % before, 36.4 % installed and used nowhere, 37.5 % on T1 FX2; CPU meter 54.2 % before, 54.3 % at rest, 55.3 % in use.",
+          "conditions": "ScRATCH, F06, Part 1, stopped; base development twin 7a94a76d of the released base 0.8.12, booted from RAM; 9 readings of 8 s a state. Frame interrupt 39.7 % before, 39.7 % installed and used nowhere, 39.5 % on T1 FX2; CPU meter 56.3 % before, 56.4 % at rest, 55.5 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII, 28 December 2026, package a82e4022: the test procedure's unit steps passed on the official base 0.8.12 in RAM. Its first soak changed no pattern and does not count; the repeated soak passed with 277 pattern changes. MAIN and CUE were not recorded. 143 offline gates pass; at worst 247.5 instructions a sample.",
+        "summary": "MKII, 28 December 2026, package 9fb521dd: test:procedure passed on a RAM-booted development twin of base 0.8.12 (six instances, 12 Part switches); the first soak landed no pattern change and was repeated with MIDI receive on (314 pattern changes, no fault). All eight knobs reached both ends on two tracks, and the author listened to it. Kept on the author's own base be884ac6; a project with it opened after restarts. A Part saved and reloaded, stopped and playing, gave back all eight knobs on two tracks. Not run on a unit: the knob values compared after a power cycle. perf:audit worst 363.9 instructions a sample.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "2d2d37b24067cd73f0657819a75c03d76e609015",
+        "evidenceRevision": "4594c8612c9ec1baaf083c047c153a10f9c6afac",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -10858,36 +10780,36 @@
             "tutorial": {
               "title": "Quick tutorial",
               "steps": [
-                "Put BUS COMP on the master track's FX1 (T8): hold FUNC and press FX1, turn LEVEL to BUS COMP and press YES. Play a full pattern. Leave RAT at 4 and REL at AUTO.",
-                "Turn THRS down until the loudest hits are held and the bar moves, then bring the level back with MKUP. Set SCHP to 150 so the kick stops pushing the mix down, and try REL 1/8 or 1/4 for a compression that breathes with the tempo.",
-                "Turn LCMP ON to even out the bass under SCHP, and add a little SAT for warmth. For parallel compression, lower MIX. MIX 0 is the dry track exactly; selecting NONE removes the effect."
+                "Put PUSH PULL on a kick or bass track, leave CPS at 60 and turn LBA to about 60: the low end grows and tightens.",
+                "Lower OUT until the level matches the dry track, then turn DELTA ON to hear just the boost and the dip.",
+                "Turn DELTA OFF, set KPS to 10 and HBA to about 40 for air on top; turn TUBE up to taste. LBA, HBA and TUBE at 0 and OUT at 0 bring back the dry sound."
               ]
             },
             "screenshots": [
-              "media/bus-comp-fx1-setup.png",
-              "media/bus-comp-fx1-default.png",
-              "media/bus-comp-fx1-page.png"
+              "media/push-pull-chooser.png",
+              "media/push-pull-page.png",
+              "media/push-pull-setup.png"
             ],
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "1febbca1b6dfc602efbdbe1fde558ec62db0176a0272fccbd972e9578623979e",
-          "imageSha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6",
+          "sourceSha256": "eb172abd3e3061c21c58ebe07a34d754abb4860c7aa215be8afcc1a109417f22",
+          "imageSha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 248,
-              "maxConfiguration": 992,
+              "worstCase": 366,
+              "maxConfiguration": 1464,
               "maxInstances": 8,
               "budget": 3120,
               "unit": "cycles/sample",
-              "method": "static",
+              "method": "emulator",
               "conditions": {
-                "parameterExtremes": "Measured worst 247.5 a sample, rounded up to 248: the dearest settings (THRS -40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON) with a trig split, every per-block step included. It is above the static floor of the per-sample loop (174, cycle_count.py). Unsplit it is 208.75, with the defaults and with the dearest settings alike: every block runs the same path whatever the knobs. dsp_host -meter, one instance, 32 renders. Executed instructions, not chip cycles; the package declares 250.",
-                "parameterModulation": "Stress run on dsp_host: all twelve slots locked to random values each sixteenth at 120 BPM and three LFOs a track (THRS, MIX, SAT); no clobber, no hang. LFOs, scenes and locks reach the engine as the knob values it reads every block, so they add no work. In the emulator with sound, step locks, LFO 1 and scene locks on THRS, MKUP, ATK and REL were checked by level.",
-                "modeSwitching": "No modes; RAT, SCHP and LCMP are selects read every block, and the stress run stepped them by lock. Bypass is NONE in the chooser, or MIX 0, the dry track exactly.",
-                "maxLoad": "4 instances a core, 8 on both: 4 x 248 = 992 of the 3120 cycles a core can spend a sample. Stress run: 4 a core on 8 tracks, peak 951.2 a sample on each core.",
-                "inputConditions": "The bound: stereo noise at 0.7 RMS. The stress run: decaying kicks, a full-level chord with the sides inverted, noise bursts and silence, a full-scale square, with eight trig splits. Silence, also after a bass with LCMP ON, comes to exact zeros (verify.py)."
+                "parameterExtremes": "dsp_host -meter on the assembled image, 65,536 frames of 0.7-RMS noise: dearest setting (CPS 4, LBA 127, KPS 6, HQ 0, HBA 127, TUBE 127, OUT 127, DELTA ON) 362.8 unsplit; with a trig split at every frame 1-15 the knobs are still worked out once a block, worst 363.9 at split 1. A trig that moves the split costs the same: the knobs are worked out in the main call only (verify.py, all 256 pairs of an old and a new split). Defaults 296.3 unsplit, 297.5 worst. The bound 366 covers both.",
+                "parameterModulation": "Knobs, locks, LFOs and scenes all reach the code as the slot's parameter words, read once a block and glided per sample. Stress run: twelve slots locked to random values every sixteenth plus three LFOs (LBA sine, HBA triangle, TUBE square), 2 s, 0 clobbers, 0 hangs; the per-block setup is the same work whatever moves.",
+                "modeSwitching": "No modes or bypass of its own: CPS, KPS and DELTA are stepped values on the same path, covered by the dearest setting. Part changes: test:procedure switched Parts 12 times on the unit with package 9fb521dd, all passed.",
+                "maxLoad": "4 instances a core, 8 on both: 4 x 366 = 1464 of the 3120 a core can spend a sample. dsp_host stress at 4 a core on 8 tracks peaked at 1454.6 (block 0, the inits); on the unit six at once of package 9fb521dd ran with a DSP peak of 72.6 % on T1-T4 and 68 % on T5-T8, the two others refused by admission.",
+                "inputConditions": "Noise at 0.7 RMS for the bound; the stress run fed decaying 50 Hz kicks, a full-level chord, noise bursts with silence, a full-scale square and noise. The cost does not depend on the input: every stage runs every sample (TUBE 0 skips the harmonic stage, which only lowers it)."
               },
               "report": "evidence/performance.json"
             }
@@ -10897,33 +10819,33 @@
               {
                 "name": "DSP program, the package's effect on each core it runs on",
                 "space": "dsp-p",
-                "words": 1023,
+                "words": 1484,
                 "wordBits": 24,
-                "bytes": 3069,
+                "bytes": 4452,
                 "scope": "shared"
               },
               {
                 "name": "DSP state per instance, the package's state words",
                 "space": "dsp-x",
-                "words": 132,
+                "words": 92,
                 "wordBits": 24,
-                "bytes": 396,
+                "bytes": 276,
                 "scope": "instance"
               },
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 3392,
+                "words": 924,
                 "wordBits": 8,
-                "bytes": 3392,
+                "bytes": 924,
                 "scope": "shared"
               }
             ],
-            "perInstanceBytes": 396,
-            "sharedBytes": 6461,
+            "perInstanceBytes": 276,
+            "sharedBytes": 5376,
             "maxInstances": 8,
-            "totalBytes": 9629,
-            "conditions": "From the header of the USB package a82e4022 (ABI 9). The filters, followers and per-sample scratch are inside its 132 state words; it keeps no buffer, reuses no stock block and writes nothing outside its state but its one reading a slot into the base's DSP stream, which the base owns. Stack depth was not measured on the unit.",
+            "totalBytes": 7584,
+            "conditions": "From the package header (ABI 6): 1484 program words, 92 X state words, 924 bytes of ColdFire code. It reuses no stock block, keeps no delay or Y buffer and calls nothing, so it adds no stack beyond the host's call; it has no scratch outside its state words.",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -10932,18 +10854,17 @@
             "model": "MKII",
             "testedOn": "2026-12-28",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "2d2d37b24067cd73f0657819a75c03d76e609015",
-            "imageSha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6",
-            "summary": "On the author's Octatrack MKII, OS 1.40C, 28 December 2026, npm run test:procedure ran on package a82e4022 built from 2d2d37b2, alone on a development image of the official base 0.8.12 in RAM: software checks, DSP cost model, reading the unit, the scripted pass, cost on the unit and put back passed. The soak was repeated the same day on the same base, because the first changed no pattern: 122 s, 2,400 operations, 277 pattern changes, no failure. By hand: both pages on T8 FX1 captured from the LCD, the bar moving between 8 and 13 dB, five track changes and a PART window. The author listened to it together with PUSH PULL and reported that both were fine, with no clicks. Later that day it was kept beside ten other modules on the author's own build of base 0.8.11 (be884ac6), and that set came back after three restarts (reported).",
+            "sourceRevision": "4594c8612c9ec1baaf083c047c153a10f9c6afac",
+            "imageSha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857",
+            "summary": "On an Octatrack MKII, OS 1.40C, 28 December 2026, on the development twin of base 0.8.12 loaded into RAM, package 9fb521dd: the scripted unit pass, the cost measurement and the put back passed; six instances at once, 12 of 12 Part switches. The first soak landed no pattern change (the project ignored MIDI) and does not count; repeated with MIDI receive on it ran 2400 operations with 314 pattern changes, no crash, stall, freeze or skipped track. All eight knobs reached both ends on T1 FX2 and T5 FX1 while playing, with different settings on each, and the author listened to it beside Bus Comp and found it fine. A Part saved with it on T3 FX2 and T6 FX1 and reloaded, stopped and playing, gave back all eight knobs and equalled its saved copy.",
             "limitations": [
-              "Not done: MAIN and CUE recorded on the unit and checked for dropouts. The base offered the Mac no USB audio input and no cable ran to the audio interface.",
-              "The soak ran with the module installed but on no track, and the knob CCs it sends did not change the Part: it shows pattern changes, START and STOP, not knobs moved over MIDI.",
-              "Not run by the procedure: the emulator rehearsal (--no-emulator). The emulator runs are recorded separately in TESTING.md.",
-              "The author gave one verdict on the sound, not a result for each listening step (note releases by ear at two tempos, SCHP and LCMP, an LFO on MKUP).",
-              "Beside the ten other modules on the unit: kept and restarted on a personal build of base 0.8.11, not measured there. On the official base 0.8.12 it ran alone, and beside PUSH PULL for listening.",
-              "Two instances with different settings, and a Part saved and reloaded, ran on the unit in an earlier build (e9691c1f, 14 December); with later builds in the emulator only.",
-              "The instance curve on the unit is within the readings' noise; the cost of more than one instance is known from the DSP emulator only.",
-              "Not tested on an MKI."
+              "Not run in this procedure: the emulator rehearsal (this package had its own emulator run on 28 December 2026, see TESTING.md).",
+              "The soak played with the module installed but on no track, and its knob and level messages left the Part unchanged: it shows pattern changes, starts and stops, not knobs moved over MIDI.",
+              "Not run on a unit with this package: MAIN and CUE recorded for dropouts (no USB audio on the test base).",
+              "Not run on a unit with this package: MIDI control, scenes and recording.",
+              "The procedure ran with it alone and the listening with Bus Comp only. Kept beside ten other modules on the author's own base be884ac6; not run beside the rest.",
+              "Kept on the author's own base be884ac6 and a project with it reopened after restarts by the author's report; its knob values were not compared one by one after a power cycle.",
+              "Run on the development twin of base 0.8.12, not on the released base flashed; not on an MKI."
             ],
             "report": "TESTING.md"
           }
@@ -10952,58 +10873,58 @@
       "license": {
         "spdx": "MIT",
         "file": "LICENSE",
-        "declaration": "Original code by Andrey-Sidorkin under the MIT licence in LICENSE. No Elektron firmware, routines or tables, and no code from any other compressor."
+        "declaration": "Original code, tables, artwork and screenshots by Andrey-Sidorkin. The curves are fitted to frequency responses the author measured; no plugin code, presets, graphics, Elektron firmware, extracted routines or tables are included."
       },
       "media": [
         {
-          "path": "media/bus-comp-fx1-setup.png",
+          "path": "media/push-pull-chooser.png",
           "captureType": "hardware",
-          "caption": "On T8, hold FUNC and press FX1, turn LEVEL to BUS COMP and press YES. The same page holds RAT, SCHP, MIX, SAT and LCMP.",
-          "alt": "Octatrack FX1 SETUP: the effect list with BUS COMP selected at the bottom, and beside it RAT at 4, SCHP, MIX, SAT and LCMP OFF.",
-          "credit": "Modwerk documentation capture (Andrey-Sidorkin's MKII); underlying Octatrack UI by Elektron",
+          "caption": "Hold FUNC and press FX1, then turn LEVEL: PUSH PULL is the last row of the effect list.",
+          "alt": "Octatrack FX1 SETUP effect list scrolled to its end, with PUSH PULL selected under LO-FI.",
+          "credit": "PUSH PULL by Andrey-Sidorkin; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
-            "page": "FX1 SETUP (effect chooser and page 2)",
+            "page": "FX1 SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "819cbb8f59f9265a16238ba634ff15f401df547a46830ed9900d0818bb320564",
+            "setup": "Captured from the author's MKII over USB (device screen) on 14 December 2026. Modwerk development twin 355cfdfa of base 0.8.6, RAM-booted from the image hash above; PUSH PULL package 83cfa048 in a 110 s trial, rolled back after. Transport stopped. Original LCD at integer scale 2; no image edits."
+          }
+        },
+        {
+          "path": "media/push-pull-page.png",
+          "captureType": "hardware",
+          "caption": "Press FX1 (or FX2) for the EQ: CPS and LBA for the low side, KPS, HQ and HBA for the high side.",
+          "alt": "Octatrack FX2 page titled FX2:PUSH PULL with the knobs CPS, LBA, KPS, HQ and HBA.",
+          "credit": "PUSH PULL by Andrey-Sidorkin; underlying Octatrack interface by Elektron Music Machines.",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
+            "setup": "Captured from the author's MKII over USB on 28 December 2026. Modwerk development twin 7a94a76d of base 0.8.12, RAM-booted from the image hash above; PUSH PULL package 9fb521dd in a timed trial, rolled back after. Transport stopped; pattern F03, T1 FX2 at its defaults. Original LCD at integer scale 2; no image edits."
+          }
+        },
+        {
+          "path": "media/push-pull-setup.png",
+          "captureType": "hardware",
+          "caption": "Press FX1 (or FX2) twice quickly, or hold FUNC and press it, for TUBE, OUT and DELTA on the SETUP page.",
+          "alt": "Octatrack FX2 SETUP page with PUSH PULL selected in the list and the knobs TUBE and OUT and the DELTA switch set to OFF.",
+          "credit": "PUSH PULL by Andrey-Sidorkin; underlying Octatrack interface by Elektron Music Machines.",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
-            "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
-          }
-        },
-        {
-          "path": "media/bus-comp-fx1-default.png",
-          "captureType": "hardware",
-          "caption": "Press FX1 for THRS, MKUP, ATK and REL. The bar on the right is the gain reduction, 0.0 while nothing is compressed.",
-          "alt": "Octatrack FX1 page of BUS COMP: THRS, MKUP, ATK and REL, and an empty gain reduction bar reading 0.0.",
-          "credit": "Modwerk documentation capture (Andrey-Sidorkin's MKII); underlying Octatrack UI by Elektron",
-          "license": "LicenseRef-OT-UI-Documentation",
-          "source": "original",
-          "otUi": {
-            "page": "FX1, defaults, stopped",
-            "shows": "controls",
-            "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
-            "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
-          }
-        },
-        {
-          "path": "media/bus-comp-fx1-page.png",
-          "captureType": "hardware",
-          "caption": "Play and turn THRS down until the loud parts are held: here the bar reads 11 dB of gain reduction. Then bring the level back with MKUP.",
-          "alt": "Octatrack FX1 page of BUS COMP while playing: THRS fully down, the bar filled to about two thirds of its scale and reading 11.",
-          "credit": "Modwerk documentation capture (Andrey-Sidorkin's MKII); underlying Octatrack UI by Elektron",
-          "license": "LicenseRef-OT-UI-Documentation",
-          "source": "original",
-          "otUi": {
-            "page": "FX1, playing, THRS -40",
-            "shows": "controls",
-            "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
-            "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "setup": "Captured from the author's MKII over USB on 28 December 2026. Modwerk development twin 7a94a76d of base 0.8.12, RAM-booted from the image hash above; PUSH PULL package 9fb521dd in a timed trial, rolled back after. Transport stopped; pattern F03, T1 FX2 at its defaults, opened with a quick double press of FX2. Original LCD at integer scale 2; no image edits."
           }
         }
       ]
