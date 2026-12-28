@@ -16,6 +16,7 @@
 | CHANGE to CREATE EMPTY PROJECT | not run | no cell |
 
 - The frame hooks (`pm_voice_bind`, `pm_trig_muted`, `pm_in_use`), the key handler and the screen compile to the same instructions as in 0.1.0.
+- Performance, emulator, not hardware (twin `2db94123`, eight FLEX tracks with a trig on every step, 15 s MIDI flood): longest frame 54.5 % on stock, 54.6 % with 0.1.1; no message dropped, no stall. The cycle count per frame is 0.1.0's, whose frame code is unchanged ([evidence/performance.json](evidence/performance.json)).
 - `npm run test:procedure -- pattern-mute` on package `f36e943a`: **not run yet on a unit** (28 December 2026: the MKII was not connected). Not observed on a unit: PROJECT > CHANGE, SAVE and RELOAD PROJECT, the CPU price and the screens of 0.1.1.
 
 ## Software
