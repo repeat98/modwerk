@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "ef574ab04bc343a35b08b0565b1ec25eb3d906a6",
+  "sourceCommit": "1bd3694ff89ae07faa1d99cdf41b7a0bbe45ae6e",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "2fd85ce6b11f6a6171d3d0825e26e31eca84cdfc687a66944c977660848fa5cb",
-  "compilerSha256": "8a926ae64eed261ce52c92afa42e8f7801d454094467aef12b1212b3948d9469",
+  "sourceTreeSha256": "1ff8b68af1c4d4dd6bd2a2c8a87022a47c7da15d2ef2d14534fb9052be46a8e2",
+  "compilerSha256": "31f5c5bdf167ca738f7aecf63578ffe1729898c13abd8a2dcd712c9b6f4edca7",
   "moduleVersions": {
     "miniverb": "0.3.1-experimental",
     "tapeecho": "0.2.1-experimental",
@@ -73,7 +73,8 @@
     "bounce": "0.5.0-experimental",
     "cx-osc": "0.1.0-experimental",
     "pickup-free-loop": "0.1.0-experimental",
-    "play-start": "0.2.0-experimental"
+    "play-start": "0.2.0-experimental",
+    "beat-scope": "0.1.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
@@ -109,8 +110,8 @@
       "sha256": "a2e0a6c8ec64d2857cc711589f578b9990f82c0dcbca0a226bddc5514588c4c0"
     },
     "requested-packages.json": {
-      "bytes": 1797225,
-      "sha256": "7a90f685e2ba2ec8f1ad92734e4a5c387f5bde41801721c53529f35cf78db179"
+      "bytes": 1811079,
+      "sha256": "461ae9493a01f1701c5fe7e18866944e2caf376ff39602b88c3b340011b350d5"
     },
     "utility-packages.json": {
       "bytes": 11735,
