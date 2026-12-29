@@ -32,6 +32,16 @@ Resting (0.2.1), 19 checks, all passing: with no star stock's bytes are back at 
 
 The POST and PRE checks were run again on 0.2.1.
 
+Scenes and Parts (0.2.1, `ot_emu` with its DSPs running, a sequence playing on T1; keys pressed as on the panel):
+
+- PRE and POST stars on one track at once: POST cuts at the A end, PRE at the B end, open in between.
+- Scene copy and paste bring a star into an empty scene, and it cuts at once. Scene clear takes it out and the track is open again. The scene's rows come out byte for byte the same.
+- MIN* on both sides leaves the track silent over the whole fader, as MIN on both does on stock.
+- Part changes while playing, 24 in a row included, with the fader resting at an end: each Part's own cut is there straight away, and a Part without a star fades as without the module. A star set in Part 2 leaves Part 1 alone.
+- Part SAVE, then changed, then RELOAD: all 16 scenes come back and cut as before.
+- A pattern change that brings another Part brings its cut.
+- With every star cleared it rests; a Part RELOAD that brings stars back wakes it.
+
 Saving: stars set on T1, SAVE PROJECT, changed, RELOAD PROJECT. The stars come back from the card and cut as before, for POST (5 checks) and PRE (6).
 
 ## On the unit (29 December 2026)
@@ -61,5 +71,6 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - Worst-case cycles, and the cost with stars on all eight tracks.
 - The test procedure (`npm run test:procedure`) and a released base on the unit.
 - By ear: MAX* and MIN* together on one track's XVOL; PRE and POST stars on one track at once; POST on 0.2.1.
-- The CUE output, recorders, a Part change, scene clear, copy and paste, Part Save and Reload, and parameter locks or LFOs on the same track.
+- On the unit: a Part change, scene clear, copy and paste, Part Save and Reload (emulator only so far).
+- Anywhere: the CUE output, recorders, and parameter locks or LFOs on the same track.
 - A MKI.
