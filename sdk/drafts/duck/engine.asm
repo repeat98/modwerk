@@ -4,7 +4,8 @@
 init:
         clr     a
         move    a,x:(r7)
-        move    a,x:(r7+1)
+        move    #>$8000,x0
+        move    x0,x:(r7+1)
         move    a,x:(r7+4)
         move    a,x:(r7+5)
         rts
@@ -73,6 +74,7 @@ joined:
         clr     b
         move    b,x:(r7+5)
 normal:
+        move    x:(r7+1),y0
         move    a1,x:(r7+1)
         lsl     #8,a
         move    a1,x0
@@ -152,13 +154,17 @@ settle:
         move    x:(r7+2),a
         bra     ramp
 held:
-; Set the gain before processing the first sample, including partial blocks.
+; Only a fresh start or wrap gets an immediate cut. Smooth live edits.
+        move    x:(r7+1),b
+        cmp     y0,b
         move    x:(r7+2),a
+        bge     ramp
         move    a,x:(r7)
         bra     ramp
 stopped:
         clr     a
-        move    a,x:(r7+1)
+        move    #>$8000,x0
+        move    x0,x:(r7+1)
         move    a,x:(r7+4)
         move    a,x:(r7+5)
 recovered:

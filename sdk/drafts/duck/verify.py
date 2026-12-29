@@ -16,16 +16,20 @@ def reference(phases, knobs):
     amount, hold, release, rate = knobs
     period = 8192 << rate
     reduction = 0
+    previous = period
     for phase in phases:
         at = phase % period
         percent = at * 100 / period
         if percent < hold:
-            target = reduction = amount/100
+            target = amount/100
+            if at < previous:
+                reduction = target
         elif percent < hold + release:
             u = (percent - hold) / release
             target = amount/100 * (1 - u*u*(3 - 2*u))
         else:
             target = 0
+        previous = at
         if percent > 95 and hold + release:
             u = min(1, (percent-95)/4)
             target += (amount/100-target)*u*u*(3-2*u)
@@ -97,6 +101,12 @@ def check():
             held = G.Instance(*noise, (100, 50, 25, 0))
             out = G.run(asm, [held], image=asm.image(x=stream(phase=phase))).outputs[0]
             gate(f"Silent from first sample at {phase}", all(not any(ch) for ch in out))
+        for name, initial in [('AMT', (0, 100, 0, 1)), ('HOLD', (100, 0, 0, 1))]:
+            edit = G.Instance([4000000]*1024, knobs=initial, rows={16: (100, 100, 0, 1)})
+            samples = G.run(asm, [edit], image=asm.image(x=stream(phase=4096))).outputs[0][0]
+            gate(f"Smooth {name} edit inside HOLD", samples[255] == 4000000
+                 and samples[256] < samples[255] and samples[-1] == 0
+                 and max(abs(a-b) for a,b in zip(samples,samples[1:])) <= 62501)
         loud = G.Instance(*noise, (100, 0, 100, 0))
         result = gate.two_seeds("Dirty state", asm, [loud], x=stream())
         gate("Full attenuation on both channels", all(not any(ch[-256:]) for ch in result.outputs[0]))
