@@ -1,3 +1,47 @@
+# DUCK 0.5.0-experimental
+
+## Offline measurements, 2026-12-29
+
+USB draft SHA-256 `3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8`, 5904 bytes, ABI 9. The offline procedure passed software checks, package identification and the DSP cost model. No emulator or hardware run for this revision yet.
+
+- Run `python3 -B generate.py --check` and `python3 -B verify.py` in the draft with the SDK toolchain. The host now checks entry on step six, the final swing bit under an eight-step master and continuity through odd-length loops. The DSP tests step AMT and HOLD at a fixed phase on a 4,000,000-count input. The first changed sample moves by at most 62,501 counts. Both edits reach silence. The initial cut and the first block after a wrap still pass the silence checks.
+- Run `python3 -B perf.py` in the same directory. See [the record](evidence/performance.json) for the phase, split and control cases. One shared 225-word program uses six X words per slot, up to 48 per core or 96 across 16 slots. No delay region. Eight simultaneous voices on one simulated core test memory and execution only. The physical unit determines how many can be admitted.
+- Stock reference from the SDK stock benchmark on both local images with a matching null stub. The additional split runs use the same source, 4096 blocks and positions 0 and 4. No audit limits changed.
+
+```text
+npm run --silent perf:audit -- check sdk/drafts/duck/evidence/performance.json --stamp
+✓ record          dsp record for duck@0.5.0-experimental
+✓ cycles          8 x 60 = 480 of 3120 per sample per core (15%), measured 44.9 per instance
+✓ stock benchmark 44.9 vs COMPRESSOR 71.875 (0.62x); the dearest stock effect is 330.75
+✓ stress          8 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang
+
+```
+
+## Audio audit
+
+Run `npm run fx:audit -- plan "$OUT/signals" --tail 1` from the root, `python3 -B perf.py --audit "$OUT"` from the draft, then `npm run fx:audit -- check "$OUT/signals" "$OUT/renders"` from the root. Use an absolute output directory. AMT 100, HOLD 50, REL 50, RATE 1/4 at a fixed 75% phase yields half gain. The table measures a stationary gain. Moving envelopes intentionally add sidebands. The six-second preview rendered identically to 0.4.0 at the documented settings.
+
+```text
+signal                  out dBFS  harmonics  aliasing  residual   DC dBFS   rails  verdict
+tone-1100hz-12db           -18.0      <-140     <-140    -128.5     <-140       0  ok
+tone-1100hz-1db             -7.0      <-140     <-140    -139.6     <-140       0  ok
+tone-2701hz-12db           -18.0      <-140     <-140    -128.5     <-140       0  ok
+tone-2701hz-1db             -7.0      <-140     <-140    -139.6     <-140       0  ok
+tone-5301hz-12db           -18.0      <-140     <-140    -128.5     <-140       0  ok
+tone-5301hz-1db             -7.0      <-140     <-140    -139.6     <-140       0  ok
+tone-9102hz-12db           -18.0      <-140     <-140    -128.5     <-140       0  ok
+tone-9102hz-1db             -7.0      <-140     <-140    -139.6     <-140       0  ok
+idle                    after the input stops: digital silence  OK
+dc                      -60 dBFS DC in, after 1.5 s: DC -66.0 dBFS after 1.5 s (limit -45)  OK
+dc-tone                 -60 dBFS DC in, after 1.5 s: DC -67.1 dBFS after 1.5 s (limit -45)  OK
+```
+
+## Hardware coverage
+
+The earlier 0.4.0 package was heard on MKII T2 FX2 on a 0.8.13 development boot. A later installation on 0.8.13 with eleven other modules survived a power cycle. All twelve saved and active entries matched the intended set with no loader refusals. The LCD images and installation evidence refer only to that build.
+
+For 0.5.0, capture selection and controls again. Check both slots, mid-play entry, live AMT and HOLD jumps, rate changes, swing with shortened master, dual inserts, transport, Part recall and isolation. The multi-instance frame cost, admission, MIDI soak and listening review are pending.
+
 # DUCK 0.4.0-experimental
 
 ## Fade before the beat, 2026-12-29
