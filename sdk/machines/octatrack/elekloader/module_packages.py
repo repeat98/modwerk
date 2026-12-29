@@ -126,7 +126,7 @@ def runs(data, stock):
     return found
 
 
-RUNTIME_SITE_EVENT_LIMIT = 98  # hook words past the core four a package may carry; the base refuses more than it has (ev_trig_key at 101 needs ≥98)
+RUNTIME_SITE_EVENT_LIMIT = 105  # hook words past the core four a package may carry; the base refuses more than it has (ot_envelope_tempo at 108 needs ≥105)
 
 
 def capabilities(data):

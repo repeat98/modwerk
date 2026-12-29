@@ -570,6 +570,53 @@
    "index": 101,
    "event": "ev_trig_key",
    "kind": "call"
+  },
+  {
+   "index": 102,
+   "event": "ot_reserved_102",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 103,
+   "event": "ot_reserved_103",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 104,
+   "event": "ot_reserved_104",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 105,
+   "event": "ev_midi_knob_label",
+   "kind": "call"
+  },
+  {
+   "index": 106,
+   "event": "ot_reserved_106",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 107,
+   "event": "ot_reserved_107",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 108,
+   "event": "ot_envelope_tempo",
+   "kind": "table",
+   "room": 4,
+   "record": 4
   }
  ]
 }
