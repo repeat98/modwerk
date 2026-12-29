@@ -29,8 +29,9 @@
 | Beside other digital voices in one image | not run: no image with another voice module linked |
 | A DLY longer than the hit spacing | not run; by design each hit restarts the wait |
 
-Not tested: the CPU meter on hardware, a project save and power cycle, the FUNC + SRC machine list, a soak. Nobody but the author has listened.
+Not tested: the CPU meter on hardware, a soak. Nobody but the author has listened.
 
 ## By the author
 
 - paulsso played TB21 on his MKII by ear and approved the sound ("lock this in").
+- 29 December 2026, TB21 on the same unit, reported by paulsso: PE WOMP is listed with the toms in FUNC + SRC. He chose it there, saved the project and power-cycled (the unit came up on the flashed DV01). After a fresh RAM boot of TB21 (`rytm_link.py ident`: booted from RAM, image crc 4995f541) the track's machine and knob settings came back and it sounded the same. The first time the unit came back from that RAM boot, it stayed off USB until the cable was replugged.
