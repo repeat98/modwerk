@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 3,
+  "id": "pe-womp",
+  "name": "Pe Womp",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "paulsso",
+    "credits": [
+      "paulsso"
+    ]
+  },
+  "maintainers": [
+    "paulsso"
+  ],
+  "presentation": {
+    "label": "PE WOMP",
+    "family": "Machine",
+    "summary": "PE WOMP: a bendy tom whose deep, round body swoops up and sags down on every hit, under a tom's attack of noise and a pitched tick, then the Rytm's own analog filter and AMP.",
+    "overview": "A digital tom built from nine decaying sines of a heavy drum skin, harmonic and struck soft, so the body is dark and round and closes like a wah as its overtones fade. On every hit its pitch swoops up and sags down (the womp): DEP sets how far (up 6 and down 10 semitones at 64, twice that at 127), GLT how fast (8 ms to 0.32 s up, always four times as long down). On top sits a tom's attack, a short band of noise and a pitched tick that drops an octave into place: ATK sets its level, SNP its tone. DLY holds the body back up to 200 ms after the attack. The voice then goes through the track's own analog filter, AMP and OVR.",
+    "highlights": [
+      "A deep, round tom body whose pitch swoops up and sags down on every hit.",
+      "DEP and GLT: how far and how fast the womp bends.",
+      "A tom's attack of noise and a pitched tick, its level and tone on ATK and SNP.",
+      "DLY: the body up to 200 ms after the attack."
+    ],
+    "usage": [
+      "Select the LT track, press FUNC + SRC, choose PE WOMP and press YES. Play the pad: the default womp.",
+      "Turn DEP to 127 and GLT up to 100 for a long, deep swoop; DEP 0 for a plain tom.",
+      "Turn ATK up and SNP up for a sharper, brighter attack; ATK 0 leaves the body and a soft thud.",
+      "Set DLY to 60 for a flam between the attack and the body."
+    ]
+  },
+  "access": {
+    "location": "The machine list of any track: PE WOMP, with the toms. Its SYNTH page.",
+    "steps": [
+      "Select a track and press FUNC + SRC.",
+      "Choose PE WOMP and press YES.",
+      "On the SYNTH page: TUN, DEP, ATK, DEC, DLY, GLT, SNP and LEV."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices.",
+      "Every knob is taken at the hit: turning one changes the next hit, not the one ringing."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "machine:38",
+      "ui:SYNTH page of the PE WOMP machine"
+    ]
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured on hardware yet",
+      "method": "unmeasured",
+      "conditions": "rytm-emu only (not hardware evidence): 8 voices with every knob at its dearest, 2.1 % of the audio block mean, 4.8 % at the dearest block (build TB21)."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: the fixed-point voice against the float model (tools/host_test.c, tools/compare.py). On the developer's MKII: played by ear from RAM (TB21). The test procedure has not been run yet."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Pe Womp thumbnail",
+      "alt": "Placeholder thumbnail for Pe Womp",
+      "credit": "paulsso",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
