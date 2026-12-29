@@ -5,10 +5,11 @@
         .set    SLICE, 6
         .text
 
-/* Z set: d0 is SLICE or stands for it. Keeps every register but the flags. */
+/* Z set: d0 is SLICE or stands for it. Keeps every register but the flags. A stock type (0-6) answers at once: two of
+ * these places run in the audio frame. */
 is_slice:
         cmpi.l  #SLICE,%d0
-        beq.s   1f
+        bls.s   1f
         lea     -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
         move.l  %d0,-(%sp)
