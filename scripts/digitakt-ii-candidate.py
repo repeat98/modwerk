@@ -44,15 +44,15 @@ def candidate_version(source, requested):
     return requested
 
 
-def machine_recipe(recipe, version):
+def machine_recipe(recipe, version, layout=1):
     if tuple(map(int, version.split('.'))) < (0, 4, 0):
         raise ValueError('USB machines need a distinct candidate version from 0.4.0 onwards.')
     config = json.loads(recipe.read_text())
-    config['usbMachines'] = 1
+    config['usbMachines'] = layout
     recipe.write_text(json.dumps(config, indent=2) + '\n')
 
 
-def verify(package, machines=False):
+def verify(package, machines=0):
     symbols = set(package['symbols'])
     blocked = {'mw_link_ramboot_go', 'dt2_test_machine', 'mw_link_held', 'mw_set_store_test',
                'mw_link_program', 'mw_link_key', 'mw_link_enc'}
@@ -63,7 +63,7 @@ def verify(package, machines=False):
         expected.update(players)
     else:
         blocked.update(players)
-    if package['build'].get('dt2_machine_preview') != (1 if machines else None):
+    if package['build'].get('dt2_machine_preview') != (machines or None):
         raise ValueError('Controller and USB machine receiver must be built together.')
     if symbols & blocked or expected - symbols:
         raise ValueError('Unexpected controller functions in the candidate.')
@@ -101,14 +101,17 @@ def main():
     parser.add_argument('--stock', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--version', help='Try the next base version in the private copy only.')
-    parser.add_argument('--usb-machines', action='store_true',
-                        help='Include the standalone USB machine loader in this private rehearsal.')
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument('--usb-machines', dest='machine_layout', action='store_const', const=1,
+                        help='Rehearse the two-slot USB machine receiver.')
+    layout.add_argument('--shared-usb-machines', dest='machine_layout', action='store_const', const=2,
+                        help='Rehearse the four-slot USB machine receiver.')
     parser.add_argument('--preview-module', type=Path,
                         help='Also build a machine from a local source folder for vite --mode dt2-preview.')
     args = parser.parse_args()
     cache = ROOT / 'node_modules/.cache/dt2-fx-preview.json'
-    if args.preview_module and (not args.usb_machines or cache.exists()):
-        parser.error('Use --usb-machines and a free local preview cache (node_modules/.cache/dt2-fx-preview.json).')
+    if args.preview_module and (not args.machine_layout or cache.exists()):
+        parser.error('Choose a USB machine receiver and a free local preview cache (node_modules/.cache/dt2-fx-preview.json).')
     stock, out = args.stock.resolve(strict=True), args.out.resolve()
     if out == ROOT or ROOT in out.parents or out.exists():
         parser.error('Choose a new private directory outside the checkout.')
@@ -123,9 +126,9 @@ def main():
         (tree / 'node_modules').symlink_to(ROOT / 'node_modules', target_is_directory=True)
         version = candidate_version(tree / MACHINE / 'elekloader/base/version.c', args.version)
         recipe = tree / MACHINE / 'elekloader/base.json'
-        if args.usb_machines:
-            machine_recipe(recipe, version)
-        machines = json.loads(recipe.read_text()).get('usbMachines') == 1
+        if args.machine_layout:
+            machine_recipe(recipe, version, args.machine_layout)
+        machines = json.loads(recipe.read_text()).get('usbMachines', 0)
         build = tree / 'candidate'
         subprocess.run(['node', 'scripts/python.mjs', '-B', 'scripts/machine-base.py', 'digitakt-ii',
                         '--stock', stock, '--write', '--out', build], cwd=tree, check=True)
@@ -144,7 +147,7 @@ def main():
         note = {'revision': head, 'version': version, 'base': binding, 'image': digest, 'run': linked['run'],
                 'size': image.stat().st_size, 'file': image.name, 'slots': 14, 'installed': 0}
         if machines:
-            note['usbMachines'] = 1
+            note['usbMachines'] = machines
         (build / 'candidate.json').write_text(json.dumps(note, indent=2) + '\n')
         preview = machine_preview(args.preview_module.resolve(strict=True), note) if args.preview_module else None
         out.mkdir(mode=0o700, parents=True)

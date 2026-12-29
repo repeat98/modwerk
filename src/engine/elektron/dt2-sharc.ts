@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { machineSlots, machineReady } from './dt2-machine-slots.ts'
+import { machineReady, type Dt2MachineSlot } from './dt2-machine-slots.ts'
 import { unpackSection } from '../aplib.ts'
 import { classifySection, packedStream } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
@@ -259,10 +259,10 @@ export type Dt2MachinePlayer = { type: number; entry: number }
  * one 48-bit slot per type); every other voice, and a voice whose slot is empty, goes to the stock player the pass
  * chose, unchanged. The word at `dataAddress + 4 * 6` (DT2_MACHINE_STOCK_PLAYER) says which (0: 0x1c4ecf, 1: 0x1c5576),
  * so a player renders through the same one. */
-function dispatcherSource(codeAddress: number, dataAddress: number, slotsAddress: number, usb: boolean): string {
+function dispatcherSource(codeAddress: number, dataAddress: number, slotsAddress: number, machineSlots: readonly Dt2MachineSlot[]): string {
   const guard = (k: number) => {
     const index = machineSlots.findIndex(slot => slot.type === DT2_FIRST_ADDED_TYPE + k)
-    return !usb || index < 0 ? '' : `  R0 = DM(${machineReady / 4 + index})
+    return index < 0 ? '' : `  R0 = DM(${machineReady / 4 + index})
   R0 = PASS R0
   IF EQ JUMP stock
 `
@@ -317,7 +317,7 @@ ${restore}
  * save area and voice table at `dataAddress`, and fills the registry slots at `slotsAddress`: a registered player's
  * slot jumps to its entry, the others to the stock path. A player is entered and returns exactly as the stock player. */
 export async function planDt2MachinePlayers(
-  stock: Uint8Array, codeAddress: number, dataAddress: number, slotsAddress: number, players: readonly Dt2MachinePlayer[], typesAddress: number, usb = false,
+  stock: Uint8Array, codeAddress: number, dataAddress: number, slotsAddress: number, players: readonly Dt2MachinePlayer[], typesAddress: number, machineSlots: readonly Dt2MachineSlot[] = [],
 ): Promise<Dt2RenderPlan> {
   if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
   if (new Set(players.map(p => p.type)).size !== players.length ||
@@ -330,17 +330,17 @@ export async function planDt2MachinePlayers(
   if (altGuard !== ALT_PLAYER_CALL_GUARD) throw new Error('SHARC second player call guard mismatch: ' + altGuard)
   const data = new Uint8Array(4 * (8 + 32))
   for (let voice = 0; voice < 32; voice++) new DataView(data.buffer).setUint32(4 * (8 + voice), typesAddress + 4 * (voice >> 1), true)
-  const { blocks: code, symbols } = assembleSharc(dispatcherSource(codeAddress, dataAddress, slotsAddress, usb))
+  const { blocks: code, symbols } = assembleSharc(dispatcherSource(codeAddress, dataAddress, slotsAddress, machineSlots))
   if (code.length !== 1) throw new Error('Unexpected SHARC dispatcher layout')
   const slots = new Uint8Array(SLOT_BYTES * DT2_ADDED_TYPES)
   for (let k = 0; k < DT2_ADDED_TYPES; k++) {
     const player = players.find(p => p.type === DT2_FIRST_ADDED_TYPE + k)
-    const machine = usb && machineSlots.find(s => s.type === DT2_FIRST_ADDED_TYPE + k)
+    const machine = machineSlots.find(s => s.type === DT2_FIRST_ADDED_TYPE + k)
     if (machine && player) throw new Error('A USB machine type cannot also have a linked player')
     slots.set(slotJump(machine ? programCounter(machine.start) : player ? player.entry : symbols.get('empty')!), SLOT_BYTES * k)
   }
   const allocations = [{ address: codeAddress, bytes: code[0].bytes }, { address: dataAddress, bytes: data }, { address: slotsAddress, bytes: slots }]
-  if (usb) allocations.push({ address: machineReady, bytes: new Uint8Array(machineSlots.length * 4) })
+  if (machineSlots.length) allocations.push({ address: machineReady, bytes: new Uint8Array(machineSlots.length * 4) })
   checkAllocations(allocations)
   return {
     sites: [
@@ -704,7 +704,7 @@ export type Dt2InsertEffect = number | {
 export type Dt2InsertOptions = {
   /** The independently installed sound-chip packages, with initially empty slots. */
   packages?: boolean
-  usbMachines?: boolean
+  usbMachines?: readonly Dt2MachineSlot[]
   stack?: { address: number; bytes?: number }
   /** Send slots: stock's three send calls go through the base, which runs a send's chosen effect (its row's number) on
    * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then

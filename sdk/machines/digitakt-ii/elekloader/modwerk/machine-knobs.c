@@ -15,6 +15,9 @@
  */
 #include <stdint.h>
 #include <mk2/machines.h>
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "../base/machine-packages.h"
+#endif
 
 #define PARAMS ((uint32_t *)0x4020f59cu)  /* 275 rows of 0x3c bytes */
 #define PARAM_ROWS 275u
@@ -76,12 +79,22 @@ static uint32_t shown;                     /* the added type whose names the row
 typedef void formatter_fn(int32_t value, char *out);
 #define COPY_TEXT ((void (*)(char *, const char *))0x40000e82u)
 static const char *const *shown_values[DT2_MACHINE_KNOBS];
+#ifdef MODWERK_MACHINE_PACKAGES
+static const dt2_player_value *usb_values[DT2_MACHINE_KNOBS];
+#endif
 static formatter_fn *stock_formatter[DT2_MACHINE_KNOBS];
 
 static void format(uint32_t knob, int32_t value, char *out)
 {
     const char *const *names = shown_values[knob];
     const int32_t index = value >> 8;
+#ifdef MODWERK_MACHINE_PACKAGES
+    const dt2_player_value *values = usb_values[knob];
+    if (values && index >= 0 && (uint32_t)index < DT2_PLAYER_VALUES && values[index][0]) {
+        COPY_TEXT(out, values[index]);
+        return;
+    }
+#endif
     if (names && index >= 0) {
         int32_t n = 0;
         while (names[n] && n < index) {
@@ -159,7 +172,12 @@ void core_machine_knob_names(uint32_t type)
             ++saved_count;
             row[ROW_NAME] = (uint32_t)k->name;
             row[ROW_SHORT] = (uint32_t)(k->label ? k->label : k->name);
+#ifdef MODWERK_MACHINE_PACKAGES
+            usb_values[knob] = dt2_player_values(machine, knob);
+            if (k->values || usb_values[knob]) {
+#else
             if (k->values) {
+#endif
                 shown_values[knob] = k->values;
                 stock_formatter[knob] = (formatter_fn *)row[ROW_FORMATTER];
                 row[ROW_FORMATTER] = (uint32_t)FORMATTERS[knob];

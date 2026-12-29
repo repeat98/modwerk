@@ -4,6 +4,7 @@ import { buildDt2RenderSection, unpackDt2SharcSection, type Dt2RenderPlan } from
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
+import { machineSlots, sharedMachineSlots } from '../elektron/dt2-machine-slots'
 import { DIGITAKT_MK2 } from '../elektron/devices'
 import { DT2_BASE_SHARC, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
 
@@ -142,13 +143,24 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
 
   it('reserves the private USB slots, starts both disabled and rejects linked aliases', async () => {
     const stock = sharc()
-    const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000], true))!
+    const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000], machineSlots))!
     expect(block(plan, 0x200c0fc0)).toEqual(new Uint8Array(8))
     expect(slot(plan, DT2_BASE_SHARC.playerSlots, 1)).toEqual(jump(sharcProgramCounter(0x200e0000)))
     expect(slot(plan, DT2_BASE_SHARC.playerSlots, 2)).toEqual(jump(sharcProgramCounter(0x200e8000)))
-    await expect(planDt2MachineParts(stock, [{ module: 'test', type: 9, standsFor: 0 }], [], [], true)).rejects.toThrow(/reserved/)
+    await expect(planDt2MachineParts(stock, [{ module: 'test', type: 9, standsFor: 0 }], [], [], machineSlots)).rejects.toThrow(/reserved/)
     const part = { ...fixture, allocations: [{ address: 0x200dfffc, bytes: new Uint8Array(8), code: true }] }
-    await expect(planDt2MachineParts(stock, [], [part], [], true)).rejects.toThrow(/reserved/)
+    await expect(planDt2MachineParts(stock, [], [part], [], machineSlots)).rejects.toThrow(/reserved/)
+  })
+
+  it('reserves the added USB types only on the four-slot base', async () => {
+    const stock = sharc()
+    const plan = (await planDt2MachineParts(stock, [], [], [], sharedMachineSlots))!
+    expect(block(plan, 0x200c0fc0)).toEqual(new Uint8Array(16))
+    for (const { type, start } of sharedMachineSlots)
+      expect(slot(plan, DT2_BASE_SHARC.playerSlots, type - 7)).toEqual(jump(sharcProgramCounter(start)))
+    const linked = [{ module: 'test', type: 7, standsFor: 0 }]
+    expect(await planDt2MachineParts(stock, linked, [], [], machineSlots)).toBeTruthy()
+    await expect(planDt2MachineParts(stock, linked, [], [], sharedMachineSlots)).rejects.toThrow(/reserved/)
   })
 
   it('refuses a set whose stock section is not the pinned one', async () => {

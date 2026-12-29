@@ -90,6 +90,13 @@ python3 -B sdk/machines/digitakt-ii/tools/build_package.py "$MODULE" --machine-p
 shasum -a 256 "$PRIVATE/machine.mwrm"
 ```
 
+Use `MODWERK_DT2_MACHINE_PREVIEW=2` for the shared development receiver.
+It retains Analog Drums (type 8) and LOOP (type 9) and adds ONESHOT XF
+(type 10, `0x200f1000`–`0x200f3000`) and Granello
+(type 7, `0x200f3000`–`0x200f8000`). Range ends are exclusive.
+Type 7 takes the place of the linked development test machine in this build.
+The older two-slot preview still uses `MODWERK_DT2_MACHINE_PREVIEW=1`.
+
 1. Start with the assigned slot EMPTY. Test the package in RAM over USB MIDI.
    Verify the active package hash and wait for the sound chip's final
    acknowledgement before selecting the machine in SRC.

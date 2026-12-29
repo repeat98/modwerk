@@ -5,6 +5,7 @@
 // part needs and composes the part into a render plan beside the machines' (composeDt2MachineBuild), so the website and
 // scripts/link-image.mjs make the same image from the same base package.
 import { FX_DEV_TAGS, FX_START, FX_END, FX_L1, FX_L1_END, FX_TAGS, FX_WIDE, fxSlot } from '../elektron/dt2-fx-slots.ts'
+import type { Dt2MachineSlot } from '../elektron/dt2-machine-slots.ts'
 import { DT2_L1_FREE, DT2_SEND_CHANNEL, DT2_SENDS, planDt2Inserts, type Dt2InsertEffect, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
 
 /** Where the insert effects live on the sound chip (byte addresses). L2 from 0x20020000 to 0x200c0000 is free of stock's
@@ -138,7 +139,7 @@ const inside = (r: { start: number; end: number }, from: number, to: number) => 
  * receiver goes to the base's (planDt2MachineParts). Every range is checked against its place in DT2_INSERT_SHARC: the
  * dispatcher's code and data, the effects' code and statics, their state in L1's free tail or in L2's state range, and
  * no two overlapping. */
-export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart, usbMachines = false): Promise<Dt2RenderPlan> {
+export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart, usbMachines: readonly Dt2MachineSlot[] = []): Promise<Dt2RenderPlan> {
   const S = DT2_INSERT_SHARC
   if (part.version === 3 || part.version === 4) {
     const extended = part.version === 4

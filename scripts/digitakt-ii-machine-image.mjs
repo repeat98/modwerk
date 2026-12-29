@@ -3,10 +3,10 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { assembleSharc, sharcProgramCounter } from '../src/engine/elektron/sharc-asm.ts'
-import { machineSlots } from '../src/engine/elektron/dt2-machine-slots.ts'
+import { sharedMachineSlots } from '../src/engine/elektron/dt2-machine-slots.ts'
 
 export function machineImage(source, type, entry) {
-  const slot = machineSlots.find(s => s.type === type)
+  const slot = sharedMachineSlots.find(s => s.type === type)
   if (!slot) throw new Error('Unassigned USB machine slot')
   const { start, end } = slot
   const { blocks, symbols } = assembleSharc(source)

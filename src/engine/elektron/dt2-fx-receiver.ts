@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { machineReady, machineSlots } from './dt2-machine-slots.ts'
+import { machineReady, type Dt2MachineSlot } from './dt2-machine-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
 import { FX_LAST_BYTES, FX_L1_END, FX_SCAT_OFFSET, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
 
@@ -44,7 +44,7 @@ ${wait}
 // Only the insert receiver's saved registers and the caller's free ones are used.
 // R2 is relative to FX_START. Only an aligned block wholly inside an
 // assigned slot is writable. Require a reset and the complete fixed image.
-function machinePackets() {
+function machinePackets(machineSlots: readonly Dt2MachineSlot[]) {
   return machineSlots.map(({ start, end }, i) => `
   R4 = ${start - FX_START}
   COMP(R2, R4)
@@ -63,7 +63,8 @@ function machinePackets() {
 nextmachine${i}:`).join('')
 }
 
-export function fxReceiver(base: number, reply: number[], reset: string, extended = false, usb = false) {
+export function fxReceiver(base: number, reply: number[], reset: string, extended = false, machineSlots: readonly Dt2MachineSlot[] = []) {
+  const usb = machineSlots.length > 0
   const token = base + FX_TAGS.length + Number(extended), cursor = token + 1, total = token + 2
   // Hash both incoming and stored words. The write acknowledgement includes
   // the checksum, position and token, so a lost reply only retries its packet.
@@ -100,7 +101,7 @@ ${hash('fxhash', 11)}
   R3 = DM(M0, I0)
   R4 = ${usb ? '0xfff0001f' : '0xfff8001f'}
   R4 = R2 AND R4
-  IF NE JUMP done${usb ? machinePackets() : ''}
+  IF NE JUMP done${usb ? machinePackets(machineSlots) : ''}
   R4 = ${FX_SCAT_OFFSET + FX_BYTES + (extended ? FX_LAST_BYTES : 0)}
   COMP(R2, R4)
   IF GE JUMP done${extended ? `

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #define MODWERK_FX_PACKAGES
 #define MODWERK_MACHINE_PACKAGES
@@ -12,7 +13,7 @@ const uint32_t dt2_fx_ids[DT2_FX_SLOTS] = {0};
 const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT] = {0};
 uint8_t core_fx_insert[16], core_fx_send[3];
 unsigned int core_voice_lead(unsigned int track) { return track; }
-void core_machine_forget_knobs(uint32_t type) { assert(type == 8 || type == 9); }
+void core_machine_forget_knobs(uint32_t type) { assert(type >= 7 && type <= 10); }
 uint32_t modwerk_machine_mask(void) { return 0; }
 void modwerk_machine_unmask(uint32_t s) { (void)s; }
 
@@ -38,7 +39,7 @@ static const struct mu_backend *loader = &modwerk_runtime_backend;
 
 int main(int argc, char **argv)
 {
-    assert(argc == 2);
+    assert(argc == 6);
     FILE *f = fopen(argv[1], "rb");
     assert(f);
     size_t size = fread(bytes, 1, sizeof(bytes), f);
@@ -48,10 +49,18 @@ int main(int argc, char **argv)
     assert(length > 4008 && length < size - 96u);
     const uint8_t *image = bytes + 96;
     const unsigned type = word(image + length - 20);
-    assert(type == 8 || type == 9);
-    const unsigned slot = type - 8, index = DT2_FX_SLOTS + slot;
-    const unsigned n = slot ? 0x9000u : 0x8000u;
-    const unsigned start = slot ? 0xc3000u : 0xbb000u;
+    const unsigned slot = (unsigned)strtoul(argv[2], 0, 0), index = DT2_FX_SLOTS + slot;
+    const unsigned n = (unsigned)strtoul(argv[3], 0, 0);
+    const unsigned start = (unsigned)strtoul(argv[4], 0, 0) - 0x20025000u;
+    if (argv[5][0] == '0') {
+        assert(type == 7 || type == 10);
+        assert(!dt2_player_slot(word(bytes + 28)) && !dt2_player_record(type));
+        assert(loader->enter(0) && !loader->prepare(0, bytes, size));
+        assert(loader->discard(0) && loader->leave(0) && !modwerk_runtime_active());
+        puts("refused");
+        return 0;
+    }
+    assert(dt2_player_slot(word(bytes + 28)) == slot + 1u);
     const uint8_t *engine = image + length - n - 24;
     uint16_t h[8] = {0};
     uint32_t p[16], retry[16];
@@ -84,7 +93,11 @@ int main(int argc, char **argv)
     assert(modwerk_runtime_active() == 1 && images[index] && images[index] != engine);
     assert(!dt2_player_enabled(word(bytes + 28)));
     assert(!machine_wire_needed());
-    assert(dt2_player_wire_type(type) == 0 && dt2_player_wire_type(7) == 7);
+    assert(dt2_player_wire_type(type) == 0);
+#ifndef MODWERK_DT2_SHARED_MACHINE_SLOTS
+    assert(dt2_player_wire_type(7) == 7);
+#endif
+    assert(dt2_fx_status() == (0xd0000000u | (1u << slot)));
     assert(dt2_fx_packet(h, p) && !p[3] && p[2] == start);
     ack(h, p);
     for (unsigned at = 0; at < n; at += 32) {
@@ -105,6 +118,9 @@ int main(int argc, char **argv)
     const struct dt2_machine *record = dt2_player_record(type);
     const char *name = record->strings[0];
     assert(record->type == type && !strcmp(name, (const char *)engine - sizeof(struct labels)));
+    const dt2_player_value *values = dt2_player_values(record, 0);
+    assert(values && !strcmp(values[0], "ONE") && !strcmp(values[1], "TWO") && !values[2][0]);
+    assert(!dt2_player_values(record, 1));
     assert(!images[index] && !pending && !failed);
     /* Undo during transfer invalidates the token, player and engine pointer. */
     assert(loader->enter(0) && loader->prepare(0, bytes, size));
@@ -117,7 +133,7 @@ int main(int argc, char **argv)
     for (unsigned i = 1; i < RETRIES; ++i) assert(dt2_fx_packet(h, p));
     assert(!dt2_fx_packet(h, p) && failed && !images[index] && !dt2_fx_ready);
     assert(!machine_wire_needed());
-    assert(dt2_fx_status() & 0x0fffffffu);
+    assert(dt2_fx_status() == (0xd0000000u | (1u << (16u + slot))));
     struct runtime_dsp none = {0};
     const struct runtime_module *m = modwerk_runtime_module(0);
     assert(m);
@@ -128,6 +144,7 @@ int main(int argc, char **argv)
     assert(!strcmp(name, (const char *)engine - sizeof(struct labels)));
     assert(!resident[slot].frame && !resident[slot].views);
     assert(dt2_player_wire_type(type) == 0 && dt2_player_record(type) != record);
+    assert(!dt2_player_values(dt2_player_record(type), 0));
     assert(!machine_wire_needed());
     puts("ok");
 }

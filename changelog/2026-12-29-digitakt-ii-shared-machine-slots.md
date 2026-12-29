@@ -1,0 +1,1 @@
+- Digitakt II development builds can reserve USB machine slots for Granello and ONESHOT XF alongside Analog Drums and LOOP.

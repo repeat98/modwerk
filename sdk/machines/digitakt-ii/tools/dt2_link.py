@@ -446,8 +446,8 @@ def installed(port):
 
 
 def wait_ready(port, activating=False, machine=False):
-    """Wait for the sound chip, including the two development machine slots.
-    Word 21 returns from D to E on the last acknowledgement. Word 22 is
+    """Wait for the sound chip, including the development machine slots.
+    Word 21 returns to the effect layout on the last acknowledgement. Word 22 is
     just a send cursor, even when it reports the complete byte count.
     """
     end = time.monotonic() + 5
@@ -457,14 +457,16 @@ def wait_ready(port, activating=False, machine=False):
             sys.exit('this base cannot confirm +Drive saves')
         state = get32(ident, 90)
         fx = get32(ident, 100) if len(ident) >= 105 else 0
+        shared_slots = len(ident) >= 115 and get32(ident, 110) & 8
+        pending_mask = 0xf if shared_slots else 0x3
         if fx >> 28 == 0xd:
-            if fx & 0x0ffffffc:
+            if fx & (0x0fffffff ^ pending_mask):
                 sys.exit('the sound chip could not load a machine')
-            if not (fx & 3):
+            if not (fx & pending_mask):
                 sys.exit('missing machine acknowledgement')
             time.sleep(0.1)
             continue
-        if machine and fx >> 28 != 0xe:
+        if machine and fx >> 28 != 0xe and not (shared_slots and fx >> 30 == 2):
             sys.exit('missing machine acknowledgement')
         bits = 15 if fx >> 30 == 2 else 14 if fx >> 28 == 14 else 0
         mask = (1 << bits) - 1

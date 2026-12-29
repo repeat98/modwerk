@@ -97,7 +97,8 @@ def machine_image(folder, document, release):
         raise ValueError('A USB machine needs one player and one machine record.')
     player = players[0]
     number = player['type']
-    if (type(number) is not int or {8: 'analog-drums', 9: 'elastic'}.get(number) != folder.name
+    names = {7: 'granello', 8: 'analog-drums', 9: 'elastic', 10: 'oneshot-xfade'}
+    if (type(number) is not int or names.get(number) != folder.name
             or [c for c in document.get('claims', []) if c.startswith('machine:')] != ['machine:%d' % number]
             or document.get('derive') or document['contribute'][0]['to'] != 'core_machines'):
         raise ValueError('Player, machine type and claim must match.')
@@ -155,15 +156,20 @@ def machine_labels(image, record, number, offsets):
     return b''.join(names)
 
 
-def machine_package(controller, number, player, name):
-    """Wrap the existing core-hook image in ABI 9. Old bases reject the feature before switching."""
-    if controller[:8] != b'MWRM\0\4\0\0':
-        raise ValueError('Expected controller with core hooks only.')
-    length, bss, count, hooks, sites, module = struct.unpack_from('>6I', controller, 8)
-    if sites or hooks != 4 or length < 16 or len(controller) != 48 + length + 4*count:
+def machine_package(units, cross, work, number, player, name):
+    """Build the core-hook image and its machine record as an ABI 9 package."""
+    spec = importlib.util.spec_from_file_location('runtime_c_codegen', ROOT / 'sdk/runtime/m68k_codegen.py')
+    codegen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(codegen)
+    objects = [work / f'machine-{i}.o' for i in range(len(units))]
+    for source, obj in zip(units, objects):
+        subprocess.run([cross + 'gcc', *build.CFLAGS, *codegen.FLAGS, '-c', str(source), '-o', str(obj)], check=True)
+    codegen.check_mcf54455(objects, cross + 'objdump')
+    image, symbols, bss, offsets = build.link_units(objects, cross, 0, work)
+    hooks = [symbols.get(name, build.NONE) for name in build.HANDLERS]
+    length = len(image)
+    if length < 16:
         raise ValueError('Unexpected machine controller layout.')
-    image = controller[48:48+length]
-    offsets = struct.unpack_from('>%dI' % count, controller, 48+length)
     # Only the assembly descriptor has this tag followed by a relocated record.
     markers = [o - 4 for o in offsets if o >= 4 and image[o-4:o] == b'DMC2']
     if len(markers) != 1 or markers[0] % 4:
@@ -181,9 +187,9 @@ def machine_package(controller, number, player, name):
                + struct.pack('>6I', magic, number, length, bss, frame, marker + 12))
     if len(payload) > 131072 or len(offsets) > 2048:
         raise ValueError('Machine exceeds the runtime image or relocation bounds.')
-    head = (b'MWRM' + struct.pack('>HH6I', 9, 0, len(payload), 0, len(offsets), 4, 0, module)
+    head = (b'MWRM' + struct.pack('>HH6I', 9, 0, len(payload), 0, len(offsets), len(hooks), 0, build.module_id(name))
             + bytes(18) + name.encode('ascii').ljust(16, b'\0') + struct.pack('>HIIHH', 1, 0, 0, 0x4000, 0))
-    return head + controller[32:48] + payload + struct.pack('>%dI' % len(offsets), *offsets)
+    return head + struct.pack('>%dI' % len(hooks), *hooks) + payload + struct.pack('>%dI' % len(offsets), *offsets)
 
 
 def recipe(folder, release, machine=False):
@@ -370,8 +376,7 @@ void *memcpy(void *to, const void *from, unsigned long n) {
         build.CFLAGS[:] = cflags + ['-I', str(DT2 / 'include')]
         try:
             if machine:
-                controller = build.build_c(units, cross, folder.name)
-                return machine_package(controller, number, player, folder.name)
+                return machine_package(units, cross, tmp, number, player, folder.name)
             return build.build_c(units, cross, folder.name, raises=raises, subscriptions=[
                 {'event': s['event'], 'fn': s['fn'], 'order': s['order']} for s in tables])
         finally:
