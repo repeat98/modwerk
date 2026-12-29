@@ -706,7 +706,8 @@ CORE1_SEND = f'''4:      move.w 0xfc04501e,%d0           | TCD0 CSR idle, as for
         jmp DONE
 5:      clr.l dl_c1_phase
         jsr mw_stream_complete1
-3:      clr.b %d0                       | the instructions the hook replaced
+3:      jsr mw_envelope_send            | envelope_tempo.s: the records go next, states 4 and 5
+        clr.b %d0                       | the instructions the hook replaced
 '''
 CORE1_STATE1 = f'''
         .text
@@ -766,7 +767,8 @@ def core1(text, args):
         clr.l dl_c1_phase
 ''')
     text = replace(text, '''        clr.w (%a0)
-3:      clr.b %d0                       | the instructions the hook replaced
+3:      jsr mw_envelope_send            | envelope_tempo.s: the records go next, states 4 and 5
+        clr.b %d0                       | the instructions the hook replaced
 ''', '''        clr.w (%a0)
 ''' + CORE1_SEND)
     text = replace(text, '''        .data

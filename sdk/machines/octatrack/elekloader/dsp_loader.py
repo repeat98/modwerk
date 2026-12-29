@@ -31,6 +31,13 @@ INIT, PROC = 0x215, 0x235  # stock's dispatch table: init[32], then proc[32]
 # start of X:$7a92-$7fff, which no payload record loads and nothing writes (docs/OCTATRACK_MORE_EFFECT_IDS.md step 1).
 TABLE_HOME, TABLE_END = 0x7a92, 0x8000
 TABLE_READ = 0x0a71d2      # the opcode word before each read's operand ($215 or $235), six per payload
+# Stock's envelopes take their rate from halfword 31 of the track record, the project's tempo * 24, which every synced
+# effect reads as well: a module could not give the envelopes other times without moving those. They read halfword 1
+# instead, where the base puts the same tempo while the records are sent (envelope_tempo.s, dl_state3), so stock's
+# times are unchanged. The AMP's four reads stay in each payload; the FILTER's one is in its package.
+ENVELOPE_READS = {'A': (0x681, 0x691, 0x69e, 0x6b2), 'B': (0x441, 0x451, 0x45e, 0x472)}
+ENVELOPE_WORDS = {0x027edf: 0x0206df, 0x027ed6: 0x0206d6, 0x0278d4: 0x0200d4}  # x:(r6+$1f) and x:(r0+$1f) -> +$1
+FILTER_READ = (4, 0x20)    # effect id, word of its package
 SAVED = 64                 # the receiver keeps each id's original entries at the head of its table
 # The receiver's packet operations run from the top of each core's FX2 block 3 in the shared window (dsp_receiver.asm,
 # between its window and private markers): past every stock effect's extent ($3da3) and E-Verb's and Mini Verb's
@@ -409,6 +416,15 @@ def recipe(image, device, dsp, assemble, work, probe=None, burn=0, ids=32, burn_
             first = at(0, a) - device.main_load
             sites.append(dict(addr=hex(at(0, a)), stock=image[first:first + 3].hex(), op='bytes', kind='data',
                               new=(TABLE_HOME + (ids if read(0, a) == PROC else 0)).to_bytes(3, 'little').hex()))
+        for a in ENVELOPE_READS[tag]:
+            word = ENVELOPE_WORDS.get(read(0, a))
+            if word is None:
+                raise ValueError('Payload %s: the AMP envelope does not read the tempo at P:%#x.' % (tag, a))
+            first = at(0, a) - device.main_load
+            sites.append(dict(addr=hex(at(0, a)), stock=image[first:first + 3].hex(), op='bytes', kind='data',
+                              new=word.to_bytes(3, 'little').hex()))
+        if stock[FILTER_READ[0]]['words'][FILTER_READ[1]] not in ENVELOPE_WORDS:
+            raise ValueError('Payload %s: FILTER does not read the tempo at its word %#x.' % (tag, FILTER_READ[1]))
         for fx in sorted(stock):
             for table_at, value in ((INIT, null[0]), (PROC, null[1])):
                 first = at(1, table_at + fx) - device.main_load
@@ -463,6 +479,17 @@ def catalog_c(layout, costs, ids=32):
             for fx in range(ids)))
     lines.append('struct code dl_codes[2][%d] = {%s};' % (ids, ', '.join(rows)))
     return '\n'.join(lines) + '\n'
+
+
+def envelope_tempo(catalog, layout):
+    """`catalog` (catalog_c's text, shared or not) with FILTER's envelope reading its own tempo (ENVELOPE_READS): its one
+    word is changed in the unpacked RAM copy the base uploads, so the packed stock words, their fills and the relocation
+    proofs stay stock's."""
+    fx, at = FILTER_READ
+    start = catalog.index('void modwerk_dsp_unpack(void) {\n')
+    end = catalog.index('\n}\n', start)
+    return catalog[:end] + ''.join('\n    stock%d_%d[%d] = %#x; /* the envelope\'s own tempo */' % (
+        n, fx, at, ENVELOPE_WORDS[layout[tag]['words'][fx][at]]) for n, tag in enumerate('AB')) + catalog[end:]
 
 
 def choosers(image, ids=32):

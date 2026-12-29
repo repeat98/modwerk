@@ -483,4 +483,70 @@ typedef void modwerk_ev_knob_turned(unsigned track, unsigned slot, unsigned valu
 /* ev_lfo_setup_store (0x4003932c, take: subscribe a struct modwerk_take): an encoder turn on LFO SETUP (FUNC+LFO) is about to store its new value into the Part. The UI task (LFO SETUP's input layer): short, no firmware call that can block. claims(encoder): 0 PMTR, 1 WAVE, 2 MULT, 3 TRIG, 4 SPD, 5 DEP. The taker's entry gets every register and the stack as at the site: d3 the new value (it may change d3 before the store), a4 the LFO for PMTR (0-2), fp the Part byte (still the old value) and a5 + a4 its battery-backed copy. It replays what the site held (the stock tail below), storing d3 into both, before it returns to stock with rts; it must not jump into the site's bytes. A PMTR value of 30 or more is ot_lfo_pmtr_dest's: a taker stores one only where that table's dial reaches. A taker decides in its claims, which runs at the site before the store with the UI's track (0x100b14cc), Part (0x100b14cf), bank (0x46c82456) and LFO SETUP's list (0x460d1a32: LFO 0-2, 3 DESIGN) current, so it can read the LFO's own bytes and return 0 for a turn it doesn't change; that turn goes to the next record, then to the base. A claims that accepts every turn of an encoder holds that encoder alone. */
 #define MODWERK_EV_LFO_SETUP_STORE 92
 
+/* ot_reserved_93 (table, contribute {"to": "ot_reserved_93", "order", "data"}): never: index 93 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 93 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_93 93
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_94 (table, contribute {"to": "ot_reserved_94", "order", "data"}): never: index 94 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 94 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_94 94
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_95 (table, contribute {"to": "ot_reserved_95", "order", "data"}): never: index 95 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 95 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_95 95
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_96 (table, contribute {"to": "ot_reserved_96", "order", "data"}): never: index 96 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 96 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_96 96
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_97 (table, contribute {"to": "ot_reserved_97", "order", "data"}): never: index 97 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 97 (board claim octatrack/97-99) */
+#define MODWERK_OT_RESERVED_97 97
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_98 (table, contribute {"to": "ot_reserved_98", "order", "data"}): never: index 98 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 98 (board claim octatrack/97-99) */
+#define MODWERK_OT_RESERVED_98 98
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_99 (table, contribute {"to": "ot_reserved_99", "order", "data"}): never: index 99 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 99 (board claim octatrack/97-99) */
+#define MODWERK_OT_RESERVED_99 99
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_100 (table, contribute {"to": "ot_reserved_100", "order", "data"}): never: index 100 is reserved for ev_track_key (#3034), which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 100 (board claim octatrack/100-101) */
+#define MODWERK_OT_RESERVED_100 100
+/* reserved for ev_track_key (#3034): no record, no reader */
+
+/* ot_reserved_101 (table, contribute {"to": "ot_reserved_101", "order", "data"}): never: index 101 is reserved for ev_trig_key (#3034), which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 101 (board claim octatrack/100-101) */
+#define MODWERK_OT_RESERVED_101 101
+/* reserved for ev_trig_key (#3034): no record, no reader */
+
+/* ot_reserved_102 (table, contribute {"to": "ot_reserved_102", "order", "data"}): never: index 102 is reserved for the step clock for DSP effects (#2491), which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 102 (board claim octatrack/102) */
+#define MODWERK_OT_RESERVED_102 102
+/* reserved for the step clock for DSP effects (#2491): no record, no reader */
+
+/* ot_reserved_103 (table, contribute {"to": "ot_reserved_103", "order", "data"}): never: index 103 is reserved for the MIDI sequencer slot route, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 103 (board claim octatrack/103) */
+#define MODWERK_OT_RESERVED_103 103
+/* reserved for the MIDI sequencer slot route: no record, no reader */
+
+/* ot_reserved_104 (table, contribute {"to": "ot_reserved_104", "order", "data"}): never: index 104 is reserved for the audio editor FILE page rows of #3166, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 104 (left free for it by the octatrack/105 claim) */
+#define MODWERK_OT_RESERVED_104 104
+/* reserved for the audio editor FILE page rows of #3166: no record, no reader */
+
+/* ot_reserved_105 (table, contribute {"to": "ot_reserved_105", "order", "data"}): never: index 105 is reserved for the MIDI knob label hook of #3238, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 105 (board claim octatrack/105) */
+#define MODWERK_OT_RESERVED_105 105
+/* reserved for the MIDI knob label hook of #3238: no record, no reader */
+
+/* ot_reserved_106 (table, contribute {"to": "ot_reserved_106", "order", "data"}): never: index 106 is reserved for the MIDI sequence admission hook, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 106 (board claim octatrack/106) */
+#define MODWERK_OT_RESERVED_106 106
+/* reserved for the MIDI sequence admission hook: no record, no reader */
+
+/* ot_reserved_107 (table, contribute {"to": "ot_reserved_107", "order", "data"}): never: index 107 is reserved for the shared project and Part settings storage, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 107 (board claim octatrack/107) */
+#define MODWERK_OT_RESERVED_107 107
+/* reserved for the shared project and Part settings storage: no record, no reader */
+
+/* ot_envelope_tempo (table, contribute {"to": "ot_envelope_tempo", "order", "data"}): the DSP's AMP and FILTER envelopes read a tempo of their own, halfword 1 of the track record (dsp_loader.py ENVELOPE_READS). Once a frame, right before stock sends the eight records to the DSP, the base puts it there: the word a module gives for the track, or the project's tempo. HOLD, which lives in that halfword, is back once they are sent (envelope_tempo.s). The base reads the words in the eDMA interrupt, one frame after they were written. Contribute one struct modwerk_envelope_tempo whose words points at 16 zeroed halfwords, 4-aligned. In the frame interrupt, in every frame in which a track shall run at a tempo of its own, write words[half * 8 + track], half being the one 0x800000e0 names: 24 times the BPM the DSP's envelopes shall run at for that track, 1 to 32767. The base sends it with that record and clears it, so a frame without it is back at the project's tempo, also in the middle of an attack or a release. A track with 0 runs at the record's halfword 31, the project's tempo, so a module at rest writes nothing and leaves nothing behind. Both of the track's FILTERs share the word, and the AMP uses it only with AMP SYNC (record +43) on. Never write HOLD (+2) or the tempo (+62) for this: machines read HOLD until the frame's renders are over, and every tempo-synced effect reads +62. */
+#define MODWERK_OT_ENVELOPE_TEMPO 108
+struct modwerk_envelope_tempo {
+    uint16_t *words;                    /* [2][8]: a half of the track records (0x800000e0), a track; 0 the project's tempo */
+};
+
 #endif
