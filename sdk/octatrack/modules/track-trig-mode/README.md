@@ -50,7 +50,7 @@ The code is Hteah's. The port changes how it reaches the instrument:
 
 ## Tests and measurements
 
-0.1.1 as this Modwerk package: not run on a unit yet. Reported by Hteah for the same change in his own octabam-based image (ACCLOOP36, MKI, 10 December 2026), not this package: all six modes per track, switching, save and reopening the project; once, on the first try, track 1 came back as TRACKS instead of CHROMATIC, not seen again and not explained. 0.1.0: on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 7 December 2026, and step 11 by hand on 8 December: each track kept its own mode across track changes. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
+0.1.1: on the submitter's MKI (a development twin of base 0.8.13, RAM boot) steps 6 to 10 of the test procedure passed on 29 December 2026, and step 11 by hand the day before: TRACKS, QUICK MUTE and DELAY CONTROL kept per track, the #2842 steps, the first FUNC + UP / DOWN after a track change, MIDI mode and back. Installed on the flashed base 0.8.13, five tracks' modes were kept through SAVE PROJECT, a power cycle and a project reload (Hteah, 28 December 2026). One of three scripted runs flagged a single DSP peak that did not repeat. Not run: TRACKS through a power cycle, a project saved with 0.1.0, beside Play Modes. CPU price 0 % of a frame; the MIDI flood record is an emulator run. 0.1.0: on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 7 December 2026, and step 11 by hand on 8 December: each track kept its own mode across track changes. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
@@ -58,23 +58,23 @@ Track Trig Mode is by Hteah, from [Hteah/ot-mods](https://github.com/Hteah/ot-mo
 
 ## Screens and audio
 
-Captured from the unit's LCD over USB on 8 December 2026 (media/capture.json): stock's trig mode list, track 1 on SLOTS, track 2 on CHROMATIC and track 1 on SLOTS again.
+Captured from an MKI's LCD over USB on 28 December 2026, on 0.1.1 (media/capture.json): stock's trig mode list, track 1 on QUICK MUTE, track 2 on SLOTS and track 1 on QUICK MUTE again.
 
-![Octatrack trig mode list over track 1: TRACKS, CHROMATIC and SLOTS, TRACKS selected.](media/track-trig-mode-list.png)
+![Octatrack trig mode list over track 1: SLOTS, SLICES and QUICK MUTE, QUICK MUTE selected.](media/track-trig-mode-list.png)
 
-Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick stays with that track.
+Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick, QUICK MUTE here, stays with that track.
 
-![Octatrack pattern screen on track 1 with the SLOTS 1-16 strip.](media/track-trig-mode-t1-slots.png)
+![Octatrack pattern screen on track 1 with the QUICK MUTE strip.](media/track-trig-mode-t1-quick-mute.png)
 
-Track 1 set to SLOTS: the trig keys play sample slots.
+Track 1 set to QUICK MUTE: the trig keys mute and unmute tracks.
 
-![Octatrack pattern screen on track 2 with the CHROMATIC keyboard strip.](media/track-trig-mode-t2-chromatic.png)
+![Octatrack pattern screen on track 2 with the SLOTS 1-16 strip.](media/track-trig-mode-t2-slots.png)
 
-Select track 2: its own mode, CHROMATIC, comes back.
+Select track 2: its own mode, SLOTS, comes back.
 
-![Octatrack pattern screen on track 1 with the SLOTS 1-16 strip again.](media/track-trig-mode-t1-again.png)
+![Octatrack pattern screen on track 1 with the QUICK MUTE strip again.](media/track-trig-mode-t1-again.png)
 
-Back on track 1, SLOTS again: each track keeps the mode you gave it.
+Back on track 1, QUICK MUTE again: since 0.1.1 every track keeps any of the six modes.
 
 ## Develop
 
