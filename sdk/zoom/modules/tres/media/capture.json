@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "machine": "zoom-ms-70cdr",
   "moduleId": "tres",
-  "moduleVersion": "1.0.0",
-  "imageSha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+  "moduleVersion": "1.2.0",
+  "imageSha256": "778e073c4a0f5715911b1d9dabdfa8cc0e66cf22682cd6167909a59bb304fa39",
   "firmware": "2.10",
   "captures": [
     {
