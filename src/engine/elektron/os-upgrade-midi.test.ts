@@ -50,4 +50,21 @@ describe('the Web MIDI line for an OS upgrade', () => {
     line.close()
     expect(input.onmidimessage).toBeNull()
   })
+
+  it('wakes a pending read on close without clearing a replacement listener', async () => {
+    const input = { ...port('i', 'u'), onmidimessage: null } as MidiIn
+    const output = { ...port('o', 'u'), send() {} } as MidiOut
+    const old = midiLine(input, output), waiting = old.next(10000)
+    const oldReceiver = input.onmidimessage!
+    old.close()
+    await expect(waiting).resolves.toBeNull()
+
+    const replacement = midiLine(input, output)
+    oldReceiver({ data: Uint8Array.of(0xf0, 1, 0xf7) })
+    old.close()
+    input.onmidimessage!({ data: Uint8Array.of(0xf0, 2, 0xf7) })
+    await expect(old.next(1)).resolves.toBeNull()
+    await expect(replacement.next(1)).resolves.toEqual(Uint8Array.of(0xf0, 2, 0xf7))
+    replacement.close()
+  })
 })
