@@ -403,6 +403,13 @@
         "target": "core_slice_frame_entry"
       },
       {
+        "addr": "0x4002ec1e",
+        "len": 6,
+        "stockSha256": "163ff42d79a879abe15e0e39b6b73d517eef04a059c8c76c09108ff24bab140d",
+        "op": "jmp",
+        "target": "core_slice_points_entry"
+      },
+      {
         "addr": "0x40030e1e",
         "len": 8,
         "stockSha256": "a7679cac66bb9ff5abd1b24e94d5810c8131c19e0d8d6e7a110ee0b2db3f8d5f",

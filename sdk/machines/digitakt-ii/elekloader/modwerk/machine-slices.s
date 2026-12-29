@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Stock asks "is this SLICE (type 6)?" with the track's own type at seven places. An added machine that stands for
+/* Stock asks "is this SLICE (type 6)?" with the track's own type at eight places. An added machine that stands for
  * SLICE answers yes there, so it opens SLICE's menu, takes a slice from the keys and plays the slice it was given.
  * Every other type continues as on stock. d0 holds the type at each entry. */
         .set    SLICE, 6
@@ -51,6 +51,9 @@ core_slice_frame_entry:
         bne.s   1f
         jmp     0x4002e606
 1:      jmp     0x4002e634
+
+/* The audio frame, a new note: the start, end and loop point of its slice, for the sound chip. Stock leaves 6 in d1. */
+        SLICE_ENTRY core_slice_points_entry, 0x4002ec24, 0x4002ecd8
 
 /* How many slices the track's sample has, for the slice keys: stock answers 1 for any other machine. d2 holds the type. */
         .globl  core_slice_count_entry

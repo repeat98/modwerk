@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Compare an added machine standing for SLICE with stock SLICE on a private OS 1.17 candidate, in a ColdFire CPU.
     python3 check_slice_image.py /private/candidate /private/Digitakt_II_OS1.17.syx
-Runs seven pieces of the final image with the surrounding OS calls simulated. See SLICES.md for the boundaries.
+Runs nine pieces of the final image with the surrounding OS calls simulated. See SLICES.md for the boundaries.
 """
 import hashlib
 import json
@@ -36,6 +36,17 @@ def long(value):
     return (value & 0xffffffff).to_bytes(4, 'big')
 
 
+# Track 2 starts a note (0-127, which picks the slice when SLICE is off): its type, SLICE and LEN values, and its sound's 16 slices of start, end and loop point.
+POINTS = dict(a2=0x80003340, a4=0x46009000, a5=0x4600a000, d2=1 << 2, d3=2, d4=2 * 154,
+              d6=lambda rnd: rnd.randrange(128) << 8)
+
+
+def points(kind, number):
+    slices = b''.join(long(0x12340 * n + 7) + long(0x12340 * n + 0x9999) + long(0x12340 * n + 0x111) for n in range(16))
+    return [(0x80003cd0 + 2 * 154, bytes([kind & 255])), (0x4600a000 + 96, bytes([number, 0, 2, 0])),
+            (FP - 64 + 4 * 2, long(RECORD)), (RECORD + 320, slices)]
+
+
 # name: the hooked site, start, ends, registers, stack, memory (a function of the type)
 PIECES = {
     'slice menu': (0x4005fbec, 0x4005fb84, (0x4005fe32,), dict(a2=0x46007000, d2=0x46007100, d5=1), [], lambda t: []),
@@ -44,6 +55,8 @@ PIECES = {
     'playback': (0x4002e600, 0x4002e5dc, (0x4002e634,), dict(d2=2), [], lambda t: [
         (FP - 100, long(0x46008000)), (0x46008064, long(5)), (0x80003cd0 + 2 * 154, bytes([t & 255])),
         (0x8000339c, bytes(0xa00))]),
+    'slice points': (0x4002ec1e, 0x4002ec0e, (0x4002ecd8,), POINTS, [], lambda t: points(t, 5)),
+    'slice points, slice off': (0x4002ec1e, 0x4002ec0e, (0x4002ecd8,), POINTS, [], lambda t: points(t, 0)),
     'slice count': (0x4005c936, 0x4005c8e0, (DONE,), {}, [DONE, 0x46009000], lambda t: []),
     'slices on the keys': (0x4005da60, 0x4005da52, (0x4005db02, 0x4005da6c), dict(a5=OBJ), [1, 2, 3, 4, 5, 6, 7],
                            lambda t: []),
@@ -118,7 +131,8 @@ class Image:
             cpu.mem_write(at, data)
         cpu.reg_write(UC_M68K_REG_SR, 0x2000)          # before A7: it chooses the stack pointer
         for name, reg in REGS.items():
-            cpu.reg_write(reg, regs.get(name, rnd.getrandbits(32)))
+            value = regs.get(name, rnd.getrandbits(32))
+            cpu.reg_write(reg, value(rnd) if callable(value) else value)
         cpu.reg_write(UC_M68K_REG_A6, FP)
         cpu.reg_write(UC_M68K_REG_A7, SP)
         try:

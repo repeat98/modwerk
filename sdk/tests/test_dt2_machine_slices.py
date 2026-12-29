@@ -16,7 +16,7 @@ class MachineSlices(unittest.TestCase):
         ours = {s['target']: s for s in add['sites'] if s.get('target', '').startswith('core_slice_')}
         entries = set(re.findall(r'\.globl\s+(core_slice_\w+)', source))
         entries |= set(re.findall(r'^\s*SLICE_ENTRY (core_slice_\w+)', source, re.M))
-        self.assertEqual(len(ours), 7)
+        self.assertEqual(len(ours), 8)
         self.assertEqual(set(ours), entries)
         resumes = {int(a, 16) for a in re.findall(r'0x4[0-9a-f]{7}', source)}
         for name, site in ours.items():
