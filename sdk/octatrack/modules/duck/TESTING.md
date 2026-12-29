@@ -36,13 +36,47 @@ dc                      -60 dBFS DC in, after 1.5 s: DC -66.0 dBFS after 1.5 s (
 dc-tone                 -60 dBFS DC in, after 1.5 s: DC -67.1 dBFS after 1.5 s (limit -45)  OK
 ```
 
-## Recorded qualification run, 2026-12-29
+## Hardware qualification
+
+### Test procedure: duck 0.5.0-experimental, 2026-12-29
+
+Build: revision `30c5fc79db30`, package `duck.mwrm` SHA-256 `3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8`. `npm run test:procedure -- duck --package $PACKAGE --share $SHARE --out $OUT --soak-programs 0-3 --soak-pc-channel 11 --soak-auto-channel 11 --pick-pattern 2 --measure-pattern 1 --scene 'A02, Part 1, stopped'`, 548 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft duck` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A02: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket $SHARE`<br>`node scripts/octatrack-part-state.mjs read --socket $SHARE --out $OUT/part-start.json --programs 0-3`<br>`node scripts/device.mjs do inventory --socket $SHARE` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share $SHARE --testing-entry $OUT/device-test.md $PACKAGE` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A02: back on A02 from A04, Part 1 on A02 reloaded, mutes back to none, T2 focused again; working = saved | `node scripts/device.mjs test $PACKAGE --seconds 420 --socket $SHARE`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log $OUT/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket $SHARE --start $OUT/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share $SHARE --out $OUT/price.json --scene 'A02, Part 1, stopped' --curve T1,T3,T6,T7 --pick-pattern 2 --measure-pattern 1 $PACKAGE` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A02: back on A02 from A01, T2 focused again; working = saved | `node scripts/device.mjs do inventory --socket $SHARE`<br>`node scripts/octatrack-part-state.mjs restore --socket $SHARE --start $OUT/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | Panel and slot checks passed on the same package in the preceding run. No USB audio input for a dropout recording. | | See below |
+| 12 | Submitter's own stage | unit | Listening passed on T2 FX2. | | Author listening test below |
+
+Local paths are shown as $PACKAGE, $OUT and $SHARE. Log names refer to the private procedure output.
+
+#### Edge cases
+
+| Case | Risk | Test | Result |
+| --- | --- | --- | --- |
+| Beat boundary | Abrupt gain change | Host renders at 120, 180 and 240 BPM and MKII listening on A01 | First beat block silent at full depth. Author reported no clicks. |
+| Edit inside HOLD | Gain skips the ramp | Step AMT and HOLD at a fixed phase | Bounded sample changes in the DSP host. MKII control and preview checks passed. |
+| Slot and timing changes | Wrong track or grid after enabling mid-play | Add FX2 on T2 with FX1 dry, edit all three rates and return FX1 to stock | Both slots ran together. FX2 kept running. Step-six entry and short-master swing passed on the host. |
+| Multiple instances | Lost slots or missed frames | Eight FX2 inserts on A02, then admission checks on A02 and A01 | All eight placed. Neither admission check dropped a track or stalled. |
+| Transport and Part changes | Stale state | Twelve Part switches and 2400 MIDI operations | All switches passed. 757 pattern changes. Original Part, mutes and focus restored. |
+| Rollback | Unexpected change to the saved set | End the RAM test and return to the original base | Twelve modules and the original set digest matched. Power cycling with 0.5.0 installed was not tested. |
+
+### Measurements
 
 Clean revision `30c5fc79db30`, same SHA-256 as above, file `duck.mwrm`. Rebuilt with build.py and compared byte for byte with the panel test package. The captured screens came from that panel run. MKII, OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a, Part 1, 120 BPM. Use test:procedure with the package path, pick pattern 2, measure pattern 1, soak programs 0–3 and PC and AUTO channels 11. Software, cross-compatibility and cost model passed. No emulator.
 
 - Steps 6–10 passed. The empty pattern admitted eight FX2 inserts, CPU 37.7%, DSP peaks 37.8% and 46.7%. All 12 Part transitions passed.
 - Seed 243497179, 2400 MIDI operations in 122 seconds, 757 pattern changes. The test restored the mutes, T2 focus and Part 1 on A02.
-- The [single-slot measurement](evidence/cpu-price.json) found a 0.6 point frame increase in use. The [instance curve](evidence/frame-cost.json) on T1, T3, T6 and T7 measured increases of 4.0, 5.0, 5.1 and 5.7 points on A01. Admission on A02 and A01 peaked at 32.3% and 71.5% with no drops or stalls. No deliberate DSP FULL or 85% boundary test.
+- The [single-slot measurement](evidence/cpu-price.json) found a 0.6 point mean increase and a 2.7 point peak increase in use. The [instance curve](evidence/frame-cost.json) on T1, T3, T6 and T7 measured increases of 4.0, 5.0, 5.1 and 5.7 points on A01. Admission on A02 and A01 peaked at 32.3% and 71.5% with no drops or stalls. No deliberate DSP FULL or 85% boundary test.
 - The timed test rolled back. Returning to the original base restored all twelve entries with the original set digest and no refusals. Persistence with this version remains untested. No project save or flash.
 
 ### Memory and stack
@@ -62,7 +96,7 @@ OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a, revision e37997f9c59d with l
 | T2 on A01 | A sustained Rhodes sample on T2 and kick on T5. FX1 and FX2 admitted in 118 and 117 ms in the panel test. Added FX2 during playback with FX1 dry. Both slots read handle 9. Returning FX1 to stock left FX2 active. |
 | Controls | Changed all four controls while playing. Saw all divisions, a flat dry graph at AMT 0, full cut at AMT and HOLD 100, zero times dry, overlapping release and fade, and the regular page after timeout. The final FX2 screenshots show the solo insert. |
 | Restore | Stopped on A02. All four Part pairs matched their initial hashes. Timed rollback restored the empty development inventory. The original base, twelve live modules and set digest matched the pre-boot snapshot. |
-| Limits | The tester confirmed headphone output on A01. Musical timing, click evaluation, scene recall, project persistence and restart with this version remain open. No Octatrack audio input was available on the host for MAIN/CUE dropout measurement. Short-master swing was tested on the host only. |
+| Limits | The tester confirmed headphone output on A01. The separate listening test below covers clicks. Scene recall, project persistence and restart with this version remain untested. No Octatrack audio input was available on the host for MAIN/CUE dropout measurement. Short-master swing was tested on the host only. |
 
 ## Author listening test, 2026-12-29
 

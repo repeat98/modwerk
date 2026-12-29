@@ -11469,7 +11469,7 @@
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "At rest the measured increase was zero. One T1 FX2 insert added 0.6 points to the longest frame in the single-slot test. The separate one-to-four-instance curve budgets 4.4 for the first instance and 0.6 per additional instance.",
+            "rationale": "The mean frame interrupt rose by 0.6 points on T1 FX2 and was unchanged at rest. The longest frame rose by 2.7 points. The separate peak curve fitted 4.4 points for one insert and 0.6 per additional insert.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {

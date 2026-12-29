@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "duck",
   "version": "0.5.0-experimental",
-  "sourceSha256": "9deee988f7c0448df9affab9492cac80f76619dedd86c01a5711f9c72f1c57ed",
+  "sourceSha256": "765b56a1834201ecfda545e2bacfe3dd06c45b08c80a2f3c051a583f65c89e9f",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
