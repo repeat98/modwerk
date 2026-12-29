@@ -41,7 +41,7 @@ Add Gloaming to your set and sync the set from the pedal page over USB, or insta
 - A SYNC note longer than about 3.25 seconds plays at half its length, or a quarter if half is still too long.
 - The tempo was tested on MIDI clock; tapping it with the footswitch is not tested on this effect.
 - Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP.
-- DSP 80 of the patch's 225 (300 with MIDISTOMP 2).
+- DSP 79 of the patch's 225 (300 with MIDISTOMP 2).
 
 ## Tests and measurements
 
@@ -49,7 +49,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Gloaming is by Jannik Aßfalg, MIT. Its code is its own, on Dattorro's published reverb structure (JAES 1997), tuned by measuring only the audio output of a commercial vintage reverb; that maker has no part in it. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/gloaming](https://github.com/repeat98/ZoomMultistompZDL/tree/e79ed1507ed71b80411489712760c5afe09d0d03/src/custom/gloaming); release: [gloaming-1.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/gloaming-1.00).
+Gloaming is by Jannik Aßfalg, MIT. Its code is its own, on Dattorro's published reverb structure (JAES 1997), tuned by measuring only the audio output of a commercial vintage reverb; that maker has no part in it. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/gloaming](https://github.com/repeat98/ZoomMultistompZDL/tree/f5ea9ef6e6f4edfc1c5ed1e90c106ba36204a24f/src/custom/gloaming); release: [gloaming-1.02](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/gloaming-1.02).
 
 ## Screens and audio
 

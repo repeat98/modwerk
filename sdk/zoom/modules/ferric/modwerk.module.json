@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "ferric",
   "name": "Ferric",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "machine": "zoom-ms-70cdr",
   "category": "effects",
   "exclusive": false,
@@ -19,7 +19,7 @@
   ],
   "source": {
     "repository": "https://github.com/repeat98/ZoomMultistompZDL",
-    "revision": "6e2a17b14d3a9a2cbe6381249071f24401b94a04",
+    "revision": "40c6eae543ebca0694fa8c7fac1a2c842236e7d0",
     "path": "src/custom/ferric"
   },
   "presentation": {
@@ -153,14 +153,14 @@
       "gid": 8,
       "fxid": 441
     },
-    "effectVersion": "1.00",
-    "dspCost": 70,
+    "effectVersion": "1.02",
+    "dspCost": 66,
     "binary": {
-      "sha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
-      "bytes": 29080,
+      "sha256": "9d5dd65241e24576662825015c43c1ec13be5c0d9bc52f75de03f8f5ebf34600",
+      "bytes": 28980,
       "release": {
         "repository": "https://github.com/repeat98/ZoomMultistompZDL",
-        "tag": "ferric-1.00",
+        "tag": "ferric-1.02",
         "asset": "Ferric.ZDL"
       }
     },
@@ -175,38 +175,38 @@
     ]
   },
   "resources": {
-    "memoryBytes": 29080,
+    "memoryBytes": 28980,
     "fastBytes": null,
     "load": {
-      "display": "DSP 70 of 225 per patch",
+      "display": "DSP 66 of 225 per patch",
       "method": "static",
-      "conditions": "The cost Ferric declares, ten times its measured load: 6.1 % on average with one head and 6.9 % with three on an MS-70CDR with MIDISTOMP 2.0.5, measured on this file."
+      "conditions": "MIDISTOMP 2 allows 300 units. On an MS-70CDR with MIDISTOMP 2.0.5, Ferric averaged 9.59% CPU in slot 2 of SweepFlt → Ferric → Gloaming → FLNGR-21. Order and settings affect the load."
     }
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "1.0.0",
-    "sourceSha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
+    "moduleVersion": "1.2.0",
+    "sourceSha256": "9d5dd65241e24576662825015c43c1ec13be5c0d9bc52f75de03f8f5ebf34600",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Zoom MS-70CDR",
       "release": "2.10+MIDISTOMP 2.0.5",
-      "testedOn": "2026-12-28",
+      "testedOn": "2026-12-29",
       "tester": "Jannik Aßfalg",
       "durationMinutes": null,
-      "summary": "The release file was installed over USB and read back identical. DSP load, head times, SYNC to MIDI clock and tone were measured on the pedal; tap tempo works and a saved patch came back after a power cycle.",
+      "summary": "The USB readback matched the release. The 260-unit chain ran at 63.37% total CPU with no new late blocks during the check. The author played the effect and reported that saved patches survived a power cycle.",
       "limitations": [
-        "MIDISTOMP 2.0.5 on Zoom's 2.10, not Zoom's 2.10 alone.",
-        "The sound was approved by ear on the build before the rename, which has the same sound code."
+        "Tested with MIDISTOMP 2.0.5. Unmodified Zoom 2.10 was not tested.",
+        "The timing check covers one short interval at the stated settings. Other combinations can still overload the processor."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Measured on an MS-70CDR with this exact file: DSP load, the three heads, SYNC to MIDI clock and tone. Tap tempo works, and a saved patch came back after a power cycle. The file has no code from Zoom's effects and passes Ziddle's loader check.",
+    "summary": "The compiled audio matched 1.00 in all tested settings. On the MS-70CDR, the USB readback matched and the edit buffer and 50 saved patches were restored byte for byte. The author confirmed playing 1.02 and checking saved patches after a restart.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -240,7 +240,7 @@
     {
       "path": "media/ferric-screen.png",
       "kind": "screenshot",
-      "caption": "Ferric's screen",
+      "caption": "Turn TIME while a repeat rings to bend its pitch.",
       "alt": "Pedal screen of Ferric: its name beside two tape reels, and the F.B, MIX and TIME dials",
       "credit": "Jannik Aßfalg",
       "license": "MIT",
@@ -248,8 +248,8 @@
       "capture": {
         "type": "emulator",
         "release": "2.10",
-        "moduleVersion": "1.0.0",
-        "imageSha256": "dee16658131f171ffff6f9cf4566f15d047556dbefdd3328cb68d5fae3838878",
+        "moduleVersion": "1.2.0",
+        "imageSha256": "9d5dd65241e24576662825015c43c1ec13be5c0d9bc52f75de03f8f5ebf34600",
         "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and Ferric alone in the patch at its defaults, page 1."
       }
     }
