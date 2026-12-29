@@ -1420,6 +1420,31 @@
       "sha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857"
     },
     {
+      "id": "bus-comp",
+      "slots": "both",
+      "cycles": 250,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/bus-comp/0.1.0-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Bus Comp",
+      "module": "08ed27eb",
+      "bytes": 8030,
+      "sha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
