@@ -67,6 +67,20 @@ describe('your Digitakt II', () => {
     expect(text()).toContain('1 module update')
     expect(text()).toContain('On your Digitakt II')
   })
+  it('leaves layout unknown and hides previously read modules while awaiting a fresh Status reading', async () => {
+    await render(fake({ ...ready(), dt2Diagnostic: {
+      machine: 'digitakt-ii', linkVersion: 1,
+      build: { version: DT2_BASE_VERSION, layoutDigest: null, bootSet: null }, loaderBaseDigest: null, session: null,
+      activeSet: { modules: [{ id: kept('track-names').id, keptPackageShaPrefix: null }], digest: null },
+      writeCapability: { uploadController: null, remoteArmed: null },
+    } }))
+    expect(text()).toContain('Layout unknown · 1 active')
+    expect(text()).toContain('Track Names')
+    await render(fake({ ...ready(), dt2Diagnostic: null }))
+    expect(text()).toContain('Modwerk base unknown')
+    expect(text()).toContain('Waiting for a fresh module reading.')
+    expect(container.querySelector('[aria-labelledby="dt2-modules-cell"]')?.textContent).not.toContain('Track Names')
+  })
   it('asks an older base to update before a sync', async () => {
     const handlers = { onSync: vi.fn(), onInstall: vi.fn() }
     await render(fake(ready('digitakt-ii@0.1', false)), 'set', handlers)

@@ -73,7 +73,7 @@ describe('read-only Digitakt II identity', () => {
   })
 
   it('reports a confirmed empty inventory separately from an unavailable one', async () => {
-    const call = vi.fn<McCall>().mockResolvedValueOnce(dt2Ident).mockResolvedValueOnce(setPage(0, 0, []))
+    const call = vi.fn<McCall>().mockResolvedValueOnce(dt2Ident).mockResolvedValueOnce(setPage(0, 0x70402, []))
     expect(await readDt2DiagnosticIdentity(call)).toMatchObject({ activeSet: { modules: [] } })
   })
 
@@ -83,15 +83,18 @@ describe('read-only Digitakt II identity', () => {
     expect(call.mock.calls).toEqual([[0x01]])
   })
 
-  it.each(['missing', 'unsupported', 'malformed', 'changed'] as const)('preserves IDENT when SET is %s', async fault => {
+  it.each(['missing', 'unsupported', 'malformed', 'changed', 'stale first page'] as const)('preserves IDENT when SET is %s', async fault => {
     const call = vi.fn<McCall>().mockResolvedValueOnce(dt2Ident)
     switch (fault) {
       case 'missing': call.mockResolvedValueOnce(null); break
       case 'unsupported': call.mockRejectedValueOnce(new Dt2Refused(2)); break
       case 'malformed': call.mockResolvedValueOnce(Uint8Array.of(0)); break
+      case 'stale first page':
+        call.mockResolvedValueOnce(setPage(2, 0x60402, [3, 4].map(id => ({ id, on: true, live: true }))))
+        break
       case 'changed':
-        call.mockResolvedValueOnce(setPage(4, 6, [1, 2, 3].map(id => ({ id, on: true, live: true }))))
-        call.mockResolvedValueOnce(setPage(4, 7, [{ id: 4, on: true, live: true }]))
+        call.mockResolvedValueOnce(setPage(4, 0x70402, [1, 2, 3].map(id => ({ id, on: true, live: true }))))
+        call.mockResolvedValueOnce(setPage(4, 0x80402, [{ id: 4, on: true, live: true }]))
     }
     expect(await readDt2DiagnosticIdentity(call)).toMatchObject({
       build: { version: '0.2.4' },
@@ -101,9 +104,9 @@ describe('read-only Digitakt II identity', () => {
 
   it.each(['missing', 'duplicate', 'malformed'] as const)('discards a confirmed first page when a later page is %s', async fault => {
     const call = vi.fn<McCall>().mockResolvedValueOnce(dt2Ident)
-      .mockResolvedValueOnce(setPage(4, 6, [1, 2, 3].map(id => ({ id, on: true, live: true, kept: true }))))
-      .mockResolvedValueOnce(fault === 'missing' ? null : fault === 'malformed' ? setPage(4, 6, []) :
-        setPage(4, 6, [{ id: 1, on: true, live: true }]))
+      .mockResolvedValueOnce(setPage(4, 0x70402, [1, 2, 3].map(id => ({ id, on: true, live: true, kept: true }))))
+      .mockResolvedValueOnce(fault === 'missing' ? null : fault === 'malformed' ? setPage(4, 0x70402, []) :
+        setPage(4, 0x70402, [{ id: 1, on: true, live: true }]))
     expect(await readDt2DiagnosticIdentity(call)).toMatchObject({ activeSet: { modules: null } })
     expect(call.mock.calls).toEqual([[0x01], [0x35, u32(0)], [0x35, u32(3)]])
   })

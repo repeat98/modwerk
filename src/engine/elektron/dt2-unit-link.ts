@@ -5,6 +5,7 @@ import type { LinkState, SetChange } from '../elekloader/octatrack-link'
 import { UploadDeviceError, UploadUnconfirmedError } from '../elekloader/upload-session'
 import type { UploadStatus } from '../elekloader/upload-wire'
 import { rememberInventory } from '../../config/inventory'
+import { dt2DiagnosticFromReading } from './diagnostic-identity'
 import { dt2Inventory } from './dt2-module-set'
 import { sha } from './bytes'
 import { localInstall, localInstallProblem } from './dt2-local-install'
@@ -288,6 +289,7 @@ export class Dt2Link {
       pair = next
       this.portVersion++
       this.setRead = undefined
+      if (this.state.dt2Diagnostic) this.set({ ...this.state, dt2Diagnostic: null })
       if (this.users && !this.held && !hidden()) {
         clearTimeout(this.timer)
         void this.read()
@@ -474,7 +476,7 @@ export class Dt2Link {
             this.setRead?.key === key && now - this.setRead.at < SET_MS)
           return { identity, set: last.set, modules: last.modules, load, notice: undefined }
         const supportsSet = atLeast(versionOf(identity), FIRST_SYNCING)
-        const set = supportsSet ? await dt2Set(call) : null
+        const set = supportsSet ? await dt2Set(call, identity.stored?.generation) : null
         if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
         const modules = await optional(() => dt2Modules(call, set))
         if (recovery) {
@@ -565,7 +567,8 @@ export class Dt2Link {
       const dt2Restore = restore ?? (unsettled ? 'incomplete' as const : undefined)
       const identity = { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore, base: dt2BaseName(read.identity), model: 'Digitakt II',
         dt2RestoreMessage: restore === 'incomplete' ? dt2RestoreMessage(read.identity) : unsettled ? UNCONFIRMED : undefined }
-      const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice, dt2Recovery }
+      const dt2Diagnostic = dt2DiagnosticFromReading(read.identity, restore ? null : read.set)
+      const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice, dt2Recovery, dt2Diagnostic }
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && (version !== this.portVersion || (recovery && recovery !== this.interrupted))) return

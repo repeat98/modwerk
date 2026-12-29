@@ -2,7 +2,7 @@
 import type { UploadSession } from '../elekloader/upload-session'
 import { ZERO_DIGEST, type UploadStatus } from '../elekloader/upload-wire'
 import { ident, type LinkIdent } from './dn2-link'
-import { dt2Set, parseDt2Ident } from './dt2-link'
+import { dt2Set, parseDt2Ident, type Dt2Identity, type Dt2SetModule } from './dt2-link'
 import type { LinkLine } from './link-wire'
 import type { McCall } from './mc-link'
 
@@ -71,7 +71,11 @@ export async function readDt2DiagnosticIdentity(call: McCall): Promise<ElektronD
   })
   if (!identity) return null
 
-  const set = await confirmed(() => dt2Set(call))
+  return dt2DiagnosticFromReading(identity, await confirmed(() => dt2Set(call, identity.stored?.generation)))
+}
+
+/** Project an existing link read without issuing any MIDI requests. */
+export function dt2DiagnosticFromReading(identity: Dt2Identity, set: readonly Dt2SetModule[] | null): ElektronDiagnosticIdentity {
   return {
     machine: 'digitakt-ii',
     linkVersion: identity.linkVersion,

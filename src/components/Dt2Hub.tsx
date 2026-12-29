@@ -126,7 +126,9 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const busy = syncing || status === 'connecting'
   const kept = canSync ? link.kept() : undefined, inventory: Inventory | undefined = kept && dt2Inventory(kept, identity?.dt2Build)
   const unconfirmed = state.dt2Recovery === 'unconfirmed', unsaved = state.dt2Recovery === 'unsaved'
-  const shownModules = unconfirmed ? link.lastConfirmedSet() : unsaved ? kept?.filter(module => module.live) : kept
+  const diagnostic = state.dt2Diagnostic, activeModules = diagnostic?.activeSet.modules
+  const awaitingDiagnostics = diagnostic === null || activeModules === null
+  const shownModules = unconfirmed ? link.lastConfirmedSet() : awaitingDiagnostics ? undefined : unsaved ? kept?.filter(module => module.live) : kept
   const restore = connected && identity.dt2Restore
   const preview = identity?.dt2Build === 'preview'
   const compatible = identity?.dt2Build === 'compatible'
@@ -151,6 +153,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
     : restore === 'waiting' ? ['Loading installed modules…', null]
     : restore === 'incomplete' ? ['Check your installed modules', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>, identity?.dt2RestoreMessage ?? 'The +Drive or sound chip did not confirm every module.']
     : newer ? ['Newer base on unit', null, newerHint]
+    : connected && view === 'status' && diagnostic === null ? ['Checking your Digitakt II…', null]
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
       !paused && needsBase && !localProblem ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null, state.dt2Recovery && state.notice?.text]
     : state.noDevice ? ['No Digitakt II over USB', connect, 'Plug it in with a data cable and switch it on.']
@@ -168,7 +171,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const review = canSync && inventory && selected ? DT2_SYNC.review(selected, inventory, identity) : undefined
 
   return <HubShell device={DEVICES_BY_ID['digitakt-ii']} model="Digitakt II" header={header} led={led} line={line} hint={hint} action={action}
-    facts={(connected || syncing) && <div><dt>Base</dt><dd>{version}</dd></div>}
+    facts={(connected || syncing) && <div><dt>Base</dt><dd>{view === 'status' && diagnostic === null ? 'Unknown' : version}</dd></div>}
     views={DT2_HUB_VIEWS} view={view} sets={sets} selected={selected} contents={set => set.moduleIds.map(name).join(' · ')}
     setState={set => { const on = onUnit(set); return { on, label: on ? 'On your Digitakt II' : undefined } }}
     onSelect={onSelect} onNew={onNew} onImport={onImport} onSetAction={onSetAction}
@@ -182,7 +185,8 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
         <section className="hub-cell hub-cell-health" aria-labelledby="dt2-base-cell">
           <h3 id="dt2-base-cell">Base</h3>
           {!connected ? offCell : <>
-            <p className="hub-test"><span className={'unit-led is-' + (needsBase ? 'load' : 'on')} aria-hidden="true" />Modwerk base {version}</p>
+            <p className="hub-test"><span className={'unit-led is-' + (needsBase ? 'load' : 'on')} aria-hidden="true" />Modwerk base {diagnostic === undefined ? version : diagnostic?.build.version ?? 'unknown'}</p>
+            {diagnostic !== undefined && <p className="hub-empty">Layout unknown{activeModules && <> · {activeModules.length} active</>}</p>}
             <p className="hub-empty">{preview ? 'Development base. Effect timing and sound checks are pending.' : newer ? newerHint
               : compatible ? 'You can sync your modules. Setup has the details for this build.'
               : differentBuild ? 'Setup offers a different build of this version. Update before syncing.'
@@ -201,7 +205,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
             {!paused && outdated.length > 0 && !newer && !identity?.dt2Restore && <button type="button" className="text-button" onClick={() => onSync()}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
           {!connected && !unconfirmed ? offCell : restore === 'waiting' ? <p className="hub-empty">Reading your saved set…</p>
             : restore && !shownModules?.length && !unsaved ? <p className="hub-empty">The saved module list is unavailable.</p>
-            : !shownModules ? <p className="hub-empty">Update the base to see your installed modules.</p>
+            : !shownModules ? <p className="hub-empty">{awaitingDiagnostics && canSync ? 'Waiting for a fresh module reading.' : 'Update the base to see your installed modules.'}</p>
             : !shownModules.length ? <p className="hub-empty">{unconfirmed ? 'No modules in the last confirmed set.' : 'No modules. Sync a module set to put some on it.'}</p>
             : <ul className="hub-history">{shownModules.map(module => { const id = dt2ModuleId(module)
               return <li key={module.id}><span className={'unit-led is-' + (module.live ? 'on' : 'off')} aria-hidden="true" /><span className="hub-history-name"><strong>{name(id)}</strong></span>
