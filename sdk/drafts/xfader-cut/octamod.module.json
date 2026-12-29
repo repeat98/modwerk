@@ -59,17 +59,17 @@
     },
     "processing": {
       "label": "CPU load",
-      "display": "Not measured",
+      "display": "0 at rest, 2.9 points of the frame with two PRE stars",
       "value": null,
       "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "It rests while no star is set in the bank. 0.2.0, which did not rest, read 0.8 points of the frame interrupt idle and 2.9 with two PRE stars on an MKII; this version has not been measured on a unit.",
+      "method": "hardware",
+      "conditions": "It rests while no star is set in the bank. On an MKII, 0 points of the frame interrupt with no star, 2.9 with PRE stars on two tracks.",
       "source": "TESTING.md"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Emulator checks of the gestures, the text and the cut pass. Heard on one MKII, 29 December 2026: PRE and POST cut cleanly at both ends, and tails ring out with PRE. CPU price not measured.",
+    "summary": "Emulator checks of the gestures, the text and the cut pass. Heard on one MKII, 29 December 2026: PRE and POST cut cleanly at both ends, and tails ring out with PRE. Cost on it: 0 points of the frame at rest, 2.9 with stars on two tracks.",
     "hardwareStatus": "reported",
     "evidenceRevision": "7c45e0ae608e06e6998188f6d2a05d777953c984",
     "gates": [

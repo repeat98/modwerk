@@ -2,11 +2,11 @@
 
 What ran, on which build, and what it showed. Emulator and hardware results are kept apart; "not tested" means exactly that.
 
-The build: package `xfader-cut.mwrm`, SHA-256 `f5fab4aa2616ffbbbbae9fdc7933c5fe83275d7061db8440215ec3d69af25849`, 1,016 bytes of code and data. Built from this folder on main at 1addb0f056 it comes out byte for byte the same as the package that ran on the unit.
+Two builds are named here. 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes, the one listened to. 0.2.1, this folder: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes; the cut's rules are the same, and it rests while no star is set.
 
 ## Host
 
-`python3 -B verify.py` passes, `unit.s` assembled: the six guarded stock sites, the one hook, the constants and the symbols. `npm run module:doctor -- --draft xfader-cut`: the experimental lines are green, the compatibility check beside every other active module included.
+`python3 -B verify.py` passes, `unit.s` assembled: the seven guarded stock sites, the one hook, the constants and the symbols. `npm run module:doctor -- --draft xfader-cut`: the experimental lines are green, the compatibility check beside every other active module included.
 
 ## Emulator (29 December 2026, not hardware evidence)
 
@@ -28,6 +28,10 @@ PRE (AMP XVOL), 25 checks, all passing: the same gestures and cuts, and
 - the track level (XLV), AMP VOL and T3 to T8 are untouched;
 - every track's own XVOL stays 127, also after turning encoder F with no scene held.
 
+Resting (0.2.1), 19 checks, all passing: with no star stock's bytes are back at 0x4000cf40; setting MIN* wakes it; it rests again after the last star is gone; a star that turns up in another Part of the bank, or in the playing Part's locks, wakes it.
+
+The POST and PRE checks were run again on 0.2.1.
+
 Saving: stars set on T1, SAVE PROJECT, changed, RELOAD PROJECT. The stars come back from the card and cut as before, for POST (5 checks) and PRE (6).
 
 ## On the unit (29 December 2026)
@@ -35,12 +39,25 @@ Saving: stars set on T1, SAVE PROJECT, changed, RELOAD PROJECT. The stars come b
 One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. The base was a RAM-booted development build with the shared hooks of repeat98/modwerk#3034 merged, not a released one. Every run was a timed test that removes itself; nothing was kept or flashed.
 
 - **POST**, version 0.1.0 (the same POST rules, before PRE was added; package 4b8b75e0…): a clean cut at both ends, "every time". With the fader sent to positions 1 and 2, the track level read zero in 18 of 18 readings. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged.
-- **PRE**, version 0.2.0, this package: delay tails ring out after the cut ("Yes, they ring out"). T1 had MIN* on A, T2 MIN* on B, with no lock on the other side and XLV without stars. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged. A log read the levels about every 1.6 seconds: of 12 spells with two or more equal readings, 11 showed the cut expected at that fader position. The twelfth, at 127 during fast moves near the A end, showed T1 cut in one of its two frame buffers and open in the other; the log reads the values one after the other, so it cannot tell a moving fader from a miss.
+- **PRE**, version 0.2.0: delay tails ring out after the cut ("Yes, they ring out"). T1 had MIN* on A, T2 MIN* on B, with no lock on the other side and XLV without stars. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged. A log read the levels about every 1.6 seconds: of 12 spells with two or more equal readings, 11 showed the cut expected at that fader position. The twelfth, at 127 during fast moves near the A end, showed T1 cut in one of its two frame buffers and open in the other; the log reads the values one after the other, so it cannot tell a moving fader from a miss.
 - Two earlier POST builds cut the B end only at position 0. That fader rests at 1 or 2, so B often did not cut: the reason the B end is 0 to 2.
+
+## Cost on the unit (29 December 2026)
+
+`device:price` on the same MKII, on development twin 9c07f49a of the base from main at 1addb0f056 (RAM boot, nothing flashed): pattern A01 with trigs on all eight tracks, T2 muted, stock effects, three readings of 8 s a state. Without the module the frame interrupt read 42.5 %. No render was skipped.
+
+| Version | Scene | Frame interrupt | CPU meter |
+|---|---|---|---|
+| 0.2.0 | no star | +0.8 | +0.4 |
+| 0.2.0 | PRE MIN* on T1 and T2 | +2.9 | +1.7 |
+| 0.2.1 | no star | 0.0 | +0.2 |
+| 0.2.1 | PRE MIN* on T1 and T2 | +2.9 | +1.7 |
+
+0.2.0 was over the 0.2 limit at rest, which is why 0.2.1 rests: `ev_in_use` answers 0 while the bank's four Parts hold no star, and the base puts stock's bytes back at 0x4000cf40, the module's only site in the audio frame. On the unit the site held stock's bytes with no star and the module's jump as soon as a star was set.
 
 ## Not tested
 
-- The CPU price on a unit, at rest and in use (`npm run device:price`), and worst-case cycles. The module looks at the playing Part's locks in every audio frame, so its price at rest has to be measured.
+- Worst-case cycles, and the cost with stars on all eight tracks.
 - The test procedure (`npm run test:procedure`) and a released base on the unit.
 - By ear: MAX* and MIN* together on one track's XVOL; PRE and POST stars on one track at once.
 - The CUE output, recorders, a Part change, scene clear, copy and paste, Part Save and Reload, and parameter locks or LFOs on the same track.
