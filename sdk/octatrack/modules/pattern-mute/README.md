@@ -59,7 +59,7 @@ Jannik Aßfalg, MIT (LICENSE). Idea: Sam Banks' PATTERN MUTE in octabam, after t
 
 ## Screens and audio
 
-Captured from the unit's LCD over USB on 8 December 2026 (media/capture.json): PATTERN MUTE, the strip with track 2 muted on C02, the empty strip on C01, C02 again and GLOBAL MUTE.
+Captured from the unit's LCD over USB on 29 December 2026 (media/capture.json): PATTERN MUTE, the strip with track 2 muted on B02, the empty strip on B01, B02 again and GLOBAL MUTE.
 
 ![Octatrack pattern screen with the message PATTERN MUTE.](media/pattern-mute-layer.png)
 
@@ -67,15 +67,15 @@ Double-tap FUNC: the screen says PATTERN MUTE, and FUNC + TRACK now mutes in thi
 
 ![Octatrack pattern screen with FUNC held: a P strip of eight cells at the top right, cell 2 filled.](media/pattern-mute-strip.png)
 
-Hold FUNC: a strip of eight cells shows this pattern's mutes. FUNC + T2 fills cell 2: track 2 is muted in C02.
+Hold FUNC: a strip of eight cells shows this pattern's mutes. FUNC + T2 fills cell 2: track 2 is muted in B02.
 
-![Octatrack pattern screen on C01 with FUNC held: the P strip, all eight cells empty.](media/pattern-mute-other-pattern.png)
+![Octatrack pattern screen on B01 with FUNC held: the P strip, all eight cells empty.](media/pattern-mute-other-pattern.png)
 
-On pattern C01 the strip is empty: the mute belongs to C02.
+On pattern B01 the strip is empty: the mute belongs to B02.
 
-![Octatrack pattern screen on C02 with FUNC held: the P strip with cell 2 filled.](media/pattern-mute-back.png)
+![Octatrack pattern screen on B02 with FUNC held: the P strip with cell 2 filled.](media/pattern-mute-back.png)
 
-Back on C02, cell 2 is filled again.
+Back on B02, cell 2 is filled again.
 
 ![Octatrack pattern screen with the message GLOBAL MUTE.](media/pattern-mute-global.png)
 
