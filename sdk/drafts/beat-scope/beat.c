@@ -18,7 +18,16 @@ static struct {
 } ui = {.rate=3};
 static Grid grid = {0};
 static volatile Peak trace[128] = {0};
-static volatile unsigned valid = 0;
+// Capture can start anywhere in the sweep or skip pixels at fast tempos.
+static volatile u32 columns[4] = {0};
+
+static void clear_trace(void) {
+    for (unsigned i=0; i<4; i++) columns[i]=0;
+}
+
+static int captured(unsigned x) {
+    return (columns[x >> 5] >> (x & 31)) & 1u;
+}
 
 enum { DOWN=0x20, TEMPO=0x18, NO=0x32 };
 
@@ -81,13 +90,25 @@ static u32 swing(const volatile u8 *track, unsigned step, unsigned ticks) {
     return 52920u * ticks * clamp(track[0x52], 0, 30);
 }
 
-static void edge(Grid *g, const volatile u8 *pattern, unsigned counter) {
+static unsigned ticks_per_step(unsigned speed) {
     static const u8 speeds[] = {3,4,6,8,12,24,48};
+    return speed < 7 ? speeds[speed] : 6;
+}
+
+static void edge(Grid *g, const volatile u8 *pattern, unsigned counter, unsigned tick) {
     const volatile u8 *track = pattern + 2330 * g->track;
-    const volatile u8 *settings = pattern[0x8e55] ? track + 0x50 : pattern + 0x8e53;
+    unsigned local = pattern[0x8e55];
+    const volatile u8 *settings = local ? track + 0x50 : pattern + 0x8e53;
     unsigned length = clamp(settings[0], 1, 64);
-    unsigned speed = settings[1];
-    unsigned ticks = speed < 7 ? speeds[speed] : 6;
+    unsigned ticks = ticks_per_step(settings[1]);
+
+    // A finite master length can restart a local track before its last step.
+    int master = (int16_t)((pattern[0x8e50] << 8) | pattern[0x8e51]);
+    if (local && master > 0) {
+        unsigned duration = master * ticks_per_step(pattern[0x8e52]);
+        unsigned steps = (duration + ticks - 1) / ticks;
+        if (steps < length) length = steps;
+    }
     unsigned step = counter && counter <= length ? counter-1 : length-1;
     unsigned next = step+1 == length ? 0 : step+1;
     g->step = g->locked ? g->step+1 : step;
@@ -95,7 +116,7 @@ static void edge(Grid *g, const volatile u8 *pattern, unsigned counter) {
     g->span = 2646000u*ticks + swing(track, next, ticks) - g->delay;
     g->previous = g->locked ? g->scale : 0;
     g->scale = UINT32_MAX / (g->span >> 10);
-    g->age = 0;
+    g->age = tick <= ticks ? (tick-1)*2646000u : 0;
     g->locked = 1;
 }
 
@@ -106,14 +127,14 @@ static void capture(unsigned x, const volatile int32_t *audio) {
         if (mono < lo) lo = mono;
         if (mono > hi) hi = mono;
     }
-    if (valid && x == grid.column) {
+    if (x == grid.column && captured(x)) {
         Peak p = trace[x];
         if (p.low < lo) lo = p.low;
         if (p.high > hi) hi = p.high;
     }
     trace[x] = (Peak){lo,hi};
     grid.column = x;
-    if (x >= valid) valid = x+1;
+    columns[x >> 5] |= 1u << (x & 31);
 }
 
 static void sample(unsigned t, u32 now, unsigned running, unsigned counter, unsigned tick,
@@ -124,7 +145,8 @@ static void sample(unsigned t, u32 now, unsigned running, unsigned counter, unsi
         g->revision = ui.revision;
         g->track = t;
         g->pattern = (u32)(uintptr_t)pattern;
-        g->running = g->count = valid = 0;
+        g->running = g->count = 0;
+        clear_trace();
     }
     if (!rate) {
         capture((g->count++ >> 1) & 127, audio);
@@ -133,11 +155,12 @@ static void sample(unsigned t, u32 now, unsigned running, unsigned counter, unsi
     if (!running) { g->running = 0; return; }
     int32_t delta = (int32_t)(now - g->clock);
     if (!g->running || delta < -3000000 || delta > 3000000) {
-        g->locked = valid = g->tick = 0;
+        if (g->running || g->locked) clear_trace();
+        g->locked = g->tick = 0;
         g->running = 1;
     }
     g->clock = now;
-    if (tick == 1 && g->tick != 1) edge(g, pattern, counter);
+    if ((!g->locked && tick) || (tick == 1 && g->tick != 1)) edge(g, pattern, counter, tick);
     else if (g->locked && delta > 0) g->age += delta;
     g->tick = tick;
     if (!g->locked) return;
@@ -246,14 +269,13 @@ void beat_draw(u8 *frame) {
     if (ui.main_mix) text(frame,111,"MAIN");
     else text(frame,107,"TRACK");
     unsigned spacing = rate >= 6 ? 16 : 32;
-    unsigned count = valid;
     int previous = -1;
     for (unsigned x=0; x<128; ++x) {
         unsigned index = (x-ui.offset)&127;
         if (rate && !(index & (spacing-1)))
             for (unsigned y=11; y<63; y+=4) dot(frame,x,y);
         if (!(x&7)) dot(frame,x,36);
-        if (index >= count) { previous=-1; continue; }
+        if (!captured(index)) { previous=-1; continue; }
         Peak p = trace[index];
         int top = height(p.high), bottom = height(p.low);
         int last = bottom;

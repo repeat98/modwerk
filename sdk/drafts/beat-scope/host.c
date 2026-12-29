@@ -9,6 +9,33 @@
 static u8 pattern[36568];
 static int32_t audio[32];
 
+static void test_mid_step_switch(void) {
+    u8 local[36568]={0};
+    local[0x8e55]=1;
+    local[0x8e51]=4;
+    local[0x8e52]=2;
+    local[0x50]=16;
+    local[0x51]=2;
+    local[0x47]=8;
+    local[0x52]=25;
+
+    sample(0,0,1,1,1,local,audio);
+    assert(captured(0));
+    beat_enc(3,1);
+    sample(0,1,1,0,5,local,audio);
+    assert(grid.step==3 && grid.delay==7938000 && grid.age==10584000);
+    assert(grid.column>=96 && captured(grid.column) && !captured(0));
+
+    local[0x51]=3;
+    beat_enc(3,-1);
+    sample(0,2,1,0,1,local,audio);
+    assert(grid.step==2 && !grid.delay && captured(64));
+    local[0x8e50]=local[0x8e51]=255;
+    sample(0,3,0,0,0,local,audio);
+    sample(0,4,1,0,1,local,audio);
+    assert(grid.step==15 && captured(96) && !captured(64));
+}
+
 int main(void) {
     assert(!beat_enc(2,1) && !beat_key(TEMPO,1));
     assert(!beat_key(TEMPO,0));
@@ -66,6 +93,7 @@ int main(void) {
     beat_key(DOWN,1); beat_key(TEMPO,1); beat_key(TEMPO,0); beat_key(DOWN,0);
     beat_enc(2,1);
     assert(ui.rate==3);
+    test_mid_step_switch();
     pattern[0x8e53]=7;
     const unsigned speeds[]={3,4,6,8,12,24,48};
     audio[0]=INT32_MIN; audio[31]=INT32_MAX;
@@ -83,14 +111,14 @@ int main(void) {
                     sample(7,now,1,counter,i==0,pattern,audio);
                     now+=span/128;
                     if (!i) assert(grid.column==((step*(128>>(rate-1)))&127));
-                    assert(grid.column<128 && valid<=128);
+                    assert(grid.column<128 && captured(grid.column));
                 }
             }
             assert(trace[0].low==-16384 && trace[0].high==16383);
             sample(7,now,0,0,0,pattern,audio);
             assert(!grid.running);
             sample(7,0,1,1,1,pattern,audio);
-            assert(grid.column==0 && valid==1);
+            assert(grid.column==0 && captured(0) && !captured(1));
         }
     }
     pattern[0x8e54]=2; pattern[0x47]=2; pattern[0x52]=25;
@@ -103,7 +131,8 @@ int main(void) {
     assert(grid.column==32);
     for (int i=0;i<3;i++) beat_enc(2,-127);
     for (int i=0;i<256;i++) sample(0,0,0,0,0,pattern,audio);
-    assert(valid==128 && grid.column==127);
+    assert(grid.column==127);
+    for (int i=0;i<128;i++) assert(captured(i));
     for (int i=0;i<36;i++) beat_enc(0,3);
     u8 frame[1026]={0};
     for (int i=0;i<8;i++) {
@@ -116,7 +145,7 @@ int main(void) {
     assert(beat_enc(3,1) && ui.main_mix);
     assert(audio_block(0,0)==0x80005e60u && audio_block(7,1)==0x80005e60u);
     sample(0,0,0,0,0,pattern,audio);
-    assert(valid==0);
+    for (int i=0;i<128;i++) assert(!captured(i));
     beat_draw(frame+1);
     assert(frame[1+111*8+7] && !frame[0] && !frame[1025]);
     assert(beat_enc(3,-1) && !ui.main_mix);
