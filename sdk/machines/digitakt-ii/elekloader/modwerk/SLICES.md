@@ -1,6 +1,6 @@
 # An added machine that stands for SLICE (proposal, OS 1.17)
 
-An added machine with `stands_for` 6 borrows SLICE's knobs, names and SRC view through the [machine list](MACHINES.md). Eight other places in the OS compare the track's own type with 6, so without these sites such a machine gets no slice menu. [machine-slices.s](machine-slices.s) asks `core_machine_stands_for` there. Stock types, machines standing for another type and empty types continue as on stock. No module uses this yet.
+An added machine with `stands_for` 6 borrows SLICE's knobs, names and SRC view through the [machine list](MACHINES.md). Eight other places in the OS compare the track's own type with 6, so without these sites such a machine gets no slice menu. [machine-slices.s](machine-slices.s) asks `core_machine_stands_for` there, for added types only: two of the sites run in the audio frame, so stock types answer at once. Stock types, machines standing for another type and empty types continue as on stock. No module uses this yet.
 
 | Site | Bytes | What it decides |
 | --- | --- | --- |
@@ -34,7 +34,9 @@ It runs the pieces around the eight sites of the final image in a CFV4E CPU and 
 
 Static read. A trig's slice number uses SAMPLE's START slot (31), LEN slot 32. The points belong to the track's sound: the count at `+316`, then 12 bytes a slice from `+320` (start, end, loop point). On a new note the audio frame looks them up and writes three 32-bit values, high half first, at `0x80005348 + 96 * track` plus 238, 242 and 246. So a player needs no slice table.
 
-Not checked yet: where those three values land for a machine player on the sound chip, and saving a project with such a machine.
+On the sound chip the stock setup (`0x1c24e9`) runs for both voices of every track and stores the three values without a type test, as 32-bit words 7, 6 and 5 before the voice's parameter record (`0x250738 + 0xdc * voice`, byte addresses). An end of -1 is the sample's end. This ran in the vendored SHARC simulator on the stock code with a made-up frame, for track 1 only, not on a unit.
+
+Not checked yet: saving a project with such a machine.
 
 ## USB packages
 
