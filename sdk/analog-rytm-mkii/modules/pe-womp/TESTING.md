@@ -3,14 +3,34 @@
 ## Host (fixed point against the float model)
 
 - Source: the files in this folder on branch `module/pe-womp`.
-- `tools/run_host_test.sh` passes: exp2, pow2 and sine pieces within their bounds; no clip in any render, including 16 retriggers at 120 BPM with every knob at its dearest (peak 0.94 of full scale).
+- `tools/run_host_test.sh` passes: the exp2, pow2 and sine pieces are within their bounds, and no render clips. That includes 16 retriggers at 120 BPM with every knob at its dearest (peak 0.94 of full scale).
 - `tools/compare.py`: every test hit's spectrum against the model's, worst cosine 0.999.
 
 ## Emulator (rytm-emu, not hardware evidence)
 
-- Build TB21 (PE WOMP alone on the voices development base): select, sound and meter pass; 8 voices at every knob's dearest, 2.1 % of the audio block mean, 4.8 % at the dearest block.
+- Build TB21 (PE WOMP alone on the voices development base): `tools/emu_check.py` select, sound and meter pass. With 8 voices at every knob's dearest it takes 2.1 % of the audio block on average and 4.8 % at the dearest block.
+- `pe-womp-page` (`sdk/machines/analog-rytm-mkii/tools/cases/pe-womp/`) passes against its reference. The reference was recorded after a check by eye that the SYNTH page reads TUN DEP ATK DEC / DLY GLT SNP LEV.
 
-## On the unit
+## On the unit: the rig's cases (run by the agent, not by a person)
 
-- Analog Rytm MKII, OS 1.74, build TB21 RAM-booted (image crc 4995f541), on paulsso's unit: played by ear by the author. No test procedure cases have been run yet.
-- Not tested: `docs/TEST_PROCEDURE.md`, the CPU meter on hardware, a project save and power cycle, beside other digital voices.
+- Analog Rytm MKII, OS build 0176 (1.74), flashed label DV01. Build TB21 RAM-booted (image crc 4995f541), USB in OVERBRIDGE mode, a scratch project, 29 December 2026.
+- `rytm_test.py unit` with the 12 unit cases in `tools/cases/pe-womp/`. All pass:
+  - select, tune (TUN 0, 64 and 127 at 36, 71 and 142 Hz), depth, glide, delay, decay, attack, snap, hold (a knob turned mid-hit leaves it), level, velocity and retrigger.
+  - Delay: with ATK 0 and DLY 127 the body still sounds as loud as at DLY 0. Builds before TB21 lost it.
+  - Retrigger: the first version, 16 hits 125 ms apart, failed. The runner fell 650 ms behind and sent the notes bunched, a limit of the runner (now in TEST_RUNNER.md). Eight hits 250 ms apart pass.
+- `npm run test:procedure -- analog-rytm-mkii:pe-womp --link` stopped at step 1. `module:doctor` is red on items for the release (browser-builder pin, screenshots and capture provenance), so steps 2 to 12 did not run from it. The cases above are its step 7, run by hand on the same image.
+
+| Edge case | Result |
+| --- | --- |
+| DLY longer than the base's 43 ms quiet limit with no attack | pass (pe-womp-delay) |
+| Every knob at its dearest, hits repeated | pass at 250 ms spacing (pe-womp-retrigger); 125 ms not run (runner limit) |
+| A knob turned while a hit rings | pass (pe-womp-hold) |
+| TUN at both ends | pass (pe-womp-tune) |
+| Beside other digital voices in one image | not run: no image with another voice module linked |
+| A DLY longer than the hit spacing | not run; by design each hit restarts the wait |
+
+Not tested: the CPU meter on hardware, a project save and power cycle, the FUNC + SRC machine list, a soak. Nobody but the author has listened.
+
+## By the author
+
+- paulsso played TB21 on his MKII by ear and approved the sound ("lock this in").

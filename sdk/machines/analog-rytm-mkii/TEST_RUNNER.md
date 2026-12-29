@@ -172,6 +172,9 @@ Not kept for you:
 - Read a parameter by its target (0x8000e5b0 + 84 x track + 2 x index) or smoother state (0x8000eeec + 168 x track +
   4 x index, 16.16), not its effective word: the scratch project may modulate it.
 - Stock lists open on the row they were left on: press UP before counting down.
+- Notes faster than about one each 250 ms: on a MKII a run of `note LT 127 20` / `wait 105` fell 650 ms behind and
+  reached the unit bunched (PE WOMP, 29 Dec 2026). Each `audio` window lands to about 100 ms on the unit, so compare
+  onsets inside one window, never across two.
 
 ## Sound
 
