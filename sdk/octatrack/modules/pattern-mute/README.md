@@ -51,7 +51,7 @@ No stock site is patched and stock's mute word is never rewritten, so Mute Modes
 
 ## Tests and measurements
 
-On the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: PATTERN MUTE, a pattern-only mute on C02 that C01 did not have, and GLOBAL MUTE again. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
+0.1.1 on the owner's MKII (a development twin of base 0.8.13, RAM boot), 29 December 2026: steps 6 to 10 of the test procedure passed, and changing between two projects, SAVE PROJECT and RELOAD PROJECT each showed the right pattern mutes. Not observed: the sound, by ear, and a power cycle with it kept. The full record, 0.1.0's included, is in TESTING.md.
 
 ## Authorship and licences
 

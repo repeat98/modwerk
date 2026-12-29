@@ -17,7 +17,30 @@
 
 - The frame hooks (`pm_voice_bind`, `pm_trig_muted`, `pm_in_use`), the key handler and the screen compile to the same instructions as in 0.1.0.
 - Performance, emulator, not hardware (twin `2db94123`, eight FLEX tracks with a trig on every step, 15 s MIDI flood): longest frame 54.5 % on stock, 54.6 % with 0.1.1; no message dropped, no stall. The cycle count per frame is 0.1.0's, whose frame code is unchanged ([evidence/performance.json](evidence/performance.json)).
-- `npm run test:procedure -- pattern-mute` on package `f36e943a`: **not run yet on a unit** (28 December 2026: the MKII was not connected). Not observed on a unit: PROJECT > CHANGE, SAVE and RELOAD PROJECT, the CPU price and the screens of 0.1.1.
+- **On the unit**, the owner's MKII, OS 1.40C, RAM-booted on development twin `2db94123` of base 0.8.13 (nothing flashed), 29 December 2026, two scratch projects made for it, the package as a RAM trial, read from the LCD over USB:
+
+| Case | 0.1.0 (`bd8bdfa3`) | 0.1.1 (`f36e943a`) |
+|---|---|---|
+| T3 and T5 pattern-muted in PMTEST1, SAVE, CHANGE to a new empty PMTEST2 | not run | no cell |
+| T4 muted in PMTEST2, SAVE, T1 muted, RELOAD PROJECT | not run | cell 4 |
+| CHANGE from PMTEST2 to PMTEST1 | cell 4, PMTEST2's mute: reproduced | cells 3 and 5 |
+| CHANGE back to PMTEST2 | not run | cell 4 |
+
+- Not observed on a unit: RELOAD PROJECT in a project saved without mutes (host checks only), and a power cycle with 0.1.1 kept.
+- Seen and unchanged from 0.1.0: with the PATTERN layer on, FUNC in stock's naming window draws the strip over that window's top right corner. The letters stay readable.
+- `npm run test:procedure -- pattern-mute` on package `f36e943a`: steps 1 to 4 and 6 to 10 passed, 29 December 2026, 304 s, revision `39a3bb9f`, twin `2db94123` of base 0.8.13 (RAM boot, nothing flashed), MKII, OS 1.40C, a scratch project on B01; step 5 not run (no emulator session given). The soak (120 s of program changes, START and STOP, mutes, levels) logged no new crash, stall or frozen frame. The run before it stopped at step 6, with nothing installed: the tool did not find the Part menu open. The same steps then worked five times out of five and the full run passed.
+- CPU, `npm run device:price`, the same scene: with no pattern mutes in the project +0.0 points of a frame and +0.1 of the CPU meter; in the procedure's own run, where two patterns of the project had mutes, +0.4 and +0.4 (it rests only while no pattern has one).
+- Afterwards the owner's project was loaded again: its current bank's Parts and patterns were byte for byte as read before, and the 26 kept modules were back on the release base.
+
+**Edge cases**
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| CHANGE into a project with, and without, its own file | the read moved to the bank load | the tables above, on the unit and in the emulator | passed |
+| RELOAD PROJECT with an edit after SAVE | the reload path was rewritten | on the unit and in the emulator | passed |
+| RELOAD PROJECT, no saved file | new: it clears the table | `verify.py` only | passed; not on a unit |
+| Installed into a project whose file exists | the install reads the file once | on the unit: trials started in PMTEST1 and PMTEST2 | passed |
+| A trial ended before stock saved | mutes are written at stock's saves only | on the unit: a mute set just before the trial ended was gone | as documented in the README |
 
 ## Software
 
