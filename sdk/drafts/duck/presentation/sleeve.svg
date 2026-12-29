@@ -4,18 +4,28 @@
 <defs>
     <filter id="sleeve-cut-duck" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="26"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="sleeve-grain-duck" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="60" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
-    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <circle class="k" cx="2.5" cy="2.5" r="1.5"/>
-    </pattern>
   </defs>
   <g filter="url(#sleeve-cut-duck)">
-    <circle class="s" cx="118" cy="39" r="57"/>
-    <path fill="url(#dots)" d="M37 39H228C198 62 197 107 137 107H111C66 107 57 66 37 39Z"/>
-    <path class="k" d="M-210 24H10C58 24 46 107 111 107H137C213 107 190 24 285 24H510v12H285C190 36 213 119 137 119H111C46 119 58 36 10 36H-210Z"/>
-    <path class="k" d="M-210 42H10C58 42 46 125 111 125H137C213 125 190 42 285 42H510v12H285C190 54 213 137 137 137H111C46 137 58 54 10 54H-210Z"/>
-    <path class="k" d="M-210 60H10C58 60 46 143 111 143H137C213 143 190 60 285 60H510v12H285C190 72 213 155 137 155H111C46 155 58 72 10 72H-210Z"/>
-    <path class="k" d="M-210 78H10C58 78 46 161 111 161H137C213 161 190 78 285 78H510v12H285C190 90 213 173 137 173H111C46 173 58 90 10 90H-210Z"/>
-    <path class="k" d="M-210 96H10C58 96 46 179 111 179H137C213 179 190 96 285 96H510v12H285C190 108 213 191 137 191H111C46 191 58 108 10 108H-210Z"/>
+    <path class="s" d="M-219 30
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      c6 0 4 64 12 64h34c24 0 19-64 44-64h6
+      V124H-219Z"/>
+    <g class="k">
+      <circle cx="-186" cy="60" r="19"/>
+      <circle cx="-90" cy="60" r="19"/>
+      <circle cx="6" cy="60" r="19"/>
+      <circle cx="102" cy="60" r="19"/>
+      <circle cx="198" cy="60" r="19"/>
+      <circle cx="294" cy="60" r="19"/>
+      <circle cx="390" cy="60" r="19"/>
+      <circle cx="486" cy="60" r="19"/>
+    </g>
   </g>
   <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-duck)"/>
 </svg>
