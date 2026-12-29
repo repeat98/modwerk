@@ -50,6 +50,8 @@ def check():
         asm = G.assemble(HERE/"engine.asm", work)
         problems = G.trap_problems(asm)
         gate("Disassembly and signed multipliers", not problems, str(problems))
+        from key_test import check_key
+        check_key(G, gate, HERE, work, asm, stream)
         # The first left sample of each block carries the synthetic clock.
         # Inspect the right channel, which stays at a constant level.
         phases = [i % 32768 for i in range(0, 65536, 16)]

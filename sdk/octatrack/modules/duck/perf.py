@@ -15,6 +15,9 @@ def locks(track, blocks):
         if block % 32 == 0:
             locked = [rng.randrange(128) for _ in range(12)]
             locked[3] %= 3
+            locked[4] = 1 + (track + block//32) % 8
+            locked[5] = 0
+            locked[6] %= 2
         row = locked.copy()
         for i, period in enumerate((31, 57, 113)):
             row[i] = round(50 + 50 * math.sin(math.tau * (block + track) / period))
@@ -26,12 +29,15 @@ def stress(asm):
     n = 44100 * 2
     tracks = [G.Instance(G.noise(n, .95, i+1), G.noise(n, .95, i+9),
                          rows=locks(i, n//16), core=i//4) for i in range(8)]
+    bus = [(2, 0x3bdfe, [0x10000, 0]), (2, 0x33dfe, [0x10000, 0]),
+           (2, 0x7e00, [2000000]*512), (2, 0x33e00, [2000000]*512),
+           (2, 0x3be00, [2000000]*512)]
     for phase, cores in ((4096, 2), (31900, 2), (31900, 1)):
         if cores == 1:
             for track in tracks:
                 track.core = 0
         for split in ((0, 1, 5, 15) if cores == 2 else (5,)):
-            result = G.run(asm, tracks, image=asm.image(x=stream(phase=phase)),
+            result = G.run(asm, tracks, image=asm.image(extra=bus, x=stream(phase=phase)),
                            dirty=0x5acdf1, guard=True, split=split)
             if any(result.stray) or any(result.clobbers) or not all(result.nonzero):
                 raise RuntimeError(result.stdout[-1500:])

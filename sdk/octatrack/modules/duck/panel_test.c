@@ -5,7 +5,7 @@
 #define DUCK_HOST
 static uint32_t NOW, BANK, PART;
 static unsigned page=4;
-static uint8_t values[]={80,20,60};
+static uint8_t values[]={80,20,60,1,0};
 static const volatile uint8_t *controls(unsigned t, unsigned p) {
     return t==1 && p==page ? values : NULL;
 }
@@ -47,19 +47,21 @@ int main(int argc, char **argv) {
     PART++;
     duck_draw(frame);
     assert(!panel.page);
-    plot(100,0,0);
+    plot(100,0,0,0);
     assert(lit(4,15) && !lit(4,30));
-    plot(100,0,100);
+    plot(100,0,100,0);
     assert(lit(4,59) && lit(124,59));
-    plot(100,50,0);
+    plot(100,50,0,0);
     assert(lit(64,59) && lit(65,15));
-    plot(100,50,100);
+    plot(100,50,100,0);
     assert(lit(4,59) && lit(5,59) && lit(124,59));
-    plot(100,25,60);
+    plot(100,25,60,0);
     assert(lit(118,15) && lit(120,31) && lit(124,59));
-    plot(100,100,0);
+    plot(100,25,60,1);
+    assert(lit(124,15) && !lit(124,59));
+    plot(100,100,0,0);
     assert(lit(4,59) && lit(124,59) && !lit(4,15));
     for(unsigned a=0;a<=100;a++)
-        for(unsigned r=0;r<=100;r++) plot(100,a,r);
+        for(unsigned r=0;r<=100;r++) plot(100,a,r,0);
     return 0;
 }

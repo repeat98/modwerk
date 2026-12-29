@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "duck",
-  "version": "0.5.0-experimental",
-  "sourceSha256": "765b56a1834201ecfda545e2bacfe3dd06c45b08c80a2f3c051a583f65c89e9f",
+  "version": "0.6.0-experimental",
+  "sourceSha256": "ba3f94e5de832e51c8ff1318b2c78ea15a6d063c304342abeed29f370f971203",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 60,
-    "measured": 44.9,
+    "static": 120,
+    "measured": 66.2,
     "instancesPerCore": 8,
-    "method": "225 words including a 31-word stereo loop. Even counting all paths, setup twice for a split and the 23 additional DIV iterations per setup gives (2 × (225 - 31 + 23) + 16 × 31) / 16 = 58.125. Budget 60. dsp_host reached 44.9 with recovery and pre-beat fade overlapping at 97% of the cycle. Tested all rates at splits 1, 5 and 15 and unsplit. Instruction counts exclude chip stalls."
+    "method": "428 program words. Counting all paths twice at a split, the 23 additional DIV iterations and both loops (31 stereo and 8 peak words per sample) gives under 95 instructions/sample. Reserve 120. The split KEY fixture peaked at 66.2 including its synthetic stream and bus writer. The grid overlap test peaked at 46.7. These exclude chip stalls."
   },
   "stock": {
     "comparator": "COMPRESSOR",
@@ -17,7 +17,7 @@
     "dearestWorst": 330.75,
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
     "baseline": "OS 1.40C, benchmark_stock_dsp.py, 4096 blocks per case on both images with fixed and moving controls. Unsplit COMPRESSOR 67.4375, SPRING REV 257.5 and DJ EQ 293.375. Repeated these three with benchmark_reverbs.run at positions 0 and 4, moving controls and splits 1, 5 and 15. Subtract the matching null stub and divide by 16. Peaks 71.875, 314 and 330.75 respectively.",
-    "justification": "Both DUCK and COMPRESSOR apply time-varying stereo gain. DUCK derives its envelope from the grid and needs no input detector or delay memory. The peak is below the measured compressor cost."
+    "justification": "Both effects apply time-varying stereo gain. The KEY fixture includes a peak detector, envelope, and input publisher. Its measured count is below the historical compressor benchmark. The static budget includes both exclusive paths."
   },
   "stress": {
     "instancesPerCore": 8,
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "perf.py drives eight independent stereo noise streams for 88200 samples with three moving controls per track and twelve-slot rows refreshed every 32 blocks. Four per core at stream values 4096 and 31900, unsplit and splits 1, 5, 15. Peak 170.5 per core. All eight on one synthetic core at 31900 with split 5 reached 318.9. Dirty 0x5acdf1 and guard enabled. All produced audio with no stray writes or clobbers. Fixed phase stress cannot establish hardware admission."
+    "method": "perf.py drives eight independent stereo noise streams for 88200 samples with three moving controls per track, twelve-slot lock rows refreshed every 32 blocks and rotating KEY tracks and MUTE switches on a seeded bus. Four per core at stream values 4096 and 31900, unsplit and splits 1, 5, 15. Peak 250.8 per core. All eight on one synthetic core at 31900 with split 5 reached 483.0. Dirty 0x5acdf1 and guard checks enabled."
   }
 }

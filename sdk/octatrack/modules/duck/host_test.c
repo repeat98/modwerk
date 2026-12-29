@@ -5,6 +5,12 @@
 static uint8_t pattern[36568];
 
 int main(void) {
+    assert(blocked_keys(0xff0000) == 0);
+    for (unsigned bit=1; bit<=128; bit<<=1) {
+        assert(blocked_keys(bit<<8) == bit);
+        assert(blocked_keys(bit) == (255 ^ bit) * 257);
+        assert(blocked_keys(bit | (bit<<8)) == ((255 ^ bit)<<8 | 255));
+    }
     unsigned ticks[] = {3, 4, 6, 8, 12, 24, 48};
     for (unsigned scale = 0; scale < 7; ++scale) {
         pattern[0x8e54] = scale;
