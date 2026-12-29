@@ -10,6 +10,7 @@ on:
     paths:
       - 'sdk/machines/*/base-binding.json'
       - 'src/engine/elekloader/base-step.ts'
+      - 'src/engine/elekloader/hosted-pins.ts'
       - 'src/engine/elekloader/base-variants.ts'
       - 'src/engine/elekloader/protocol.ts'
       - 'src/engine/elektron/elemod.ts'

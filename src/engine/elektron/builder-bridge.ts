@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/bridge.ts). Modwerk browser version, 2026-11-27.
 // The page's way into the builder: a fixed set of calls (info, set_stock, add_mod, remove_mod, mods, tick, check,
 // version, build) on an in-memory store under fixed paths (/work/stock, /work/mods, /work/core, /work/out). Nothing
 // here reads anything else or talks to a network.

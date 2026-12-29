@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Taking turns on the connected units. Every agent session and terminal of one user on one computer shares each
-// instrument on its USB, so whatever drives one (a trial, a RAM boot, a scripted pass, the owner playing it by hand) takes
+// instrument on its USB, so whatever drives one (a test, a RAM boot, a scripted pass, the owner playing it by hand) takes
 // that instrument's turn here first. Everyone else who wants the same instrument waits in line in the order they came and
 // starts by themselves when their turn comes; a command for another instrument goes beside it (docs/UNIT_QUEUE.md).
 //
@@ -27,10 +27,10 @@
 // its own running gives way at once.
 //
 // The device commands take their turn by themselves (device.mjs, device-send.py, octatrack-test.py, octatrack-qualify.py,
-// octatrack-price.mjs, octatrack-bootsoak.mjs and the frontend MCP's trial). A turn belongs to its process and to the
+// octatrack-price.mjs, octatrack-bootsoak.mjs and the frontend MCP's transfer). A turn belongs to its process and to the
 // processes it starts (MODWERK_UNIT_TURN); a hold belongs to its checkout, so the holder's later commands from the same
 // worktree go ahead while everyone else's wait. A turn whose processes are gone ends at once. A live one past its expected
-// end is reported, never taken over: that would end the trial it may be in the middle of. A hold past its time plus ten
+// end is reported, never taken over: that would end the test it may be in the middle of. A hold past its time plus ten
 // minutes, with nothing of its own running, ends once someone waits. MODWERK_UNIT_DIR moves the state (default: a
 // per-user state folder, shared by every clone and worktree); MODWERK_UNIT=emulator skips the queue, since an emulator
 // needs no turn.
@@ -257,7 +257,7 @@ function holderLines(turn, verdict, now, asked) {
     if (verdict.late) lines.push(`  OVER ITS TIME by ${formatDuration(verdict.over)}. ${verdict.expired ? 'The next one in line takes over.' : verdict.running ? 'Something of its own still runs, so it keeps the unit.' : `Once ${formatDuration(HOLD_GRACE - verdict.over)} more pass, the next one in line takes over.`}`)
   } else {
     lines.push(`  run by PID ${h.pid}${h.child ? ` (command PID ${h.child.pid})` : ''}, expected ${formatDuration(h.expectMs)}, until about ${clock(h.since + h.expectMs)}`)
-    if (verdict.late) lines.push(`  LATE: ${formatDuration(verdict.over)} past its expected end. Its process still runs, so it keeps the unit: a live turn is never taken over, since that would end the trial it may be in. Ask the owner if it looks stuck.`)
+    if (verdict.late) lines.push(`  LATE: ${formatDuration(verdict.over)} past its expected end. Its process still runs, so it keeps the unit: a live turn is never taken over, since that would end the test it may be in. Ask the owner if it looks stuck.`)
   }
   for (const entry of turn.nested) lines.push(`  also running under it: ${doing(entry)} (PID ${entry.child?.pid ?? entry.pid})`)
   if (asked && !verdict.yields) lines.push(`  ASKED TO GIVE IT BACK: ${askedText(asked)}. Finish at a safe point and give the unit back; nothing takes it from this turn.`)
@@ -373,7 +373,7 @@ export async function acquire({ lane = DEFAULT_LANE, directory, env = process.en
       if (first && !loopGap && (state.state === 'dead' || state.expired)) {
         const who = turn.holder?.who ?? 'a session'
         log(state.state === 'dead'
-          ? `${who}'s turn on the unit ended: ${state.why}. Taking over. Check the unit before you change it: a trial it started may still be running (npm run device -- do inventory; npm run device -- recover rolls a trial back).`
+          ? `${who}'s turn on the unit ended: ${state.why}. Taking over. Check the unit before you change it: a test it started may still be running (npm run device -- do inventory; npm run device -- recover rolls a test back).`
           : state.yields ? `${who}'s kept turn gives way to your priority: nothing of its own runs. Taking over.`
             : `${who}'s ${turn.holder.kept ? 'kept turn' : 'hold'} on the unit ran out ${formatDuration(state.over)} ago with nothing of its own running. Taking over.`)
         endTurn(directory, turn.holder?.id ?? null)
@@ -420,14 +420,14 @@ export async function takeUnitTurn(options = {}) {
 }
 
 // Device steps (device.mjs do, a line to `serve`) that only read: beside someone else's turn they change nothing it relies
-// on. Everything else drives the unit: keys, encoders and the fader, a pick, a Part, a trial, a boot, the self-test, and
+// on. Everything else drives the unit: keys, encoders and the fader, a pick, a Part, a test, a boot, the self-test, and
 // the readings that restart a measurement window (guard, cpu, gap) or occupy the session for seconds (profile, a watch).
-const READ_STEPS = [/^(ui|screen|state|stats|report|loader|missing|inuse|inventory|crash|stall|diaglog|saved|memory|dspmap)$/, /^png:\S+$/, /^mem:0x[0-9a-f]+:\d+$/i, /^w\d+$/]
+const READ_STEPS = [/^(ui|screen|state|stats|report|loader|missing|inuse|inventory|crash|stall|diaglog|saved|usb-input|memory|dspmap)$/, /^png:\S+$/, /^mem:0x[0-9a-f]+:\d+$/i, /^w\d+$/]
 /** Whether a device step sequence drives the unit (needs the turn) or only reads it. */
 export function sequenceDrives(line) {
   const steps = String(line ?? '').trim().split(/\s+/).filter(Boolean)
   if (!steps.length) return false
-  if (/^(try|remove|recover|boot|flash)$/.test(steps[0])) return true // serve's own verbs
+  if (/^(install|uninstall|recover|boot|flash)$/.test(steps[0])) return true // serve's own verbs
   const waits = steps.reduce((sum, step) => sum + (Number(/^w(\d+)$/.exec(step)?.[1]) || 0), 0)
   return waits > 1000 || !steps.every(step => READ_STEPS.some(pattern => pattern.test(step))) // a long wait holds serve's queue
 }
@@ -548,7 +548,7 @@ export async function main(argv, { env = process.env, out = line => console.log(
     // Ctrl-C reaches the command from the terminal by itself, and a second SIGINT would cut its rollback short, so this
     // process keeps waiting for it. SIGTERM, SIGHUP or SIGALRM (a closed terminal, a stopped task, the `perl -e 'alarm N'`
     // time limit docs/OCTATRACK_DRIVING.md puts around device-send.py) ask the command to stop the way Ctrl-C does, so a
-    // trial rolls back, and stop it outright 90 s on. Without SIGALRM the time limit ended only this process, and the
+    // test rolls back, and stop it outright 90 s on. Without SIGALRM the time limit ended only this process, and the
     // command it started waited for its reply forever (MKII, 21 November 2026: a mem read left running past 2 min).
     const launch = process.platform === 'win32' ? windowsLaunch(commandLine, env) : { file: commandLine[0], args: commandLine.slice(1) }
     const child = spawn(launch.file, launch.args, { stdio: 'inherit', cwd, windowsVerbatimArguments: Boolean(launch.verbatim),

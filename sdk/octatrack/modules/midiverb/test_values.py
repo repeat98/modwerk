@@ -28,6 +28,7 @@ class Values(unittest.TestCase):
         cls.count = int(re.search(r"#define MV_VALUES (\d+)", header).group(1))
         table = re.search(r"mv_value\[3\]\[MV_VALUES\] = \{(.*?)\n\};", header, re.S).group(1)
         cls.rows = [[int(v) for v in re.findall(r"\d+", row)] for row in re.findall(r"\{([^{}]*)\}", table)]
+        cls.counts = [int(v) for v in re.search(r"mv_count\[3\] = \{(.*?)\}", header).group(1).split(",")]
         cls.names = re.findall(r'"([^"]*)"', header[header.index("mv_names"):])
         cls.programs = json.loads((HERE / "programs.json").read_text())["programs"]
 
@@ -54,15 +55,11 @@ class Values(unittest.TestCase):
             self.assertTrue(name.startswith(f"{p['number']} ") and len(name) <= 19, name)
 
     def test_prog_ends_at_each_banks_last_program(self):
-        # stream.c mv_count: the value past which a bank holds its last program; PROG's count follows BANK.
-        def count(row):
-            n = len(row)
-            while n > 1 and row[n - 2] == row[-1]:
-                n -= 1
-            return n
-        self.assertEqual([count(r) for r in self.rows], [63, self.count, 63])
-        for b, row in enumerate(self.rows):
-            self.assertEqual(len({self.programs[i]["number"] for i in row[:count(row)]}), len({self.programs[i]["number"] for i in row}))
+        # stream.h's mv_count: the value past which a bank holds its last program; PROG's count follows BANK.
+        self.assertEqual(self.counts, [row.index(row[-1]) + 1 for row in self.rows])
+        self.assertEqual(self.counts, [63, self.count, 63])
+        for n, row in zip(self.counts, self.rows):
+            self.assertEqual(len({self.programs[i]["number"] for i in row[:n]}), len({self.programs[i]["number"] for i in row}))
 
     def test_the_knob_has_every_value(self):
         controls = json.loads((HERE / "octamod.module.json").read_text())["controls"]

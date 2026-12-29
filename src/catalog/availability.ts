@@ -9,6 +9,12 @@ import type { AddBlock } from './add-blocks.ts'
 export const BETA_MODULE_IDS: readonly string[] = []
 export const isBetaModule = (id: string) => BETA_MODULE_IDS.includes(id)
 
+// The Digitakt II library is visible to everyone, but only beta members can
+// install. Match the community ID even if the Worker predates this module.
+export function isBetaRelease(id: string) {
+  return id.startsWith('digitakt-ii-') || isBetaModule(id)
+}
+
 // Temporary frontend suspension. Keep the full source catalog and saved pins intact.
 // Tuner and Stem Rec have no USB package yet: paused on 12 November 2026, when the card builder was retired
 // (owner), until each has one. Temp Save came back with its 0.1.1 package.

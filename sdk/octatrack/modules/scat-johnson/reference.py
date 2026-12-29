@@ -14,9 +14,9 @@ FULL = 0x7fffff
 
 KNOBS = ("SEED", "DENS", "SIZE", "LEN", "GATE", "MIX", "MODE", "VARY", "PTCH", "REV", "FILT", "SWAP")
 MODE_SLOT = 6
-DEFAULTS = (0, 32, 3, 0, 127, 127, 0, 32, 64, 0, 64, 0)
+DEFAULTS = (0, 32, 3, 0, 127, 127, 3, 32, 64, 0, 64, 16)
 DEAREST = (0, 127, 0, 7, 127, 127, 1, 127, 127, 127, 0, 127)
-MODE_NAMES = ("EVEN", "RAND", "FILL")
+MODE_NAMES = ("EVEN", "RAND", "FILL", "E.STP", "R.STP", "F.STP")
 SIZE_LABELS = ("1/64", "1/32", "1/24", "1/16", "1/8", "1/4")
 LEN_LABELS = ("1", "2", "3", "4", "6", "8", "12", "16")
 SIZE_DM = ((4, 1), (4, 2), (3, 2), (1, 1), (1, 2), (1, 4))   # ticks a step, ticks a unit
@@ -165,12 +165,17 @@ class Model:
         x[0x2d] = stepped(p[0x3], 7)                    # LEN
         x[0x2e] = knob7(p[0x4])                         # GATE
         x[0x2f] = mix_word(p[0x5])                      # MIX
-        x[0x30] = stepped(p[0xc], 2)                    # MODE
+        x[0x30] = stepped(p[0xc], 5)                    # MODE
         x[0x31] = companion7(p[0xc])                    # VARY
         x[0x32] = knob7(p[0xd])                         # PTCH
         x[0x33] = companion7(p[0xd])                    # REV
         x[0x34] = knob7(p[0xe])                         # FILT
         x[0x35] = companion7(p[0xe])                    # SWAP
+        self.period = CYCLE
+        if x[0x30] >= 3:
+            x[0x30] -= 3
+            self.period = x[0x35] or CYCLE
+            x[0x35] = 0
         # tempo24, clean; none or under 30 BPM is 120, over 300 is 300
         t = s24(s24(p.get(0x13, 0)) >> 8)
         if t < 0x2d0:
@@ -183,14 +188,10 @@ class Model:
             x[0x07] = d
             x[0x24] = m
             h, l = STEP_DIVIDEND
-            x[0x05] = div((h << 24) | l, t)             # samples a step
-            if d == 1:
-                x[0x0a] = x[0x05]
-            elif d == 4:
-                x[0x0a] = x[0x05] >> 2
-            else:
-                x[0x0a] = div(2 * x[0x05], 3)
-            x[0x57] = x[0x05] >> 1
+            x[0x57] = div((h << 24) | l, t) >> 1
+            x[0x05] = t * d
+            x[0x0a], x[0x3a] = divmod(15_876_000, x[0x05])
+            x[0x39] = 0
         x[0x24] = m
         # a frozen writer: a capture that reached LMAX
         if x[0x0f] and x[0x56] and x[0x03]:
@@ -204,7 +205,7 @@ class Model:
         if x[0x0c] >= SILENT_STOP:
             if x[0x0f]:
                 self.end_event()
-            x[0x09] = CYCLE - 1
+            x[0x09] = self.period - 1
         # the transport (the base's stream; no lane reads as running): a stop ends the event, and while stopped with
         # no event the clock waits at the cycle's end, armed, so the cycle starts at step 0 on the first hit or as
         # the transport runs again
@@ -217,22 +218,23 @@ class Model:
             if x[0x0f]:
                 self.end_event()
             x[0x37] = 1
-            x[0x09] = CYCLE - 1
+            x[0x09] = self.period - 1
         x[0x36] = st
         x[0x0e] = st
         if not st:
             x[0x38] = 0
         if st and not x[0x0f] and not x[0x38]:
-            x[0x06] = 0
+            x[0x06] = x[0x39] = 0
             x[0x08] = 0
-            x[0x09] = CYCLE - 1
+            x[0x09] = self.period - 1
             x[0x37] = 1
         # the trig: this call starts at the track's own hit (a = 1 after the dispatcher's split)
-        trig = s24(p.get(0x12, 0)) < 0
+        trig = p.get(0x12, 0) & 0x008000
         boundary = False
+        carry, fraction = divmod(x[0x39] + x[0x3a], x[0x05])
         if a and trig:
             into = x[0x08] * x[0x0a] + x[0x06]
-            x[0x06] = 0
+            x[0x06] = x[0x39] = 0
             x[0x08] = 0
             if into >= x[0x57] or x[0x0c] >= SILENT_STOP or x[0x37]:   # the first hit after a stop is step 0
                 boundary = True
@@ -245,11 +247,12 @@ class Model:
             x[0x37] = 0
             x[0x0c] = 0
             x[0x44] = 0
-            x[0x06] = 0
+            x[0x06] = x[0x39] = 0
             x[0x08] = 0
             boundary = True
-        elif x[0x06] >= x[0x0a]:
-            x[0x06] -= x[0x0a]
+        elif x[0x06] >= x[0x0a] + carry:
+            x[0x39] = fraction
+            x[0x06] -= x[0x0a] + carry
             if x[0x06] >= x[0x0a]:
                 x[0x06] = 0
             x[0x08] += 1
@@ -259,7 +262,7 @@ class Model:
             else:
                 self.tick(step=False)
         if boundary:
-            x[0x09] = (x[0x09] + 1) & (CYCLE - 1)
+            x[0x09] = x[0x09] + 1 if x[0x09] + 1 < self.period else 0
             self.tick(step=True)
         # a unit held back until the gate closed starts now: the head never jumps while the gate is open
         if x[0x22] and x[0x1e] == 0:
@@ -319,7 +322,7 @@ class Model:
         elif mode == 1:                                 # RAND: each step its own chance
             on = self.c7(h0) < dens
         else:                                           # FILL: the chance grows toward the end of the cycle
-            on = self.c7(h0) < min(127, (dens * (p + 1)) >> 3)
+            on = self.c7(h0) < min(127, (2 * dens * (p + 1)) // self.period)
         if not on:
             return
         x[0x23] = h0

@@ -4,7 +4,7 @@ import { testServer } from './test-server'
 import { digest } from '../../server/security'
 import { cleanupOctatrackDiagnostics, octatrackDiagnosticRoutes } from '../../server/octatrack-diagnostics'
 import type { User } from '../../server/platform'
-import { DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
+import { DT2_STATUS_VERSION, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
 import { handleCommunity } from '../../server/transport'
 const databases: DatabaseSync[] = []
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();databases.splice(0).forEach(db=>db.close())})
@@ -50,6 +50,34 @@ describe('diagnostics from a visitor without an account',()=>{
   })
 })
 describe('private consented Octatrack diagnostics',()=>{
+  it('requires the extra DT2 choice on both the saved consent and the request, for guests and members', async () => {
+    const { call, env, db } = await fixture()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    for (const guest of [false, true]) {
+      const request = (path: string, method: string, body: unknown) => guest
+        ? handleCommunity(new Request('https://api.example.test/api/octatrack/diagnostics' + path, { method,
+          headers: { Origin: 'https://octamod.test', 'CF-Connecting-IP': '192.0.2.9', 'Content-Type': 'application/json', 'X-Modwerk-Diagnostics-Guest': '9'.repeat(64) },
+          body: JSON.stringify(body) }), env)
+        : call('/octatrack/diagnostics' + path, method, body, 'a'.repeat(64))
+      const choose = (v: string) => request('/consent', 'PUT', { enabled: true, version: v })
+      const report = async (v: string) => (await request('', 'POST', { version: v, data: {
+        id: crypto.randomUUID(), event: 'dt2_status', machine: 'digitakt-ii', phase: 'ready', set: { crc: 1, bytes: 2 },
+        dt2: { signal: 'connected', ticks: 7, ageSeconds: 0 }, client: { browser: 'chrome', os: 'macos' },
+      } })).json()
+      expect((await choose(version)).status).toBe(200)
+      expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
+      vi.setSystemTime(Date.now() + 1)
+      expect(await (await choose(DT2_STATUS_VERSION)).json()).toMatchObject({ enabled: true, version: DT2_STATUS_VERSION })
+      expect(await report(version)).toMatchObject({ stored: false })
+      expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: true })
+      // At the same instant, removing live status wins in either arrival order.
+      expect(await (await choose(version)).json()).toMatchObject({ enabled: true, version })
+      expect(await (await choose(DT2_STATUS_VERSION)).json()).toMatchObject({ enabled: true, version })
+      expect(await report(DT2_STATUS_VERSION)).toMatchObject({ stored: false })
+      const table = guest ? 'octatrack_guest_diagnostic_events' : 'octatrack_diagnostic_events'
+      expect(db.prepare('SELECT consent_version FROM ' + table).all()).toEqual([{ consent_version: DT2_STATUS_VERSION }])
+    }
+  })
   it('requires current explicit consent from verified members; never publishes reports',async()=>{
     const {call,db,consent,send}=await fixture()
     expect((await send(undefined,'')).status).toBe(401)
@@ -162,6 +190,45 @@ describe('private consented Octatrack diagnostics',()=>{
     expect((await read('/admin/octatrack/diagnostics','f'.repeat(64))).status).toBe(403)
     for(const path of ['/admin/insights','/admin/statistics','/admin/account-requests'])expect((await read(path)).status).toBe(403)
   })
+  it('limits a second, expiring key to the same consented GET and revokes it independently', async () => {
+    vi.useFakeTimers({toFake:['Date']})
+    vi.setSystemTime(new Date('2026-12-17T23:59:59Z'))
+    const { env, consent, send, data } = await fixture(), payload = data()
+    await consent()
+    await send(payload)
+    const path = '/admin/octatrack/diagnostics', owner = 'd'.repeat(64), delegate = '7'.repeat(64)
+    const read = (key = delegate, route = path, method = 'GET') => handleCommunity(new Request('https://api.example.test/api' + route, {
+      method, headers: { Origin: 'https://octamod.test', 'X-Modwerk-Diagnostics': key },
+    }), env)
+    env.DIAGNOSTICS_READ_KEY_SHA256 = await digest(owner)
+    const hash = await digest(delegate)
+    for (const invalid of ['', hash, hash + '@2027-02-29', hash + '@2026-12-17', delegate + '@2026-12-18']) {
+      env.DIAGNOSTICS_DELEGATE = invalid
+      expect((await read()).status).toBe(403)
+      expect((await read(owner)).status).toBe(200)
+    }
+    env.DIAGNOSTICS_DELEGATE = hash + '@2026-12-18'
+    const preflight = await handleCommunity(new Request('https://api.example.test/api' + path, { method: 'OPTIONS',
+      headers: { Origin: 'https://octamod.test', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'X-Modwerk-Diagnostics' },
+    }), env)
+    expect(preflight.status).toBe(403)
+    expect(await (await read(delegate, path + '?since=2026-12-17T00:00:00Z')).json()).toMatchObject({ events: [{ username: 'tester', data: payload }] })
+    expect((await read(hash)).status).toBe(403)
+    expect((await read(delegate, path, 'POST')).status).toBe(405)
+    for (const route of ['/admin/insights', '/admin/diagnostics-mail', '/admin/stability', '/admin/account-requests']) {
+      expect((await read(delegate, route)).status).toBe(403)
+    }
+    env.DIAGNOSTICS_DELEGATE = undefined
+    expect((await read()).status).toBe(403)
+    expect((await read(owner)).status).toBe(200)
+    env.DIAGNOSTICS_DELEGATE = hash + '@2026-12-18'
+    vi.setSystemTime(Date.now() + 1)
+    await consent(false)
+    expect((await (await read()).json()).events).toEqual([])
+    vi.setSystemTime(new Date('2026-12-18T00:00:00Z'))
+    expect((await read()).status).toBe(403)
+    expect((await read(owner)).status).toBe(200)
+  })
   it('rejects arbitrary text, raw logs, unknown modules, invalid readings and extra consent fields',async()=>{
     const {call,consent,send,data}=await fixture();await consent()
     for(const extra of [{log:'private raw log'},{project:'My private project'},{serial:'private'},{error:'free-form error'},{refusal:-1},{base:'not-a-hash'},{modules:[{id:'unknown',catalogVersion:'1'}]},{reading:{state:2}},{packages:[{sha256:'a'.repeat(64),bytes:1,data:'raw'}]}])expect((await send({...data(),...extra})).status).toBe(400)
@@ -242,11 +309,14 @@ describe('private consented Octatrack diagnostics',()=>{
     const most=0xffffffff, v2={seq:most,boot:most,minute:most,cpu:[0xffff,0xffff],dsp1to4:[0xffff,0xffff],dsp5to8:[0xffff,0xffff],samples:0xffff,playing:0xffff,frameGap:0xffff,tickGap:0xffff}
     const crash={count:3,vector:4,sr:0x2704,pc:0x40d2b000,sp:0x2003fff0,d:Array(8).fill(most),a:Array(7).fill(most),stack:Array(8).fill(most),code:Array(8).fill(most),memory:Array(8).fill(most)}
     const stall={count:2,reason:1,ticks:most,report:Array(96).fill(most)}
+    // Each field a newer site adds is optional: units and sites that do not send it are accepted above.
+    const fullStall={...stall,frames:Array(256).fill(0xffff),packets:Array(2).fill(Array(8).fill(0xffff)),host:[0xffff,0xffff],live:Array(16).fill(255)}
     const fresh=<T extends object>(value:T)=>({...value,id:crypto.randomUUID()})
     for(const value of [{...ids,event:'load',live},{...ids,event:'unresponsive',reason:'ui',live},{...ids,event:'unresponsive',reason:'usb'},
       {...ids,event:'device_log',log:{loads:[load],incidents:[]}},{...ids,event:'device_log',log:{loads:[],incidents:[incident]}},
       {...ids,event:'device_log',log:{loads:Array(40).fill(v2),incidents:[]}},{...ids,event:'device_log',log:{loads:[],incidents:Array(10).fill(incident)}},
-      {...ids,event:'device_log',log:{loads:[],incidents:[],crash}},{...ids,event:'device_log',log:{loads:[],incidents:[],stall}},{...ids,event:'device_log',log:{loads:[],incidents:[],crash,stall}}])
+      {...ids,event:'device_log',log:{loads:[],incidents:[],crash}},{...ids,event:'device_log',log:{loads:[],incidents:[],stall}},{...ids,event:'device_log',log:{loads:[],incidents:[],crash,stall}},
+      {...ids,event:'device_log',log:{loads:[],incidents:[],crash,stall:fullStall}}])
       expect((await send(fresh(value),token)).status).toBe(200)
     const cases=[{...ids,event:'load'},{...ids,event:'load',live:{...live,cpu:[400,1001]}},{...ids,event:'load',live:{...live,note:'x'}},{...ids,event:'load',live,reason:'ui'},
       {...ids,event:'unresponsive',reason:'other'},{...ids,event:'health',live},{...ids,event:'device_log',log:{loads:[],incidents:[]}},
@@ -256,7 +326,9 @@ describe('private consented Octatrack diagnostics',()=>{
       {...ids,event:'device_log',log:{loads:[],incidents:Array(11).fill(incident)}},{...ids,event:'sync_failed',log:{loads:[load],incidents:[]}},
       {...ids,event:'device_log',log:{loads:[{...load,frameGap:1}],incidents:[]}},{...ids,event:'device_log',log:{loads:[{...v2,tickGap:0x10000}],incidents:[]}},
       {...ids,event:'device_log',log:{loads:[],incidents:[],crash:{...crash,code:Array(9).fill(0)}}},{...ids,event:'device_log',log:{loads:[],incidents:[],crash:{...crash,note:'x'}}},
-      {...ids,event:'device_log',log:{loads:[],incidents:[],stall:{...stall,report:Array(97).fill(0)}}},{...ids,event:'device_log',log:{loads:[],incidents:[],dump:[1]}}]
+      {...ids,event:'device_log',log:{loads:[],incidents:[],stall:{...stall,report:Array(97).fill(0)}}},
+      ...[Array(15).fill(1),Array(17).fill(1),Array(16).fill(256),22].map(bad=>({...ids,event:'device_log',log:{loads:[],incidents:[],stall:{...stall,live:bad}}})),
+      {...ids,event:'device_log',log:{loads:[],incidents:[],dump:[1]}}]
     for(const value of cases)expect((await send(fresh(value),token)).status).toBe(400)
   })
   it('accepts only fixed reconnect outcomes from a disconnected trial', async () => {

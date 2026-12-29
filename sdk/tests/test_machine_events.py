@@ -4,6 +4,7 @@ independent machine packages (machine_contributors.c), and the machine ports (ma
 with ASan/UBSan; no firmware, no stock bytes."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -87,13 +88,27 @@ class MachineEventTests(unittest.TestCase):
         ports = json.loads((ADAPTERS / 'machine-ports.json').read_text())['ports']
         protect = {(p['machine']['sig'], p['machine']['lo'], p['machine']['hi']) for p in ports.values()
                    if 'PROTECT' in p.get('machine', {}).get('flags', [])}
-        # A native machine module declares its signature in its package row (partSignature), not here; a draft
-        # without a package row is still named here.
+        # A native machine module's descriptor (.sig, .sig_lo, .sig_hi, .flags) in its own sources, modules and
+        # drafts alike, so a new PROTECT machine cannot be left off. A package row (partSignature) sets the range the
+        # base keeps where it is wider than the descriptor's.
         rows = json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages']
-        native = {(r['partSignature']['sig'], r['partSignature']['lo'], r['partSignature']['hi']) for r in rows
-                  if 'PROTECT' in r.get('partSignature', {}).get('flags', [])}
-        self.assertIn(('WV', 1, 15), native)  # SYNTIZ: the model is the version byte, 1-6 used, up to 15 kept
-        native |= {('FR', 1, 1)}  # FRACT (sdk/drafts/fract-machine/registration.c)
+        wide = {r['partSignature']['sig']: (r['partSignature']['lo'], r['partSignature']['hi']) for r in rows
+                if 'PROTECT' in r.get('partSignature', {}).get('flags', [])}
+        self.assertEqual(wide.get('WV'), (1, 15))  # SYNTIZ: the model is the version byte, 1-6 used, up to 15 kept
+        native = set()
+        for source in [*ROOT.glob('sdk/octatrack/modules/*/*.c'), *ROOT.glob('sdk/drafts/*/*.c')]:
+            text_c = source.read_text(errors='replace')
+            for m in re.finditer(r"\.sig\s*=\s*\{\s*'(.)',\s*'(.)'\s*\},\s*\.sig_lo\s*=\s*(\w+),\s*\.sig_hi\s*=\s*(\w+)",
+                                 text_c):
+                if 'MODWERK_MACHINE_PROTECT' not in text_c[m.end():text_c.find('};', m.end())]:
+                    continue
+                sig = m[1] + m[2]
+                if sig in wide:
+                    native.add((sig, *wide[sig]))
+                else:
+                    self.assertTrue(m[3].isdigit() and m[4].isdigit(), f'{source}: give {sig} a numeric range')
+                    native.add((sig, int(m[3]), int(m[4])))
+        self.assertTrue({'AM', 'GR', 'CX', 'FR', 'WV'} <= {sig for sig, _, _ in native}, native)
         self.assertEqual(known, protect | native)
         self.assertIn(('AB', 1, 1), known)
 
@@ -143,6 +158,11 @@ class MachineEventTests(unittest.TestCase):
                             source, '-o', temp + '/' + source.stem + '.o'], check=True, capture_output=True)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/machine_registry.s', '-o', temp + '/s.o'],
                            check=True, capture_output=True)
+            # The registry's C needs its assembly half: that takes the direct FLEX render and a dropped start's render, and
+            # clears a finished event's sample offset where stock's instruction (the placeholder) kept it.
+            names = subprocess.run(['m68k-elf-nm', temp + '/s.o'], check=True, capture_output=True, text=True).stdout.split()
+            self.assertLessEqual({'mw_frame_plain', 'mw_owed_render', 'mw_stock_fn'}, set(names))
+            self.assertNotIn('modwerk_stock_4000d52e_4', names)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/lfo_pmtr_dest.s', '-o', temp + '/ls.o'],
                            check=True, capture_output=True)
 
@@ -279,6 +299,47 @@ class MachineEventTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp:
                 Path(temp, 'e.s').write_text(text)
                 subprocess.run([asm, '-mcpu=54455', temp + '/e.s', '-o', temp + '/e.o'], check=True, capture_output=True)
+
+
+    def test_a_skipped_event_asks_the_base_before_any_handler(self):
+        """A call event's "skip": the site calls the base's predicate first and, on nonzero, runs no handler.
+        ev_project_new skips USB DISK MODE's end (runtime.c modwerk_machine_usb_disk_recent). Only call events at a site."""
+        spec = importlib.util.spec_from_file_location('ot_events', OT / 'events.py')
+        events = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(events)
+        reg = events.load()
+        new = next(e for e in reg['events'] if e['event'] == 'ev_project_new')
+        self.assertEqual(new['skip'], 'modwerk_machine_usb_disk_recent')
+        self.assertIn('int modwerk_machine_usb_disk_recent(void)', (OT / 'elekloader/runtime.c').read_text())
+        self.assertIn('| ev_project_new: void f(void)\n        jsr     modwerk_machine_usb_disk_recent\n        tst.l   %d0\n'
+                      '        bne     .L400909d8_ev_project_new_end\n        movea.l modwerk_runtime_event_row+', events.asm(reg))
+        doc = json.loads((OT / 'events.json').read_text())
+        take = next(i for i, x in enumerate(doc['events']) if x.get('kind') == 'take')
+        doc['events'][take]['skip'] = 'modwerk_machine_usb_disk_recent'
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, 'e.json').write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError, 'skip'):
+                events.load(Path(temp, 'e.json'))
+
+
+    def test_the_generators_read_and_write_utf8_with_any_system_code_page(self):
+        """Windows' Python reads and writes files in the system's code page with CRLF, so --check called current files
+        stale there and --write broke them. An ASCII locale stands in for the code page on macOS and Linux."""
+        env = dict(os.environ, PYTHONUTF8='0', PYTHONCOERCECLOCALE='0', LC_ALL='C')
+        for path in sorted((ROOT / 'sdk/machines').glob('*/events.py')):
+            with self.subTest(machine=path.parent.name), tempfile.TemporaryDirectory() as temp:
+                copy = Path(temp, path.parent.name)
+                shutil.copytree(path.parent, copy, ignore=shutil.ignore_patterns('*.elemod', '*.bin', '__pycache__'))
+                run = [sys.executable, '-B', str(copy / 'events.py')]
+                before = {f: f.read_bytes().replace(b'\r\n', b'\n') for f in copy.rglob('*') if f.is_file()}
+                for f, data in before.items():
+                    f.write_bytes(data)
+                check = subprocess.run(run + ['--check'], env=env, capture_output=True, text=True)
+                self.assertEqual(check.returncode, 0, check.stderr)
+                write = subprocess.run(run + ['--write'], env=env, capture_output=True, text=True)
+                self.assertEqual(write.returncode, 0, write.stderr)
+                for f, data in before.items():
+                    self.assertEqual(f.read_bytes(), data, f.name)
 
 
 if __name__ == '__main__':

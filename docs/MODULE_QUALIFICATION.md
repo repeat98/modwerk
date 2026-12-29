@@ -129,7 +129,7 @@ npm run module:qualify -- <id> --procedure DIR --base "…" --write             
 npm run module:qualify -- <id> --check
 ```
 
-`DIR` is the procedure's `--out` folder. The command reads its `procedure.json` and `price.json`, the package it tested, `evidence/performance.json` and `media/capture.json`. From these it writes:
+`DIR` is the procedure's `--out` folder. Keep it outside `/tmp`, for example in a git-ignored folder under `.claude/`: WSL clears `/tmp` when it restarts (`wsl --shutdown`), and only a new procedure run writes the record again. The command reads its `procedure.json` and `price.json`, the package it tested, `evidence/performance.json` and `media/capture.json`. From these it writes:
 
 - the CPU price, `evidence/cpu-price.json` and `evidence/frame-cost.json`, as `device:price --write` would have (`--base` names the base the unit ran);
 - the storage and processing gauges, `tests.qualification` with the hardware record (model, date, tester, tested commit and package);

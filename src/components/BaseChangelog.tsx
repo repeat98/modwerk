@@ -1,10 +1,10 @@
 import { issueRepository } from '../community/report-context'
-import { BASE_RELEASES, baseReleaseDays, type BaseMachineId, type BaseRelease } from './base-releases'
+import { BASE_HISTORY, baseReleaseDays, type BaseMachineId, type BaseRelease } from './base-releases'
 
 const formatDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' })
 
 function ReleaseDate({ machine, release }: { machine: BaseMachineId; release: BaseRelease }) {
-  const date = baseReleaseDays(machine)[BASE_RELEASES[machine].indexOf(release)]
+  const date = baseReleaseDays(machine)[BASE_HISTORY[machine].indexOf(release)]
   return <time dateTime={date}>{formatDate.format(new Date(date))}</time>
 }
 
@@ -40,7 +40,7 @@ export function ReleaseChanges({ release }: { release: BaseRelease }) {
 }
 
 export function BaseChangelog({ machine }: { machine: BaseMachineId }) {
-  const [latest, ...earlier] = BASE_RELEASES[machine]
+  const [latest, ...earlier] = BASE_HISTORY[machine]
   return <section className="base-changelog" aria-labelledby="base-changelog-title">
     <h3 id="base-changelog-title" tabIndex={-1}>Changelog</h3>
     <article className="base-latest-release" aria-labelledby="base-latest-title">

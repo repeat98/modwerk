@@ -9,12 +9,41 @@
  * sharing, as 2026-11-19.1 did (Nathaniel Pavel, maintainer, 25 Nov 2026; confirmed by the owner on #1934, 26 Nov 2026).
  * 2026-12-03.1 adds a Model:Cycles' own log, read on its page in the same way; it covers everyone already sharing (owner,
  * 3 Dec 2026).
+ * 2026-12-11.1 adds a Digitakt II's own log, read on its page in the same way; it covers everyone already sharing, as
+ * the earlier additions did (written for the Digitakt II beta, 11 Dec 2026; the owner confirms it on #2566).
  * A consent given under an earlier version keeps sharing (owner, 14 Nov 2026): a new version is what new choices record,
  * never a reason to ask members again. */
-export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-03.1'
-/** The versions the server takes reports and choices under: the current one and the one before, so a page still open on
- * the previous text keeps sending after a deploy instead of being refused until it is reloaded. */
-export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-25.1']
+export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-11.1'
+
+/** Only after a separate choice. Earlier consent continues to cover its original reports. */
+export const DT2_STATUS_VERSION = '2026-12-14.1'
+export const DT2_SIGNALS = ['connected', 'sample', 'changed', 'missing', 'disconnected', 'resumed', 'counter-reset', 'before-reset', 'high-load', 'meter-stalled', 'meter-resumed'] as const
+export const DT2_RESTORE_STATES = ['waiting', 'skipped', 'incomplete', 'effect-failed'] as const
+export type Dt2Signal = typeof DT2_SIGNALS[number]
+/** One observed half-second window. CPU and DSP in tenths of a percent. A partial DSP
+ * window has a block count and possibly a peak, never a full-window average. */
+export interface Dt2Status {
+  signal: Dt2Signal
+  ticks: number
+  windows?: number
+  restore?: typeof DT2_RESTORE_STATES[number]
+  ageSeconds: number
+  playing?: boolean
+  cpu?: { mean: number; peak: number }
+  dsp?: { measured: number; peak?: number; mean?: number }
+  modules?: { id: string; version?: string; on: boolean; live: boolean }[]
+  unknown?: number
+}
+export interface Dt2StatusEvent {
+  event: 'dt2_status'
+  phase: 'ready'
+  machine: 'digitakt-ii'
+  set: { crc: number; bytes: number }
+  dt2: Dt2Status
+}
+
+/** Ordinary sharing, the previous text for a page left open, and the optional Digitakt II extension. */
+export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-12-03.1', DT2_STATUS_VERSION]
 /** The invitation's Not now is remembered under this version, not the current one, so a new text never asks again. */
 export const DIAGNOSTICS_INVITATION_VERSION = '2026-11-11.1'
 export const DIAGNOSTIC_RETENTION_DAYS = 30
@@ -29,8 +58,9 @@ export type BaseInstallStage = typeof BASE_INSTALL_STAGES[number]
 export const BASE_INSTALL_FAILURES = ['no-webusb', 'site-outdated', 'build-failed', 'link-lost', 'update-refused', 'update-failed', 'wrong-base', 'hosted-download-failed', 'other'] as const
 export type BaseInstallFailure = typeof BASE_INSTALL_FAILURES[number]
 /** Where the diagnostics invitation was shown: the install guide's last step, after a failure, on the first connection
- * in the hub or workspace (DiagnosticsInvitationGate), or opened by the member from the Diagnostics settings. */
-export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings'] as const
+ * in the hub or workspace (DiagnosticsInvitationGate), opened by the member from the Diagnostics settings, or the
+ * Digitakt II's install guide's last step (Dt2BaseDialog), counted apart from the Octatrack's. */
+export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings', 'guide-digitakt-ii'] as const
 export type DiagnosticInvitationPlacement = typeof DIAGNOSTIC_INVITATION_PLACEMENTS[number]
 export const DIAGNOSTIC_INVITATION_OUTCOMES = ['shown', 'shared', 'not-now'] as const
 export type DiagnosticInvitationOutcome = typeof DIAGNOSTIC_INVITATION_OUTCOMES[number]
@@ -41,6 +71,12 @@ export type DiagnosticInvitationOutcome = typeof DIAGNOSTIC_INVITATION_OUTCOMES[
  * accepted, the sign-in prompt asked, Connect pressed, and the USB update shown and started. */
 export const BASE_GUIDE_STEPS = ['card-download', 'os-file-ready', 'hosted-base-ready', 'os-file-refused', 'risk-accepted', 'sign-in-asked', 'card-copy', 'card-install', 'card-connect', 'card-load-from-card', 'connect-pressed', 'usb-update-shown', 'usb-update-started'] as const
 export type BaseGuideStep = typeof BASE_GUIDE_STEPS[number]
+/** How far a run of the Digitakt II's install guide got (Dt2BaseDialog `onStep`), each at most once per run: opened,
+ * the risk accepted, the base built or not, sent or stopped, and what the unit then ran: the expected base
+ * (`confirmed`), still its OS or base from before (`still-previous`), or another base (`other-base`). Its own count,
+ * since the Octatrack's funnel counts above name no machine. */
+export const DT2_BASE_GUIDE_STEPS = ['opened', 'risk-accepted', 'built', 'build-failed', 'sent', 'send-failed', 'confirmed', 'still-previous', 'other-base'] as const
+export type Dt2BaseGuideStep = typeof DT2_BASE_GUIDE_STEPS[number]
 /** Why a USB sync failed (octatrack-link.ts `sync_failed`, or the unit going away mid-sync), as one fixed reason for the
  * identifier-free counts: the base's refusal by its code (sdk/runtime/loader-refusals.json), a refusal without one,
  * playback that would not stop (`unsafe`), a transfer the unit did not confirm by the sync step it stopped in, and the
@@ -65,7 +101,7 @@ export function syncFailureReason(event: { event: string; error?: string; step?:
  * A count whose list ends in `other` stores any other category as `other`; the rest refuse it. */
 export const OCTATRACK_STEP_COUNTS = {
   base_guide_opened: [], base_file_downloaded: [], base_first_connection: [], base_usb_update_done: [], base_install_failed: BASE_INSTALL_FAILURES,
-  base_guide_step: BASE_GUIDE_STEPS, usb_sync_failed_reason: SYNC_FAILURE_REASONS,
+  base_guide_step: BASE_GUIDE_STEPS, dt2_base_guide_step: DT2_BASE_GUIDE_STEPS, usb_sync_failed_reason: SYNC_FAILURE_REASONS,
   diagnostics_invite_shown: DIAGNOSTIC_INVITATION_PLACEMENTS, diagnostics_invite_shared: DIAGNOSTIC_INVITATION_PLACEMENTS, diagnostics_invite_not_now: DIAGNOSTIC_INVITATION_PLACEMENTS,
 } as const satisfies Record<string, readonly string[]>
 export type OctatrackStepCount = keyof typeof OCTATRACK_STEP_COUNTS
@@ -106,12 +142,15 @@ export interface DeviceCrash { count: number; vector: number; pc: number; sr: nu
  * began (363 on time) and how long the frame interrupt before it ran. Bases without the trace send none.
  * `packets`: each core's last loader packet header, eight 16-bit words (the record's tx[2][8]); sites before
  * 16 November 2026 sent none. `host`: the host port's status (the record's isr[2]): the selected core's ISR when the
- * stall was found, and core 1's as dsp_core1.s last read it; sites before 27 November 2026 sent none. */
-export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[] }
-const FRAME_US = 363, LATE_WINDOW = [110, 190] as const, LATE_TAIL = 6
+ * stall was found, and core 1's as dsp_core1.s last read it; sites before 27 November 2026 sent none.
+ * `live`: the effect id each slot ran (FX1 T1-T8, then FX2), 0 where the loader held one back; sites before
+ * 24 December 2026 sent none. */
+export interface DeviceStall { count: number; reason: number; ticks: number; report: number[]; frames?: number[]; packets?: number[][]; host?: number[]; live?: number[] }
+type StallFacts = Pick<DeviceStall, 'packets' | 'report' | 'host' | 'live'> & Partial<Pick<DeviceStall, 'reason'>>
+const FRAME_US = 363, LATE_WINDOW = [80, 200] as const, LATE_TAIL = 6
 /** How late each of a stall's frames began against the DSP's frame grid, in µs: the lateness before it plus its gap
  * less one frame, never under 0. Past a whole frame (or within 20 µs of one) the DSP has skipped that frame, and a gap
- * of four frames or more starts again on time. The trace stamps a frame at dl_frame, not at the interrupt's entry, and
+ * of four frames or more starts again on time. The trace stamps a frame at dl_frame, after any wait. A whole-frame wait can look on time, and
  * the upload rounds to 1 µs, so read these to about 5 µs. */
 export function stallLateness(frames: number[]): number[] {
   let late = 0
@@ -122,19 +161,23 @@ export function stallLateness(frames: number[]): number[] {
   })
 }
 /** A stall in a line: its frames (the last gaps, the longest with the run before it, and whether one of the last frames
- * began in the late entry's window, docs/MODULE_PERFORMANCE.md: about 150 µs late after a long frame), then each core's
+ * began in the late entry's window, docs/MODULE_PERFORMANCE.md: the base holds from 80 µs and lets go at 190, stamped a
+ * little later; past that no wait holds it), then each core's
  * last packet and whether a publication was under way (describeStallPackets). '' when the record holds none of these. */
-export function describeStallFrames(frames: number[] | undefined, stall?: Pick<DeviceStall, 'packets' | 'report' | 'host'>): string {
+export function describeStallFrames(frames: number[] | undefined, stall?: StallFacts): string {
   return [frames?.length ? stallFrames(frames) : '', describeStallPackets(stall)].filter(Boolean).join('; ')
 }
 function stallFrames(frames: number[]): string {
   const gaps = frames.filter((_, i) => i % 2 === 0), runs = frames.filter((_, i) => i % 2 === 1), longest = gaps.indexOf(Math.max(...gaps))
   const late = stallLateness(frames), from = Math.max(0, late.length - LATE_TAIL)
-  const hit = late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] && us <= LATE_WINDOW[1] ? i : found, -1)
+  // The last one the wait could have held; only without any, the last one later than that.
+  const last = (most: number) => late.reduce((found, us, i) => i >= from && us >= LATE_WINDOW[0] && us <= most ? i : found, -1)
+  const fits = last(LATE_WINDOW[1]), hit = fits < 0 ? last(Infinity) : fits
   return `${gaps.length} frames before it: last gaps ${gaps.slice(-8).join(' ')} us (363 is on time); longest ${gaps[longest]} us, ${gaps.length - 1 - longest} frames before the last, ` +
     `after a frame interrupt of ${runs[longest]} us (the longest ran ${Math.max(...runs)} us); the last began ${late.slice(-LATE_TAIL).join(' ')} us late: ` +
-    (hit < 0 ? `none ${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us late, so not the late entry`
-      : `one ${late[hit]} us late, ${late.length - 1 - hit} before the last, after a frame interrupt of ${runs[hit]} us: fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`)
+    (hit < 0 ? `none ${LATE_WINDOW[0]} us late or more in the post-wait trace`
+      : `one ${late[hit]} us late, ${late.length - 1 - hit} before the last, after a frame interrupt of ${runs[hit]} us: ` +
+        (fits < 0 ? 'too late to hold' : `fits the late entry (${LATE_WINDOW[0]} to ${LATE_WINDOW[1]} us)`))
 }
 /** The loader's packet opcodes (header word 2): 1 and 3-9 from dsp_receiver.asm's packet comment and its dispatch at
  * `coldops`, 2 STAGE from the transport's transfer.h enum, 10 PLACE and 11 the fixed reset from the resident transport
@@ -142,35 +185,62 @@ function stallFrames(frames: number[]): string {
 const PACKET_KINDS = ['', 'PROBE', 'STAGE', 'WRITE', 'BIND', 'UNBIND', 'BYPASS', 'BASE', 'PEEK', 'SUM', 'PLACE', 'RESET'], PACKET_MAGIC = 0x4c44
 /** The manager's phases (the transport's manager.c advance): what it sends in each. */
 const MANAGER_PHASES = ['', 'planning', 'writing', 'binding', 'bypassing', 'ready', 'unbinding the old', 'rolling back', 'writing tables', 'restoring tables']
+/** Every stock effect the loader binds, by its fixed id, each with its proc minus init (stock-dsp-metadata.json): both match, or it is a module. */
+const STOCK_BINDS: Record<number, [number, string]> = { 4: [12, 'FILTER'], 5: [10, 'SPATIALIZER'], 12: [5, 'EQUALIZER'], 13: [12, 'DJ EQ'], 16: [17, 'PHASER'], 17: [13, 'FLANGER'], 18: [32, 'CHORUS'],
+  19: [18, 'COMB FILTER'], 20: [85, 'PLATE REV'], 21: [108, 'SPRING REV'], 22: [162, 'DARK REV'], 24: [13, 'COMPRESSOR'], 28: [29, 'LO-FI'] }
 /** One core's last packet from its header (dsp_receiver.asm: 0 magic, 1 sequence, 2 opcode, 3 core, 4 count or id,
- * 5 offset or init, 6 checksum, 7 proc, a WRITE's sum or a RESET's feature). The ColdFire clears the magic once the core
- * answers or after 64 frames without an answer (transfer.c dl_frame); the record is taken before anything else clears
- * it (dsp.c recover), so a magic still there is a packet in flight when the frames stopped: sent in their last frames.
+ * 5 offset or init, 6 checksum, 7 proc, a WRITE's sum or a RESET's feature). The ColdFire clears core 0's magic once it
+ * answers or after 64 frames without an answer (transfer.c dl_frame), core 1's as soon as the packet is sent
+ * (dsp_core1.s, in the frame after the one that wrote it); the record is taken before anything else clears it (dsp.c
+ * recover), so a magic still there is a packet in flight when the frames stopped, on core 1 perhaps not even sent, and
+ * a cleared one says nothing about core 1's answer.
  * Only dl_frame writes the header, so it is the last packet before the stop even when the record came later. */
 export function describeStallPacket(header: number[]): string {
   if (header.length < 8 || header.every(word => !word)) return 'none'
-  const [magic, , op, , a, b, , c] = header, kind = PACKET_KINDS[op]
-  const what = op === 3 || op === 9 ? `${kind} ${a} words at table offset ${b}` : op === 4 ? `BIND id ${a}, init ${b} proc ${c}`
+  const [magic, , op, core, a, b, , c] = header, kind = PACKET_KINDS[op], stock = STOCK_BINDS[a]
+  const what = op === 3 || op === 9 ? `${kind} ${a} words at table offset ${b}` : op === 4 ? `BIND id ${a}${stock?.[0] === c - b ? ` (${stock[1]})` : ''}, init ${b} proc ${c}`
     : op === 5 || op === 6 ? `${kind} id ${a}` : op === 7 ? `BASE entry ${a}` : op === 8 ? `PEEK P:$${b.toString(16)}`
       : op === 10 ? `PLACE feature ${a} at table offset ${b}` : op === 11 ? `RESET feature ${c}, ${a} words at table offset ${b}` : kind || `opcode ${op} (unknown)`
-  return what + (magic === PACKET_MAGIC ? ', in flight when the frames stopped' : magic ? `, magic $${magic.toString(16)}` : ', answered or timed out')
+  return what + (magic === PACKET_MAGIC ? `, ${core === 1 ? 'waiting to be sent or ' : ''}in flight when the frames stopped` : magic ? `, magic $${magic.toString(16)}` : core === 1 ? ', sent, answer unknown' : ', answered or timed out')
 }
 /** Each core's last packet, and whether the loader's manager was publishing (a pick, a Part change or an install) when
  * the stall was found: the report's `manager` word, phase in its low byte (0 idle). The watchdog finds a stall only
  * while a job waits (OCTATRACK_HARDWARE_TRAPS.md), so a publication may have begun after the frames stopped. */
-export function describeStallPackets(stall: Pick<DeviceStall, 'packets' | 'report' | 'host'> | undefined): string {
+export function describeStallPackets(stall: StallFacts | undefined): string {
   const lines = (stall?.packets ?? []).map((header, core) => `core ${core} last packet: ${describeStallPacket(header)}`)
+  // The record comes about half a second after the stop: by then the loader may have parked a slot as 0.
+  const live = stall?.live
+  if (live) lines.push('effect ids running (FX1/FX2; 0 is held back, or none picked): ' + live.slice(0, 8).map((id, t) => `T${t + 1} ${id}/${live[8 + t]}`).join(' '))
   const report = (stall?.report?.[0] ?? 0) >= 11 ? stall?.report : undefined, word = (name: string) => report?.[DSP_REPORT_NAMES.indexOf(name)]
   const manager = word('manager'), phase = (manager ?? 0) & 0xff
-  if (manager !== undefined) lines.push(phase ? `a pick, Part change or install under way when it was found (manager phase ${phase}${MANAGER_PHASES[phase] ? ', ' + MANAGER_PHASES[phase] : ''})` : 'no pick, Part change or install under way when it was found')
-  // A job still waiting (status 0) whose core's header carries no magic was queued but never sent (transfer.c sends a
-  // queued job at the next frame): the frames had stopped before it, so it found the stall and did not cause it.
-  const unsent = [0, 1].filter(core => word(core ? 'job1' : 'job0') === 0 && stall?.packets?.[core]?.length && stall.packets[core][0] !== PACKET_MAGIC)
-  if (unsent.length) lines.push(`the waiting job on core ${unsent.join(' and ')} was never sent: the frames had stopped before it`)
+  if (manager !== undefined) lines.push(phase ? `a pick, Part change or install under way when it was found (manager phase ${phase}${MANAGER_PHASES[phase] ? ', ' + MANAGER_PHASES[phase] : ''})` : 'no pick, Part change or install under way when it was found' +
+    // The loader reads its meters with PEEK (8) when it has nothing else to do, so any other last packet is work just done.
+    (stall?.packets ?? []).flatMap((header, core) => header[2] && header[2] !== 8 ? [`, but core ${core}'s last packet was no meter read (${PACKET_KINDS[header[2]] ?? 'opcode ' + header[2]})`] : []).join(''))
+  // Stock's transfer chain ends every frame in state 7.
+  const state = word('frameState'), frames = word('frames'), pin7 = word('pin7')
+  if (state !== undefined && state !== 7) lines.push(`the ColdFire's transfer chain stopped in state ${state} (7 ends a frame)`)
+  if (frames !== undefined && pin7 !== undefined) lines.push(`frames that ended with the DSP's next request already waiting (frames minus pin7): ${frames - pin7}`)
+  // A job still waiting (status 0) while core 0's header carries no magic was queued but never sent (transfer.c sends a
+  // queued job at the next frame): the frames had stopped before it, so it found the stall and did not cause it. Core
+  // 1's magic goes when its packet is sent, so there this cannot be known.
+  if (word('job0') === 0 && stall?.packets?.[0]?.length && stall.packets[0][0] !== PACKET_MAGIC)
+    lines.push('the waiting job on core 0 was never sent: the frames had stopped before it')
   // dsp.c's HOST_ISR: bit 0 RXDF (the core holds a word the ColdFire never took, so it waits at P:$97), bit 1 TXDE.
+  // Core 1's is the last one a live frame read; 6 of 33 other field records had TXDE clear too, so it proves no crash.
+  const NOT_TAKEN = "it had not taken the ColdFire's last word (TXDE clear)"
   const isr = stall?.host?.[0], select = (word('eportPinFlagSelect') ?? 0) & 0xff
   if (isr !== undefined) lines.push(`core ${select} host port: ${isr & 1 ? 'a word waiting for the ColdFire (RXDF), so the core waits at P:$97 for it' : 'no word waiting for the ColdFire, so the core was not waiting on the host'}` +
-    (isr & 2 ? '' : ", and it had not taken the ColdFire's last word (TXDE clear)"))
+    (isr & 2 ? '' : ', and ' + NOT_TAKEN))
+  if (stall?.host && !(stall.host[1] & 2)) lines.push('core 1 host port, as last read: ' + NOT_TAKEN)
+  // Words 85 to 88 (dsp.c recover, bases that send them): both cores' HOST_ISR before the drain, then again. The base waits
+  // 50 µs between the two only when the frames had stopped (reason 1), so only then does the second show a core still running.
+  if (report && report.length > 88) for (const core of [0, 1]) {
+    const [first, again] = [report[85 + core], report[87 + core]]
+    lines.push(`core ${core} host port before the drain: 0x${first.toString(16)}, ${stall?.reason === 1 ? '50 us later' : 'read again at once'} 0x${again.toString(16)}` +
+      (again & 1 ? ', a word waiting for the ColdFire (RXDF)' : '') + (again & 2 ? '' : ', ' + NOT_TAKEN))
+  }
+  // Word 89 (status.s mw_delay_late): how often a frame's transfer to core 0 was still running when stock looked at it.
+  if (report?.[89]) lines.push(`transfers to core 0 that ran late and went on by interrupt since the start: ${report[89]}`)
   return lines.join('; ')
 }
 /** The loader's report words, as the stall record and the development report (scripts/device.mjs) carry them
@@ -190,10 +260,24 @@ export interface DeviceIncident {
    * FX2), the last 16 key codes (255: none), stock's screen code and the tempo times 24. */
   machines: number[]; fx: number[]; keys: number[]; screen: number; tempo24: number; playing: boolean
 }
+/** modset.c STORE_FAILED in diag.c's set record (#2255). Only that record repurposes the
+ * screen as step, signed return byte and sector. The sizes are in 16-byte units. */
+export function describeSaveFailure(r: DeviceIncident): string {
+  if (r.kind !== 'set' || r.tempo24 !== 0x104) return ''
+  const step = r.screen & 255, code = r.screen << 16 >> 24, sector = r.screen >>> 16
+  const slot = (r.dsp1to4 & 255) - 1
+  const kib = (low: number, shift: number) => Math.round((low + ((r.dsp1to4 >>> shift) & 15) * 65536) / 64)
+  const where = ['', 'opening the file to write', 'the card gate closing (playing or a card job)', 'writing a sector',
+    'closing it after the write', 'opening it to read back', 'reading a sector back', 'a sector reading back different', 'closing it after the read back']
+  const file = slot === 0 || slot === 1 ? ' to MODWERK' + slot + '.SET' : ''
+  return 'save' + file + ' failed at ' + (where[step] || 'step ' + step) +
+    ([2, 3, 6, 7].includes(step) ? ' (sector ' + sector + ')' : '') + (code ? ', stock gave ' + code : '') +
+    '; ' + kib(r.cpu, 8) + ' KiB to write, the file ' + kib(r.dsp5to8, 12) + ' KiB before'
+}
 /** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
- * their link on their page (ModelCyclesUnit.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
+ * their link on their page (ModelCyclesUnit.tsx, Dt2Hub.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
  * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */
-export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles'] as const
+export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles', 'digitakt-ii'] as const
 export type DiagnosticLogMachine = typeof DIAGNOSTIC_LOG_MACHINES[number]
 export const DEVICE_LOG_LOADS = 40, DEVICE_LOG_INCIDENTS = 10 /* a record's most, so one fits the 8 KiB request */
 export const DIAGNOSTIC_USB_PHASES = ['unsupported', 'idle', 'connecting', 'stock', 'busy', 'ready', 'sending', 'testing', 'trial', 'finishing'] as const
@@ -241,12 +325,13 @@ export interface DiagnosticReading {
 }
 export interface OctatrackDiagnostic {
   id: string
-  event: typeof DIAGNOSTIC_EVENTS[number]
+  event: typeof DIAGNOSTIC_EVENTS[number] | 'dt2_status'
+  dt2?: Dt2Status
   phase: typeof DIAGNOSTIC_PHASES[number]
   buildKind?: DiagnosticBuildKind
   base?: string
   active?: string
-  /** A `device_log` from another machine than the Octatrack (DIAGNOSTIC_LOG_MACHINES), and its set identity. */
+  /** A machine log or opt-in Digitakt II status and its controller identity. */
   machine?: DiagnosticLogMachine
   set?: { crc: number; bytes: number }
   error?: typeof DIAGNOSTIC_ERRORS[number]
@@ -257,6 +342,8 @@ export interface OctatrackDiagnostic {
    * unknown, 3 the transport runs, 4 a track runs, 5 the loader's journal is busy), the track (0-15) in the high
    * nibble; 0 nothing any more, or a base before 0.8.2. */
   busy?: number
+  /** MWVS read after loader refusal 5. Does not identify the cause of the refusal. */
+  cardWrite?: 'pending' | 'failed' | 'idle' | 'unknown'
   reading?: DiagnosticReading
   /** On `health` after a start that loaded only part of the card's set (`reading.saved` 6 or 10): each module that start
    * left out (the base's RESTORE request), by catalogue id or `other`, with the loader's refusal (256 the boot guard) and
@@ -337,10 +424,12 @@ export function usbGone(r: DeviceIncident): { stopped: number; ticks: number; ep
 const UF_STATES = ['settled', 'reconnect due', 'off the bus', 'back on the bus']
 const USB_FLAGS = ['fresh', 'configured', 'USB DISK', 'RAM boot armed', 'reconnecting', 'receiving', 'host heard <10 s']
 const CPU_WHY = ['change one first', 'the Part is busy', 'unused modules', 'a USB stream', 'the Part budget']
+/** The last refused pick's name in a DETAIL record: its first four characters. */
+export const pickName = (r: DeviceIncident) => String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
 /** One line a person reads from a DETAIL record (diag.h, bases from 0.8.4): which check made the CPU refusals and what
  * the last one was for, then what kind the held late entries were, and how many the start itself brought. */
 export function describeDetail(r: DeviceIncident): string {
-  const name = String.fromCharCode(...[24, 16, 8, 0].map(shift => r.screen >>> shift & 0xff).filter(Boolean))
+  const name = pickName(r)
   const slot = r.tempo24 >>> 8 & 0xff, machine = r.tempo24 >>> 16 & 1
   const refused = r.a ? `CPU refusals since the start: ${r.a & 0xffff} by the frame line, ${r.a >>> 16} by the Part budget; the last for ${name || 'an unnamed pick'} ` +
     `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''

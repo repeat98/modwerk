@@ -1,0 +1,604 @@
+{
+ "schemaVersion": 1,
+ "instrument": "Octatrack MKII",
+ "developmentBase": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+ "loaderLayout": {
+  "moduleBytes": 1024,
+  "siteBytes": 74,
+  "claimBytes": 12,
+  "entryBytes": 8,
+  "alignment": 16
+ },
+ "method": "Two rolled-back RAM trials per package on the owner's MKII, on development twin 2db94123 of base 0.8.13, 28 December 2026, with npm run device:price -- --memory by release id, one reading a state in each trial. The module was the only one installed. The pool is read while it is installed and used nowhere, and again with the effect on T1 FX2: the same both times.",
+ "scope": "ColdFire module-pool bytes for one installed module, and the resident DSP program words the installed module adds at rest. DSP memory, sample RAM and shared platform allocations use separate regions.",
+ "measurements": [
+  {
+   "module": "ringbank",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "75a2753534feae75dde4e96496b52e51e5af5c8ab89ba7dba81b4d02d1040d5b",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 3008,
+   "dspProgramWordsInUseT1": 321,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 0,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3008,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 8880,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3008,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "void",
+   "version": "0.1.2-experimental",
+   "package": "release-source",
+   "packageSha256": "6d9b5883939760a1443806ca20dc26fb2f2f6b470fc836bb60b7dda9d85b6d31",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 6144,
+   "dspProgramWordsInUseT1": 1042,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 3008,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 6144,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 3008,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 6144,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "shatter",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "4cc9c32dd1a0f5b2d2642967f32d02612830f632dae4affe5cd3fca8e19051b7",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 3744,
+   "dspProgramWordsInUseT1": 485,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 6144,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3744,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 6144,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3744,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "tapehead",
+   "version": "0.1.3-experimental",
+   "package": "release-source",
+   "packageSha256": "f73f948f7bceecde65ddd38ea1e0332dc5a4ea875d35fa6fba06a310e147839f",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 2144,
+   "dspProgramWordsInUseT1": 153,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 3744,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 2144,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 3744,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 2144,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "fet76",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "51283ffd4f2b1c3ab72a5b3ffe1ead5c71f60b3784432f6c8507c73f7a9dd898",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 3856,
+   "dspProgramWordsInUseT1": 501,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 2144,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3856,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 2144,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3856,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "bbd",
+   "version": "0.1.3-experimental",
+   "package": "release-source",
+   "packageSha256": "a180acd3bece067df4b00f962d9a60ae133f2550f69ab3c67491714ae34da877",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 5968,
+   "dspProgramWordsInUseT1": 1065,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 3856,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 5968,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 3856,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 5968,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "verberation",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "eb870262af652d99f167b698bd06912c5f3941d725db35130527abf6a535da98",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 4592,
+   "dspProgramWordsInUseT1": 677,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 5968,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 4592,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 5968,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 4592,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "lofi2",
+   "version": "0.1.2-experimental",
+   "package": "release-source",
+   "packageSha256": "5eaddb92d606aad2c5bec35eabafaa657a0b50ac8bbdfb8b356644ccccc27b15",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 7104,
+   "dspProgramWordsInUseT1": 1312,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 4592,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 7104,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 4592,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 7104,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "everb",
+   "version": "0.1.3-experimental",
+   "package": "release-source",
+   "packageSha256": "75a6d775448d9fe0a1e82633399acc1c9c12d77626410674989e5a0b259d4b1a",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 8384,
+   "dspProgramWordsInUseT1": 1593,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 7104,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 8384,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 7104,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 8384,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "tuned-comb",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "7d1115b629ecc61838b57b689d2d7de309123ef9a5097a836b8f0ef37ca8707f",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 6576,
+   "dspProgramWordsInUseT1": 1310,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 8384,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 6576,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 8384,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 6576,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "fuzzbox",
+   "version": "0.2.2-experimental",
+   "package": "release-source",
+   "packageSha256": "a0d6c0063b87d839ab6a5dfb271b84799042a658981e9ac2ecc9753d9b75e574",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 3600,
+   "dspProgramWordsInUseT1": 457,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 6576,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3600,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 6576,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 3600,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "cassettebox",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "f793b1edeb16e8327ee7d85cac35f1828055d52a1a79f29dd335691addb1b02e",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 6416,
+   "dspProgramWordsInUseT1": 1116,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 3600,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 6416,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 3600,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 6416,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "loopbox",
+   "version": "0.1.2-experimental",
+   "package": "release-source",
+   "packageSha256": "5a278f499a399b73f8407ba04256c3d17e364dcdb4a42619af1cb8c691626d89",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 8384,
+   "dspProgramWordsInUseT1": 1533,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 6416,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 8384,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 6416,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 8384,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  },
+  {
+   "module": "grainbox",
+   "version": "0.1.1-experimental",
+   "package": "release-source",
+   "packageSha256": "05b2ea8976c2e33a508402cfc21479721edd95a65d005ee91069357562ccd222",
+   "scope": "module pool with one module installed and unused",
+   "loaderExtentBytes": 8880,
+   "dspProgramWordsInUseT1": 1659,
+   "scene": "Octatrack MKII, bank D pattern 1, Part 1, all tracks muted, transport played by the tool. Each package ran alone in two separate RAM trials; the pool before a trial still held the previous trial's module until the next install.",
+   "trials": [
+    {
+     "measuredAt": "2026-12-28T15:33:21.211Z",
+     "before": {
+      "modulePoolBytes": 8384,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 8880,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    },
+    {
+     "measuredAt": "2026-12-28T15:40:02.640Z",
+     "before": {
+      "modulePoolBytes": 8384,
+      "dspProgramWordsT1to4": 441,
+      "dspProgramWordsT5to8": 441
+     },
+     "installed": {
+      "modulePoolBytes": 8880,
+      "moduleDspProgramWordsT1to4": 0,
+      "moduleDspProgramWordsT5to8": 0
+     },
+     "rolledBack": true,
+     "explicitRecovery": false
+    }
+   ]
+  }
+ ]
+}

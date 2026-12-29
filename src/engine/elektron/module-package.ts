@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/elemod.ts). Modwerk browser version, 2026-11-27.
 // Module packages: the validation every format shares, whole-build bundles (format 1) and applying them, the
 // instruction-boundary check for code sites, and the static checks a set of modules must pass. Linkable modules
 // (format 2) build on this in the linker.

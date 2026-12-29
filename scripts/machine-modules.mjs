@@ -11,7 +11,7 @@ import { loadElemodDependencies, dependencyCollections } from './elemod-dependen
 import { requireModwerkDocumentation } from './module-documentation.mjs'
 import { resolveModuleFile as file } from '../src/catalog/module-folder.ts'
 import { parseMachineProfile } from '../src/devices/machine-contract.ts'
-import { parseElemodBuild, parseModwerkModule, requireModwerkPublication } from '../src/catalog/module-contract-v3.ts'
+import { digiReleaseWaiver, parseElemodBuild, parseModwerkModule, requireDigiReleaseWaiver, requireModwerkPublication } from '../src/catalog/module-contract-v3.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { requireDistinctHandlers, requireFlaggedOverlaps, requireKnownConflicts } from './conflict-ids.mjs'
 import { RETIRED_DIGI_MODULE_IDS } from '../src/devices/retired-digi-modules.ts'
@@ -96,6 +96,13 @@ for(const entry of await readdir(resolve(root,'sdk/machines'),{withFileTypes:tru
 // The base's manifests, read in one Git process for every folder below.
 if(baseCommit)snapshot.load(snapshot.paths(path=>/^sdk\/[^/]+\/modules\/(?:_submissions\/)?[^/]+\/modwerk\.module\.json$/.test(path)))
 let machineModules=0
+// The owner's waivers for exact elemod versions, checked against the built package each binds (module-contract-v3.ts).
+const digiWaivers=existsSync(resolve(root,'sdk/approvals/digi-release-waivers.json'))?await json(resolve(root,'sdk/approvals/digi-release-waivers.json')):undefined
+const packageRows=new Map()
+const packageSha256=(machineId,document)=>{
+ if(!packageRows.has(machineId)){const path=resolve(root,'src/engine/assets',machineId+'-module-packages.json');packageRows.set(machineId,existsSync(path)?JSON.parse(readFileSync(path,'utf8')).packages:[])}
+ return packageRows.get(machineId).find(row=>row.id===document.id&&row.version===document.version)?.sha256??null
+}
 const machineDocuments=[],machineDependencies=[],handlerModules=[]
 let verifyRollback
 const sectionSlots=new Map()
@@ -189,11 +196,13 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
   }
   const media=document.media.map(item=>item.path),reports=document.evidence.reports
   if(judged)for(const path of ['README.md',document.tests.report,document.license.file,...(build?.sources??[]),...media,...reports,...(zdl?document.platform.pedals.map(pedal=>pedal.report).filter(Boolean):[])])await readFile(await file(folder,path)).catch(()=>{throw new Error(label+': missing '+path)})
+  const digiWaiver=zdl?null:digiReleaseWaiver(document,digiWaivers,packageSha256(machine.id,document))
+  if(judged)requireDigiReleaseWaiver(document,digiWaiver)
   if(judged)await requireModwerkDocumentation(folder,document)
   // Only the pull-request check (--base) refuses it: a newly scaffolded module must still pass npm ci's prepare while its developer draws one.
   if(judged&&baseCommit&&dir===folderRoot)for(const item of document.media)if(item.kind==='thumbnail')requireOriginalThumbnail(label,item,await readFile(await file(folder,item.path),'utf8'))
   if(rules)for(const path of await walk(folder))if(/\.(bin|syx|elemod|exe|dll|so|dylib|zip|img|hex)$/i.test(path))throw new Error('Prohibited firmware/binary file: '+label+'/'+path)
-  if(judged&&(published.some(item=>item.id===document.id)||newVersion)){try{requireModwerkPublication(document, zdl ? await json(resolve(root,'sdk/approvals/zoom-release-waivers.json')) : undefined)}catch(error){throw new Error(label+': '+error.message+(newVersion?' (every new library version passes the publication gate: docs/ADD_A_MODULE.md#digitakt-and-digitone)':''),{cause:error})}}
+  if(judged&&(published.some(item=>item.id===document.id)||newVersion)){try{requireModwerkPublication(document, zdl ? await json(resolve(root,'sdk/approvals/zoom-release-waivers.json')) : undefined, digiWaiver)}catch(error){throw new Error(label+': '+error.message+(newVersion?' (every new library version passes the publication gate: docs/ADD_A_MODULE.md#digitakt-and-digitone)':''),{cause:error})}}
   if(write)for(const item of document.media){const destination=resolve(root,'public/module-media',machine.id+'-'+document.id,document.version,item.path);await mkdir(dirname(destination),{recursive:true});await copyFile(await file(folder,item.path),destination);if(item.kind==='thumbnail'&&item.path.endsWith('.svg'))await writeFile(destination.replace(/\.svg$/,'.card.svg'),(await readFile(destination,'utf8')).replace(/<text\b[\s\S]*?<\/text>/g,''))}
   // The same list for a caller that brings public/module-media up to date itself (modules.mjs --sync-media): `card` asks for the copy without its lettering beside it.
   if(report)for(const item of document.media)report.media.push({destination:machine.id+'-'+document.id+'/'+document.version+'/'+item.path,source:await file(folder,item.path),card:item.kind==='thumbnail'&&item.path.endsWith('.svg')})

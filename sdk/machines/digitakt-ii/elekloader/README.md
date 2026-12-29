@@ -1,11 +1,14 @@
 # Digitakt II base source
 
+This base started with irpina’s Elekloader core and toonst’s core-dt2 1.1 additions.
+[Original files, contributors and Modwerk changes](../../../imports/ELEKLOADER.md#cores)
+
 Modwerk's base for Digitakt II OS 1.17 runs on Modwerk's own core, written to the interface and saved formats of
 core-dt2 1.1 ([Elekloader PR #221](https://github.com/elekloader/elekloader/pull/221) at `0df8409`), so every mod built
 for that core links unchanged. `core/` (`core.s`, `settings.s`, `fast.s`, GPL-2.0-or-later) is the hook bus: the boot
 copier, `ev_tick`, `ev_draw`, `ev_key`, `ev_enc`, `ev_settings` with `core_additem`, and the `.fast` copy; the same
 `core.s` builds the Rytm MKII and Model:Cycles bases, each recipe's defsyms setting its addresses and switches.
-`core-dt2/` and `../include/digitakt-mk2/core.h` (GPL-2.0-or-later, 28 November 2026) hold the rest of the core: the
+`core-dt2/` and `../include/digitakt-mk2/core.h` (GPL-2.0-or-later, 8 December 2026) hold the rest of the core: the
 PERSONALIZE, frame and key-LED events, the value rows and the kit and project data store. The package keeps every
 site, export, import and table of the base it replaced (`d7ec4d3c`); only internal symbols differ. The
 [import record](../../../imports/core-dt2-source-0df8409.json) stays as history.
@@ -27,13 +30,30 @@ The entries are proposed in [core-profile/interface.json](../../../digitakt-ii/c
 
 [base.json](base.json) stages the core and adds Modwerk's [sequencer and project hooks](modwerk/README.md).
 The recipe checks that the candidate keeps the id, version, target, sites, exports, imports, tables and contributions of
-the base `d7ec4d3c`, which also holds every item of the released `core-1.0.elemod`.
+Modwerk 0.2.1 (`af1dd2ab`). This reference also covers the interfaces checked against `d7ec4d3c`.
 It pins the same compiler and assembler as `sdk/build/Dockerfile`. To reproduce the local candidate, build with
-that toolchain, the kit-pinned Elekloader SDK and your local copy of the exact stock OS:
+that toolchain and your own stock OS file. The build uses [Modwerk's SDK](../../../firmware_builder/sdk/) and [codec](../../../firmware_codec/) from this repository:
 
 ```sh
 npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --out /private/dt2-base
 ```
+
+The next base starts with the original animation. With playback stopped, open
+**SETTINGS > MODWERK > SETTINGS > BOOT ANIMATION**, highlight **MODWERK** for
+[Spiral](../art/spiral.gif) or **ORIGINAL** to switch back, and press YES. NO backs out.
+The choice applies at the next start across projects, even with no modules installed.
+
+[The init task](base/intro.c) launches the normal intro after the +Drive mount and
+preserves the OS's immediate skip signal. Only an exact eight-byte `MWB1MWON` record in
+`/MODWERK/BOOT.MWB` in a marked folder selects Spiral. Holding SETTINGS from power-on
+bypasses that read and the stored set. The OS schedules each scene and hands
+the display back to the project. [Spiral](base/spiral.c) reads the load meter's free-running timer
+to catch up if boot work delays a frame. The OLED and [panel](base/spiral-lights.h) use the same
+cue. Only changed keys are sent, with no replay of missed flashes. The waves use the TRK highlight
+for two ticks per key and leave the page dots alone. Before the normal key view starts, clear a light
+with zero. The normal idle value 0x01 lights it red during the intro.
+To change the artwork, run `python3 -B sdk/machines/digitakt-ii/tools/spiral.py` with Pillow, check the frame sequence against the new
+original and test the boot on the unit. The build itself uses the [packed frames](base/spiral-data.h).
 
 Core's kit data takes `KIT_ROOM` = 146 bytes after each kit record's end mark, so it ends where the [project archive](modwerk/README.md#phrase-continuation-and-project-archives) starts, 48 bytes before the end of each kit record. `sdk/tests/test_machine_base.py` refuses an overlap, and `store.s` refuses another room than the 146 bytes `store.c` is built for. The same test file runs the store on the host with the saved format's byte vectors (`core-dt2/tests/store-test.c`).
 
@@ -59,3 +79,7 @@ On KR17 with base `8650bb8a`, Chord Arp, Euclidean Scale and Track Names, Clapto
 Base `a60c529b` (28 November 2026) is the first on Modwerk's own core. It keeps every site, export, import and table of `371564c4`, and its kit and project data keep the saved format byte for byte (host test). The site's builder and preflight under Node built it alone and with each released module.
 
 On OC1 with base `a60c529b`, Chord Arp, Euclidean Scale and Track Names, Claptom-music reported every case passing (29 November 2026): boot, SETTINGS and PERSONALIZE rows and key LEDs; both modules' settings through Save Project and a power cycle; KIT Save and Load; pattern copy and paste, PASTE KIT and undo; projects saved on `d7ec4d3c` and on `a60c529b` each opened on the other; the official OS 1.17 opened both. Euclidean Scale's melody differs in a pasted pattern on `d7ec4d3c` too: rerolls key on the pattern slot. Image SHA-256 `e9d0f6f6d057371e187f840fb2fb1bd0a730b8832b686164814bd075ec7ae340`. A second unit reported a project saved on `a60c529b` opening on `d7ec4d3c` and on the official OS 1.17 (2 December 2026); its project saved on `d7ec4d3c` was inconclusive and is being repeated on a clean project.
+
+Base 0.2.0 `09b2d185` (9 December 2026) adds the USB link with the runtime loader, the module set kept in `/MODWERK` on the +Drive, SETTINGS > MODWERK and the base's version ([LINK.md](../LINK.md)). On a unit it was installed from the page's image with YES, restored the kept set and synced over the page's link.
+
+Base 0.2.1 `af1dd2ab` (10 December 2026) adds the sound chip's load to `load` ([LINK.md](../LINK.md)): the frame interrupt keeps the first word of the sound chip's last reply, where the stock OS 1.17 sound chip puts its block handler's busy time in cycles, and the base keeps its half-second average, dearest block and dearest since boot. On the owner's unit (10 December 2026, installed from the page with YES, read over the link from a computer): with nothing playing the sound chip averaged 272,000 cycles a block (40.8 % of 666,667) and its busiest block was 293,000 (44 %). With MIDI note-ons on channels 1-16 every sixteenth at 120 BPM (the unit's own kit; which tracks sounded was not recorded) it was 339,000 (50.9 %), busiest 365,000 (54.7 %), and 279,000 once they stopped. Every block gave a measure. The meter adds about 45 ColdFire instructions to each frame interrupt, 12 of them for the sound chip, and nothing on the sound chip. 200 `load` requests at about 25 a second left both averages unchanged (CPU 40.4 %, DSP 40.6 %) and the CPU's busiest frame within 0.4 points. The page polls `ident` and `load` only, and reads the set and the live modules when the identity changes.

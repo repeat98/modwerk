@@ -18,10 +18,10 @@
   "presentation": {
     "label": "HH ALLOY",
     "family": "Machine",
-    "summary": "HH ALLOY: a digital hi-hat played from a small 6-bit sample ROM of the author's own hit, at 32 kHz, through an envelope, a strike and a colour tilt, then the Rytm's own analog filter and AMP.",
-    "overview": "One open hat, chevyone's own sound, kept at 6 bits and read at 32 kHz on the Rytm's ColdFire, the depth and fixed hat clock of the early-80s drum machines' hat ROMs; the quantisation and the reading's images give it their grain. DEC closes it from the whole 500 ms ring to a closed hat, taken at each hit so closed and open hats alternate on one track with locks. STK pushes or softens the strike, COL tilts it darker or brighter, TUN reads it faster or slower. The voice then goes through the track's own analog filter, AMP and OVR. About 2.3 % of the audio block while it rings, measured on a MKII.",
+    "summary": "HH ALLOY: the 909-style open hat of house music, as a digital hi-hat played from a small 6-bit sample ROM of the author's own hit, at 32 kHz, through an envelope, a strike and a colour tilt, then the Rytm's own analog filter and AMP.",
+    "overview": "The classic 909-style hat of house music: one open hat, chevyone's own sound, kept at 6 bits and read at 32 kHz on the Rytm's ColdFire, the depth and fixed hat clock of the early-80s drum machines' hat ROMs; the quantisation and the reading's images give it their grain. DEC closes it from the whole 500 ms ring to a closed hat, taken at each hit so closed and open hats alternate on one track with locks. STK pushes or softens the strike, COL tilts it darker or brighter, TUN reads it faster or slower. The voice then goes through the track's own analog filter, AMP and OVR. About 2.3 % of the audio block while it rings, measured on a MKII.",
     "highlights": [
-      "A 6-bit, 32 kHz hat ROM of an original hit.",
+      "The 909-style house hat: a 6-bit, 32 kHz hat ROM of an original hit.",
       "DEC from a closed hat to the whole ring, kept for each hit.",
       "Strike, colour and tune.",
       "About 2.3 % of the audio block while it rings."

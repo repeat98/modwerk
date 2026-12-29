@@ -1,0 +1,94 @@
+wait 500
+press TRK
+tap 9
+release TRK
+tap TRIG
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+wait 1800
+snap lfo-trigger
+tap LFO
+tap D
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+tap D
+tap D
+turn D -1 650
+turn D -1 650
+turn D -1 650
+turn D -1 650
+turn D -1 650
+snap velocity-chooser
+tap D
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+turn H 1 80
+wait 1800
+snap velocity-relative
+tap D
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+turn D 8 650
+tap D
+wait 1800
+snap velocity-absolute
+tap D
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+turn D -8 650
+tap D
+wait 1800
+snap velocity-bypass

@@ -1,3 +1,4 @@
+import { InvalidFirmware } from './firmware-errors'
 import { inspectBaseFirmware } from './base'
 import { decodeFirmware } from './elek'
 import { recoverStockDsp } from './stock-dsp'
@@ -49,7 +50,7 @@ export function createEngineSession(reply: (response: EngineResponse, transfer?:
       throw new Error('This page no longer builds card firmware. Modules go onto the Octatrack through the Modwerk base.')
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The firmware could not be prepared.'
-      reply({ id: request.id, type: 'error', message })
+      reply({ id: request.id, type: 'error', message, ...error instanceof InvalidFirmware ? { invalidFile: true } : {} })
     }
   }
 }

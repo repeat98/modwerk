@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, post } from './api'
-import { BETA_INVITATION_PLACEHOLDER, betaInvitationRoute } from '../config/beta-invitation'
+import { BETA_INVITATION_PLACEHOLDER, BETA_TESTER_LIMIT, betaInvitationRoute } from '../config/beta-invitation'
 import { ForumPostBody } from './ForumPostBody'
 
-type Campaign = { id: string; subject: string; body: string; beta_invitation: number; status: 'draft' | 'sending' | 'sent' | 'cancelled'; created_at: string; scheduled_at: string | null; recipient_count: number; sent: number; failed: number; skipped: number; queued: number }
+type Campaign = { templateUnavailable?: boolean; id: string; subject: string; body: string; beta_invitation: number; status: 'draft' | 'sending' | 'sent' | 'cancelled'; created_at: string; scheduled_at: string | null; recipient_count: number; sent: number; failed: number; skipped: number; queued: number }
 type Overview = { optIns: number; dailyLimit: number; emailAvailable: boolean; testAvailable: boolean; campaigns: Campaign[] }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.'
 const when = (value: string) => new Date(value.replace(' ', 'T') + 'Z').toLocaleString()
@@ -45,7 +45,7 @@ export function NewsPanel() {
       <label>Message (markdown){preview
         ? <div className="news-preview"><ForumPostBody body={(betaInvitation ? body.replaceAll(BETA_INVITATION_PLACEHOLDER, 'https://modwerk.app/#' + betaInvitationRoute(editing ?? '0'.repeat(32))) : body) || '_Nothing to preview yet._'} sitePictures /></div>
         : <textarea value={body} maxLength={20000} required rows={14} onChange={event => setBody(event.target.value)} placeholder={'Hi,\n\nHere’s what landed on Modwerk this month.\n\n## New and updated modules\n\n- [Mini Verb](https://modwerk.app/#module/miniverb) — new'} />}</label>
-      {betaInvitation && <p className="service-note">Beta invitation · a styled Join the beta button opens the site’s risk reminder. Each recipient must accept before getting access, within the 50-person pool. Keep the {BETA_INVITATION_PLACEHOLDER} link. Saving this draft sends nothing.</p>}
+      {betaInvitation && <p className="service-note">Beta invitation · a styled Join the beta button opens the site’s risk reminder. Each recipient must accept before getting access, within the {BETA_TESTER_LIMIT}-person pool. Keep the {BETA_INVITATION_PLACEHOLDER} link. Saving this draft sends nothing.</p>}
       <div className="review-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={() => setPreview(value => !value)}>{preview ? 'Edit' : 'Preview'}</button>
         <button type="submit" className="button button-primary" disabled={busy || !dirty}>{editing ? 'Update draft' : 'Save draft'}</button>
@@ -60,7 +60,7 @@ export function NewsPanel() {
     {note && <p className="success-note" role="status">{note}</p>}
     <h3>Campaigns</h3>
     {loading ? <p className="service-note" role="status">Loading campaigns…</p> : overview?.campaigns.length ? <ul className="notification-list">{overview.campaigns.map(item => <li key={item.id}>
-      <strong>{item.subject}</strong>{!!item.beta_invitation && <span className="pill">Beta invitation</span>} <span className="pill">{STATUS[item.status]}</span>
+      <strong>{item.subject}</strong>{!!item.beta_invitation && <span className="pill">Beta invitation</span>} <span className="pill">{item.templateUnavailable ? 'On hold · earlier template unavailable' : STATUS[item.status]}</span>
       <small>{when(item.created_at)}{item.status === 'draft' ? '' : ` · ${item.recipient_count} recipients · ${item.sent} sent · ${item.queued} queued · ${item.failed} failed · ${item.skipped} skipped`}</small>{' '}
       {item.status === 'draft' && <><button type="button" className="text-button" disabled={busy} onClick={() => { setEditing(item.id); setSubject(item.subject); setBody(item.body); setBetaInvitation(!!item.beta_invitation); setPreview(false); window.scrollTo({ top: 0 }) }}>Edit</button>{' '}
         <button type="button" className="text-button" disabled={busy} onClick={() => { if (window.confirm('Discard this draft?')) void run(() => api('/admin/news/' + item.id, { method: 'DELETE' })) }}>Discard</button></>}

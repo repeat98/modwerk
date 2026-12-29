@@ -10,10 +10,10 @@ governed by LIM; FRZ fades the input and sustains the loop, 127 loops the line; 
 20..400 Hz high-pass on the input (0 off).
 Free-running TIME: the DSP side has no tempo word.
 
-Reads the allocator at init (x:>$213) and uses the first 4,095 words of an
-FX2 slot's 16,384-word Y buffer for the ring and base + $2000.. for the
-filter coefficients; an FX1 slot (3,072 words) is too small, so FX2 only.
-State lives in r7 + $00..$5a. bbd_ref.py is the float model the DSP is
+Reads the allocator at init (x:>$213) and uses +$1000..+$1ffe of an FX2
+slot's 16,384-word Y buffer for the ring and +$2000..+$204b for the filter
+coefficients and constants; an FX1 slot (3,072 words) is too small, so FX2 only.
+State lives in r7 + $00..$79. bbd_ref.py is the float model the DSP is
 proven against (verify.py).
 
 Hidden slot 11 is 127; 0 there cuts BBD to dry and clears its line. It is the input
@@ -31,7 +31,7 @@ FX2_ID = 0x0e
 MODULE = Module(
     name="bbd", key="BBD", kind=Kind.HYBRID,
     category=Category.TRACK, author="JamCones", author_url="https://github.com/JamCones",
-    proof=Proof.RENDER, proof_note="`modules/bbd/verify.py` against bbd_ref.py, 51 gates; earlier builds played on an MKII (BBD01-BBD14)",
+    proof=Proof.RENDER, proof_note="`modules/bbd/verify.py` against bbd_ref.py, 58 gates; earlier builds played on an MKII (BBD01-BBD14)",
     doc="Clocked BBD delay: compander, clock/3 filters, bucket noise, freeze, governor; FX2.",
     menu=MenuEntry(fx2_id=FX2_ID, donor_desc=0x400d58b8,
                    abbr=b"BBD", fullname=b"BBD DELAY", build_tag=False),
@@ -62,7 +62,7 @@ MODULE = Module(
     dsp=DspSection(asm="modules/bbd/bbd.asm", priority=16,
                    bus_role=BusRole.NONE, ybase=YBase.NEVER,
                    r7_latch_slot=None, gate_label=None),
-    claims=Claims(stock_instance_buffer=True, buffer_words=0x203A),   # 8,250: up to the FREQ bandpass at +$2039 (as octabam since #783)
+    claims=Claims(stock_instance_buffer=True, buffer_words=0x204C),   # 8,268: it writes +$1000..+$204b only
     linked=(Linked("bbd", "modules/bbd/stopkill.s", cpu="5475", dram=True),),
     detours=(
         Detour(0x40004d0c, stock_guard(0x40004d0c, 10, "3b007d2a1b16afbbff30a9df6d28c030691b4f5b3c32626a87be0a7b712408eb"), "bbd",
@@ -70,5 +70,5 @@ MODULE = Module(
     ),
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/bbd/verify.py", remix_arg=False),),
-    dear={"TIME": 0, "FDBK": 127, "TONE": 0, "FREQ": 127, "MIX": 64, "STGS": 1, "HPF": 64},
+    dear={"TIME": 0, "FDBK": 127, "TONE": 127, "FREQ": 127, "MIX": 127, "STGS": 1, "LIM": 127, "HPF": 64},
 )

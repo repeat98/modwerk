@@ -12,11 +12,17 @@ import { NEWS_DESCRIPTION } from '../src/news/news-feed.ts'
 /** A page with a real path, so search engines can index it and a link to it can carry its own card: original artwork in `public/` (docs/SOCIAL-PREVIEW.md), else the site's. Each path is also a route in `src/routing.ts`. */
 export type SitePage = { path: string; name: string; description: string; image?: string; alt?: string; content: (appUrl: URL) => string }
 
+/** Machines drawn on their own card (docs/social-preview/<device>.svg), by device id: the card's version and what it shows. The rest share machine.svg at v1. */
+export const MACHINE_CARDS: Record<string, { version: number; drawing: string }> = {
+  'digitakt-ii': { version: 2, drawing: 'A cut-paper drawing of the Digitakt II from above, its screen, eight encoders and sixteen trig keys, one red key lifting out.' },
+}
+
 function machinePage(device: string, path = device + '/'): SitePage {
   const name = DEVICES_BY_ID[device].name, count = machineModules(device).length
   const description = `Community mods for the Elektron ${name}: ${count === 1 ? 'one module' : count + ' modules'} on Modwerk. Pick what fits together, build in your browser and try it on your unit. The official OS always restores it.`
-  // Each machine's card is exported once from docs/social-preview/machine.svg (docs/SOCIAL-PREVIEW.md).
-  return { path, name: name + ' mods', description, image: path.slice(0, -1) + '-social-preview-v1.jpg', alt: name + ' mods on Modwerk. A cut-paper drawing of an instrument with module blocks sliding in, one of them red.', content: appUrl => machineContent(device, description, appUrl) }
+  // Each machine's card is exported once from docs/social-preview/machine.svg, or its own drawing (docs/SOCIAL-PREVIEW.md).
+  const card = MACHINE_CARDS[device] ?? { version: 1, drawing: 'A cut-paper drawing of an instrument with module blocks sliding in, one of them red.' }
+  return { path, name: name + ' mods', description, image: `${path.slice(0, -1)}-social-preview-v${card.version}.jpg`, alt: name + ' mods on Modwerk. ' + card.drawing, content: appUrl => machineContent(device, description, appUrl) }
 }
 
 export const SITE_PAGES: SitePage[] = [

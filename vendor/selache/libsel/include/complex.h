@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: MIT */
+/* complex.h --- Complex number support */
+/* Copyright (c) 2026 Jakob Kastelic */
+
+#ifndef _COMPLEX_H
+#define _COMPLEX_H
+
+#define complex _Complex
+#define _Complex_I __builtin_complex_i
+#define I _Complex_I
+
+extern float crealf(float _Complex);
+extern float cimagf(float _Complex);
+extern float cabsf(float _Complex);
+extern float _Complex conjf(float _Complex);
+
+#endif

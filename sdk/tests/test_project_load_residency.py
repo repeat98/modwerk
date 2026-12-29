@@ -177,5 +177,40 @@ class ProjectLoadResidency(unittest.TestCase):
                     self.assertEqual(run.returncode, 0, run.stderr)
 
 
+
+@unittest.skipUnless(shutil.which('m68k-elf-as') and importlib.util.find_spec('unicorn'), 'ColdFire binutils and Unicorn required')
+class FailedCheck(unittest.TestCase):
+    """fxmap.s's hook where the engine has checked the project CHANGE PROJECT picked: a damaged one is never loaded."""
+
+    def test_only_a_failed_check_ends_the_loading_state(self):
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN
+        from unicorn import m68k_const as m
+        source = (ELEK / 'fxmap.s').read_text()
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            (work / 't.s').write_text('.text\n' + source[source.index('\nmw_project_checked:'):])
+            for command in (['m68k-elf-as', '-mcpu=54455', work / 't.s', '-o', work / 't.o'],
+                            ['m68k-elf-ld', '-Ttext=0x10000', '-e', '0x10000', '--defsym=modwerk_project_loading=0x20000', work / 't.o', '-o', work / 't.elf'],
+                            ['m68k-elf-objcopy', '-O', 'binary', work / 't.elf', work / 't.bin']):
+                subprocess.run(command, check=True, capture_output=True)
+            code = (work / 't.bin').read_bytes()
+        for result, loading in ((-54, 0), (-1, 0), (0, 1), (1, 1)):
+            cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+            cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+            cpu.mem_map(0x10000, 0x20000)
+            cpu.mem_map(0x40085000, 0x1000)
+            word = lambda at: int.from_bytes(cpu.mem_read(at, 4), 'big')  # noqa: B023
+            cpu.mem_write(0x10000, code)
+            cpu.mem_write(0x20000, (1).to_bytes(4, 'big'))
+            cpu.mem_write(0x2e000 - 554, (0x12345678).to_bytes(4, 'big'))
+            for register, value in ((m.UC_M68K_REG_D2, result & 0xffffffff), (m.UC_M68K_REG_A6, 0x2e000), (m.UC_M68K_REG_A7, 0x2f000)):
+                cpu.reg_write(register, value)
+            cpu.emu_start(0x10000, 0x4008532e, count=20)
+            self.assertEqual(cpu.reg_read(m.UC_M68K_REG_PC), 0x4008532e)
+            self.assertEqual(word(0x20000), loading, result)
+            # what it displaced: the result pushed for the answer, the command's record in a0
+            self.assertEqual((cpu.reg_read(m.UC_M68K_REG_A7), word(0x2effc), cpu.reg_read(m.UC_M68K_REG_A0)), (0x2effc, result & 0xffffffff, 0x12345678))
+
+
 if __name__ == '__main__':
     unittest.main()

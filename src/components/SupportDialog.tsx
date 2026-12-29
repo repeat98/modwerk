@@ -99,21 +99,6 @@ export function SupportGoalChip({ costs = SUPPORT_COSTS, coverage, now }: { cost
 /** The chip with this month's live total. */
 export function LiveSupportGoalChip() { return <SupportGoalChip coverage={useKofiCoverage()} /> }
 
-/** From 150% the whole site celebrates: `data-goal="rainbow"` on <html> gives the primary calls to action the chip's
- * rainbow (styles.css). Renders nothing. */
-export function GoalCelebration({ costs = SUPPORT_COSTS, coverage, now }: { costs?: Costs; coverage: KofiCoverage | null; now?: Date }) {
-  const rainbow = costsProgress(costs, coverage, now)?.state === 'rainbow'
-  useEffect(() => {
-    if (!rainbow) return
-    const root = document.documentElement
-    root.dataset.goal = 'rainbow'
-    return () => { delete root.dataset.goal }
-  }, [rainbow])
-  return null
-}
-/** The celebration with this month's live total. */
-export function LiveGoalCelebration() { return <GoalCelebration coverage={useKofiCoverage()} /> }
-
 export function SupportCosts({ costs = SUPPORT_COSTS, coverage = null }: { costs?: Costs; coverage?: KofiCoverage | null }) {
   if (!(costs.monthly > 0)) return null
   const split = costs.hosting !== undefined && costs.tokens !== undefined ? ` (hosting ${euro(costs.hosting)} · tokens ${euro(costs.tokens)})` : ''

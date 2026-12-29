@@ -1,5 +1,41 @@
 [
   {
+    "version": "0.2.6-experimental",
+    "date": "2026-12-22",
+    "changes": [
+      "Switching from book 1 is fast again: 0.2.5 read many extra files each time.",
+      "Every book switch does less work, and arrangements of book 1 that did not change are no longer written again.",
+      "The first switch after switching on is quicker too, though it can still take longer than the next ones: Songbook saves the book you are in as you open the list."
+    ]
+  },
+  {
+    "version": "0.2.5-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Fixed: a SAVE PROJECT or RELOAD with no project open could write the setlists file to the root of the card. Songbook now writes nothing then.",
+      "If stock saved another book over book 1 while Songbook was away, Songbook now notices: it shows BOOK 1 LOST: OPEN IT, and opening book 1 brings it back from its backup."
+    ]
+  },
+  {
+    "version": "0.2.4-experimental",
+    "date": "2026-12-14",
+    "changes": [
+      "Switching books is much faster: about 0.2 s instead of over a second.",
+      "A switch now writes only the arrangements: no SYNCING or NOW SAFE TO EJECT! message.",
+      "Edits to the project and banks stay in memory until your own SYNC TO CARD or SAVE PROJECT."
+    ]
+  },
+  {
+    "version": "0.2.3-experimental",
+    "date": "2026-12-13",
+    "changes": [
+      "Opening ARR > BOOKS no longer ends a setlist. LEFT and RIGHT there show other books to add songs from with CUE + YES.",
+      "YES on an arrangement ends the setlist and opens that book on it.",
+      "Fixed: on the MKII, FUNC + ARR could leave a playing setlist. It now waits for STOP, like FUNC + PATTERN.",
+      "A book switch no longer writes arrangements again that did not change."
+    ]
+  },
+  {
     "version": "0.2.2-experimental",
     "date": "2026-12-09",
     "changes": [

@@ -8,7 +8,7 @@ import { ReportingPreviewContext } from './ReportingPreviewContext'
 
 const params = new URLSearchParams(window.location.search)
 const previewMachine = params.get('guide-machine')
-// view=change opens a USB sync on Change or undo; state=feedback shows a build with feedback already given;
+// view=change opens a USB sync on Change modules; state=feedback shows a build with feedback already given;
 // frame=1 hides these controls for the overview gallery (ModulesOverviewGallery).
 const view = params.get('view'), state = params.get('state'), framed = params.get('frame') === '1'
 const octatrack = builtModules(['miniverb', 'tapehead', 'euclid', 'poly8', 'repitch', 'synth'])

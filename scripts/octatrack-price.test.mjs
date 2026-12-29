@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, clearMedium, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, testStartedIn, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -144,12 +144,6 @@ it('picks a machine by its row and puts the track back on STATIC', () => {
   expect(machineToStatic('T3')).not.toMatch(/DOWN/)
 })
 
-it('takes stock\'s reserve from the delays-awake reading and one track\'s share from eight playing tracks', () => {
-  // Owner's MKII, 22 Nov 2026: empty C02 40.8 %, eight sample tracks 98.7 %, delays awake 105.6 %.
-  expect(stockFit({ empty: 40.8, quiet: 98.7, awake: 105.6 })).toEqual({ reserve: 105.6, trackStock: 7.2 })
-  expect(stockFit({ empty: 50, quiet: 40, awake: 39 })).toEqual({ reserve: 40, trackStock: 0 }) // never negative, never under the quiet reading
-})
-
 it('counts a module at rest from REST_NOISE up, the readings\' scatter below it as 0', () => {
   expect(restCost({ frameMax: 81 }, { frameMax: 101.3 })).toBe(20.3) // FM Synth 0.1.4 on a medium pattern
   expect(restCost({ frameMax: 80 }, { frameMax: 82.5 })).toBe(2.5)
@@ -182,7 +176,7 @@ it('reads a curve with the module\'s each booked at 0 and every other figure as 
 })
 
 it('reads the rollback from try on SIGINT and from recover (Windows sends a child no SIGINT)', () => {
-  expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\ninterrupted: rolling back\nrolled back (pass --accept to keep it)\n')).toBe(true)
+  expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\ninterrupted: rolling back\nrolled back\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\nfound trial, generation 3, active a8bcdca3ac910e22…\nnow normal, generation 4, active 4c7eb79b844c8139…\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\nrecovered from trial \nnormal, generation 4, active 4c7eb79b844c8139…\n')).toBe(true)
   expect(rolledBackIn('  12s: ticks 3752, value 0x0, slot running\n')).toBe(false)
@@ -304,9 +298,41 @@ it('grid-records the medium pattern on the first empty pattern, past a lost REC,
   expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: false })
 })
 
+it('clears the medium pattern it recorded, past a lost REC, and leaves every other pattern alone', async () => {
+  const other = Array(8).fill('000000000000ffff'), unit = fakeBank({ 3: [...other] })
+  const { pattern } = await mediumPattern({ ...unit, skip: [2] })
+  expect(pattern).toBe(1)
+  const send = unit.send
+  let lost = 1 // the REC that starts the clearing never arrives
+  await clearMedium({ ...unit, pattern, send: line => send(lost && line.startsWith('REC') ? (lost--, line.replace('REC ', '')) : line) })
+  expect(trigCounts(unit.masks[1])).toEqual(Array(8).fill(0))
+  expect(unit.masks[3]).toEqual(other)
+  expect(unit.recording).toBe(false)
+})
+
+it('never toggles trigs in a pattern that changed since it was recorded, and says so when grid recording does not take', async () => {
+  const unit = fakeBank({}), { pattern } = await mediumPattern({ ...unit, skip: [2] })
+  unit.masks[pattern][7] = '0000000000000001' // a module wrote a trig on T8
+  const was = [...unit.masks[pattern]]
+  await expect(clearMedium({ ...unit, pattern })).rejects.toThrow(/no longer holds just the medium pattern's trigs.*clear pattern 1 by hand/)
+  expect(unit.masks[pattern]).toEqual(was)
+  unit.masks[pattern][7] = '0'
+  await expect(clearMedium({ ...unit, pattern, send: async () => '' })).rejects.toThrow(/grid recording did not take/)
+})
+
 it('stops before the curve without an empty pattern, or when grid recording never takes', async () => {
   const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, ['1', ...Array(7).fill('0')]]))
   await expect(mediumPattern({ ...fakeBank(full), skip: [2] })).rejects.toThrow(/no empty pattern in this bank/)
   await expect(mediumPattern({ ...fakeBank({}, 99), skip: [2] })).rejects.toThrow(/grid recording did not take on pattern 1/)
   expect(trigCounts(['0000000000001111\n', 'ffff', ''])).toEqual([4, 16, 0])
+})
+
+it('starts price readings only after the device announces a running test', () => {
+  const stage = 'set: 1 changes, 8476 bytes, 68 frame costs\n'
+  const start = 'test: 088c7660cdc11e95… running'
+  expect(testStartedIn(stage)).toBe(false)
+  expect(testStartedIn(stage + start.slice(0, -1))).toBe(false)
+  expect(testStartedIn(stage + start + '\n  1s: ticks 4096, module active: yes')).toBe(true)
+  expect(testStartedIn('  1s: ticks 4096, module active: yes')).toBe(false)
+  expect(testStartedIn('error: test: 088c7660cdc11e95… running')).toBe(false)
 })

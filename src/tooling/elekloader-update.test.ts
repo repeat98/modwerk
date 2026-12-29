@@ -36,6 +36,20 @@ describe('the elekloader update', () => {
       expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.elemod')
     } finally { rmSync(folder, { recursive: true, force: true }) }
   })
+  it('derives Digitone II Kit bytes from the pinned descriptor', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-dn2-kit-'))
+    try {
+      const target = { device: 'digitone-mk2', os: '1.12', syx_sha256: '7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35' }
+      const id = 'voices', version = '1.0', file = id + '.elemod'
+      const sections = { '.run': { parts: [['hex', '00000001000001400000000000000000']] } }
+      const contribute = [{ to: 'core_kitdata', data: '00000000', relocs: [[0, 'abs32', 'sec:.run', 0]] }]
+      const data = text(JSON.stringify({ elemod: 2, id, version, target, sections, contribute }))
+      writeFileSync(join(folder, file), data)
+      const pin = { file, sha256: sha(data), id, version, device: target.device, os: target.os, kitDataBytes: 0 }
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [], mods: [pin] }, folder)
+      expect(catalog.mods[0].kitDataBytes).toBe(320)
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
   it('keeps verified zero distinct from an unknown package Kit size', () => {
     const folder = mkdtempSync(join(tmpdir(), 'modwerk-kit-sizes-'))
     try {
@@ -52,6 +66,21 @@ describe('the elekloader update', () => {
       expect(catalog.mods.map(pin => pin.kitDataBytes)).toEqual([0, null])
       writeFileSync(join(folder, mods[0].file), 'changed')
       expect(() => catalogWithKitData({ revision: 'pins', cores: [], mods }, folder)).toThrow('not the pinned file')
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('derives each Rytm core and package\'s storage bits per scope from the pinned file, null when it cannot be read', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-storage-bits-'))
+    try {
+      const target = { device: 'analog-rytm-mk2', os: '1.74', syx_sha256: 'cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123' }
+      const sections = { '.run': { parts: [['hex', '4e75']] } }
+      const storage = [{ sym: 'a_cfg', scope: 'sound', bits: 16 }, { sym: 'a_more', scope: 'sound', bits: 4 }, { sym: 'a_kit', scope: 'kit', bits: 7 }]
+      const write = (id: string, body: string) => { writeFileSync(join(folder, id + '.elemod'), body); return { id, file: id + '.elemod', sha256: sha(text(body)), version: '1.0', device: target.device, os: target.os } }
+      const used = write('used', JSON.stringify({ elemod: 2, id: 'used', version: '1.0', target, sections, storage }))
+      const none = write('none', JSON.stringify({ elemod: 2, id: 'none', version: '1.0', target, sections }))
+      const broken = write('broken', 'not json')
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [none], mods: [used, broken, { ...used, file: 'absent.elemod' }] }, folder)
+      expect(catalog.cores.map(pin => pin.storageBits)).toEqual([{}])
+      expect(catalog.mods.map(pin => pin.storageBits)).toEqual([{ sound: 20, kit: 7 }, null, null])
     } finally { rmSync(folder, { recursive: true, force: true }) }
   })
   it('reports a missing Digitakt II Kit package by filename and rejects a wrong SHA', async () => {

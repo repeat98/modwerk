@@ -44,7 +44,7 @@ export function DigiIssueReport({ id, openRequest = 0, embedded = false, workspa
       if (isPreview) { setSent({ id: 'local-preview', author: module.author, github: 'none', githubUrl: null, forumThreadId: null }); onReported?.(); return }
       if (fields.actual.length > 2000) throw new Error('Keep the description under 2,000 characters. Your complete discussion draft is available above for reference.')
       if (!resolved.modules.length) throw new Error('Choose the configuration the ' + device.name + ' runs: a saved one, or tick its modules.')
-      const context: DigiIssueContext = { machine: module.machine as DigiIssueContext['machine'], model: fields.model, flash: fields.flash as FlashState, os: fields.os, moduleVersion: fields.moduleVersion.trim() || module.version, modules: resolved.modules, keepStockFx2: null, build: resolved.build }
+      const context: DigiIssueContext = { machine: module.machine, model: fields.model, flash: fields.flash as FlashState, os: fields.os, moduleVersion: fields.moduleVersion.trim() || module.version, modules: resolved.modules, keepStockFx2: null, build: resolved.build }
       setSent(await post<BugReportResult>('/modules/' + id + '/issues', { title: fields.title, steps: fields.steps, expected: fields.expected, actual: fields.actual, context, visibility: 'forum', notifyUpdates: fields.notifyUpdates === 'on' }))
       onReported?.()
       refreshModuleIssues(id)

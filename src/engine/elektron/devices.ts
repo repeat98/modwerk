@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/devices.ts). Modwerk browser version, 2026-11-27.
 // The machines the firmware builder knows: each stock OS release by its hashes, where the main OS lives and loads,
 // its container and version field, and the memory a module set may use. Facts from public research on the stock
 // files; a build refuses any file that is not one of these releases.

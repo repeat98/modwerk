@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/pyjson.ts). Modwerk browser version, 2026-11-27.
 // Reading a module file as Python's raw.decode('utf-8') and json.loads do, so a file is accepted or refused alike,
 // with the same message. JSON.parse differs: it refuses NaN and Infinity, which json accepts, and reads 4.0 as the
 // integer 4; floats are read as PyFloat so a float stays refused where an integer is wanted.

@@ -17,3 +17,14 @@ export type NotificationPreferences = { emailEnabled: boolean; frequency: 'hours
 export const EMAIL_SETTING: Record<NotificationKind, 'replies' | 'likes' | 'modules' | 'bugs' | 'updates' | 'messages' | null> = { reply: 'replies', mention: 'replies', post_like: 'likes', module_comment: 'modules', module_rating: 'modules', module_like: null, bug_report: 'bugs', issue_comment: 'bugs', issue_resolved: 'bugs', issue_closed: 'bugs', issue_reopened: 'bugs', module_update: 'updates', message: 'messages', request_status: 'replies', module_milestone: 'modules' }
 /** Digest spacing per frequency; the hourly job sends when the member's last digest is older than this. */
 export const DIGEST_HOURS = { hours: 6, daily: 24 } as const
+
+export const EMAIL_FREQUENCY_CHOICES = [
+  { value: 'about-right', label: 'About right' },
+  { value: 'too-often', label: 'Too often' },
+] as const
+export type EmailFrequencyAnswer = typeof EMAIL_FREQUENCY_CHOICES[number]['value']
+export type EmailFrequencyResponse = EmailFrequencyAnswer | 'dismissed'
+export type EmailFrequencySurveyResults = {
+  open: boolean
+  counts: Record<EmailFrequencyAnswer, number>
+}

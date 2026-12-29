@@ -39,6 +39,11 @@
   },
   "research": [
     {
+      "label": "Digiemu",
+      "url": "https://github.com/elekloader/digiemu",
+      "note": "The Model:Cycles base tests used Digiemu, a fork of Em D’s Digikit, for boot, playback and LED checks."
+    },
+    {
       "label": "elekloader core-mc",
       "url": "https://github.com/elekloader/elekloader/tree/v0.11.0/mods/core-mc",
       "note": "drumkilla's Model:Cycles core on irpina's hook bus: boot copier, UI hooks, firmware locations and ev_boot (0.3, Elekloader v0.11.0). The Modwerk base starts from its source."

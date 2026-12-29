@@ -1,10 +1,10 @@
 {
   "module": "cassettebox",
-  "version": "0.1.0-experimental",
-  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "version": "0.1.1-experimental",
+  "base": "2db94123 (base 0.8.13 development twin of 4a9faf311)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-12-07T01:10:47.082Z",
+  "measuredAt": "2026-12-28T14:18:57.077Z",
   "tracks": [
     "T1",
     "T3",
@@ -15,17 +15,17 @@
   "first": 0,
   "each": 0,
   "points": [
-    87.8,
-    87.5,
-    87.3,
-    87.5,
-    87.8
+    80.4,
+    78,
+    78.3,
+    77.8,
+    79.2
   ],
   "adds": [
-    -0.3,
-    -0.5,
-    -0.3,
-    0
+    -2.4,
+    -2.1,
+    -2.6,
+    -1.2
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 37.7,
-      "frame": 27.7,
+      "frameMax": 30.2,
+      "frame": 21.3,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 90.4,
-      "frame": 51.1,
+      "frameMax": 77.9,
+      "frame": 38.2,
       "dropped": 0,
       "stalls": 0
     }

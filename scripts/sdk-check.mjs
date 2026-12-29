@@ -10,6 +10,7 @@ import { resolve, dirname } from 'node:path'
 import { availableMemory, takeSlot } from './machine-slots.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
 import { asanToolchain } from './asan-preflight.mjs'
+import { hostCompilerEnv } from './host-compiler.mjs'
 import { m68kToolchainProblem } from './m68k-preflight.mjs'
 import { HOST_TEST_CAP } from './checks.mjs'
 import { policy } from './check-policy.mjs'
@@ -79,6 +80,9 @@ if (m68k) { console.error('SDK checks FAILED before any job: ' + m68k); process.
 let toolchain
 try { toolchain = asanToolchain() } catch (error) { console.error('SDK checks FAILED before any job: ' + error.message); process.exit(1) }
 if (toolchain.note) console.log(toolchain.note)
+// On Windows, MSYS2's cc when PATH has none, or a note that every host C test will skip (scripts/host-compiler.mjs).
+const hostCompiler = hostCompilerEnv()
+if (hostCompiler.note) console.log(hostCompiler.note)
 // Up to four jobs at once, while their reserves fit in the free memory (scripts/sdk-shards.mjs, memoryPlan): 512 MiB for a job
 // with a recorded peak below 400 MB, 1 GiB for one whose test file names an emulator, one seen above 400 MB and one never measured.
 const memory = reserves(availableMemory())
@@ -103,8 +107,8 @@ async function runJob(job) {
   let cpuText = ''
   const code = await new Promise(done => {
     const child = job.hostTest
-      ? spawn(python, ['-B', '-c', CPU_PARENT, job.command, ...job.args], { cwd: root, env: { ...process.env, ...toolchain.env, ...job.env }, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] })
-      : spawn(job.command, job.args, { cwd: root, env: { ...process.env, ...toolchain.env, ...job.env } })
+      ? spawn(python, ['-B', '-c', CPU_PARENT, job.command, ...job.args], { cwd: root, env: { ...process.env, ...toolchain.env, ...hostCompiler.env, ...job.env }, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] })
+      : spawn(job.command, job.args, { cwd: root, env: { ...process.env, ...toolchain.env, ...hostCompiler.env, ...job.env } })
     children.add(child)
     // Below normal priority (the compilers and emulators a test starts inherit it), so Vitest's five-second tests, from another
     // worktree's check too, get the cores first. Alone, these processes still take every free core.

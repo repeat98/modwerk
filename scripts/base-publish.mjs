@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Owner only (docs/HOSTED_BASES.md): build the Octatrack base images this checkout publishes from your own OS 1.40C
+// Owner only (docs/HOSTED_BASES.md): build the Octatrack or Digitakt II bases this checkout publishes from your own OS
 // file, with the browser's own path (published-base.ts), and upload each with its manifest entry to the private
 // modwerk-base-images bucket through your wrangler login, with the stock OS files every machine builds from (--os, each
 // recognised by its SHA-256). Images go to a private temporary folder, removed afterwards; nothing enters the checkout.
 // Run it from the base release's branch before it merges: `npm run hosted-bases:check` holds the release until then.
 //
 //   npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--os DIGITAKT_1.54.syx ...] [--dry-run]
+//   npm run base:publish -- --digitakt-ii Digitakt_II_OS1.17.syx [--dry-run]
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -22,8 +23,8 @@ import { stockEntry } from './hosted-bases-check.mjs'
 
 const BUCKET = 'modwerk-base-images', MANIFEST = 'manifest.json'
 const root = fileURLToPath(new URL('../', import.meta.url))
-const { values: args } = parseArgs({ options: { stock: { type: 'string' }, os: { type: 'string', multiple: true, default: [] }, 'dry-run': { type: 'boolean', default: false } } })
-if (!args.stock) throw new Error('Usage: npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--os DIGITAKT_1.54.syx ...] [--dry-run]')
+const { values: args } = parseArgs({ options: { stock: { type: 'string' }, 'digitakt-ii': { type: 'string' }, os: { type: 'string', multiple: true, default: [] }, 'dry-run': { type: 'boolean', default: false } } })
+if (!args.stock && !args['digitakt-ii']) throw new Error('Use --stock OCTATRACK_OS1.40C.bin or --digitakt-ii DIGITAKT_II_OS1.17.syx, optionally with --os and --dry-run.')
 
 const assets = join(root, 'src/engine/assets'), current = USB_AUDIO_PACKAGED ? assets : join(assets, 'linked-audio-0.7.11')
 const files = { false: { package: join(current, 'octatrack-base.elemod'), variants: join(current, 'octatrack-base-variants.json'), fills: join(current, 'octatrack-base-fills.json') },
@@ -46,17 +47,24 @@ export async function publishedImages(stock) {
   return images
 }
 
-const stock = new Uint8Array(readFileSync(args.stock))
-const images = await publishedImages(stock)
-for (const bin of [stock, ...args.os.map(path => new Uint8Array(readFileSync(path)))]) {
+const read = path => new Uint8Array(readFileSync(path))
+const stock = args.stock ? read(args.stock) : undefined
+const images = stock ? await publishedImages(stock) : []
+if (args['digitakt-ii']) {
+  const { publishedDigitaktII } = await import('./digitakt-ii-hosted.mjs')
+  images.push(await publishedDigitaktII(read(args['digitakt-ii'])))
+}
+for (const bin of [...(stock ? [stock] : []), ...args.os.map(read)]) {
   const entry = stockEntry(bin)
   if (!images.some(image => image.entry.identity === entry.identity)) images.push({ entry, bin })
 }
 for (const { entry } of images) console.log(`${entry.file}: identity ${entry.identity}, sha256 ${entry.sha256} (${entry.size} bytes)`)
 if (args['dry-run']) process.exit(0)
 
-let manifest = { schema: 1, images: [] }
-try { manifest = JSON.parse(wrangler('get', BUCKET + '/' + MANIFEST, '--pipe').toString('utf8')) } catch { console.log('No manifest yet: starting one.') }
+// A failed read must never replace the other machines' entries with an empty list.
+const readManifest = () => wrangler('get', BUCKET + '/' + MANIFEST, '--pipe').toString('utf8')
+const original = readManifest()
+const manifest = JSON.parse(original)
 if (manifest?.schema !== 1 || !Array.isArray(manifest.images)) throw new Error('The bucket manifest is not schema 1. Look at it before publishing.')
 const folder = mkdtempSync(join(tmpdir(), 'modwerk-base-publish-'))
 try {
@@ -64,6 +72,7 @@ try {
     const known = manifest.images.find(image => image.machine === entry.machine && image.identity === entry.identity)
     if (known?.sha256 === entry.sha256) { Object.assign(known, entry); console.log('already hosted: ' + entry.file); continue }
     if (known) {
+      if (entry.machine !== 'octatrack' || entry.stock) throw new Error(entry.identity + ' is already hosted with different bytes.')
       // The same firmware with another container label (ELEKLOADER before the own core, MODWERK since) enciphers to other
       // bytes: keep the hosted image and its entry, which units already check against. Anything else means the builder
       // changed, so stop.
@@ -76,11 +85,17 @@ try {
     const path = join(folder, entry.file)
     writeFileSync(path, bin, { mode: 0o600 })
     wrangler('put', BUCKET + '/' + entry.machine + '/' + entry.identity, '--file', path, '--content-type', 'application/octet-stream')
+    if (entry.machine === 'digitakt-ii' && !entry.stock) {
+      const uploaded = wrangler('get', BUCKET + '/' + entry.machine + '/' + entry.identity, '--pipe')
+      if (uploaded.length !== entry.size || createHash('sha256').update(uploaded).digest('hex') !== entry.sha256)
+        throw new Error('Digitakt II readback differs from the verified image. Manifest unchanged.')
+    }
     manifest.images.push(entry)
     console.log('uploaded ' + entry.file)
   }
   const path = join(folder, MANIFEST)
   writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 })
+  if (readManifest() !== original) throw new Error('The hosted manifest changed during publication. Run again to include the new entries.')
   wrangler('put', BUCKET + '/' + MANIFEST, '--file', path, '--content-type', 'application/json')
   console.log(`manifest: ${manifest.images.length} images`)
 } finally { rmSync(folder, { recursive: true, force: true }) }

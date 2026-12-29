@@ -172,16 +172,17 @@ function finish(name) {
   slot?.shrink?.(done)
 }
 
+const productionBundle = sleeves => run('build:bundle', [], { NODE_ENV: 'production', MODWERK_SLEEVES: sleeves })
 async function build() {
   // A type error must still prevent bundling, as in the original build command. The build renders every sleeve fresh, whatever
   // the environment says, so what it publishes never depends on a cache.
-  return await run('typecheck') && await run('build:bundle', [], { MODWERK_SLEEVES: '' })
+  return await run('typecheck') && await productionBundle('')
 }
 // The check's bundle reads the sleeve cache and renders only what has no entry; the bound on its renders is taken before it starts.
 let sleeveBound
 async function bundle() {
   if (!carried.has('build:bundle')) sleeveBound = await changedSleeves(root, scope?.files ?? [])
-  return run('build:bundle', [], { MODWERK_SLEEVES: 'cache' })
+  return productionBundle('cache')
 }
 
 // A lease fixes the workers its memory was priced at (its SDK jobs: sdkEnv). A value given stays, a whole number being what the lease

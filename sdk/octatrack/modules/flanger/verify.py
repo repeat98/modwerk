@@ -11,11 +11,11 @@ arrive as value << 16; the tempo is written as the frame builder does (tempo24 <
 FX1). What this cannot see: the composed image, the real dispatcher, the panel and the sound on a unit.
 
 Gates:
-  1. Every instruction decodes as written: no rep, no mpysu/macsu, every product mpy/mac x0,y1; state inside
-     X:(r7+$00..$3f).
+  1. Every instruction decodes as written: no rep, no mpysu/macsu, every product one of five signed forms; the
+     words named by offset inside X:(r7+$00..$3f). The scratch above holds five words a frame, up to $83.
   2. Bit for bit the model: the defaults, the dearest setting, every SYNC value at 120 BPM, a tempo change,
      knob automation over every knob, a trig split every block, a knob word with an LFO's fraction bits, an FX1
-     slot (base $1c00, not 1,024-aligned, tempo at r6+$19), garbage state before init, two instances with
+     slot (base $1c00, tempo at r6+$19), garbage state before init, two instances with
      their own lines; the same output from state and buffers filled with two seeds.
   3. Through zero: MAN 0, DEP 0, POL NEG, MIX 127 cancels a tone to under -90 dBFS
      (MIX 127 is h = 0.49999, so about -103 dBFS is left); POL POS gives it back delayed 128.
@@ -74,8 +74,8 @@ def main():
                 print(path.name, flush=True)
             return
 
-        problems = G.trap_problems(asm, forms=("x0,y1",))
-        gate("1 decodes as written: signed mpy/mac x0,y1, no rep, no mpysu/macsu", not problems,
+        problems = G.trap_problems(asm, forms=("x0,y1", "y0,x0", "y1,x1", "x1,x0", "x1,y0"))
+        gate("1 decodes as written: signed products, no rep, no mpysu/macsu", not problems,
              "; ".join(problems[:4]))
         offsets = G.state_offsets(SOURCE.read_text())
         gate("1 state inside X:(r7+$00..$3f)", offsets and offsets[-1] <= STATE_LAST,

@@ -22,6 +22,9 @@
 .admin-views a[aria-current="page"] { color: var(--text); background: var(--surface-hover); }
 .admin-views a:not([aria-current="page"]):hover { color: var(--text); background: var(--surface); }
 .admin-subpage .configuration-section { min-width: 0; }
+.admin-subpage .diagnostics-access-form { flex-flow: row wrap; align-items: flex-end; gap: 12px; margin-top: 16px; }
+.diagnostics-access-form label { flex: 1 1 180px; min-width: 0; max-width: 340px; }
+.diagnostics-access-form :is(select, input, button) { min-height: 44px; }
 .admin-subpage .section-title { flex-wrap: wrap; gap: 10px; }
 .admin-subpage .inbox-controls { margin-block: 12px 18px; }
 .admin-record { margin-top: 9px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--background); }

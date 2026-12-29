@@ -1,0 +1,1 @@
+Improvement: an Octatrack effect may draw a knob with three or four choices as the instrument's own three- or four-position switch, which uses the whole travel. `npm run module:doctor` accepts it now that base 0.8.11 shows such an effect in the FX lists again.

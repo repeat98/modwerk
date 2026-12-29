@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/dsp.ts). Modwerk browser version, 2026-11-27.
 // The DSP code inside an Octatrack main OS: the payloads its ColdFire uploads to the DSP cores at boot. A payload is
 // 24-bit little-endian words: records [space, address, count, count words] (space 0 = P, 1 = X, 2 = Y), two-word
 // directives led by 3 or 4, and a word above 4 ends it. The linker places module DSP code in P words a module frees

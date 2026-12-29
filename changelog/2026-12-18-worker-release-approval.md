@@ -1,0 +1,1 @@
+New modules can load updates and discussions sooner. The community service now deploys automatically when the owner merged every change in the release. Other deployments still need independent review.

@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Press FX2 to follow repeat starts across the cycle. The brackets show the playing step.",
+      "Turn STPS from 1 to 64. Older Parts keep their saved lengths until you edit them.",
+      "EVEN, RAND and FILL still use the full SWAP range."
+    ]
+  },
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Pick E.STP, R.STP or F.STP on FX2 SETUP and turn F to set the cycle independently of the pattern.",
+      "LEN still sets repeat duration. The original modes keep SWAP and play saved Parts as before."
+    ]
+  },
+  {
+    "version": "0.1.4-experimental",
+    "date": "2026-12-16",
+    "changes": [
+      "Repeats no longer creep ahead on long loops at tempos like 134 BPM.",
+      "Moving a track trig with microtiming now moves the repeat grid with it."
+    ]
+  },
+  {
     "version": "0.1.3-experimental",
     "date": "2026-12-07",
     "changes": [

@@ -2,7 +2,7 @@ import { communityBase } from '../hosting'
 import type { BuiltModule } from './build-follow-up'
 import { communityModule } from './modules'
 
-/** install: how an Octatrack build reached the unit, a kept USB sync or a module file for the card (unset for a firmware file). */
+/** install: how a build reached the unit, a kept USB sync or a module file for the card (unset for a firmware file). */
 export type DownloadedBuild = { machine: string; os: string; modules: readonly BuiltModule[]; install?: 'usb' | 'card' }
 export type HardwareFeedback = DownloadedBuild & { downloadedAt: number; remindAt: number; completed: string[]; dismissed: boolean; checkInAt?: number; checkInShownAt?: number }
 export const CHECK_IN_DELAY = 2 * 1000
@@ -79,7 +79,7 @@ export function rememberHardwareFeedback(memberId: string, build: DownloadedBuil
   if (valid(record)) save(memberId, [record, ...records.filter(item => item.machine !== build.machine)].slice(0, 3))
 }
 /** A kept USB sync is already on the unit; a firmware or card file still has to be put there. */
-export const needsInstall = (build: DownloadedBuild) => build.machine !== 'Octatrack' || build.install === 'card'
+export const needsInstall = (build: DownloadedBuild) => build.install !== 'usb' && (build.machine !== 'Octatrack' || build.install === 'card')
 /** Downloaded this recently, a firmware or card file can't be on the instrument yet: its overview opens on the install steps. */
 export const justDownloaded = (record: HardwareFeedback, now = Date.now()) => needsInstall(record) && now - record.downloadedAt < 30 * 60 * 1000
 export function pendingFeedback(record: HardwareFeedback) { return record.modules.filter(module => !record.completed.includes(module.id)) }

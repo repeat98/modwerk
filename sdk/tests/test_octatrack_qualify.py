@@ -1,4 +1,4 @@
-"""scripts/octatrack-qualify.py's parts that never touch a unit: the Keep guard, machine packages and their rows, and the
+"""scripts/octatrack-qualify.py's parts that never touch a unit: the card write guard, machine packages and their rows, and the
 TESTING.md entry."""
 import importlib.util
 import json
@@ -189,10 +189,25 @@ class Session(unittest.TestCase):
 
 
 class Qualify(unittest.TestCase):
-    def test_it_starts_only_once_the_keeps_are_acknowledged(self):
+    def test_explicit_install_and_uninstall_during_qualification(self):
+        def exercise(args, pkgs, install, uninstall):
+            failures = []
+            install(pkgs)
+            uninstall(pkgs, failures)
+            self.assertEqual(failures, [])
+
+        with (mock.patch.object(sys, 'argv', ['octatrack-qualify.py', '--writes-ok', 'x.mwrm']),
+              mock.patch.object(qualify, 'package', return_value=dict(path='x.mwrm')),
+              mock.patch.object(qualify, 'run', side_effect=exercise),
+              mock.patch.object(qualify, 'finish'),
+              mock.patch.object(qualify, 'send') as send):
+            qualify.main()
+        self.assertEqual(send.call_args_list, [mock.call('install x.mwrm'), mock.call('uninstall x.mwrm')])
+
+    def test_it_starts_only_once_the_writes_are_acknowledged(self):
         with mock.patch.object(sys, 'argv', ['octatrack-qualify.py', 'x.mwrm']), mock.patch.object(qualify, 'send', side_effect=AssertionError('reached the unit')):
             with self.assertRaises(SystemExit) as c: qualify.main()
-        self.assertIn('--keeps-ok', str(c.exception))
+        self.assertIn('--writes-ok', str(c.exception))
 
     def test_it_finds_the_chooser_name_of_a_package(self):
         names = ['FILTER', 'SPECTRUM79', 'RINGMOD_SC', 'BBD_DELAY']
@@ -203,7 +218,7 @@ class Qualify(unittest.TestCase):
 
     def test_the_entry_says_what_ran_and_what_it_leaves_out(self):
         reading = dict(cpu=40, core1=300, core1_peak=420, core0=0, core0_peak=0, admit_ms=180)
-        result = dict(args=['--keeps-ok', 'everb.mwrm'], crash=False, failures=[], parts=[2, 3, 4, 1, -2],
+        result = dict(args=['--writes-ok', 'everb.mwrm'], crash=False, failures=[], parts=[2, 3, 4, 1, -2],
                       packages=[dict(file='0.1.2-experimental.mwrm', name='E-Verb', sha256='5f' * 32)],
                       modules=[dict(name='E-VERB', slot='FX2', T1=reading, T5='refused')],
                       together=dict(reading, placed=['E-VERB', None]), soak=[reading, dict(reading, core0_peak=510)])

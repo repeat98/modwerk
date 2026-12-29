@@ -1,0 +1,1 @@
+Workflow: `npm run pr:ready` runs `module:doctor` for each module the branch changes, so a stale performance stamp or qualification hash fails before the push instead of in CI's library suite after it (#2757).

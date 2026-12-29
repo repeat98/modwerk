@@ -58,10 +58,10 @@ without one; test it on the pedal.
 | Modwerk base | The browser builds pinned MIDISTOMP from the owner's 2.10 updater. Define the common loader sites and admission limits before publishing the first runtime module. |
 | USB link | The pedal page and the shared developer MCP read identity and installed effects over USB MIDI. |
 | Setup and updates | The pedal page guides backup, a bootloader flash and reconnection. Zoom's updater is the stock recovery route. |
-| Loading without a reflash | The development probe counted ELF-header reads on the original pedal. Qualify read, seek and close, then run one effect from RAM and verify Undo and reboot. Keep needs a separate persistence check. |
+| Loading without a reflash | The development probe counted ELF-header reads on the original pedal. Qualify read, seek and close, then test one effect in RAM and verify that the original chain and files survive the check and a reboot. |
 | Status page | Status shows firmware, installed effects and any load snapshot the connected base supplies. |
 | Diagnostics | USB load support and the development loader counter are in place. Device self-test and a consent-gated diagnostic log remain to be wired. |
-| Device tools | Shared status and load calls reach the pedal. Review, Trial, Keep and Undo depend on the qualified RAM loader. |
+| Device tools | Shared status and load calls reach the pedal. Verify the RAM loader before offering runtime checks. |
 
 The [Editor tab](https://modwerk.app/#zoom-ms-70cdr/pedal/editor) reads
 the active patch over the same USB link. Stock and Modwerk effects in the
@@ -293,8 +293,7 @@ Before any browser write, in this order:
    for recovery, then a documented recovery path for users.
 
 What this means for the Octatrack interface ([ADD_A_MACHINE.md](ADD_A_MACHINE.md#aim-for-the-octatracks-interface)):
-stock Zoom firmware has no way to load an effect into RAM, so there is no
-trial, Keep or Undo; installs write persistent storage. Zoom's firmware with
+stock Zoom firmware installs effects directly in persistent storage. Zoom's firmware with
 effect files stays the route without a base, like the Octatrack's card build,
 with that resource reason for the exception, for owner review.
 
@@ -464,9 +463,8 @@ install throughout.
 8. The other pedals: [Another ZDL pedal](#another-zdl-pedal).
 9. Prove loading without a reboot on the original MS-70CDR. On a development
    base, try one ZDL from RAM without changing saved patches or effect files.
-   Check the playing chain after Undo, then check an unkept trial after a
-   power cycle. After that, put review, trial, Keep and Undo behind the
-   shared loader and device tools. See the [MS-70CDR SDK guide](../sdk/machines/zoom-ms-70cdr/README.md#modwerk-stack).
+   Verify the original chain and files after automatic recovery and again after
+   a power cycle. Use the shared loader and device tools to check the package. See the [MS-70CDR SDK guide](../sdk/machines/zoom-ms-70cdr/README.md#modwerk-stack).
 10. Later: the Windows `.exe` as input (a port of `zoomms/parts.py`),
     in-browser NAM and cab builds, and the rest of the patch editor on the Editor (reorder, import and
     export, the DSP meter, the effects' animations).

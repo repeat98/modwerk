@@ -311,8 +311,9 @@ def _note_imports(rels, symbols, imports):
             imports.add(tgt[4:])
 
 
-def build(mdir, stock_path, out_dir=None, extra=None):
+def build(mdir, stock_path, out_dir=None, extra=None, *, cross=None):
     """Builds the module in `mdir` against the stock OS file -> (the .elemod's path, its link.Mod2).
+    `cross` selects the reviewed compiler prefix independently of the shell.
     `extra` ({'sites', 'contribute', 'sources'}) adds parts a generator computed."""
     with open(os.path.join(mdir, 'mod.json')) as fh:
         mod = json.load(fh)
@@ -328,7 +329,7 @@ def build(mdir, stock_path, out_dir=None, extra=None):
     tc = dev.toolchain
     if not tc:
         raise BuildError('no toolchain in the %s profile' % dev.key)
-    prefix = os.environ.get('ELEKLOADER_CROSS', tc['prefix'])
+    prefix = cross if cross is not None else os.environ.get('ELEKLOADER_CROSS', tc['prefix'])
     mid, version = mod['id'], str(mod['version'])
     out_dir = out_dir or os.path.join(mdir, 'out')
     work = os.path.join(out_dir, mid + '.work')

@@ -1,5 +1,5 @@
 import { apiUrl } from '../hosting'
-import { BASE_GUIDE_STEPS, BASE_INSTALL_COUNTS, BASE_INSTALL_FAILURES, SYNC_FAILURE_REASONS, type BaseGuideStep, type SyncFailureReason, DIAGNOSTIC_INVITATION_PLACEMENTS, INVITATION_COUNTS, type BaseInstallStage, type DiagnosticInvitationOutcome, type DiagnosticInvitationPlacement, type OctatrackCount, type OctatrackStepCount } from './octatrack-diagnostics-contract'
+import { BASE_GUIDE_STEPS, DT2_BASE_GUIDE_STEPS, type Dt2BaseGuideStep, BASE_INSTALL_COUNTS, BASE_INSTALL_FAILURES, SYNC_FAILURE_REASONS, type BaseGuideStep, type SyncFailureReason, DIAGNOSTIC_INVITATION_PLACEMENTS, INVITATION_COUNTS, type BaseInstallStage, type DiagnosticInvitationOutcome, type DiagnosticInvitationPlacement, type OctatrackCount, type OctatrackStepCount } from './octatrack-diagnostics-contract'
 import type { AnnouncementCountEvent, BookmarkPromptCount, SignInPromptOutcome, SiteCount, SupportPromptCount, UsageDevice, UsageEvent } from './usage-contract'
 import { visitSource } from './visit-source'
 import { usagePage } from './usage-pages'
@@ -55,6 +55,10 @@ export function countOctatrackAction(event: OctatrackCount, reason?: SyncFailure
  * name only. */
 export function countBaseGuideStep(step: BaseGuideStep) {
   if (anonymousCountsAllowed() && (BASE_GUIDE_STEPS as readonly string[]).includes(step)) countAnonymously({event: 'base_guide_step', detail: step})
+}
+/** How far a run of the Digitakt II's install guide got (DT2_BASE_GUIDE_STEPS), the same way: the step's fixed name only. */
+export function countDt2BaseGuideStep(step: Dt2BaseGuideStep) {
+  if (anonymousCountsAllowed() && (DT2_BASE_GUIDE_STEPS as readonly string[]).includes(step)) countAnonymously({event: 'dt2_base_guide_step', detail: step})
 }
 /** The base install guide's steps, through the same identifier-free path: only the step's fixed name and, for
  * `failed`, one fixed reason (anything else is sent as `other`). Never pass device, module or error text here. */

@@ -39,8 +39,8 @@ class FakeLink {
   refuse = false
   listeners = new Set()
   updates = []
-  keeps = 0
-  undos = 0
+  saves = 0
+  restores = 0
   failHealthOnce = false
   previous = undefined
 
@@ -49,7 +49,7 @@ class FakeLink {
   off = async () => undefined // a base before PROJ > MODWERK > MODULES: nothing is reported as switched off
   missing = async () => []
   health = async () => {
-    if (this.failHealthOnce) { this.failHealthOnce = false; throw new Error('post-undo status unavailable') }
+    if (this.failHealthOnce) { this.failHealthOnce = false; throw new Error('post-write status unavailable') }
     return this.diagnostics && structuredClone(this.diagnostics)
   }
   liveLoad = async () => ({ ticks: 120, frames: 1000, cpu: 123, tracks1to4: 234, tracks5to8: 345, peak1to4: 456, peak5to8: 567 })
@@ -57,7 +57,9 @@ class FakeLink {
   deviceLog = async () => ({ nonce: 77, boot: 3, seq: 9, loads: [{ seq: 9, boot: 3, minute: 5, cpu: [100, 200], dsp5to8: [1, 2], dsp1to4: [3, 4], samples: 300, playing: 1 }], incidents: [] })
   subscribeDiagnostics = listener => { this.listeners.add(listener); return () => this.listeners.delete(listener) }
   selftest = async () => { this.selftests++; return null }
-  update = async (name, changes) => {
+  installModules = (name, changes) => this.apply(name, changes, true)
+  verify = (name, changes) => this.apply(name, changes, false)
+  apply = async (name, changes, save) => {
     this.updates.push({ name, changes })
     if (this.refuse) { this.state = { ...this.state, status: 'ready', notice: { tone: 'error', text: 'The Octatrack refused this step.' } }; return }
     this.previous = { modules: structuredClone(this.modules), state: this.state }
@@ -66,16 +68,14 @@ class FakeLink {
       this.modules = this.modules.filter(item => item.module !== module)
       if (change.data.length > 32) this.modules.push({ module, handle: 30, layout: 1 })
     }
-    this.state = { ...this.state, status: 'trial', active: candidate }
-  }
-  undo = async () => {
-    this.undos++
-    this.modules = structuredClone(this.previous.modules)
-    this.state = { ...this.previous.state, status: 'ready', notice: { tone: 'success', text: 'Undone.' } }
-  }
-  keep = async () => {
-    this.keeps++
-    this.state = { ...this.state, status: 'ready', notice: { tone: 'success', text: 'Kept.' } }
+    if (save) {
+      this.saves++
+      this.state = { ...this.state, status: 'ready', active: candidate, notice: { tone: 'success', text: 'Saved.' } }
+    } else {
+      this.restores++
+      this.modules = structuredClone(this.previous.modules)
+      this.state = { ...this.previous.state, status: 'ready', notice: { tone: 'success', text: 'Verified.' } }
+    }
   }
 }
 
@@ -83,7 +83,7 @@ describe('frontend MCP reviewed device transactions', () => {
   let folder, service, link, clock
   const requested = ['everb', 'tapehead']
   const review = () => service.call('device_review', { moduleIds: requested })
-  const trial = async () => service.call('device_trial', { review: (await review()).review })
+  const install = async () => service.call('device_install', { review: (await review()).review })
 
   beforeEach(async () => {
     folder = await mkdtemp(join(tmpdir(), 'modwerk-mcp-device-test-'))
@@ -136,7 +136,7 @@ describe('frontend MCP reviewed device transactions', () => {
     service = await open(false)
     const selected = ['everb', 'cc-map']
     const plan = await service.call('device_review', { moduleIds: selected })
-    await expect(service.call('device_trial', { review: plan.review })).rejects.toThrow('--allow-device-writes')
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('--allow-device-writes')
     expect(link.updates).toHaveLength(0)
     await service.close(); service = await open(true)
     link.state.identity.base = 'b'.repeat(64)
@@ -144,20 +144,19 @@ describe('frontend MCP reviewed device transactions', () => {
     await expect(service.call('device_review', { moduleIds: selected, preparedModules })).rejects.toThrow('Unexpected')
     expect(link.updates).toHaveLength(0)
     link.state.identity.base = base
-    const trial = await service.call('device_trial', { review: (await service.call('device_review', { moduleIds: selected })).review })
+    const result = await service.call('device_verify', { review: (await service.call('device_review', { moduleIds: selected })).review })
     expect(link.updates[0].changes).toHaveLength(1)
-    const result = await service.call('device_undo', { trial: trial.trial })
     expect(result.inventory.moduleIds).toEqual(['everb'])
-    expect(link.keeps).toBe(0)
+    expect(link.saves).toBe(0)
   })
 
-  it('uses observed base identity for a bound physical review and exact Undo', async () => {
+  it('uses observed base identity for a bound physical review and baseline restoration', async () => {
     await bindTapeHead(base)
-    const result = await trial()
+    const result = await service.call('device_verify', { review: (await review()).review })
+    expect(result.verified).toBe(true)
     expect(link.updates).toHaveLength(1)
-    await service.call('device_undo', { trial: result.trial })
     expect(link.modules.map(item => item.module)).toEqual(['873d83cc'])
-    expect(link.keeps).toBe(0)
+    expect(link.saves).toBe(0)
   })
 
   it('keeps a caller-supplied planning base separate from actual device admission', async () => {
@@ -169,16 +168,16 @@ describe('frontend MCP reviewed device transactions', () => {
     await expect(review()).rejects.toThrow('exact Modwerk base')
     await expect(service.call('device_review', { moduleIds: requested, base: hypothetical })).rejects.toThrow()
     expect(link.updates).toHaveLength(0)
-    expect(link.keeps).toBe(0)
+    expect(link.saves).toBe(0)
   })
 
-  it('reads cached live load without self-test, review, trial or device-write permission', async () => {
+  it('reads cached live load without self-test, review, upload or device-write permission', async () => {
     await service.close()
     service = await createFrontendTools({ dataDir: folder, deviceSocket: 'test-only' }, frontend, { openLink: async () => link })
     const result = await service.call('device_load')
     expect(result).toMatchObject({ base, supported: true, reading: { cpu: 123, tracks1to4: 234, tracks5to8: 345 } })
     expect(service.tools.find(tool => tool.name === 'device_load').annotations.readOnlyHint).toBe(true)
-    expect(link.updates).toHaveLength(0); expect(link.keeps).toBe(0); expect(link.undos).toBe(0)
+    expect(link.updates).toHaveLength(0); expect(link.saves).toBe(0); expect(link.restores).toBe(0)
     link.liveLoad = async () => undefined
     expect(await service.call('device_load')).toEqual({ base, supported: false, reading: null })
     link.liveLoad = async () => { link.state = { ...link.state, identity: { ...link.state.identity, base: 'd'.repeat(64) } }; return {} }
@@ -200,7 +199,7 @@ describe('frontend MCP reviewed device transactions', () => {
     expect((await lstat(join(receipt.directory, 'receipt.json'))).mode & 0o077).toBe(0)
     expect(JSON.parse(await readFile(join(receipt.directory, 'receipt.json'), 'utf8'))).toEqual(receipt)
     expect(service.tools.find(tool => tool.name === 'device_saved_backup').annotations.destructiveHint).toBe(false)
-    expect(link.updates).toHaveLength(0); expect(link.keeps).toBe(0); expect(link.undos).toBe(0)
+    expect(link.updates).toHaveLength(0); expect(link.saves).toBe(0); expect(link.restores).toBe(0)
   })
   it('does not infer absent files from an old base or a read failure', async () => {
     link.savedBackup = async () => undefined
@@ -236,23 +235,21 @@ describe('frontend MCP reviewed device transactions', () => {
     } finally { await rm(folder, { recursive: true }); await rename(moved, folder) }
   })
 
-  it('preserves the legacy E-Verb baseline and sends only the verified TapeHead addition with its removal Undo', async () => {
-    await expect(service.call('device_review', { moduleIds: ['tapehead'] })).rejects.toThrow('Preserve')
+  it('requires an atomic set for multiple changes and sends only the verified addition', async () => {
+    await expect(service.call('device_review', { moduleIds: ['tapehead'] })).rejects.toThrow(/base/i)
     expect(link.updates).toHaveLength(0)
     const plan = await review()
-    expect(plan.changes).toEqual([{ module: 'TapeHead', sha256: tapehead.sha256, undoAvailable: true }])
-    const result = await service.call('device_trial', { review: plan.review })
+    expect(plan.changes).toEqual([{ module: 'TapeHead', sha256: tapehead.sha256 }])
+    const result = await service.call('device_install', { review: plan.review })
     expect(link.updates).toHaveLength(1)
     const changes = link.updates[0].changes
     expect(changes).toHaveLength(1)
     expect(changes[0].data).toEqual(new Uint8Array(await readFile(join(root, 'public', tapehead.path))))
-    expect(changes[0].undo).toHaveLength(32)
-    expect(new DataView(changes[0].undo.buffer).getUint32(28)).toBe(Number.parseInt(tapehead.module, 16))
-    expect(link.keeps).toBe(0)
-    const undone = await service.call('device_undo', { trial: result.trial })
-    expect(undone.inventory.moduleIds).toEqual(['everb'])
-    expect(undone.state.active).toBe(active)
-    expect(link.undos).toBe(1)
+    expect(changes[0]).not.toHaveProperty('undo')
+    expect(result.installed).toBe(true)
+    expect(result.inventory.moduleIds).toEqual(requested)
+    expect(link.saves).toBe(1)
+    expect(link.restores).toBe(0)
   })
 
   it.each(['base', 'active', 'inventory'])('rejects a stale %s review before any mutation', async field => {
@@ -260,96 +257,89 @@ describe('frontend MCP reviewed device transactions', () => {
     if (field === 'base') link.state = { ...link.state, identity: { ...link.state.identity, base: 'd'.repeat(64) } }
     if (field === 'active') link.state = { ...link.state, active: 'd'.repeat(64) }
     if (field === 'inventory') link.modules.push({ module: '3cbedc9c', handle: 31, layout: 1 })
-    await expect(service.call('device_trial', { review: plan.review })).rejects.toThrow('changed after review')
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('changed after review')
     expect(link.updates).toHaveLength(0)
-    expect(link.undos).toBe(0)
-    expect(link.keeps).toBe(0)
-    await expect(service.call('device_trial', { review: plan.review })).rejects.toThrow('expired')
+    expect(link.restores).toBe(0)
+    expect(link.saves).toBe(0)
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('expired')
   })
 
   it('expires reviewed plans using the injected clock and sends nothing', async () => {
     const plan = await review()
     clock += 60001
-    await expect(service.call('device_trial', { review: plan.review })).rejects.toThrow('expired')
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('expired')
     expect(link.updates).toHaveLength(0)
-    expect(link.undos).toBe(0)
-    expect(link.keeps).toBe(0)
+    expect(link.restores).toBe(0)
+    expect(link.saves).toBe(0)
   })
 
   it('refuses a multiple-change review on an older base before sending anything', async () => {
     await expect(service.call('device_review', { moduleIds: ['everb', 'tapehead', 'airwindows-chorus'] })).rejects.toThrow(/base/i)
     expect(link.updates).toHaveLength(0)
-    expect(link.keeps).toBe(0)
-    expect(link.undos).toBe(0)
+    expect(link.saves).toBe(0)
+    expect(link.restores).toBe(0)
     expect((await service.call('device_status')).inventory.moduleIds).toEqual(['everb'])
   })
-  it('reviews, trials and Undoes several changes as one set on a capable base', async () => {
+  it('reviews and checks several changes as one set on a capable base', async () => {
     link.state.identity.capabilities = { abi: 8, features: 7 | 512, maxSites: 128, maxCopies: 128 }
     const plan = await service.call('device_review', { moduleIds: ['tapehead', 'airwindows-chorus'] })
     expect(plan.changes).toHaveLength(3)
-    const started = await service.call('device_trial', { review: plan.review })
-    expect(started.state.status).toBe('trial')
-    expect(link.updates).toHaveLength(1); expect(link.keeps).toBe(0)
-    await service.call('device_undo', { trial: started.trial })
-    expect(link.undos).toBe(1); expect(link.keeps).toBe(0)
+    const result = await service.call('device_verify', { review: plan.review })
+    expect(result).toMatchObject({ verified: true, state: { status: 'ready', active } })
+    expect(link.updates).toHaveLength(1)
+    expect(link.restores).toBe(1); expect(link.saves).toBe(0)
     expect((await service.call('device_status')).inventory.moduleIds).toEqual(['everb'])
   })
 
-  it('requires a self-test status endpoint before even preparing a device trial', async () => {
+  it('requires a self-test status endpoint before even preparing a device change', async () => {
     link.diagnostics = undefined
     await expect(review()).rejects.toThrow('self-test status')
     expect(link.updates).toHaveLength(0)
   })
 
-  it('installs a trial without running a self-test, as a site sync does', async () => {
-    const started = await trial()
-    expect(started.trial).toBeTypeOf('string')
+  it('installs once without a self-test or an open decision', async () => {
+    const plan = await review()
+    const result = await service.call('device_install', { review: plan.review })
+    expect(result).toMatchObject({ installed: true, state: { status: 'ready', active: candidate } })
+    expect(result.inventory.moduleIds).toEqual(requested)
     expect(link.selftests).toBe(0)
-    expect(link.undos).toBe(0)
-    await service.call('device_keep', { trial: started.trial })
-    expect(link.keeps).toBe(1)
-    expect(link.selftests).toBe(0)
+    expect(link.restores).toBe(0)
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('expired')
+    expect(link.saves).toBe(1)
   })
-
-  it('reports a trial the unit did not start, and leaves no trial to keep', async () => {
+  it('reports a refusal with the starting set intact', async () => {
     link.refuse = true
-    await expect(trial()).rejects.toThrow('did not start: The Octatrack refused this step.')
+    await expect(install()).rejects.toThrow('The Octatrack refused this step.')
     expect(link.updates).toHaveLength(1)
-    expect(link.keeps).toBe(0)
+    expect(link.saves).toBe(0)
     expect((await service.call('device_status')).inventory.moduleIds).toEqual(['everb'])
   })
-
-  it('consumes the Undo token after restoration even when the completion status read fails', async () => {
-    const result = await trial()
-    link.failHealthOnce = true
-    await service.call('device_undo', { trial: result.trial }).catch(error => {
-      expect(error.message).toContain('post-undo status unavailable')
-    })
-    expect(link.undos).toBe(1)
+  it.each(['device_install', 'device_verify'])('consumes the review even when the %s receipt fails', async action => {
+    const plan = await review()
+    const apply = link.apply
+    link.apply = async (...args) => { await apply(...args); link.failHealthOnce = true }
+    await expect(service.call(action, { review: plan.review })).rejects.toThrow('status unavailable')
+    await expect(service.call(action, { review: plan.review })).rejects.toThrow('expired')
+    expect(link.updates).toHaveLength(1)
     expect(link.state.status).toBe('ready')
-    expect((await service.call('device_status')).inventory.moduleIds).toEqual(['everb'])
-    await expect(service.call('device_undo', { trial: result.trial })).rejects.toThrow('matching authorized')
-    expect((await review()).review).toBeTypeOf('string')
-    expect(link.undos).toBe(1)
+    expect((await service.call('device_status')).inventory.moduleIds).toEqual(action === 'device_install' ? requested : ['everb'])
   })
-
-  it('rejects the wrong Keep token and never accepts a trial automatically', async () => {
-    const result = await trial()
-    await expect(service.call('device_keep', { trial: 'not-the-issued-token' })).rejects.toThrow('matching authorized')
-    expect(link.keeps).toBe(0)
-    expect(link.state.status).toBe('trial')
-    await service.call('device_undo', { trial: result.trial })
-    expect(link.undos).toBe(1)
+  it('rejects invented reviews and offers no deferred decision tools', async () => {
+    await expect(service.call('device_install', { review: 'not-the-issued-token' })).rejects.toThrow('expired')
+    expect(service.tools.map(item => item.name).filter(name => /^device_(trial|keep|undo)$/.test(name))).toEqual([])
+    expect(link.updates).toHaveLength(0)
   })
-
-  it('accepts only an explicitly requested matching Keep token, once', async () => {
-    const result = await trial()
-    const kept = await service.call('device_keep', { trial: result.trial })
-    expect(kept.kept).toBe(true)
-    expect(kept.inventory.moduleIds).toEqual(requested)
-    expect(link.keeps).toBe(1)
-    await expect(service.call('device_keep', { trial: result.trial })).rejects.toThrow('matching authorized')
-    expect(link.keeps).toBe(1)
+  it('requires the readback to match the reviewed set even after a successful card write', async () => {
+    const apply = link.apply
+    link.apply = async (...args) => { await apply(...args); link.modules = [] }
+    await expect(install()).rejects.toThrow('do not match the reviewed set')
+    expect(link.updates).toHaveLength(1)
+  })
+  it('can remove an installed module in one reviewed operation', async () => {
+    const { review } = await service.call('device_review', { moduleIds: [] })
+    const result = await service.call('device_install', { review })
+    expect(result.inventory.moduleIds).toEqual([])
+    expect(link.saves).toBe(1)
   })
 
   // The USB bridge serves one client at a time: a link held between calls kept npm run device and the site off the unit.
@@ -368,18 +358,13 @@ describe('frontend MCP reviewed device transactions', () => {
     expect(counter.opens).toBe(3)
   })
 
-  it('keeps the link from a review through its trial until Keep, then gives it back', async () => {
+  it('uses the reviewed connection through save verification and then releases it', async () => {
     const counter = await countingOpens()
-    const result = await trial()
-    expect(counter.opens).toBe(1) // the trial runs on the link its review was read through
-    await service.call('device_status')
-    expect(counter.opens).toBe(1) // an open trial keeps it
-    await service.call('device_keep', { trial: result.trial })
+    await install()
     expect(counter.opens).toBe(1)
     await service.call('device_status')
-    expect(counter.opens).toBe(2) // given back after Keep
+    expect(counter.opens).toBe(2)
   })
-
   it('keeps a reviewed link until the review expires', async () => {
     const counter = await countingOpens()
     await review(); await service.call('device_status')
@@ -389,14 +374,16 @@ describe('frontend MCP reviewed device transactions', () => {
     await service.call('device_status')
     expect(counter.opens).toBe(2)
   })
-  it('refuses Keep over foreign saved files while leaving the exact trial Undo available', async () => {
-    link.diagnostics = { state: 0, failed: 0, saved: 4 }
-    const result = await trial()
-    await expect(service.call('device_saved_backup')).rejects.toThrow('Finish the current trial')
-    await expect(service.call('device_keep', { trial: result.trial })).rejects.toThrow('saved files from another base')
-    expect(link.keeps).toBe(0); expect(link.state.status).toBe('trial')
-    await service.call('device_undo', { trial: result.trial })
-    expect(link.undos).toBe(1); expect(link.state.active).toBe(active)
+  it.each([true, false])('protects foreign files before writing (already present at review %s)', async present => {
+    if (present) link.diagnostics.saved = 4
+    const plan = await review()
+    link.diagnostics.saved = present ? 1 : 4
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('saved files from another base')
+    expect(link.updates).toHaveLength(0)
+    expect(link.state.active).toBe(active)
+    const result = await service.call('device_verify', { review: (await review()).review })
+    expect(result.verified).toBe(true)
+    expect(link.saves).toBe(0)
   })
 
   it('requires startup write authorization even with a valid reviewed plan', async () => {
@@ -405,12 +392,11 @@ describe('frontend MCP reviewed device transactions', () => {
       openLink: async () => link, now: () => clock,
     })
     const plan = await review()
-    await expect(service.call('device_trial', { review: plan.review })).rejects.toThrow('--allow-device-writes')
-    await expect(service.call('device_keep', { trial: 'anything' })).rejects.toThrow('matching authorized')
-    await expect(service.call('device_undo', { trial: 'anything' })).rejects.toThrow('matching authorized')
+    await expect(service.call('device_install', { review: plan.review })).rejects.toThrow('--allow-device-writes')
+    await expect(service.call('device_verify', { review: plan.review })).rejects.toThrow('--allow-device-writes')
     expect(link.updates).toHaveLength(0)
-    expect(link.keeps).toBe(0)
-    expect(link.undos).toBe(0)
+    expect(link.saves).toBe(0)
+    expect(link.restores).toBe(0)
   })
 })
 
@@ -449,8 +435,8 @@ describe('frontend MCP remote sessions', () => {
     expect(log).toMatchObject({ boot: 3, seq: 9, loads: [{ minute: 5 }] })
     expect(log.nonce).toBeUndefined()
     await expect(service.call('device_saved_backup')).rejects.toThrow(/read-only/)
-    await expect(service.call('device_trial', { review: 'x' })).rejects.toThrow(/read-only/)
-    await expect(service.call('device_keep', { trial: 'x' })).rejects.toThrow(/read-only/)
+    await expect(service.call('device_install', { review: 'x' })).rejects.toThrow(/read-only/)
+    await expect(service.call('device_verify', { review: 'x' })).rejects.toThrow(/read-only/)
     await service.call('remote_session_say', { text: 'Please plug the Octatrack back in.' })
     expect(relay.said).toEqual(['Please plug the Octatrack back in.'])
     expect(await service.call('remote_session_end')).toEqual({ ended: id })
@@ -479,14 +465,17 @@ describe('frontend MCP and the unit queue', () => {
     await rm(folder, { recursive: true, force: true }); await rm(queue, { recursive: true, force: true })
   })
 
-  it('holds the turn from the trial to its Undo, and takes it only for the moment of connecting', async () => {
+  it('holds the turn through installation, and takes it only for the moment of connecting', async () => {
     service = await open()
     await service.call('device_status')
     expect(readTurn(queue)).toBe(null) // connecting took the turn and gave it back
     const { review } = await service.call('device_review', { moduleIds: requested })
-    const { trial } = await service.call('device_trial', { review })
-    expect(readTurn(queue).holder).toMatchObject({ note: 'frontend MCP device_trial', pid: process.pid, kind: 'run' })
-    await service.call('device_undo', { trial })
+    const apply = link.apply
+    link.apply = async (...args) => {
+      expect(readTurn(queue).holder).toMatchObject({ note: 'frontend MCP device_install', pid: process.pid, kind: 'run' })
+      await apply(...args)
+    }
+    await service.call('device_install', { review })
     expect(readTurn(queue)).toBe(null)
   })
 
@@ -500,7 +489,7 @@ describe('frontend MCP and the unit queue', () => {
       hold.release()
       const { review } = await service.call('device_review', { moduleIds: requested })
       const again = await acquire({ directory: queue, cwd: other, kind: 'hold', note: 'by hand', env: {}, log: () => {} })
-      await expect(service.call('device_trial', { review })).rejects.toThrow(/another session.s turn/)
+      await expect(service.call('device_install', { review })).rejects.toThrow(/another session.s turn/)
       expect(link.updates).toHaveLength(0)
       expect(readTurn(queue).holder.note).toBe('by hand')
       again.release()

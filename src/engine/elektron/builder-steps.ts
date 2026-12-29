@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/build.ts). Modwerk browser version, 2026-11-27.
 // What a build page does around the builder: load a selection from the catalog and check it, follow a build in three
 // steps, and keep its log as text for a bug report.
 import { planBuild, type Catalog, type Pin } from './builder-catalog.ts'
+import type { Lock } from './store.ts'
 import type { Builder } from './builder-client.ts'
 import type { BuildResult, Check, Device, Ready } from './builder-protocol.ts'
 
@@ -42,6 +44,16 @@ export async function prepare(builder: Builder, input: { catalog: Catalog; devic
   enabled = [...enabled.filter(p => !cores.some(c => c.path === p)), core.path].sort()
   const check = await builder.check(enabled)
   return check.ok ? { ok: true, enabled, check, device: stock.dev } : { ok: false, error: check.headline ?? 'These mods cannot be built together.', check, device: stock.dev }
+}
+
+/** builder.build with a configuration's mod-storage lockfile (null for a new layout). The kit's client has no store
+ * argument, so this sends the bridge's build call itself; a core that keeps mod storage returns the new lockfile as `store`. */
+export function buildWithLock(builder: Builder, enabled: readonly string[], version: string, name: string, store: Lock | null, log?: (line: string) => void) {
+  return builder.call<BuildResult>('build', { enabled, version, name, store }, undefined, log)
+}
+/** The lockfile a successful build returned, or null (a core without mod storage). */
+export function builtLock(result: BuildResult): Lock | null {
+  return result.ok && result.store && typeof result.store === 'object' ? result.store as Lock : null
 }
 
 /** The three steps a build page shows (link the packages, pack the OS, verify the file), from the builder's log: its

@@ -1,5 +1,10 @@
 # OT UI capture rights and attribution
 
+The three `ot-017-*.png` captures were made on 22 December 2026 by
+Modwerk contributors with the headless ot_emu for Euclid documentation.
+The same LicenseRef-OT-UI-Documentation terms and underlying rights
+described below apply. See [the capture record](../TESTING.md#lcd-captures).
+
 These original LCD framebuffer captures were produced locally for Octamod
 documentation at the owner's request on 1 October 2026. Credit: Octamod
 contributors (headless capture). The native emulator is octabam's ot_emu;

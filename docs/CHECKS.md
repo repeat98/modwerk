@@ -15,7 +15,7 @@ A check that hangs or looks stuck is probably waiting for a slot: another sessio
 
 ## What a run runs for which change
 
-The planner (`scripts/pr-check-plan.mjs`) reads the changed paths against the base and names the areas they belong to. Each area selects steps; the union runs. A deleted file, a path no area names, a gate script (`VERDICT_FILES` in `scripts/checks.mjs`, which holds the planner and the workflows) and a path listed in `FULL` in `scripts/pr-check-plan.mjs` (settings, scripts no area names, test vectors, news and announcement files, and a few files under `public/`) plan the full check. `scripts/ownership.test.mjs` refuses a tracked path that has no area and is not in `FULL`, so a new file needs one of the two.
+The planner (`scripts/pr-check-plan.mjs`) reads the changed paths against the base and names the areas they belong to. Each area selects steps; the union runs. A deleted file, a path no area names, a gate script (`VERDICT_FILES` in `scripts/checks.mjs`, which holds the planner and the workflows) and a path listed in `FULL` in `scripts/pr-check-plan.mjs` (settings, scripts no area names, test vectors, news and announcement files, and a few files under `public/`) plan the full check. Before the replay, `pr:ready` names new paths with no area or `FULL` entry. CI checks every tracked path in `scripts/ownership.test.mjs`.
 
 | Area | Example paths | Runs |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ npm run sdk:check -- --list            # the jobs; add --shard to list one shard
 - **Host test cap.** A module's host test over 10 s of CPU here (30 s on CI) is reported on a `Module host tests:` line, and fails only under `"hostTestCap": "fail"`.
 - **Own builder.** `MODWERK_SKIP_OWN_BUILDER=1` leaves the own-builder tests out of the run but not out of the partition.
 
-Whether the SDK suite runs for your change is the planner's `sdk` field (`reachesSdkSuite` in `scripts/change-scope.mjs`). When it runs it runs whole, split into the shards.
+On pull requests the planner's `sdk` field (`reachesSdkSuite` in `scripts/change-scope.mjs`) selects the whole suite in two shards. On main, Pages always runs all SDK jobs in three parallel shards after approval. Deployment waits for the frontend and all three shards to pass.
 
 ### ColdFire cases
 

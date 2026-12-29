@@ -1,12 +1,15 @@
 {
-  "moduleVersion": "0.1.3-experimental",
+  "moduleVersion": "0.3.0-experimental",
   "firmware": "1.40C",
-  "base": "5ac74d6943c7ff7c",
-  "packageSha256": "2a526e68189d4c7daf87710d7d6162471da6ed6d8bb38798d47fa9f6213864fb",
-  "method": "Octatrack MKII over USB, development twin of the base (RAM boot, nothing flashed); device-send try (removed afterwards); T2 FX2 picked by keys in the chooser, FUNC+FX2 for the SETUP page, FX2 for the main page; device-send png:",
-  "date": "2026-12-07",
+  "base": "c958a69785bc82e2",
+  "packageSha256": "d9212fbcab1619a57695ed44033ba7469aae3263135e5ec9fac90b44c9792928",
+  "method": "Octatrack MKII on OS 1.40C, development twin c958a697 of 0.8.9 in RAM. T1 FX2 during a temporary trial of 0.3.0-experimental (d9212fbc). LCD read over USB at 4×.",
+  "date": "2026-12-20",
   "screenshots": {
-    "ot-setup.png": "694422eacb9d705a0285192873c473d1f3362b6cd4da5c501175d159c7ea3ef7",
-    "ot-controls.png": "149e9bfe7c9f734bda2deaa3240c982e33f3186018973ce139ee13dc94bb4b3a"
+    "ot-setup.png": "b3a23e4a4e8d59500683283632717163a375cbc4ee1c2c689bed3dd5a3dd2224",
+    "ot-controls.png": "505ecae2f5772bd1125e9abfef2ef958922d84be05aab7ca4f9c16f8dfb0e107",
+    "ot-steps.png": "680aa382e8e5ca470362c3c3ac5ef8367df7b1e4afd184617c9a78c05587a061",
+    "ot-cycle.png": "ab5237325803a996cb14775ef771055adb55140d0dc6dd7d2faefb8cd74b1108",
+    "ot-swap.png": "ed40f6e020dc72dfede0402572c6ac106ccc7524f41e6641367c45f9777250dd"
   }
 }

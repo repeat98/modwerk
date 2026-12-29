@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/store.ts). Modwerk browser version, 2026-11-27.
 // Module storage on the Analog Rytm MKII and Analog Four MKII: the lockfile that keeps every stored field where it
 // was from one build to the next, and the allocator that places new fields.
 //

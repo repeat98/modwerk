@@ -4,6 +4,7 @@ import { MaintainerAccess } from './MaintainerAccess'
 import { BetaTestersAdmin } from './BetaTestersAdmin'
 import { OctatrackDiagnosticsAdmin } from '../components/OctatrackDiagnostics'
 import { OctatrackAdmin } from './OctatrackAdmin'
+import { DiagnosticsAccessAdmin } from './DiagnosticsAccessAdmin'
 import { MemberRolesAdmin } from './MemberRolesAdmin'
 import { ForumModeration } from './ForumModeration'
 import { AccountMailHealth, AccountRequestInbox } from './AccountRequests'
@@ -80,7 +81,7 @@ const toolViews = {
     { id: 'mail', label: 'Tester emails', panel: <DiagnosticsMailPanel/> },
   ],
   accounts: [
-    { id: 'roles', label: 'Member roles', panel: <MemberRolesAdmin/> },
+    { id: 'roles', label: 'Member roles', panel: <><DiagnosticsAccessAdmin/><MemberRolesAdmin/></> },
     { id: 'beta', label: 'Beta testers', panel: <BetaTestersAdmin/> },
     { id: 'developers', label: 'Developer access', panel: <MaintainerAccess/> },
     { id: 'alerts', label: 'Sign-up alerts', panel: <PushSettings topic="signups"/> },

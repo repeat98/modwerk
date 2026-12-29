@@ -1,0 +1,347 @@
+// SPDX-License-Identifier: GPL-3.0
+// ast.rs --- C abstract syntax tree node types
+// Copyright (c) 2026 Jakob Kastelic
+
+use crate::token::IntSuffix;
+use crate::types::Type;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum UnaryOp {
+    /// `+x`: the promoted operand, no lvalue (C99 6.5.3.3p2).
+    Plus,
+    Neg,
+    BitNot,
+    LogNot,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BinaryOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    BitAnd,
+    BitOr,
+    BitXor,
+    Shl,
+    Shr,
+    Eq,
+    Ne,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    LogAnd,
+    LogOr,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SizeofArg {
+    Expr(Expr),
+    Type(Type),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Expr {
+    IntLit(i64, IntSuffix),
+    FloatLit(f64),
+    /// A `double` constant, its binary64 value.
+    DoubleLit(f64),
+    /// The imaginary unit times this, the real part zero, of type
+    /// `_Complex float`: <complex.h>'s `_Complex_I` is `ImagLit(1.0)`.
+    ImagLit(f64),
+    StringLit(String),
+    WideStringLit(Vec<u32>),
+    CharLit(i64),
+    Ident(String),
+    Unary {
+        op: UnaryOp,
+        operand: Box<Expr>,
+    },
+    Binary {
+        op: BinaryOp,
+        lhs: Box<Expr>,
+        rhs: Box<Expr>,
+    },
+    Call {
+        name: String,
+        args: Vec<Expr>,
+    },
+    CallIndirect {
+        func_expr: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    Assign {
+        target: Box<Expr>,
+        value: Box<Expr>,
+    },
+    Deref(Box<Expr>),
+    AddrOf(Box<Expr>),
+    Index(Box<Expr>, Box<Expr>),
+    Member(Box<Expr>, String),
+    Arrow(Box<Expr>, String),
+    Sizeof(Box<SizeofArg>),
+    Cast(Type, Box<Expr>),
+    PreInc(Box<Expr>),
+    PreDec(Box<Expr>),
+    PostInc(Box<Expr>),
+    PostDec(Box<Expr>),
+    CompoundAssign {
+        op: BinaryOp,
+        target: Box<Expr>,
+        value: Box<Expr>,
+    },
+    Ternary {
+        cond: Box<Expr>,
+        then_expr: Box<Expr>,
+        else_expr: Box<Expr>,
+    },
+    InitList(Vec<Expr>),
+    Comma(Box<Expr>, Box<Expr>),
+    DesignatedInit {
+        field: String,
+        value: Box<Expr>,
+    },
+    ArrayDesignator {
+        index: Box<Expr>,
+        value: Box<Expr>,
+    },
+}
+
+/// The elements an initializer list gives an array of unknown size, each
+/// item one element: the highest position filled, a designator moving the
+/// cursor to the index `index` makes of it (C99 6.7.8p17, p22).
+pub fn init_list_len(items: &[Expr], index: impl Fn(&Expr) -> Option<i64>) -> usize {
+    let mut at: i64 = 0;
+    let mut len: i64 = 0;
+    for item in items {
+        if let Expr::ArrayDesignator { index: i, .. } = item {
+            if let Some(k) = index(i) {
+                at = k;
+            }
+        }
+        len = len.max(at + 1);
+        at += 1;
+    }
+    usize::try_from(len).unwrap_or(0)
+}
+
+/// The run-time dimensions of a variable-length array.
+///
+/// `total` is their product -- the element count the stack allocation
+/// and `sizeof` want.  Folding the dimensions into that product was all
+/// the parser used to keep, which left `int a[n][m]` with no record of
+/// `m`: indexing needs the stride of the row `a[i]` selects, and that
+/// is the product of every dimension *after* the one being indexed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VlaDims {
+    pub total: Expr,
+    /// Outermost first, one entry per run-time dimension.
+    pub dims: Vec<Expr>,
+}
+
+impl VlaDims {
+    /// Every expression here, the product and the dimensions it was
+    /// built from.  A pass that rewrites one and not the others leaves
+    /// them disagreeing about the same array.
+    pub fn exprs(&self) -> impl Iterator<Item = &Expr> {
+        std::iter::once(&self.total).chain(self.dims.iter())
+    }
+
+    pub fn exprs_mut(&mut self) -> impl Iterator<Item = &mut Expr> {
+        std::iter::once(&mut self.total).chain(self.dims.iter_mut())
+    }
+}
+
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Stmt {
+    Return(Option<Expr>),
+    Expr(Expr),
+    VarDecl {
+        name: String,
+        ty: Type,
+        init: Option<Expr>,
+        is_static: bool,
+        /// For VLAs, the run-time dimensions (e.g. `n` in `int a[n]`).
+        vla_dim: Option<VlaDims>,
+    },
+    If {
+        cond: Expr,
+        then_body: Vec<Stmt>,
+        else_body: Option<Vec<Stmt>>,
+    },
+    While {
+        cond: Expr,
+        body: Vec<Stmt>,
+    },
+    For {
+        init: Option<Box<Stmt>>,
+        cond: Option<Expr>,
+        step: Option<Expr>,
+        body: Vec<Stmt>,
+    },
+    DoWhile {
+        body: Vec<Stmt>,
+        cond: Expr,
+    },
+    Block(Vec<Stmt>),
+    /// Multi-declarator grouping synthesized by the parser for a single
+    /// declaration that declares several names, e.g. `int a=1, b=2;`.
+    /// Unlike [`Stmt::Block`] this has *no* scope semantics — all
+    /// declarations are in the enclosing scope per C99 6.7/5.
+    DeclGroup(Vec<Stmt>),
+    /// Block-local `enum { X = v, ... }` declaration. Constants bind
+    /// at the enclosing block's scope (C99 6.2.1) — lowering inserts
+    /// them into `ctx.enum_constants` inside the current scope and
+    /// the block's `restore_scope` rolls them back on exit.
+    EnumDecl(Vec<(String, i64)>),
+    Typedef {
+        name: String,
+        ty: Type,
+        vla_dim: Option<VlaDims>,
+    },
+    Switch {
+        expr: Expr,
+        body: Vec<Stmt>,
+    },
+    CaseLabel(Expr),
+    DefaultLabel,
+    Break,
+    Continue,
+    Goto(String),
+    Label(String, Box<Stmt>),
+}
+
+/// The name an `asm` statement's call is given: `ASM_CALL_PREFIX` and its
+/// index in `TranslationUnit::asm_specs`.  The parser turns the statement
+/// into that call, with the outputs' addresses and then the inputs as its
+/// arguments, so every pass that understands a call to an unknown function
+/// sees what the asm reads and writes and leaves it where it is.  The
+/// leading control character keeps it out of the space of C names.
+pub const ASM_CALL_PREFIX: &str = "\u{1}asm";
+
+/// The name of the call that fixes a variably modified type name's bounds
+/// where the type name is evaluated, in a cast or a compound literal (C99
+/// 6.5.4, 6.5.2.5, 6.7.5.2p4): `VM_BOUNDS_PREFIX` and the `__vm` typedef
+/// the parser made of the array, the bounds its arguments.  The typedef
+/// itself goes before the statement, as a declaration's does, without
+/// them.  As a call to an unknown function, every pass leaves it where it
+/// is and sees what its arguments read and write.
+pub const VM_BOUNDS_PREFIX: &str = "\u{1}vm";
+
+/// One `asm` statement: its template and operand constraints, GCC style.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AsmSpec {
+    pub template: String,
+    pub outputs: Vec<AsmOperand>,
+    pub inputs: Vec<AsmOperand>,
+    pub clobbers: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AsmOperand {
+    /// `[name]`, for `%[name]` in the template.
+    pub name: Option<String>,
+    pub constraint: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Function {
+    pub name: String,
+    pub return_type: Type,
+    pub params: Vec<(String, Type)>,
+    /// A parameter that points at a variable-length array, `int a[][n]`
+    /// or `int (*a)[n]`: the run-time bounds of what it points at.
+    pub param_vla_dims: Vec<Option<VlaDims>>,
+    pub is_variadic: bool,
+    pub body: Vec<Stmt>,
+    pub is_static: bool,
+    /// Declared `__attribute__((noinline))`: never inlined.
+    pub is_noinline: bool,
+    /// How many of the unit's `globals` came before it in the source: only
+    /// those are in scope in its body.
+    pub globals_before: usize,
+    /// Names its body declares `extern` in a block: in scope in it though
+    /// the unit lists them after every function.
+    pub block_externs: Vec<String>,
+    /// Its parameters declared `restrict` pointers (C99 6.7.3.1).
+    pub restrict_params: Vec<String>,
+    /// Its external declaration's place among the unit's.
+    pub seq: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GlobalDecl {
+    pub name: String,
+    pub ty: Type,
+    pub init: Option<Expr>,
+    pub is_static: bool,
+    pub is_extern: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TranslationUnit {
+    pub functions: Vec<Function>,
+    pub globals: Vec<GlobalDecl>,
+    /// File-scope objects declared `__attribute__((aligned(N)))`, with N
+    /// in bytes.
+    pub aligned: crate::det_hash::HashMap<String, u32>,
+    pub typedefs: Vec<(String, Type)>,
+    pub struct_defs: Vec<(String, Vec<(String, Type)>)>,
+    /// Per-tag `#pragma pack(N)` member-alignment caps captured by the
+    /// parser when the struct/union was declared (`0` for natural
+    /// alignment).  Parallel to `struct_defs`: each tag with a packed
+    /// override has an entry here.  Layout queries
+    /// (`struct_field_layout_ctx` etc.) consult this through
+    /// `TypeCtx::resolve_tag_pack` so tag-only references to packed
+    /// types still see the cap.  See `selcc/src/types.rs`
+    /// `Type::Struct::packed` for the full rationale.
+    pub struct_packs: Vec<(String, u8)>,
+    /// Whether a struct or union with members was declared under
+    /// `#pragma pack(1)`, the only way an object can sit below its type's
+    /// alignment, and a pointer to it, as `&packed.member` gives, below
+    /// what it points at.
+    pub packs_to_bytes: bool,
+    pub enum_constants: Vec<(String, i64)>,
+    /// Names of functions known to be variadic (declared with `...`),
+    /// including forward declarations of externs. Looked up by call
+    /// lowering to choose stack-passing for variadic callees.
+    pub variadic_functions: crate::det_hash::HashSet<String>,
+    /// For each variadic function, the number of *named* parameters
+    /// (everything before the `...`). The SHARC+ variadic-call ABI
+    /// always places the last named arg on the stack and only puts
+    /// up to `min(named-1, ARG_REGS.len())` *preceding* named args
+    /// in registers, so callers must know the named count to lay out
+    /// the call exactly the same way the callee's prologue reads it.
+    pub variadic_named_counts: crate::det_hash::HashMap<String, usize>,
+    /// Names of functions whose parameter list contains a `_Complex`
+    /// type. The C calling convention passes complex parameters
+    /// entirely on the stack (no `R4`/`R8`/`R12` register slots): the
+    /// caller pushes imag then real, and the callee reads them as
+    /// `DM(I6+1)` / `DM(I6+2)` from the post-`cjump` swapped-frame
+    /// layout. Every call to a function in this set, such as libsel's
+    /// `cabsf`, must use the stack-only push path.
+    pub complex_arg_callees: crate::det_hash::HashSet<String>,
+    /// Names declared as functions without a body in this unit.  A
+    /// function declaration is filed in `globals` under its return
+    /// type, so without this nothing downstream can tell `int f(int);`
+    /// from an `extern int f;`.
+    pub declared_functions: crate::det_hash::HashSet<String>,
+    /// Parameter types of the functions this unit only declares.  The
+    /// definitions carry their own in `Function::params`; a declaration
+    /// is filed in `globals` under its return type alone, so without
+    /// this a call to one skipped the as-if-by-assignment conversion
+    /// C99 6.5.2.2p7 asks for -- `extern void f(float); f(3);` passed
+    /// the integer 3, and `extern void g(long long); g(3);` passed one
+    /// word where the callee reads two.
+    pub declared_param_types: crate::det_hash::HashMap<String, Vec<Type>>,
+    /// The functions with a prototype that has parameters, each with the
+    /// `Function::seq` from which on it is in scope: there a call passes
+    /// each argument as if assigned to its parameter (C99 6.5.2.2p2).  A
+    /// K&R definition gives none.
+    pub prototyped: crate::det_hash::HashMap<String, usize>,
+    /// Every `asm` statement in the unit, indexed by its call's name.
+    pub asm_specs: Vec<AsmSpec>,
+}

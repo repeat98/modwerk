@@ -23,6 +23,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--current-base', action='store_true', help='Build the shared NOTE SETUP compatible local candidate')
     p.add_argument('--shared-bank-events', action='store_true', help='0.0.20 experiment: paired shared bank-load notifications; requires --current-base')
+    p.add_argument('--canonical-names', action='store_true', help='0.0.21: clear editor suffix padding and validate names before writing; requires --shared-bank-events')
+    p.add_argument('--level-cc', action='store_true', help='0.0.22: independent per-track LEVEL CC; requires --canonical-names')
     p.add_argument('--guards', type=Path, default=HERE / 'runtime-guards.json')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--profile', action='store_true', help='Build the persistent project-profile experiment')
@@ -37,6 +39,8 @@ def main():
     if args.project_template and not args.profile:p.error('--project-template requires --profile')
     if args.current_base and not args.project_template:p.error('--current-base requires --project-template')
     if args.shared_bank_events and not args.current_base:p.error('--shared-bank-events requires --current-base')
+    if args.canonical_names and not args.shared_bank_events:p.error('--canonical-names requires --shared-bank-events')
+    if args.level_cc and not args.canonical_names:p.error('--level-cc requires --canonical-names')
     guards = json.loads(args.guards.read_text())
     adapter=json.loads((HERE/'current-base-adapter.json').read_text())
     if args.current_base:guards[adapter['site']]=adapter['sha256']
@@ -60,11 +64,14 @@ def main():
         if args.profile:
             files=['template/profile.c','template/platform.c','template/banks.c'] if args.project_template else ['profile.c', 'profile_140c.c']
             if args.shared_bank_events:files+=['template/bank_load.c']
+            if args.level_cc:files+=['template/level.c','template/level_platform.c']
             for file in files:
                 obj = file+'.o'
                 (work/obj).parent.mkdir(parents=True,exist_ok=True)
                 audit_flags=['-fstack-usage','-fcallgraph-info=su'] if args.audit_dir else []
                 if args.shared_bank_events:audit_flags+=['-DMM_SHARED_BANK_EVENTS']
+                if args.canonical_names:audit_flags+=['-DMM_CANONICAL_NAMES']
+                if args.level_cc:audit_flags+=['-DMM_LEVEL_CC']
                 run('m68k-elf-gcc','-Os','-mcpu=54455','-msoft-float','-fno-builtin','-fno-common','-fno-late-combine-instructions','-ffreestanding',*audit_flags,'-c',str(HERE/file),'-o',obj)
                 units.append(obj)
             guard_spec = importlib.util.spec_from_file_location('codegen_guard', ROOT / 'sdk/runtime/m68k_codegen.py')
@@ -100,7 +107,7 @@ def main():
         # Authored instruction runs that coincide with stock use the same hash-copy
         # mechanism; never ship a stock-overlap scanner exemption.
         reviewed_copies=json.loads((HERE / ('runtime-copies-profile.json' if args.profile else 'runtime-copies.json')).read_text())
-        if args.project_template:reviewed_copies+=json.loads((HERE/'template/copies.json').read_text())
+        if args.project_template:reviewed_copies+=json.loads((HERE/('template/level-copies.json' if args.level_cc else 'template/copies.json')).read_text())
         for copy in reviewed_copies:
             at, n = copy['offset'] if 'offset' in copy else sym[copy['symbol']]+copy['relative'], copy['length']
             if hashlib.sha256(image[at:at+n]).hexdigest() != copy['sha256']:
@@ -143,6 +150,7 @@ def main():
             builder.unevented(sites,copies,registry=json.loads(legacy))
         hooks=[sym['mm_profile_tick'] if args.profile else builder.NONE]+[builder.NONE]*3
         if args.project_template:hooks[2],hooks[3]=sym['mt_runtime_key'],sym['mt_runtime_enc']
+        if args.level_cc:hooks[1]=sym['mm_level_draw']
         if args.shared_bank_events:
             hooks=builder.subscribe(hooks,[{'event':'ev_bank_load','fn':'mt_bank_load','order':60},{'event':'ev_bank_loaded','fn':'mt_bank_loaded','order':60}],sym)
         data = builder.package(image, 0, hooks, offsets, sites, name='midi-cc-slots',
@@ -150,7 +158,7 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_bytes(data)
         if args.receipt:
-            args.receipt.write_text(json.dumps({'symbols':sym,'imageBytes':len(image),'profile':args.profile,'projectTemplate':args.project_template,'packageSha256':hashlib.sha256(data).hexdigest(),'sharedBankEvents':args.shared_bank_events,'hooks':hooks},indent=2)+'\n')
+            args.receipt.write_text(json.dumps({'symbols':sym,'imageBytes':len(image),'profile':args.profile,'projectTemplate':args.project_template,'packageSha256':hashlib.sha256(data).hexdigest(),'sharedBankEvents':args.shared_bank_events,'canonicalNames':args.canonical_names,'levelCC':args.level_cc,'hooks':hooks},indent=2)+'\n')
         if args.audit_dir:
             shutil.copytree(work,args.audit_dir)
         print(json.dumps({'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'relocations': len(offsets), 'sites': len(sites), 'copies': len(copies)}))

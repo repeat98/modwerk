@@ -1,5 +1,5 @@
 import { assetUrl } from './hosting'
-import { deviceModuleIdFromSlug, deviceModulePath, moduleIdFromSlug, modulePath, moduleSlug } from './catalog/module-links'
+import { deviceModuleIdFromSlug, deviceModulePath, deviceModuleSlug, moduleIdFromSlug, modulePath, moduleSlug } from './catalog/module-links'
 import { profilePath, threadIdFromSegment, threadPath } from './community/forum-links'
 import { AUDIO_PREVIEW_GUIDE_ROUTE } from './components/audio-preview-guide'
 import { ALL_MACHINES, DEVICES_BY_ID, PATH_PAGES, hasDeviceModulePages } from './devices/registry'
@@ -55,10 +55,10 @@ export function routeFromUrl(url: URL, appUrl: URL, fallback = 'library'): strin
   const path = url.pathname.slice(appUrl.pathname.length), known = pathRoute(url, appUrl)
   if (path && path !== 'index.html' && !known) return undefined
   const route = currentLibraryRoute(url.hash.slice(1) || known || fallback)
-  const deviceModule = deviceModuleRoute.exec(route)
+  const deviceModule = deviceModuleRoute.exec(route.split('?', 1)[0])
   if (deviceModule && hasDeviceModulePages(deviceModule[1])) {
     const [, device, slug] = deviceModule
-    return `${device}/module/${deviceModuleIdFromSlug(device, slug)}`
+    return `${device}/module/${deviceModuleIdFromSlug(device, slug)}` + route.slice(deviceModule[0].length)
   }
   const nativeRoute = route.replace(/^module\/([a-z0-9-]+)(?=\?|$)/, (_match, slug: string) => 'module/' + moduleIdFromSlug(slug))
   // Old links keep working: #activity opens the account page, #configuration the Octatrack's open set.
@@ -88,11 +88,13 @@ export function canonicalRouteUrl(url: URL, appUrl: URL, moduleIds: readonly str
     return target
   }
   const module = moduleRoute.exec(route)
-  const deviceModule = deviceModuleRoute.exec(route)
-  const publicRoute = route.replace(/^module\/([a-z0-9-]+)(?=\?|$)/, (_match, id: string) => 'module/' + moduleSlug(id))
+  const deviceModule = deviceModuleRoute.exec(routePath)
+  const publicRoute = deviceModule && hasDeviceModulePages(deviceModule[1])
+    ? `${deviceModule[1]}/module/${deviceModuleSlug(deviceModule[1], deviceModule[2])}` + route.slice(routePath.length)
+    : route.replace(/^module\/([a-z0-9-]+)(?=\?|$)/, (_match, id: string) => 'module/' + moduleSlug(id))
   const target = module && moduleIds.includes(module[1])
     ? new URL(modulePath(module[1]), appUrl)
-    : deviceModule && hasDeviceModulePages(deviceModule[1]) ? new URL(deviceModulePath(deviceModule[1], deviceModule[2]), appUrl)
+    : deviceModule && !routeQuery && hasDeviceModulePages(deviceModule[1]) ? new URL(deviceModulePath(deviceModule[1], deviceModule[2]), appUrl)
     : PATH_PAGES.includes(routePath) && !routeQuery && url.hash ? new URL(routePath + '/', appUrl)
     : url.hash ? new URL('#' + publicRoute, appUrl) : url
   target.search = search

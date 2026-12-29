@@ -238,7 +238,11 @@ static int engine_shape(const struct runtime_dsp *d, unsigned feature)
         e->cores != cores(feature) || e->entry) return 0;
     for (unsigned c = 0; c < 2u; ++c) {
         if (!(cores(feature) >> c & 1u)) continue;
-        if (!mw_dsp_sites[e->site].exit[c] != !e->exit) return 0;
+        /* A preprocessor returns to the chain for stock playback. Only a source
+         * replacement may use the site's exit trampoline. */
+        if (MW_DSP_RETURN_ONLY & feature) {
+            if (e->exit) return 0;
+        } else if (!mw_dsp_sites[e->site].exit[c] != !e->exit) return 0;
         unsigned at = 0;
         for (unsigned n = 0; n < MW_DSP_REGIONS; ++n) {
             const struct mw_dsp_region *g = &mw_dsp_regions[n];

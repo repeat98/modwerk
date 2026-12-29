@@ -109,6 +109,25 @@ describe('news mail campaigns', () => {
     expect(messages).toHaveLength(0)
   }, 15000)
 
+  it('holds a retired template before claiming an attempt or spending the next invitation’s budget', async () => {
+    const { env, db, member, news, act, run, overview, delivery } = await fixture()
+    env.NEWS_MAIL_DAILY_LIMIT = '1'
+    const reader = await member('invitednext')
+    const previous = await news(campaign)
+    await act(previous.id, 'queue')
+    db.prepare('UPDATE news_campaigns SET template_version=? WHERE id=?').run('retired-news', previous.id)
+    const original = delivery(previous.id, reader.id)
+    const invitation = await news({ subject: 'Try the beta', body: '[Join the beta]({{beta-invitation}})', betaInvitation: true })
+    await act(invitation.id, 'queue')
+    expect(await run()).toEqual({ sent: 1, queued: 1 })
+    expect(messages.map(message => message.subject)).toEqual(['Try the beta'])
+    expect(delivery(invitation.id, reader.id)).toMatchObject({ status: 'sent', attempts: 1 })
+    expect((await overview()).campaigns.find(row => row.id === previous.id)).toMatchObject({ templateUnavailable: true, queued: 1 })
+    expect(await run()).toEqual({ sent: 0, queued: 1 })
+    expect(delivery(previous.id, reader.id)).toEqual(original)
+    expect(db.prepare("SELECT accepted,limited FROM account_mail_daily WHERE purpose='news'").get()).toEqual({ accepted: 1, limited: 0 })
+  })
+
   it('keeps within the daily news budget without touching the account mail budget', async () => {
     const { member, news, act, run, db, call, env } = await fixture()
     env.NEWS_MAIL_DAILY_LIMIT = '1'

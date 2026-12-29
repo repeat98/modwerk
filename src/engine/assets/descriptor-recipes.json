@@ -560,6 +560,11 @@
           "value": 40
         },
         {
+          "offset": 100,
+          "width": 1,
+          "value": 0
+        },
+        {
           "offset": 202,
           "width": 4,
           "value": 0
@@ -695,6 +700,21 @@
           "value": 0
         },
         {
+          "offset": 226,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 322,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 170,
           "width": 4,
           "value": 8
@@ -705,9 +725,19 @@
           "value": 0
         },
         {
+          "offset": 178,
+          "width": 4,
+          "value": 2
+        },
+        {
+          "offset": 130,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 398,
           "width": 4,
-          "value": 1118481
+          "value": 17895697
         },
         {
           "offset": 394,
@@ -755,9 +785,14 @@
           "offset": 52,
           "width": 6,
           "value": "MIX"
+        },
+        {
+          "offset": 58,
+          "width": 6,
+          "value": "MODE"
         }
       ],
-      "sourceSha256": "42e2dde8b2005fb0c41ca02c6b898f1ffb2b6c441b9d4cda1022a8eefbc73724"
+      "sourceSha256": "123dc3610ef0e741ebb4d8e462c116d65702dd10e367301677850aebe2d12e60"
     },
     {
       "id": "tapeecho",
@@ -1012,7 +1047,7 @@
           "value": "MIX"
         }
       ],
-      "sourceSha256": "8444fc496776df2c719401f6967aba44a5922e15f0906268286663d012dd94b8"
+      "sourceSha256": "d7f48057d1f17c17f6c02883eba8ac50a648a05c332ce69d6f8fbe00d1cee8c3"
     },
     {
       "id": "tapehead",
@@ -2347,7 +2382,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618388,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "141d6adda2393ed00db02c1b768dc0625e2ae7635405d5ab7053a31f6caef40e",
+      "sourceSha256": "14d39a8af0c46d292c4b87e3f5962cb40b7af913c709a85d2ce11ff4b641a4ef",
       "integers": [
         {
           "offset": 3,
@@ -2677,7 +2712,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618368,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "c4cbcdb50f17edf868b6b12400548778600cbb44394224e94ab63a5ef4730b3a",
+      "sourceSha256": "24989ab5186e6e6843ea050653dd93c95a0ebd728812f4373443a44e51ed1ccf",
       "integers": [
         {
           "offset": 3,
@@ -3637,7 +3672,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618360,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "1182c72f37f16f85e5111fea45cfe6c65894f47a390e1ed2eaa7c9898d55c4f6",
+      "sourceSha256": "2f72e9536f95f486abeac8e9a12bc1f594aa2c10f0f74246951d853957640730",
       "integers": [
         {
           "offset": 3,
@@ -4657,7 +4692,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618460,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "db637820ecfda91de9b3cafd6776216ecacb4bb7936008f0aa577cb7efa80ea7",
+      "sourceSha256": "266b91f129bb408b4eecd2b69440e2e1df247206ed54d583e818ba5e107505f6",
       "integers": [
         {
           "offset": 3,
@@ -6222,7 +6257,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "2ca5087d8ccf38eafe15c361f9439102c23aa3017a48a322a95727af03d7c3d4",
+      "sourceSha256": "66e3d80d61c6d6ced07aaf4ffd9463baef274a558b19ddba24dccd42f7de3422",
       "integers": [
         {
           "offset": 3,
@@ -6682,7 +6717,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "bef468bae7328c384250c55b53fcaa72ef2edbbe809b3350f1545f0734ca0372",
+      "sourceSha256": "5a7c0435bbe2d200245b6306fa8e7b4735079d5786404f9a4ccaf3c3d2379159",
       "integers": [
         {
           "offset": 3,
@@ -6722,7 +6757,7 @@
         {
           "offset": 100,
           "width": 1,
-          "value": 0
+          "value": 3
         },
         {
           "offset": 101,
@@ -6747,7 +6782,7 @@
         {
           "offset": 105,
           "width": 1,
-          "value": 0
+          "value": 16
         },
         {
           "offset": 202,
@@ -6907,7 +6942,7 @@
         {
           "offset": 274,
           "width": 4,
-          "value": 1074033236
+          "value": 0
         },
         {
           "offset": 322,
@@ -7007,7 +7042,7 @@
         {
           "offset": 178,
           "width": 4,
-          "value": 3
+          "value": 6
         },
         {
           "offset": 130,
@@ -7537,7 +7572,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "5ff09cd9ecb00a3724da3586d54822a8740840dea3cc706637e7e838ef96a4d3",
+      "sourceSha256": "ef9a04f77f560bba7b39160424bca37f669b83ffcfa5f62bb383ee3195ce17f7",
       "integers": [
         {
           "offset": 3,
@@ -7997,7 +8032,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "93eabaf07241c1e792bca7e33da199c073cb99d8f71f0f3f282cb2774bed98c2",
+      "sourceSha256": "912ad4601e1e570f8836d8856641ce74494530d2fbc203178fa1feef2d2d4b72",
       "integers": [
         {
           "offset": 3,
@@ -8412,7 +8447,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "373b2cda807dd93822de36b2f8a4438b361069b80f4c4f37e04f7fda992acef6",
+      "sourceSha256": "59e3f8bbf3557dddfcc70737afce2ec834f8ef792577733cf32c62b2ce14af1a",
       "integers": [
         {
           "offset": 3,
@@ -8755,7 +8790,7 @@
       "fxId": 34,
       "donorAddress": 1074615756,
       "donorSha256": "ccdad9ee37dfa4b52bdb1dabfba5805ff6f581615dab348b5f255a0bb7aacfa2",
-      "sourceSha256": "64bee0b799bb2217c9df6c8519fe79e9194116dd73eb3c056bfd31b7a9c19604",
+      "sourceSha256": "cbd88d6866f2de659f88a95d0859eb823da74a3a8ffb610223459f6d8cfacb19",
       "integers": [
         {
           "offset": 3,
@@ -10920,7 +10955,7 @@
       "donorSha256": "670dd97c31d17965f25970ca57a6f2ab124a4fca035f5063033eb9ea418c7513",
       "fx2Slot": 1074618452,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "40ce1127e85ad9b24f4782a263de20d584cc449029857fcd595db9afeb2db26b",
+      "sourceSha256": "2a704e301417a1c10c85b8e2057b778a4c5a8ca1fa4067d2605b743d71e7c1a4",
       "integers": [
         {
           "offset": 3,
@@ -11613,6 +11648,1431 @@
           "offset": 88,
           "width": 6,
           "value": "DAMP"
+        }
+      ]
+    },
+    {
+      "id": "dub-johnson",
+      "key": "DUB JOHNSON",
+      "author": "repeat98",
+      "fxId": 10,
+      "donorAddress": 1074616560,
+      "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
+      "fx2Slot": 1074618372,
+      "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
+      "sourceSha256": "4816475026b3dace38e3eb3fc0626123079a46c8ef187b06c52f809d5c04fcf9",
+      "integers": [
+        {
+          "offset": 3,
+          "width": 1,
+          "value": 10
+        },
+        {
+          "offset": 94,
+          "width": 1,
+          "value": 80
+        },
+        {
+          "offset": 95,
+          "width": 1,
+          "value": 32
+        },
+        {
+          "offset": 96,
+          "width": 1,
+          "value": 3
+        },
+        {
+          "offset": 97,
+          "width": 1,
+          "value": 76
+        },
+        {
+          "offset": 98,
+          "width": 1,
+          "value": 29
+        },
+        {
+          "offset": 99,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 100,
+          "width": 1,
+          "value": 1
+        },
+        {
+          "offset": 101,
+          "width": 1,
+          "value": 51
+        },
+        {
+          "offset": 102,
+          "width": 1,
+          "value": 122
+        },
+        {
+          "offset": 103,
+          "width": 1,
+          "value": 78
+        },
+        {
+          "offset": 104,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 105,
+          "width": 1,
+          "value": 15
+        },
+        {
+          "offset": 202,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 250,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 206,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 254,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 210,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 258,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 214,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 262,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 218,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 266,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 222,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 270,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 226,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 230,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 278,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 234,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 282,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 238,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 286,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 242,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 290,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 246,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 294,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 210,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 258,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 306,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 226,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 322,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 246,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 294,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 342,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 218,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 266,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 314,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
+          "offset": 154,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 106,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 158,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 110,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 162,
+          "width": 4,
+          "value": 5
+        },
+        {
+          "offset": 114,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 166,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 118,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 170,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 122,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 174,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 126,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 178,
+          "width": 4,
+          "value": 3
+        },
+        {
+          "offset": 130,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 182,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 134,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 186,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 138,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 190,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 142,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 194,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 146,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 198,
+          "width": 4,
+          "value": 64
+        },
+        {
+          "offset": 150,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 398,
+          "width": 4,
+          "value": 286331153
+        },
+        {
+          "offset": 394,
+          "width": 4,
+          "value": 4369
+        }
+      ],
+      "strings": [
+        {
+          "offset": 4,
+          "width": 5,
+          "value": "DUBJ"
+        },
+        {
+          "offset": 9,
+          "width": 13,
+          "value": "DUB JOHNSON"
+        },
+        {
+          "offset": 22,
+          "width": 6,
+          "value": "SEED"
+        },
+        {
+          "offset": 28,
+          "width": 6,
+          "value": "DENS"
+        },
+        {
+          "offset": 34,
+          "width": 6,
+          "value": "TIME"
+        },
+        {
+          "offset": 40,
+          "width": 6,
+          "value": "FDBK"
+        },
+        {
+          "offset": 46,
+          "width": 6,
+          "value": "FILT"
+        },
+        {
+          "offset": 52,
+          "width": 6,
+          "value": "MIX"
+        },
+        {
+          "offset": 58,
+          "width": 6,
+          "value": "MODE"
+        },
+        {
+          "offset": 64,
+          "width": 6,
+          "value": "VARY"
+        },
+        {
+          "offset": 70,
+          "width": 6,
+          "value": "GATE"
+        },
+        {
+          "offset": 76,
+          "width": 6,
+          "value": "RES"
+        },
+        {
+          "offset": 82,
+          "width": 6,
+          "value": "AGE"
+        },
+        {
+          "offset": 88,
+          "width": 6,
+          "value": "STPS"
+        }
+      ]
+    },
+    {
+      "id": "johnson-johnson",
+      "key": "JOHNSON JOHNSON",
+      "author": "repeat98",
+      "fxId": 10,
+      "donorAddress": 1074616560,
+      "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
+      "fx2Slot": 1074618372,
+      "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
+      "sourceSha256": "4087513e40ae0eae43b70fef2746ca52381bbd17a9c6b57d9d8e67fd0a2493e7",
+      "integers": [
+        {
+          "offset": 3,
+          "width": 1,
+          "value": 10
+        },
+        {
+          "offset": 94,
+          "width": 1,
+          "value": 11
+        },
+        {
+          "offset": 95,
+          "width": 1,
+          "value": 44
+        },
+        {
+          "offset": 96,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 97,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 98,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 99,
+          "width": 1,
+          "value": 86
+        },
+        {
+          "offset": 100,
+          "width": 1,
+          "value": 1
+        },
+        {
+          "offset": 101,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 102,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 103,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 104,
+          "width": 1,
+          "value": 127
+        },
+        {
+          "offset": 105,
+          "width": 1,
+          "value": 15
+        },
+        {
+          "offset": 202,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 250,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 206,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 254,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 210,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 258,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 214,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 262,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 218,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 266,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 222,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 270,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 226,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 230,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 278,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 234,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 282,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 238,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 286,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 242,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 290,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 246,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 294,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 210,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 258,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 306,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 226,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 322,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 234,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 282,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 330,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 246,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 294,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 342,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 214,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 262,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 310,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
+          "offset": 218,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 266,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 314,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
+          "offset": 238,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 286,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 334,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
+          "offset": 154,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 106,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 158,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 110,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 162,
+          "width": 4,
+          "value": 7
+        },
+        {
+          "offset": 114,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 166,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 118,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 170,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 122,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 174,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 126,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 178,
+          "width": 4,
+          "value": 3
+        },
+        {
+          "offset": 130,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 182,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 134,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 186,
+          "width": 4,
+          "value": 5
+        },
+        {
+          "offset": 138,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 190,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 142,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 194,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 146,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 198,
+          "width": 4,
+          "value": 64
+        },
+        {
+          "offset": 150,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 398,
+          "width": 4,
+          "value": 286331153
+        },
+        {
+          "offset": 394,
+          "width": 4,
+          "value": 4369
+        }
+      ],
+      "strings": [
+        {
+          "offset": 4,
+          "width": 5,
+          "value": "JJFX"
+        },
+        {
+          "offset": 9,
+          "width": 13,
+          "value": "JOHNSON X2"
+        },
+        {
+          "offset": 22,
+          "width": 6,
+          "value": "SEED"
+        },
+        {
+          "offset": 28,
+          "width": 6,
+          "value": "DENS"
+        },
+        {
+          "offset": 34,
+          "width": 6,
+          "value": "VOIC"
+        },
+        {
+          "offset": 40,
+          "width": 6,
+          "value": "MOVE"
+        },
+        {
+          "offset": 46,
+          "width": 6,
+          "value": "MTH"
+        },
+        {
+          "offset": 52,
+          "width": 6,
+          "value": "MIX"
+        },
+        {
+          "offset": 58,
+          "width": 6,
+          "value": "MODE"
+        },
+        {
+          "offset": 64,
+          "width": 6,
+          "value": "VARY"
+        },
+        {
+          "offset": 70,
+          "width": 6,
+          "value": "TYPE"
+        },
+        {
+          "offset": 76,
+          "width": 6,
+          "value": "ENV"
+        },
+        {
+          "offset": 82,
+          "width": 6,
+          "value": "GATE"
+        },
+        {
+          "offset": 88,
+          "width": 6,
+          "value": "STPS"
+        }
+      ]
+    },
+    {
+      "id": "push-pull",
+      "key": "PUSH PULL",
+      "author": "Andrey-Sidorkin",
+      "fxId": 10,
+      "donorAddress": 1074616560,
+      "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
+      "fx2Slot": 1074618372,
+      "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
+      "sourceSha256": "ed761b1b49296396d3676e0201344b232e5d86320e56ce4e64195287f59e8dac",
+      "integers": [
+        {
+          "offset": 3,
+          "width": 1,
+          "value": 10
+        },
+        {
+          "offset": 94,
+          "width": 1,
+          "value": 2
+        },
+        {
+          "offset": 95,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 96,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 97,
+          "width": 1,
+          "value": 4
+        },
+        {
+          "offset": 98,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 99,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 100,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 101,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 102,
+          "width": 1,
+          "value": 64
+        },
+        {
+          "offset": 103,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 104,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 105,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 202,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 250,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 206,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 254,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 210,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 258,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 214,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 262,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 218,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 266,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 222,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 270,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 226,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 230,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 278,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 234,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 282,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 238,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 286,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 242,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 290,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 246,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 294,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 202,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 250,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 298,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 214,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 262,
+          "width": 4,
+          "value": 1074032772
+        },
+        {
+          "offset": 310,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 234,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 282,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 330,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
+          "offset": 154,
+          "width": 4,
+          "value": 5
+        },
+        {
+          "offset": 106,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 158,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 110,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 162,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 114,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 166,
+          "width": 4,
+          "value": 7
+        },
+        {
+          "offset": 118,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 170,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 122,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 174,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 126,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 178,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 130,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 182,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 134,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 186,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 138,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 190,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 142,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 194,
+          "width": 4,
+          "value": 2
+        },
+        {
+          "offset": 146,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 198,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 150,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 242,
+          "width": 4,
+          "value": 1073987916
+        },
+        {
+          "offset": 290,
+          "width": 4,
+          "value": 1074032400
+        },
+        {
+          "offset": 338,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 398,
+          "width": 4,
+          "value": 17895681
+        },
+        {
+          "offset": 394,
+          "width": 4,
+          "value": 257
+        }
+      ],
+      "strings": [
+        {
+          "offset": 4,
+          "width": 5,
+          "value": "PUSH"
+        },
+        {
+          "offset": 9,
+          "width": 13,
+          "value": "PUSH PULL"
+        },
+        {
+          "offset": 22,
+          "width": 6,
+          "value": "CPS"
+        },
+        {
+          "offset": 28,
+          "width": 6,
+          "value": ""
+        },
+        {
+          "offset": 34,
+          "width": 6,
+          "value": "LBA"
+        },
+        {
+          "offset": 40,
+          "width": 6,
+          "value": "KPS"
+        },
+        {
+          "offset": 46,
+          "width": 6,
+          "value": "HQ"
+        },
+        {
+          "offset": 52,
+          "width": 6,
+          "value": "HBA"
+        },
+        {
+          "offset": 58,
+          "width": 6,
+          "value": "TUBE"
+        },
+        {
+          "offset": 64,
+          "width": 6,
+          "value": ""
+        },
+        {
+          "offset": 70,
+          "width": 6,
+          "value": "OUT"
+        },
+        {
+          "offset": 76,
+          "width": 6,
+          "value": ""
+        },
+        {
+          "offset": 82,
+          "width": 6,
+          "value": "DELTA"
+        },
+        {
+          "offset": 88,
+          "width": 6,
+          "value": ""
         }
       ]
     }

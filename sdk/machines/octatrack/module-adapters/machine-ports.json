@@ -224,9 +224,9 @@
   },
   "synth": {
    "sources": {
-    "sdk/octabam/modules/synth/machine.s": "de9d849bf0b6e5d5ad747df32ae5806e7f9516674a14ac74b1c15d73d30d280a",
+    "sdk/octabam/modules/synth/machine.s": "cd8a11cbd3d5b542f9694dc19c0c514a04bd9e5e74790bb59c635ea39728482f",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
-    "sdk/octabam/modules/synth/registration.s": "dc59fba32b15230b20338266ce8f2b6b664152b8c104f50158526140bfbe80fb",
+    "sdk/octabam/modules/synth/registration.s": "ecbe3d836e79e17a34993eae1379ef7ea0e47bda997bd4a56474796a0f9fdf4f",
     "sdk/octabam/modules/synth/upstream/quantizer/core.s": "2992b6c85cff440de03ae84eb22dee8b8a83a84f23e94b699404d28940b6f958",
     "sdk/octabam/modules/synth/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
     "sdk/octabam/modules/synth/upstream/quantizer/manifest.py": "e637e3718e4b65320b847ef0758e0d46800f8be6b8020290f89192c798c535ef",
@@ -234,7 +234,7 @@
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
     "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "db3cd8b0ca3dad25aebc1463c49e7a76dcef1cc34d00a965bc2fb7ac9006cfed"
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "784f3d7e706e4c18ddd4ff505d0a4a06a9b113a916747d61335ecdde44c7d064"
    },
    "subscribe": [
     {
@@ -716,7 +716,7 @@
      "render": "sy_render"
     }
    },
-   "cpuPrice": 10,
+   "cpuPrice": 12,
    "sequencer": {
     "rows": [
      [
@@ -1086,13 +1086,159 @@
   },
   "cx-osc": {
    "sources": {
-    "sdk/drafts/cx-osc/manifest.py": "71659ea5a5c7b051f93bf22edf33aeee843e6be6fc3c04fef68d4e434c598fb5",
-    "sdk/drafts/cx-osc/standalone/machine.s": "9b15fdef4dc24041b55592d06c32dc32ff005b441348056c16021018c7091423",
-    "sdk/drafts/cx-osc/standalone/poly.s": "8ef712b2cc3008b2a7002f83d675fc1979f8119b7d0d42e3d5d9054a0262c93e",
-    "sdk/drafts/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
-    "sdk/drafts/cx-osc/cx_registration.s": "a59e2d0e534990d93f3e7cfcbcc0e9bfa8c76c42ceff0292b7d5eb9877f58f4b"
+    "sdk/octatrack/modules/cx-osc/manifest.py": "e4bed0721ea4126deebe45245f401c214a81cbe927933230ce3a8da0e3a379e0",
+    "sdk/octatrack/modules/cx-osc/standalone/machine.s": "9b15fdef4dc24041b55592d06c32dc32ff005b441348056c16021018c7091423",
+    "sdk/octatrack/modules/cx-osc/standalone/poly.s": "e28763db90ce16b2043b5872212a4b7aa4a41dc60d5c349905217071af293e6e",
+    "sdk/octatrack/modules/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
+    "sdk/octatrack/modules/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590"
    },
-   "why": "Draft only (#2293): sources under sdk/drafts/cx-osc/. FM take hooks and cx-osc machine-ports subscribe land with catalog listing after both engines subscribe."
+   "why": "Listed (#2293): sources under sdk/octatrack/modules/cx-osc/. Subscribes to FM take hooks 69-90; submitter reports successful on-unit coexistence with synth.",
+   "subscribe": [
+    {
+     "event": "ev_midi_note_on",
+     "fn": "cx_take_midi_note_on",
+     "order": 45,
+     "replaces": "po_mon"
+    },
+    {
+     "event": "ev_midi_note_off",
+     "fn": "cx_take_midi_note_off",
+     "order": 45,
+     "replaces": "po_moff"
+    },
+    {
+     "event": "ev_fm_lfo_depth",
+     "fn": "cx_take_fm_lfo_depth",
+     "order": 45,
+     "replaces": "cx_lfo_standalone"
+    },
+    {
+     "event": "ev_fm_lfo_depth_frame",
+     "fn": "cx_take_fm_lfo_depth_frame",
+     "order": 45,
+     "replaces": "cx_lfo_frame"
+    },
+    {
+     "event": "ev_fm_lfo_page",
+     "fn": "cx_take_fm_lfo_page",
+     "order": 45,
+     "replaces": "cx_lfo_page"
+    },
+    {
+     "event": "ev_fm_amp_release",
+     "fn": "cx_take_fm_amp_release",
+     "order": 45,
+     "replaces": "po_rel"
+    },
+    {
+     "event": "ev_fm_transport_stop",
+     "fn": "cx_fm_transport_stop",
+     "order": 45,
+     "replaces": "po_stop"
+    },
+    {
+     "event": "ev_fm_sequencer_retrig",
+     "fn": "cx_take_fm_sequencer_retrig",
+     "order": 45,
+     "replaces": "po_retrig"
+    },
+    {
+     "event": "ev_fm_voice_kill",
+     "fn": "cx_take_fm_voice_kill",
+     "order": 45,
+     "replaces": "po_kill"
+    },
+    {
+     "event": "ev_midi_chromatic_on_gate",
+     "fn": "cx_midi_chromatic_on_gate",
+     "order": 45,
+     "replaces": "po_mgate"
+    },
+    {
+     "event": "ev_midi_chromatic_off_gate",
+     "fn": "cx_midi_chromatic_off_gate",
+     "order": 45,
+     "replaces": "po_mogate"
+    },
+    {
+     "event": "ev_midi_live_record_event",
+     "fn": "cx_take_midi_live_record_event",
+     "order": 45,
+     "replaces": "po_mrec"
+    },
+    {
+     "event": "ev_midi_live_record_trig",
+     "fn": "cx_take_midi_live_record_trig",
+     "order": 45,
+     "replaces": "po_mtrig"
+    },
+    {
+     "event": "ev_fm_amp_setup_stage",
+     "fn": "cx_take_fm_amp_setup_stage",
+     "order": 45,
+     "replaces": "po_ampstage"
+    },
+    {
+     "event": "ev_fm_amp_draw_names",
+     "fn": "cx_take_fm_amp_draw_names",
+     "order": 45,
+     "replaces": "po_ampdraw1"
+    },
+    {
+     "event": "ev_fm_amp_draw_nibbles_a",
+     "fn": "cx_take_fm_amp_draw_nibbles_a",
+     "order": 45,
+     "replaces": "po_ampdraw2"
+    },
+    {
+     "event": "ev_fm_amp_draw_nibbles_b",
+     "fn": "cx_take_fm_amp_draw_nibbles_b",
+     "order": 45,
+     "replaces": "po_ampdraw3"
+    },
+    {
+     "event": "ev_fm_amp_edit",
+     "fn": "cx_take_fm_amp_edit",
+     "order": 45,
+     "replaces": "po_ampedit"
+    },
+    {
+     "event": "ev_fm_amp_live_lane",
+     "fn": "cx_take_fm_amp_live_lane",
+     "order": 45,
+     "replaces": "po_amplane"
+    },
+    {
+     "event": "ev_fm_octave_func",
+     "fn": "cx_take_fm_octave_func",
+     "order": 45,
+     "replaces": "po_octave"
+    },
+    {
+     "event": "ev_fm_slot_assign",
+     "fn": "cx_take_fm_slot_assign",
+     "order": 45,
+     "replaces": "po_assign"
+    },
+    {
+     "event": "ev_fm_load_selector",
+     "fn": "cx_take_fm_load_selector",
+     "order": 45,
+     "replaces": "po_loadsel"
+    },
+    {
+     "event": "ev_fm_frame_source",
+     "fn": "cx_take_fm_frame_source",
+     "order": 45,
+     "replaces": "po_fmsource"
+    },
+    {
+     "event": "ev_playback_page_resolve",
+     "fn": "cx_take_playback_page_resolve",
+     "order": 45,
+     "replaces": "pg_resolve"
+    }
+   ]
   }
  }
 }

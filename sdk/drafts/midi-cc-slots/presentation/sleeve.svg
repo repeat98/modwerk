@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="midi2-title midi2-description">
+<title id="midi2-title">Midi Mode 2 — expanded MIDI control</title>
+<desc id="midi2-description">Eight encoder knobs form two aligned rows. The top two left knobs are blue, highlighting the two additional assignable MIDI CC controls; six remaining knobs are black. A blue vertical bar to their left represents the independent LEVEL control. Cut-paper edges and halftone shadows match the Modwerk sleeve style.</desc>
+<style>.k{fill:#1e1c1a}.s{fill:#2f8fcf;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+  <pattern id="midi2-halftone" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+  <filter id="midi2-cut" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="72"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="midi2-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="172" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+</defs>
+<g filter="url(#midi2-cut)">
+  <circle cx="69" cy="58" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="p" cx="65" cy="53" r="19"/>
+  <circle class="s" cx="65" cy="53" r="19"/>
+  <rect class="k" x="62" y="37" width="6" height="13" rx="3" transform="rotate(35 65 53)"/>
+  <circle cx="124" cy="58" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="p" cx="120" cy="53" r="19"/>
+  <circle class="s" cx="120" cy="53" r="19"/>
+  <rect class="k" x="117" y="37" width="6" height="13" rx="3" transform="rotate(-35 120 53)"/>
+  <circle cx="179" cy="58" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="k" cx="175" cy="53" r="19"/>
+  <rect class="p" x="172" y="37" width="6" height="13" rx="3" transform="rotate(20 175 53)"/>
+  <circle cx="234" cy="58" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="k" cx="230" cy="53" r="19"/>
+  <rect class="p" x="227" y="37" width="6" height="13" rx="3" transform="rotate(55 230 53)"/>
+  <circle cx="69" cy="123" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="k" cx="65" cy="118" r="19"/>
+  <rect class="p" x="62" y="102" width="6" height="13" rx="3" transform="rotate(-40 65 118)"/>
+  <circle cx="124" cy="123" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="k" cx="120" cy="118" r="19"/>
+  <rect class="p" x="117" y="102" width="6" height="13" rx="3" transform="rotate(35 120 118)"/>
+  <circle cx="179" cy="123" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="k" cx="175" cy="118" r="19"/>
+  <rect class="p" x="172" y="102" width="6" height="13" rx="3" transform="rotate(-20 175 118)"/>
+  <circle cx="234" cy="123" r="20" fill="url(#midi2-halftone)"/>
+  <circle class="k" cx="230" cy="118" r="19"/>
+  <rect class="p" x="227" y="102" width="6" height="13" rx="3" transform="rotate(-55 230 118)"/>
+  <rect x="17" y="24" width="14" height="124" rx="7" fill="url(#midi2-halftone)"/>
+  <rect class="p" x="17" y="76" width="14" height="72" rx="7"/>
+  <rect class="s" x="17" y="76" width="14" height="72" rx="7"/>
+</g>
+<rect x="-270" y="-39" width="840" height="250" filter="url(#midi2-grain)"/>
+</svg>

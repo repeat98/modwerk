@@ -1,0 +1,1 @@
+`npm run device -- serve` reads the unit's identity again before each install, removal or recover, so a session started before a RAM boot no longer refuses every install with "The device base or session identity changed".

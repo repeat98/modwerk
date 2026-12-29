@@ -82,6 +82,9 @@
         .set    ST_VALID,       0               | scn_state long: a mix has run
         .set    ST_XF,          4               | scn_state long: the XF position it mixed
         .set    ST_DUE,         8               | scn_state long: a mix is due (the target or the tables changed)
+        .set    ST_MUTE,        12              | scn_state long: the scene mutes it mixed (MUTE_A << 8 | MUTE_B)
+        .set    MUTE_A,         0x80000006      | byte: nonzero while scene A is muted (FUNC + SCENE A)
+        .set    MUTE_B,         0x80000007      | byte: nonzero while scene B is muted
 
         .text
         .globl  scn_hold_a, scn_hold_b, scn_dial, scn_enc_a, scn_enc_b
@@ -479,10 +482,25 @@ scn_morph:
         beq.s   1f
         movel   XF_RAM,%d0
         cmpl    scn_state+ST_XF,%d0
+        beq.s   2f
+        bsr.w   mix
+        bra.s   1f
+2:      bsr.w   mute_check
+1:      movel   %sp@+,%d0
+        jmp     0x4003577c
+
+| mute_check: once a mix has run, scene mutes it has not mixed yet are mixed.
+| Keeps every register.
+mute_check:
+        movel   %d0,%sp@-
+        tstl    scn_state+ST_VALID
+        beq.s   1f
+        mvzw    MUTE_A,%d0
+        cmpl    scn_state+ST_MUTE,%d0
         beq.s   1f
         bsr.w   mix
 1:      movel   %sp@+,%d0
-        jmp     0x4003577c
+        rts
 
 | mix: for each MIDI track t and flat f the value at the XF position x is
 |
@@ -491,6 +509,8 @@ scn_morph:
 |     one lock         -> that lock on its end; the Part's value on the other
 |     none             -> the Part's value (record written, nothing sent)
 |
+| A muted scene counts as no scene, as stock morphs a muted scene's audio
+| locks (MUTE_A, MUTE_B; Apply Scene reads the same bytes).
 | v = A at weight 0, B at weight 127, A + ((B - A) * w >> 7) between, with
 | w = 127 - (x & 127). Scenes A and B are the displayed Part's assignments.
 | v & 127 goes to the track record REC + 0x44 t + f; when it changed, the
@@ -528,7 +548,10 @@ mix:
         moveal  %a0,%a2
         moveal  %sp@+,%a0
         addal   %d0,%a2
-1:      subal   %a3,%a3                 | a3 = scene B's rows
+1:      tstb    MUTE_A
+        beq.s   0f
+        subal   %a2,%a2                 | scene A muted: no scene
+0:      subal   %a3,%a3                 | a3 = scene B's rows
         mvzb    %a0@(1),%d0
         cmpil   #NOLOCK,%d0
         beq.s   2f
@@ -539,7 +562,10 @@ mix:
         moveal  %a0,%a3
         moveal  %sp@+,%a0
         addal   %d0,%a3
-2:      movel   XF_RAM,%d5
+2:      tstb    MUTE_B
+        beq.s   0f
+        subal   %a3,%a3                 | scene B muted: no scene
+0:      movel   XF_RAM,%d5
         andil   #127,%d5
         moveq   #127,%d0
         subl    %d5,%d0
@@ -662,6 +688,8 @@ mix_next:
         clrl    %a0@(ST_DUE)
         movel   XF_RAM,%d0
         movel   %d0,%a0@(ST_XF)
+        mvzw    MUTE_A,%d0
+        movel   %d0,%a0@(ST_MUTE)
 mix_out:
         movem.l %sp@,%d0-%d7/%a0-%a4
         lea     %sp@(52),%sp
@@ -747,12 +775,15 @@ follow:
         movel   %sp@+,%d0
         rts
 
-| ensure: the mix is run when one is due. Keeps every register.
+| ensure: the mix is run when one is due, or when the scene mutes changed. Keeps
+| every register.
 ensure:
         bsr.w   follow
         tstl    scn_state+ST_DUE
-        beq.s   9f
+        beq.s   8f
         bsr.w   mix
+        rts
+8:      bsr.w   mute_check              | a scene muted or unmuted since: at the next trig
 9:      rts
 
 | 0x400a3c2a: move.l d0,0x46c76aae in the sequencer tick (d0 = the time of the
@@ -2459,6 +2490,7 @@ crc_init:
 scn_state:
         .long   0
         .long   -1
+        .long   0
         .long   0
 scn_only:       .long   0               | track + 1 while a trig's track is re-mixed alone
 scn_sdirty:     .long   0, 0            | per track: a trig has played since the context was reset

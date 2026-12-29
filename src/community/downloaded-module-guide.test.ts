@@ -86,7 +86,7 @@ describe('downloaded firmware overview', () => {
     expect(html).toContain('Enlarge Mini Verb screenshot')
     expect(html).toContain('More steps and controls')
     expect(html).toContain('Next: Tape Echo')
-    expect(html).toContain('Change or undo')
+    expect(html).toContain('Change modules')
     expect(html).not.toMatch(/<a\s/)
     expect(html).not.toContain('Select all')
   })

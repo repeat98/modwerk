@@ -1,3 +1,4 @@
+import { postPage } from './forum-pagination'
 import { notePresence } from './presence'
 import { remoteSessionDue } from './remote-sessions'
 import { MENTION_SOURCE } from '../src/community/forum-contract'
@@ -79,7 +80,7 @@ export const VISIBLE = "(n.thread_id IS NULL OR t.hidden=0) AND (n.post_id IS NU
 export const ITEM_SQL = `SELECT n.id,n.kind,n.seen,n.created_at,n.thread_id,n.post_id,n.module_id,n.module_version,a.username AS actor,a.avatar_id AS actor_avatar,a.id='${SYSTEM_AUTHOR}' AS actor_official,COALESCE(t.title,i.title,m.name) AS title,
  CASE WHEN n.kind IN ('reply','bug_report') THEN substr(p.body,1,200) WHEN n.kind='mention' THEN substr(COALESCE(p.body,sh.body),1,200) WHEN n.kind='module_comment' THEN substr(c.body,1,200) WHEN n.kind='issue_comment' THEN substr(n.excerpt,1,200) WHEN n.kind='message' THEN substr(dm.body,1,200) WHEN n.kind IN ('request_status','module_milestone') THEN n.excerpt END AS excerpt,
  CASE WHEN n.kind='module_rating' THEN r.value END AS rating,n.issue_id,i.scope AS issue_scope,CASE WHEN n.issue_id IS NOT NULL THEN n.user_id=i.reporter_id END AS issue_reporter,CASE WHEN n.issue_id IS NOT NULL THEN i.public_json IS NOT NULL AND i.github_url IS NOT NULL END AS issue_public,n.github_actor,COALESCE(i.github_url,m.href) AS url,
- (SELECT CAST(COUNT(*)/30 AS INTEGER) FROM forum_posts preceding WHERE preceding.thread_id=p.thread_id AND (preceding.created_at<p.created_at OR (preceding.created_at=p.created_at AND preceding.rowid<p.rowid))) AS post_page
+ ${postPage()} AS post_page
  FROM notifications n LEFT JOIN users a ON a.id=n.actor_id LEFT JOIN forum_threads t ON t.id=n.thread_id LEFT JOIN forum_posts p ON p.id=n.post_id
  LEFT JOIN comments c ON c.id=n.comment_id LEFT JOIN ratings r ON n.kind='module_rating' AND r.module_id=n.module_id AND r.user_id=n.actor_id
  LEFT JOIN issues i ON i.id=n.issue_id LEFT JOIN module_releases m ON n.kind='module_update' AND m.module_id=n.module_id AND m.version=n.module_version LEFT JOIN messages dm ON dm.id=n.message_id

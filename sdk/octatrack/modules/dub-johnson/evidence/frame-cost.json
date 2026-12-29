@@ -1,0 +1,55 @@
+{
+  "module": "dub-johnson",
+  "version": "0.1.0-experimental",
+  "base": "Octatrack MKII OS 1.40C development twin c958a69785bc82e2 of 0.8.9",
+  "scene": "MKII OS 1.40C, bank C Part 1, pick pattern 2, measure pattern 1, T1 T3 T6 T7 FX2",
+  "seconds": 8,
+  "measuredAt": "2026-12-20T10:59:36.926Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0.2,
+  "each": 0.2,
+  "points": [
+    91.2,
+    89.1,
+    90.1,
+    91.4,
+    90.4
+  ],
+  "adds": [
+    -2.1,
+    -1.1,
+    0.2,
+    -0.8
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 67,
+      "frame": 34.2,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 89,
+      "frame": 44.5,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { missingHosted, requiredHosted, stockEntry } from './hosted-bases-check.mjs'
+import { hostedPins } from '../src/engine/elekloader/hosted-pins.ts'
 import { STEP_IDENTITIES } from '../src/engine/elekloader/base-step.ts'
 import { buildLayout, layoutIdentity } from '../src/engine/elekloader/base-variants.ts'
 
-const entry = item => ({ machine: item.machine, identity: item.identity, sha256: item.identity, size: 1, file: 'f', ...(item.stock ? { stock: true } : {}), ...(item.step ? { step: true } : {}) })
+const entry = item => ({ machine: item.machine, identity: item.identity, sha256: item.identity, size: 1, file: 'f', ...hostedPins.find(pin => pin.identity === item.identity), ...(item.stock ? { stock: true } : {}), ...(item.step ? { step: true } : {}) })
 
 describe('every base release provides its hosted files', () => {
   const required = requiredHosted()
@@ -19,6 +20,12 @@ describe('every base release provides its hosted files', () => {
     expect(missingHosted({ schema: 1, images: required.map(entry) }, required)).toEqual([])
     const older = required.filter(item => item.stock || item.step).map(entry)
     expect(missingHosted({ schema: 1, images: older }, required).map(item => item.what)).toEqual([required[0].what])
+  })
+  it('requires independently built bytes for the normal and intermediate releases', () => {
+    for (const item of required.filter(i => !i.stock)) {
+      expect(missingHosted({ images: [{ ...entry(item), sha256: 'a'.repeat(64) }] }, [item])).toEqual([item])
+      expect(missingHosted({ images: [{ ...entry(item), size: 2 }] }, [item])).toEqual([item])
+    }
   })
   it('does not count a stock file as a base image of the same hash', () => {
     const [base] = required

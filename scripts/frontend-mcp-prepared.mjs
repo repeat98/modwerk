@@ -59,7 +59,7 @@ export async function loadPreparedModules(directory, published, frontend) {
   }
   // Real frontend package parsing checks record counts, module id and flags.
   // Theoretical capabilities here are planning inputs; device_review observes
-  // the actual connected identity/capabilities before preparing any USB trial.
+  // the actual connected identity/capabilities before preparing a USB transfer.
   for (const id of added) await catalogue.prepare({ name: 'Private preparation', moduleIds: [id], removedStockFx: [] },
     { moduleIds: [], removedStockFx: [] }, load, { abi: 10, features: 7, maxSites: 128, maxCopies: 128 }, receipt.base.identity)
   return { catalogue, load, info: { base: receipt.base.identity, moduleIds: added, admission: false },

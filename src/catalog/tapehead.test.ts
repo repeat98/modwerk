@@ -24,7 +24,7 @@ describe('published TapeHead evidence', () => {
     expect(await requireFolderQualification(folder, document, parseQualificationBaseline(baseline))).toBe('qualified')
     expect(document.tests.qualification?.sourceSha256).toBe(await moduleNativeSourceSha256(folder, document))
     expect(document.tests.hardwareStatus).toBe('reported')
-    expect(document.tests.qualification?.hardware).toMatchObject({ kind: 'functional', status: 'reported', model: 'MKII', sourceRevision: provenance.revision })
+    expect(document.tests.qualification?.hardware).toMatchObject({ kind: 'functional', status: 'reported', model: 'MKII', sourceRevision: manifest.tests.evidenceRevision })
     expect(document.tests.qualification?.hardware).not.toHaveProperty('durationMinutes')
     expect(isModuleAvailable('tapehead')).toBe(true)
     expect(moduleBuildPending('tapehead')).toBe(false)

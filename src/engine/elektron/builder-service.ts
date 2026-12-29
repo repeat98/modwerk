@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/serve.ts). Modwerk browser version, 2026-11-27.
 // The builder worker's logic, apart from the worker so it can be tested: one bridge, the site's catalog, and the
 // files fetched from the site, each checked against its pin before the builder sees it. `get` fetches a URL from the
 // site (the worker's own fetch, which refuses anything off the site).

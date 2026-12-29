@@ -174,23 +174,20 @@ describe('the developer MCP’s Analog Rytm MKII over its link', () => {
       Buffer.alloc(4), Buffer.from([0x4e, 0x75, 0x4e, 0x71])])
     return { child, loader, pkg }
   }
-  it.skipIf(!cc)('reviews a package, puts it on trial, undoes it and keeps it, through the base\'s own loader', async () => {
+  it.skipIf(!cc)('reviews a package, verifies it without saving and rejects RAM-only installation, through the base\'s own loader', async () => {
     const { child, loader, pkg } = hostLoader()
     try {
       await writeFile(join(images, 'hello.mwrm'), pkg)
       service = await open(fakeRytm({ set: { crc: 0x12345678, bytes: 64 }, loader }), { allowDeviceWrites: true })
       expect((await service.call('device_status')).loader).toMatchObject({ free: 65120, active: 0, modules: [] })
       const review = await service.call('device_review', { moduleIds: ['hello.mwrm'] })
-      expect(review).toMatchObject({ machine: 'analog-rytm-mkii', changes: [{ module: 'hello.mwrm', bytes: pkg.length, undoAvailable: true }] })
+      expect(review).toMatchObject({ machine: 'analog-rytm-mkii', changes: [{ module: 'hello.mwrm', bytes: pkg.length }] })
       expect(review.base).toBe(frontend.mcUploadBase(0x12345678))
-      const trial = await service.call('device_trial', { review: review.review })
-      expect(trial).toMatchObject({ machine: 'analog-rytm-mkii', state: { phase: 'trial' } })
-      const undone = await service.call('device_undo', { trial: trial.trial })
-      expect(undone).toMatchObject({ machine: 'analog-rytm-mkii', kept: false, completed: true, phase: 'normal', active: review.active })
-      const again = await service.call('device_trial', { review: (await service.call('device_review', { moduleIds: ['hello.mwrm'] })).review })
-      const kept = await service.call('device_keep', { trial: again.trial })
-      expect(kept).toMatchObject({ kept: true, completed: true, phase: 'normal' })
-      expect(kept.active).not.toBe(review.active)
+      const result = await service.call('device_verify', { review: review.review })
+      expect(result).toMatchObject({ machine: review.machine, verified: true, phase: 'normal', active: review.active })
+      await expect(service.call('device_verify', { review: review.review })).rejects.toThrow(/expired/)
+      const again = await service.call('device_review', { moduleIds: ['hello.mwrm'] })
+      await expect(service.call('device_install', { review: again.review })).rejects.toThrow(/RAM|\+Drive/)
     } finally { child.stdin.end() }
   }, 30000)
   it('asks a Model:Cycles first when both are connected', async () => {

@@ -6,6 +6,7 @@ import type { AnnouncementVisibility, BellItem } from '../src/community/notifica
 import type { ModuleRelease } from '../src/community/module-release-contract'
 import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
 import { SUPPORT_URL } from '../src/config/support'
+import { showEmailFrequencySurvey } from './email-frequency-survey'
 
 /** Announcement ids stay distinct from personal activity ids. */
 export const ANNOUNCEMENT_PREFIX = 'announcement-'
@@ -58,7 +59,10 @@ export async function markAnnouncementsRead(db: Database, memberId: string, ids:
 export async function publicAnnouncementRoutes(request: Request, db: Database, user: User | null): Promise<Response | null> {
   if (new URL(request.url).pathname !== '/api/announcements/mine') return null
   const member = needMember(user)
-  if (request.method === 'GET') return response({ items: await publicAnnouncementItems(db, member.id) })
+  if (request.method === 'GET') {
+    const [items, showSurvey] = await Promise.all([publicAnnouncementItems(db, member.id), showEmailFrequencySurvey(db, member.id)])
+    return response({ items, showEmailFrequencySurvey: showSurvey })
+  }
   if (request.method === 'PATCH') {
     const { ids } = await jsonBody(request)
     if (!Array.isArray(ids) || !ids.length || ids.length > 50 || ids.some(id => typeof id !== 'string' || !/^announcement-[a-f0-9]{32}$/.test(id))) throw new HttpError(400, 'Choose up to 50 public announcements.')

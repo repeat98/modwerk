@@ -4,7 +4,7 @@ export const installSeries = [
   ['downloads', 'Firmware downloads'],
   ['base_first_connection', 'Confirmed base installs'],
   ['base_usb_update_done', 'Completed USB updates'],
-  ['usb_sync_kept', 'Kept module syncs'],
+  ['usb_sync_kept', 'Saved module syncs'],
 ] as const
 
 export function installActivityDays(data: UsageStatistics, days: { day: string; counts: { downloads: number } | null }[]) {

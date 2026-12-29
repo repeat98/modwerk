@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/client.ts). Modwerk browser version, 2026-11-27.
 // A page's side of the builder: one worker, called with promises. It knows nothing about the site's pages, accounts
 // or storage. `worker` starts the builder worker, for example through a bundler:
 //   () => new Worker(new URL('./builder-worker.ts', import.meta.url), { type: 'module' })

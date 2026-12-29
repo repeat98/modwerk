@@ -5,7 +5,7 @@ import { BASE_MACHINE_NAMES, BASE_RELEASES, type BaseMachineId, type BaseRelease
 import { newsBaseThreadId, newsMailThreadId } from '../src/news/news-threads'
 
 /** The forum machine a base's thread is filed under (src/devices/registry.ts ids). */
-const FORUM_MACHINE: Record<BaseMachineId, string> = { octatrack: 'octatrack', rytm: 'analog-rytm-mkii', zoom: 'zoom-ms-70cdr' }
+const FORUM_MACHINE: Record<BaseMachineId, string> = { 'digitakt-ii': 'digitakt-ii', octatrack: 'octatrack', rytm: 'analog-rytm-mkii', zoom: 'zoom-ms-70cdr' }
 const REPOSITORY = 'https://github.com/repeat98/modwerk'
 
 /** The opening post of a base release's thread: what changed, as the News page lists it, and the release note. */
@@ -31,7 +31,7 @@ export async function ensureNewsThreads(db: Database) {
       db.prepare('INSERT OR IGNORE INTO forum_posts(id,thread_id,user_id,body) VALUES(?,?,?,?)').bind(id, id, SYSTEM_AUTHOR, body))
   }
   for (const mail of mails) thread(newsMailThreadId(mail.id), mail.subject, null, mail.body)
-  for (const machine of Object.keys(BASE_RELEASES) as BaseMachineId[]) for (const release of BASE_RELEASES[machine]) thread(newsBaseThreadId(machine, release), baseTitle(machine, release), FORUM_MACHINE[machine], baseReleaseIntro(machine, release))
+  for (const machine of Object.keys(BASE_RELEASES) as BaseMachineId[]) for (const release of BASE_RELEASES[machine] ?? []) thread(newsBaseThreadId(machine, release), baseTitle(machine, release), FORUM_MACHINE[machine], baseReleaseIntro(machine, release))
   for (let start = 0; start < statements.length; start += 80) await db.batch(statements.slice(start, start + 80))
   return { mails, created: statements.length / 2 }
 }

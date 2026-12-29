@@ -6,15 +6,16 @@ function CreditLinks({ links }: Pick<Credit, 'links'>) {
   return <div className="credit-links">{links.map(link => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}</div>
 }
 
-export function CreditsPage() {
+export function CreditsPage({ belowOctabam = false }: { belowOctabam?: boolean } = {}) {
+  const origins = belowOctabam ? [DSP56300_CREDIT] : [DSP56300_CREDIT, OCTABAM_CREDIT]
   const repository = sourceRepository() || 'https://github.com/repeat98/modwerk'
   return <div className="credits-page">
-    <div className="page-heading credits-heading"><div>
+    {belowOctabam ? <h2 className="hiatus-credits-heading">More credits</h2> : <div className="page-heading credits-heading"><div>
       <h1>Credits</h1>
       <p>Modwerk exists because people shared their research, tools and ideas. These are the projects and contributors that made it possible.</p>
-    </div></div>
+    </div></div>}
 
-    <div className="credits-origins">{[DSP56300_CREDIT, OCTABAM_CREDIT].map((credit, index) => <section key={credit.name} className="credits-origin" aria-labelledby={'credits-origin-' + index}>
+    <div className="credits-origins">{origins.map((credit, index) => <section key={credit.name} className="credits-origin" aria-labelledby={'credits-origin-' + index}>
       <h2 id={'credits-origin-' + index}>{credit.name}</h2>
       <p className="credit-author">{credit.author}</p>
       <p className="credits-origin-copy">{credit.description}</p>

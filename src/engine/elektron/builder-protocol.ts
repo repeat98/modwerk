@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/kit/protocol.ts). Modwerk browser version, 2026-11-27.
 // The messages between a page and its builder worker, and the replies. A call is { id, call, args, data }: one of the
 // bridge's calls (set_stock, add_mod, remove_mod, mods, tick, check, version, build, info) or init (load the site's
 // catalog and its cores) or add_catalog_mod (add a package the catalog lists). The worker answers { id, log } for each

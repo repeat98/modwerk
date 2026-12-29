@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { once } from 'node:events'
+import { statSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Bench, device, requestServer, shareBench } from './usb-bench.mjs'
+import { Bench, device, listenRequests, requestServer, shareBench } from './usb-bench.mjs'
 
 const deferred = () => {
   let resolve
@@ -134,8 +135,9 @@ describe('a shared bench (test plan T1: the frontend MCP beside the development 
     try {
       expect(await device(client).controlTransferOut(setup(22), new Uint8Array([1, 2]))).toEqual({ status: 'stall', bytesWritten: 0 })
       await expect(client.command('reset')).rejects.toThrow(/err reset outside a control transfer/)
-      const raw = createConnection(path)
-      await once(raw, 'connect')
+      const peer = new Bench(path)
+      await peer.ready()
+      const raw = peer.socket
       raw.write(setupLine(0xc1, 7, 8) + '\n')
       await new Promise(resolve => setTimeout(resolve, 50))
       raw.destroy()
@@ -163,5 +165,24 @@ describe('device serve\'s request socket', () => {
       expect(await ask(port, 'do second')).toBe('done do second\n')
       expect(answered).toEqual(['do first', 'do second'])
     } finally { server.close() }
+  })
+  // The documented Windows session (MODWERK_DEV_SOCKET=47812): serve ended on a chmod of "47812", after listening on every interface.
+  it('serves on a port number, to this computer only', async () => {
+    const free = requestServer(() => {}).listen(0, '127.0.0.1')
+    await once(free, 'listening')
+    const { port } = free.address()
+    await new Promise(resolve => free.close(resolve))
+    const server = listenRequests(requestServer((request, reply) => reply('done ' + request + '\n')), String(port))
+    await once(server, 'listening')
+    try {
+      expect(server.address()).toMatchObject({ address: '127.0.0.1', port })
+      expect(await ask(port, 'ui')).toBe('done ui\n')
+    } finally { server.close() }
+  })
+  it.skipIf(process.platform === 'win32')('serves on a Unix socket only this user can open', async () => {
+    const path = join(tmpdir(), `modwerk-serve-${process.pid}-${Math.random().toString(16).slice(2)}.sock`)
+    const server = listenRequests(requestServer(() => {}), path)
+    await once(server, 'listening')
+    try { expect(statSync(path).mode & 0o777).toBe(0o600) } finally { server.close() }
   })
 })

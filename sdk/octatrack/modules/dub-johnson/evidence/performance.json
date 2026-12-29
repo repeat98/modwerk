@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "dub-johnson",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "002c070425850a04b57cefce8b251fcc42614cdbc72679bd0eb2b4a73d85a0e1",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": 152,
+    "measured": 167,
+    "instancesPerCore": 4,
+    "method": "The assembled inner loop spans 262 words. Alternate samples skip 221 words. Counting even untaken branches in each half gives 151.5 words per sample before setup, rounded up to 152. The dsp_host meter counted 129.3 to 146.6 instructions unsplit and up to 167 split. perf.py used noise across 4,096 blocks on a synthetic stream at 120 and 300 BPM, defaults, high controls for each mode and moving controls with jumps every 37 blocks, unsplit and split at positions 1 to 15. All 160 cases include setup and gate decisions. Chip stalls are outside this model."
+  },
+  "stock": {
+    "comparator": "SPRING REV",
+    "comparatorWorst": 314.19,
+    "dearestWorst": 330.94,
+    "baseline": "E-Verb's record (perf.py bench on the original image), as Glitchbox cites it: SPRING REV, the cost target for new FX, worst 314.19 with trig splits (257.50 unsplit); DJ EQ, the dearest stock effect, 330.94 (293.38 unsplit), through fixed, moving and trig-split-1-15 cases. Not re-run for Dub Johnson; its own cases match those.",
+    "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+    "justification": "A filtered feedback loop reads and writes the track delay line. Spring is the SDK budget reference. Dub reached 167 instructions per sample under modulation and splits, 53% of the recorded 314.19 for Spring."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": 3,
+    "lockedSlots": 12,
+    "seconds": 2,
+    "guard": true,
+    "dirty": true,
+    "clobbers": 0,
+    "hangs": 0,
+    "method": "Eight instances in dsp_host on two synthetic cores, four each. Two seconds of eight independent stems then two seconds of silence. Noise bursts, full-scale square, 20 Hz to 20 kHz sweep, noise, impulses, DC steps, silence and a chord. All twelve controls swept each block and jumped every 37 blocks, split at 1, 3, 7, 8, 12 and 15 on six instances. Stream position fixed at step 16. Guard 0x4000 with shared guard and dirty 0x5a. The synthetic allocator shares a ring and the harness writes a word at core 1 position 2. Peaks of 668.0 and 623.8, no stray writes or clobbers. This stresses addresses and control changes. Hardware admission and track isolation are separate tests."
+  }
+}

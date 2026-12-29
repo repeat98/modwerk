@@ -13,6 +13,8 @@ coverage/
 # User firmware and captures must never enter source control.
 *.bin
 *.syx
+# The complete package contains the licensed program bank. Only the engine is public source output.
+/public/digitakt-ii-modules/midiverb/*.mwrm
 *.zip
 *.wav
 firmware/
@@ -59,6 +61,7 @@ docs/HANDOFF-*.md
 # Generated from module folders and src/community/module-changelogs/ by npm ci (prepare) and npm run check.
 # Committing them made every module PR edit the same lines.
 src/catalog/machine-modules.json
+src/catalog/module-machines.json
 src/community/module-changelogs.json
 vendor/elekloader/catalog/catalog.json
 desktop/dist/

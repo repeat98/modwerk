@@ -3,14 +3,14 @@ import { expect, it } from 'vitest'
 import { HARD_CAP, earlierReviews, plan } from './lanes.mjs'
 
 const pr = (number, extra = {}) => ({ number, head: 'a' + number, draft: false, checks: 'green', comments: 0, labels: [], waitingRuns: 0, updated: '2026-11-25T10:00:00Z', ...extra })
-const quietWorld = { prs: [], issues: [], threads: [], rooms: [], forum: [], shouts: [] }
+const quietWorld = { prs: [], issues: [], threads: [], rooms: [] }
 const now = Date.parse('2026-11-26T07:00:00Z')
 
 it('gives changed pull requests to the hard lane and everything else that changed to the light lane', () => {
   const world = { ...quietWorld, prs: [pr(1)], issues: [{ number: 9, comments: 1, labels: [] }], rooms: [{ id: 'r1', last: 'm1' }] }
   const first = plan({ ...world, now })
   expect(first.hard).toEqual([1])
-  expect(first.light).toMatchObject({ issues: [9], discord: ['r1'], board: [], forum: [] })
+  expect(first.light).toMatchObject({ issues: [9], discord: ['r1'], board: [] })
   // Nothing changed since: no lane has work, so no model starts.
   expect(plan({ ...world, seen: first.items, now })).toMatchObject({ hard: [], light: null })
   const next = plan({ ...world, prs: [pr(1, { head: 'b1' })], seen: first.items, now })

@@ -1,10 +1,10 @@
 {
   "kind": "owner-approved-update",
   "id": "synth",
-  "version": "0.1.6-experimental",
-  "sourceSha256": "0de5392be29d18bc20a2220d6f0748e038b5fdc804951b87d777d0cd414968b5",
+  "version": "0.1.7-experimental",
+  "sourceSha256": "422576bad29aa0a399810851b0f187f3ae4b1d52fcf7bc387a577f57e47b7781",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-09",
+  "approvedOn": "2026-12-20",
   "waived": [
     "current-build-hardware",
     "chip-worst-case-cycles",
@@ -12,7 +12,7 @@
     "release-documentation",
     "release-cost"
   ],
-  "ownerStatement": "On 9 December 2026 repeat98 was asked “Approve FM Synth 0.1.6-experimental as a scoped release with those five waivers?” (current-build hardware, chip worst-case cycles, memory bounds, release documentation and release-cost), after reading what ran on the unit and what did not, and answered “yes, approved with those five waivers”.",
-  "reason": "Base 0.8.6 owns FM Synth’s 22 engine sites as hooks 69 to 90, so the published 0.1.5 package 791e26c5 is refused there (loader refusal 9) and stops a member’s whole sync (#2846, #2844). 0.1.6 is the same engine source in the subscribing form, with the LIST flag on the machine row (#1578) and a CPU price of 10. Its USB package is 232db5f4 (public/octatrack-modules/synth/0.1.6-experimental.mwrm). The owner approved it as cef807f6 with a price of 6; later runs the same day read up to 8.4 points for a track, so the price byte became 10 and nothing else changed. On 9 December 2026 cef807f6 ran on the owner’s MKII on the 0.8.6 development twin 2b383411 in rolled-back trials (TESTING.md): device:test passed (self-test, FM SYNTH on T1 and T5, twelve Part switches, no crash, stall or skipped track), a track added 5.0 points of mean frame time in that run, and a double press of the track key opened the machine list. Not run: listening, MIDI and live recording, and a Keep with a power cycle. After the approval the test procedure ran on 232db5f4 (TESTING.md: the scripted pass and a 7-minute soak passed) and its frame-cost curve was read (evidence/frame-cost.json: first 14.2, each 4.2; four FM tracks take the medium pattern to 104.4 % of a frame) and the seven rest declarations of the sites the base now owns left runtime.json; the source hash here moved with those two files and evidence/performance.json only, the package is unchanged. Release-cost is waived because its first track takes the medium pattern to 102 % of a frame, past 100 %; admitted alone there it read 102.4 % with no frame dropped and no stall. A track that has played keeps its cost while silent (#2030).",
+  "ownerStatement": "On 20 December 2026 repeat98 approved this revision of FM Synth 0.1.7-experimental (#2729). “Yes, I approve the same five exceptions for FM Synth build 843bae95. You can bring it live once the checks pass.”",
+  "reason": "The USB package 843bae95d77c04f15220e06cc4e394fe5647cd1c42bc55d5085c0489b62a865e improves bass attacks and stops rendering silent voices after STOP or pause (#2030). On 19 December 2026 the MKII ran it from RAM on the 0.8.8 development twin 0710d272. With HOLD and REL at INF, T1 peaked at 0.0% after one STOP for mono and four voices. CPU averaged 47.23% and 52.47% playing and 40.52% and 40.49% stopped. See TESTING.md for the matched MAIN recordings, residual FLEX controls and USB Audio muting. These trials leave full hardware qualification including MIDI stress and persistence open. Worst-case chip cycles and complete memory bounds remain unknown. The unchanged pages retain 0.1.2 captures. The release-cost exception covers the earlier 0.1.7 medium-pattern result of 111.3% for the first instance. That curve predates this revision. The price remains 12 and these trials do not establish worst-case headroom.",
   "retainedUiVersion": "0.1.2-experimental"
 }

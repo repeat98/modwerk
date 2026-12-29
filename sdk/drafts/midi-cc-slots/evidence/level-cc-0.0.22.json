@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "version": "0.0.22-experimental",
+  "packageSha256": "987efdcab600914dc6aec21644fbf2b076185b53b6d11bc06e3343d73dad3fff",
+  "packageBytes": 37536,
+  "imageBytes": 32484,
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "hardware": "not tested",
+  "nativeEmulator": {
+    "result": "passed",
+    "scope": "ColdFire/UI/UART; DSP and frame interrupts disabled",
+    "entry": "standard USB base, MWST card restoration, native TEST/TRIAL files",
+    "writes": "panel input and normal native/profile saves on disposable scratch card only; no code/state injection",
+    "checks": [
+      "LEVEL press/release in SRC SETUP opens CC selector",
+      "assignment/confirmation sends no CC; exact B5 4A 01 on first turn",
+      "upper/lower clamps and no duplicates at limits",
+      "FUNC pass-through, OFF track isolation and cancelled assignment",
+      "all five MIDI parameter pages send, their SETUP windows retain stock input",
+      "audio track and stock SAVE PROJECT confirmation do not change assigned LEVEL value",
+      "fresh process restores CC74 and last value 5; first turn sends B5 4A 06"
+    ],
+    "verificationScriptSha256": "61a42356031c26325f99e58df0952dfc72bb099cf2c87d4a4bb51c436e40c389",
+    "emulatorSha256": "64b68b9af46df3434b3c77ba431fdf1bcd9cf27364001f87c00afe72ebcaeecc",
+    "rtosAdapter": "stock RTOS gates byte-identical, serial negative control included; read-only UART TX command added to current native main"
+  },
+  "host": {
+    "levelTests": 6,
+    "nameStorageRegressions": 3,
+    "bankLoadRegressions": 8,
+    "localSiteTests": 12,
+    "typecheck": "passed",
+    "loader": "prepare/publish/Undo/reinstall/removal/full reclamation passed",
+    "stockGuardsAndOwnership": "passed",
+    "stockFree16ByteScan": "passed"
+  },
+  "notTested": [
+    "physical MIDI, playback/audio, performance/stack on hardware, physical Keep/Undo/restart for this version",
+    "native emulator Save to New: covered by actual C file-based host test only"
+  ],
+  "legacy21Sha256": "7375975fe90f3802cfda7364606e9e1a0e1c35424c47c26eddd8028d31e8877f"
+}

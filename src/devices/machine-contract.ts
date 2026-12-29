@@ -19,7 +19,7 @@ export const MACHINE_STACK = [
   { id: 'base', title: 'Modwerk base', description: 'A base whose hooks own the sites mods share and admit each mod by its budgets.' },
   { id: 'link', title: 'USB link', description: 'The site and the developer tools identify the unit over USB and read what is installed.' },
   { id: 'flash', title: 'Setup and updates over USB', description: 'A guided first install, then base updates over USB. The maker’s recovery always restores the unit.' },
-  { id: 'loader', title: 'Loading without a reflash', description: 'Mods load for a trial, then Keep or Undo. A power cycle ends a trial.' },
+  { id: 'loader', title: 'Loading without a reflash', description: 'Install or remove mods over USB. Saved mods load again at startup.' },
   { id: 'status', title: 'Status page', description: 'The machine page shows the connected unit: its base, its mods and its load.' },
   { id: 'diagnostics', title: 'Diagnostics', description: 'Load meters, self-test results and the unit’s log, shared only with consent.' },
   { id: 'tools', title: 'Device tools', description: 'A coding agent drives the connected unit through the developer MCP’s device tools.' },

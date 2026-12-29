@@ -5,6 +5,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dt2RuntimePin } from './digitakt-ii-runtime-pin.mjs'
 import { requireSynthRelease } from './synth-release.mjs'
 import { requireRetainedEvidence } from './retained-evidence.mjs'
 import { requireModuleQualificationForPublication, requireModuleUiForPublication } from '../src/catalog/module-contract.ts'
@@ -253,7 +254,7 @@ export function testingVersionProblem({ root, base, snapshot }) {
 }
 
 /** Every new version, first release or update, goes through docs/TEST_PROCEDURE.md (owner, 26 November 2026): its TESTING.md holds the
- * record of `npm run test:procedure -- <id>`, and for an Octatrack module the shipped package's SHA-256, so the record is of the build
+ * record of `npm run test:procedure -- <id>`, and for Octatrack and Digitakt II the shipped package's SHA-256, so the record is of the build
  * that ships. Five of the ten Octatrack releases before this had only a typed "Tested on a unit" line. Drafts in sdk/drafts/ ship nothing. */
 export function procedureRecordProblem({ root, base, snapshot }) {
   const problems = [], see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
@@ -261,7 +262,16 @@ export function procedureRecordProblem({ root, base, snapshot }) {
     if (folder.startsWith('sdk/drafts/')) continue
     const id = folder.split('/').at(-1)
     if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) { problems.push(folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.'); continue }
-    // shortcut: only an Octatrack package has a fixed path here, so other machines' records are not matched to a package; add theirs when they commit one.
+    const machine = folder.split('/')[1]
+    if (machine === 'digitakt-ii') {
+      try {
+        const { path, sha256, exportSha } = dt2RuntimePin(root, id, version)
+        if (!text.includes(sha256.slice(0, 12)) || !text.includes(exportSha.slice(0, 12)))
+          problems.push(folder + '/TESTING.md must name the Digitakt II download ' + sha256.slice(0, 12) + ' and its export ' + path + ' (' + exportSha.slice(0, 12) + ').')
+      } catch (error) { problems.push(folder + ': ' + error.message) }
+      continue
+    }
+    if (machine !== 'octatrack') continue
     const pkg = resolve(root, 'public/octatrack-modules', id, version + '.mwrm')
     const sha = (() => { try { return createHash('sha256').update(readFileSync(pkg)).digest('hex') } catch { return null } })()
     if (sha && !text.includes(sha.slice(0, 8))) problems.push(folder + '/TESTING.md does not name the package that ships, public/octatrack-modules/' + id + '/' + version + '.mwrm (SHA-256 ' + sha.slice(0, 12) + '…), so its test procedure record is of another build.')

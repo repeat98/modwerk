@@ -6,7 +6,7 @@
 
 No firmware is read: the harness is sdk/octatrack/tools/dsp_gate.py, a synthetic image and dsp_host, whose
 allocator hands the instance Y:$4000 (an FX2-sized slot). Knobs arrive as value << 16; MODE is slot 6 (bits 16-23
-of r6+$c); the tempo word, tempo24 << 8, is r6+$13 and the trig word r6+$12 (negative in a trig's frame). What
+of r6+$c); the tempo word, tempo24 << 8, is r6+$13 and the trig word r6+$12 (bit 15 in a trig's frame). What
 this cannot see: the composed image, the real dispatcher and allocator, the panel and the sound on a unit.
 
 Gates:
@@ -23,6 +23,7 @@ Gates:
 """
 import pathlib
 import re
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -43,7 +44,7 @@ import reference as R  # noqa: E402
 SOURCE = HERE / "engine.asm"
 STATE_LAST = 0x5f
 NAMES = {n.lower(): i for i, n in enumerate(R.KNOBS)}
-TRIG = 0x800000     # the trig word: bit 15 of the frame record's halfword, published << 8
+TRIG = 0x008000     # bit 15 of the DSP word at FX2 r6+$12, as measured for SHRED
 
 
 def knobs(base=R.DEFAULTS, **kw):
@@ -64,6 +65,50 @@ def words(bpm, trig=False):
     return dict(pwords=[(0, k, v) for k, v in raw.items()], raw=raw)
 
 
+def panel_cases(work, asm, gate):
+    """Compare the LCD's actual pixels against the audio model over several passes."""
+    exe = work / "panel_test"
+    subprocess.run(["cc", "-std=c99", "-O2", str(HERE / "panel_test.c"), "-o", str(exe)], check=True)
+    queries, expected = [], bytearray()
+    for mode in range(3):
+        for length in (*range(1, 65), 65, 99, 100, 127):
+            for size in range(6):
+                duration = (length + size * 3) % 8
+                d, m = R.SIZE_DM[size]
+                seed, dens, vary = (length * 13 + size) & 127, (0, 32, 127, 92, 75, 43)[size], (length*5) & 127
+                row = knobs(mode=mode+3, swap=length, seed=seed, dens=dens, size=size, len=duration, vary=vary)
+                model = R.Model()
+                model.call([(100, 100)]*16, R.pblock(row, {0x13: tempo(120)}), stopped=1)
+                x = model.x
+                for _ in range(3):
+                    # The step boundary itself advances one tick before deciding.
+                    carry = max(0, (x[0x11]-x[0x10])*m-x[0x25]-1) if x[0xf] else 0
+                    queries.append(f"{length} {seed} {dens} {mode} {size} {duration} {vary} {carry}\n")
+                    for i in range(length):
+                        x[9] = i
+                        model.tick(True)
+                        expected.append(int(x[0xf] and x[0x10] == x[0x25] == 0))
+                        for _ in range(d-1):
+                            model.tick(False)
+    actual = subprocess.check_output([exe], input="".join(queries).encode())
+    gate(f"FX2 map matches {len(expected)} event decisions including carry across wraps", actual == expected)
+
+    # Route the stream output to the dry right word. At 300 BPM a step is
+    # 2205 samples. Four-step repeats over STPS 3 leave 0,1,2,3 ticks across
+    # successive wraps. The first call holds STOP. The stream lags one call.
+    lane = asm.image(x={0x207: 0, **{0x7fb1+4*k: 0x80 for k in range(16)},
+                        **{0x7fb2+4*k: 0x81 for k in range(16)}}, name="position")
+    row = knobs(mode=3, dens=127, vary=0, size=4, len=0, mix=0, swap=3)
+    left = [0x100001] + [0x100000]*(16*5000-1)
+    sig = G.Instance(left, [0]*len(left), knobs=row)
+    l, r = G.run(asm, [sig], image=lane, pwords=words(300)["pwords"]).outputs[0]
+    stream = r[::16]
+    changes = [(i, w) for i, w in enumerate(stream) if i >= 2 and stream[i-1] != w]
+    want = [(2+(i*2205+15)//16, i%3+1+256*((i//3)%4)) for i in range(37)]
+    gate("LCD stream follows 37 steps, writes one halfword only", changes == want and l == left and
+         all(not a for i,a in enumerate(r) if i%16), str(changes[:5]))
+
+
 def main():
     G.require_tools(HERE)
     gate = G.Gates("scat-johnson")
@@ -76,6 +121,8 @@ def main():
             for path in G.render_fx_audit(asm, plan, renders, knobs(R.DEAREST, mode=m)):
                 print(path.name, flush=True)
             return
+
+        panel_cases(work, asm, gate)
 
         # 1. decodes as written
         problems = G.trap_problems(asm, forms=("x0,y1",))
@@ -113,6 +160,18 @@ def main():
         for m, mname in enumerate(R.MODE_NAMES):
             meters[mname] = same(f"2 {mname} at a dense setting, 120 BPM", G.Instance(tl, nl, knobs=knobs(dense, mode=m)),
                                  **words(120)).meter
+        # A step mode with STPS 0/16 must sound exactly like its original
+        # counterpart without SWAP. Exercise loops shorter than LEN as well.
+        for mode in range(3):
+            old = knobs(dense, mode=mode, swap=0)
+            expected = G.run(asm, [G.Instance(tl, nl, knobs=old)], pwords=words(120)["pwords"]).outputs[0]
+            for length in (0, 16):
+                row = knobs(old, mode=mode+3, swap=length)
+                result = G.run(asm, [G.Instance(tl, nl, knobs=row)], pwords=words(120)["pwords"])
+                gate.same(f"STPS {length} matches {R.MODE_NAMES[mode]} with SWAP 0", result.outputs[0], expected)
+        for length in (1, 7, 15, 23, 64, 127):
+            row = knobs(dense, mode=5, swap=length, dens=52, len=0, size=0)
+            same(f"F.STP {length} steps, 300 BPM", G.Instance(tl, nr, knobs=row), **words(300))
         for bpm in (90, 120, 174):
             same(f"2 the defaults at {bpm} BPM", G.Instance(nl, nr, knobs=R.DEFAULTS), **words(bpm))
         for s, sname in enumerate(R.SIZE_LABELS):
@@ -156,6 +215,51 @@ def main():
             w = words(120, trig=trig)
             r = G.run(asm, [G.Instance(left, sr, knobs=row)], image=lane, pwords=w["pwords"], tag="lane")
             gate.same(name, r.outputs[0], R.render(left, sr, {0: row}, raw=w["raw"], stream=stream)[:2])
+
+        # An audible boundary in the actual DSP, independent of the model. With one silent
+        # channel each mono repeat ducks the other. At full density and minimum LEN
+        # it begins two steps after PLAY, then every four. Only the first block is
+        # stopped. No further trigs can hide a clock that loses a fraction each tick.
+        frames = 16 * 20000
+        level = 1 << 20
+        left = [level + 1] + [level] * (frames - 1)
+        row = knobs(dens=127, size=4, len=0, vary=0, mix=127)
+        sig = G.Instance(left, [0] * frames, knobs=row)
+        wave = G.run(asm, [sig], image=lane, pwords=words(134)["pwords"], tag="grid").outputs[0][0]
+        edges = [i for i in range(1, frames) if wave[i] < level * .99 <= wave[i - 1]]
+        # Round each absolute deadline down to a sample, then up to the next dispatch.
+        due = [16 + ((k * 15 * G.FS // 134 + 15) // 16) * 16 for k in range(2, 66, 4)]
+        gate("2 134 BPM, continuous loop: every repeat lands in the correct DSP block",
+             edges == due, str([i - j for i, j in zip(edges, due)]))
+
+        # A late first hit on a loop track must move the following boundaries by
+        # the same amount, even when PLAY arrived first. Use the actual frame bit
+        # and a nonzero sample offset in a split call. Count ticks, not gated hits.
+        for size, d in ((0, 4), (2, 3), (4, 1)):
+            model = R.Model()
+            p = R.pblock(knobs(size=size, dens=0), {0x13: tempo(134)})
+            model.call([(0, 0)] * 16, p, stopped=1)
+            for _ in range(25):
+                model.call([(0, 0)] * 16, p, stopped=0)
+            hit = {**p, 0x12: 0x008500}
+            model.call([(0, 0)] * 5, hit, a=0)
+            model.call([(0, 0)] * 11, hit, a=1)
+            deadlines = []
+            model.tick = lambda step: deadlines.append(sample)
+            calls = range(11, 40 * G.FS, 16)
+            for sample in calls:
+                model.call([(0, 0)] * 16, p)
+            # Derive the number of expected ticks independently. A clock that
+            # stops early can still agree with a prefix of the expected sequence.
+            want = []
+            while True:
+                due = (len(want) + 1) * 15 * G.FS // (134 * d)
+                if due > calls[-1]:
+                    break
+                want.append(due)
+            gate(f"3 {d} ticks per step after a late trig: every tick within one call for 40 seconds",
+                 len(deadlines) == len(want) and all(0 <= got - due < 16 for got, due in zip(deadlines, want)),
+                 f"{len(deadlines)} of {len(want)} expected ticks")
 
         bps = G.FS / 16
         twice = flagged(sl, lambda b: 1.5 * bps <= b < 2.2 * bps or 3.7 * bps <= b < 3.76 * bps)

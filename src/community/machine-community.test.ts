@@ -84,16 +84,17 @@ describe('machine-aware community',()=>{
     expect(sharedConfiguration(old)).toEqual(old)
     for(const extra of [{firmware:'untrusted bytes'},{device:'analog-rytm'},{device:'digitakt'},{moduleVersions:{}}])expect(()=>sharedConfiguration({...old,...extra})).toThrow()
   }))
-  it('accepts structured reports for both new machines without pretending they have Octatrack logs',()=>withDigitoneTwin(async()=>{
+  it('accepts structured reports for every new machine without pretending they have Octatrack logs',()=>withDigitoneTwin(async()=>{
     const {call,member}=await fixture(),reporter=await member()
-    for(const [machine,model,os] of [['digitakt','mk1','1.53'],['digitone','mk1','1.44']]){
-      const report={...details,context:{...context,machine,model,os},maintainerSharing:true}
-      const result=await call('/modules/'+machine+'-digiperform/issues','POST',report,reporter.token)
+    // Digitakt II has no variants, so its model is the machine name; its reports were refused until 14 Dec 2026.
+    for(const [machine,model,os,module] of [['digitakt','mk1','1.53','digiperform'],['digitone','mk1','1.44','digiperform'],['digitakt-ii','Digitakt II','1.17','chord-arp']]){
+      const report={...details,context:{...context,machine,model,os,modules:[{id:module,version:'0.1.1-experimental'}]},maintainerSharing:true}
+      const result=await call('/modules/'+machine+'-'+module+'/issues','POST',report,reporter.token)
       expect(await result.clone().json()).not.toHaveProperty('error');expect(result.status).toBe(201)
-      for(const extra of [{log:'untrusted bytes'},{firmware:'bytes'},{logMissing:{reason:'other'}},{context:{...report.context,machine:'octatrack'}},{context:{...report.context,modules:[{id:'miniverb',version:'0.1.0'}]}},{context:{...report.context,modules:[]}},{context:{...report.context,os:'99.99'}},{context:{...report.context,keepStockFx2:true}}])expect((await call('/modules/'+machine+'-digiperform/issues','POST',{...report,...extra},reporter.token)).status).toBe(400)
+      for(const extra of [{log:'untrusted bytes'},{firmware:'bytes'},{logMissing:{reason:'other'}},{context:{...report.context,machine:'octatrack'}},{context:{...report.context,modules:[{id:'miniverb',version:'0.1.0'}]}},{context:{...report.context,modules:[]}},{context:{...report.context,os:'99.99'}},{context:{...report.context,keepStockFx2:true}}])expect((await call('/modules/'+machine+'-'+module+'/issues','POST',{...report,...extra},reporter.token)).status).toBe(400)
     }
     expect((await call('/modules/miniverb/issues','POST',{...details,context},reporter.token)).status).toBe(400)
-    const mine=await(await call('/issues/mine','GET',undefined,reporter.token)).json();expect(mine).toHaveLength(2)
+    const mine=await(await call('/issues/mine','GET',undefined,reporter.token)).json();expect(mine).toHaveLength(3)
     expect(mine.every((report:{maintainer_sharing:number})=>report.maintainer_sharing===1)).toBe(true)
   }))
   it('refuses a member past their report limit before counting the address or the site',async()=>{

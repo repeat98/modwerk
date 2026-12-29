@@ -1,0 +1,265 @@
+{
+ "engine": "0.1.1-experimental",
+ "renders": {
+  "defaults to dear BAL 1": [
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "9e0994684adafbb8",
+   "3459ebf198b5bc43",
+   "3459ebf198b5bc43",
+   "771e3e6e8979aefd",
+   "b1f9f3a5c7343a20"
+  ],
+  "defaults BAL 126 to dear REL 1": [
+   "f7c9085e1526bdd6",
+   "86b34adb4b5cf23f",
+   "83902afce9d4fd05",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "d4d31e2ea4fab523",
+   "0e725f4604e8d4b8",
+   "3f25f6b6c3b4dbd0"
+  ],
+  "defaults REL 126 to dear COLR 1": [
+   "3459ebf198b5bc43",
+   "17d9c6c801628277",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "0e725f4604e8d4b8",
+   "7522b38676293278"
+  ],
+  "defaults COLR 126 to dear HPF 1": [
+   "3459ebf198b5bc43",
+   "718d5037f994939a",
+   "3459ebf198b5bc43",
+   "1e98e1707427459b",
+   "3459ebf198b5bc43",
+   "9902dfdbe6ef4656",
+   "0e725f4604e8d4b8",
+   "451c9d4bfa63c33e"
+  ],
+  "defaults HPF 126 to dear DRV 1": [
+   "3459ebf198b5bc43",
+   "0a127cbaea6a3043",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "1ec841d5efd0bee2",
+   "0e725f4604e8d4b8",
+   "b52e8016eafc9158"
+  ],
+  "defaults DRV 126 to dear FDBK 1": [
+   "3459ebf198b5bc43",
+   "07767c905af3acf7",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "b4b339a07502ccec",
+   "0e725f4604e8d4b8",
+   "4ca82a0c653c3a7e"
+  ],
+  "defaults FDBK 126 to dear MODE 1": [
+   "3459ebf198b5bc43",
+   "ff187137bf07f4a7",
+   "3459ebf198b5bc43",
+   "81a4122f94bbdab1",
+   "3459ebf198b5bc43",
+   "658ca13eeb88daf0",
+   "0e725f4604e8d4b8",
+   "8ecb6f7e10b7c1e1"
+  ],
+  "defaults MODE 2 to dear ATK 126": [
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "0e725f4604e8d4b8",
+   "04239146b2c50577"
+  ],
+  "defaults ATK 127 to dear WID 126": [
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "5b5363414c7244e7",
+   "3459ebf198b5bc43",
+   "154b4eecee21fec0",
+   "0e725f4604e8d4b8",
+   "1416e1e99868ef29"
+  ],
+  "defaults WID 127 to dear SRC 1": [
+   "3459ebf198b5bc43",
+   "899618c5f2537d33",
+   "3459ebf198b5bc43",
+   "04239146b2c50577",
+   "3459ebf198b5bc43",
+   "f41d81a450d51a4a"
+  ],
+  "split 0, knobs that jump": [
+   "68f009819732d6a5",
+   "8830359928991b11",
+   "c72805192ed9efbd",
+   "79b24d9cc15919b5"
+  ],
+  "split 1, knobs that jump": [
+   "d1b38882459eb4fc",
+   "b9c1344872e961ef",
+   "7a1a89ef98b02c5b",
+   "9658d958494fb84b"
+  ],
+  "split 2, knobs that jump": [
+   "5820d5ecba265e6b",
+   "39dac6c0d627434a",
+   "7031a0460194aee1",
+   "709016fed7ec1fd4"
+  ],
+  "split 3, knobs that jump": [
+   "7970be74534741b4",
+   "4fc488d3bb283aac",
+   "41ca454f439cf7db",
+   "d8c1ab53f855e8aa"
+  ],
+  "split 4, knobs that jump": [
+   "c8dd11bf40c465c0",
+   "10e42debf0b62ab4",
+   "a9f351b51a8ed3ef",
+   "5464e5914498dea3"
+  ],
+  "split 5, knobs that jump": [
+   "2b145add9fc5cb5e",
+   "56c17716e25ee468",
+   "1ced8782f0f31548",
+   "6d2cec5b8d95d119"
+  ],
+  "split 6, knobs that jump": [
+   "e6b30a7c10fd19fc",
+   "fe3c3f905478c71c",
+   "8256e9a34a106e7b",
+   "718f69ff5d6b71aa"
+  ],
+  "split 7, knobs that jump": [
+   "c95857e7bd49f511",
+   "de94beccda774c10",
+   "054991845e0ba47a",
+   "ea6e47d3c91b6619"
+  ],
+  "split 8, knobs that jump": [
+   "672537c880ce204f",
+   "e7e3a241c830910d",
+   "950a4835ee1692cd",
+   "ed038f4167f104b1"
+  ],
+  "split 9, knobs that jump": [
+   "595c19e08c966c6c",
+   "14d4a163937b48e6",
+   "aae2babcaf7eac82",
+   "591a28728cbcd7ba"
+  ],
+  "split 10, knobs that jump": [
+   "de239c64663ff36a",
+   "9cd2fd9fa3b2c242",
+   "a3b280dc03487d43",
+   "6ced5c801f556810"
+  ],
+  "split 11, knobs that jump": [
+   "4b22e7014dfddeaa",
+   "73ce6c35fcd2b8b8",
+   "23ae23bd43341d3f",
+   "923ff0d9b6407127"
+  ],
+  "split 12, knobs that jump": [
+   "aeb3e1f31859ab47",
+   "f2a8dcc71e2f1580",
+   "9f4960106ef35e9d",
+   "f7ca4497b26d9f09"
+  ],
+  "split 13, knobs that jump": [
+   "c60a772b7c8fb978",
+   "8d96ed1afc14bbc1",
+   "5f2e4e6d610926fe",
+   "fbe3a91bdd01e515"
+  ],
+  "split 14, knobs that jump": [
+   "d25f9adccf302dc1",
+   "51a16376473f2a86",
+   "d8cdafbda81cfc53",
+   "cc0a7c09d18a937f"
+  ],
+  "split 15, knobs that jump": [
+   "136f3d145b13d68f",
+   "87a29bbcace6deec",
+   "09cd65cf9d938627",
+   "9855c4e77b8edaf1"
+  ],
+  "ramps": [
+   "39f475ea02004c18",
+   "a7e5dcca1d2cde17"
+  ],
+  "silence": [
+   "5c9b37300155c1f3",
+   "9583b73e872ae1df",
+   "5c9b37300155c1f3",
+   "5c9b37300155c1f3"
+  ],
+  "full-scale square": [
+   "a526e03995e38f01",
+   "ce659559aed2788f",
+   "ca4490c9390b68d6",
+   "b9abb942994c6747"
+  ],
+  "clicks": [
+   "3f4b4a4607d885cc",
+   "39980c0e469e3455",
+   "bf4384ca8b51a1f7",
+   "3058e010ba792582"
+  ],
+  "a burst, then silence": [
+   "e80337519159b96a",
+   "55d6be704b390978",
+   "f8c5be29f29dc70a",
+   "51b66bbf4b476817"
+  ],
+  "DC": [
+   "ef8d85e84879e187",
+   "ea046a7726ad272d",
+   "fbd9e5720e88df7a",
+   "49072e3de4df3054"
+  ],
+  "one side": [
+   "652c712be1cc81bc",
+   "2dd5179030e41938",
+   "a22e57b96d99cb7b",
+   "faf6fc1952ff7c04"
+  ],
+  "LFO dirt": [
+   "8005468dce2f3f75",
+   "7000b11220ec49c1",
+   "2b46c30523d295cb",
+   "0e3d45696fbc43ab"
+  ],
+  "eight copies on core 0": [
+   "1cf65ff29ff92243",
+   "ec2aa6afae28769d",
+   "4d1599e098791a46",
+   "499e5124a95855fb",
+   "7d462e8f3aa46423",
+   "491c16725d43b602",
+   "125e66228a127598",
+   "ee076a174d706ce6"
+  ],
+  "eight copies on core 1": [
+   "8da1a6a5e60b790d",
+   "6789e98dc554728f",
+   "55ab89c198b860c9",
+   "b95c1dacff32ddc4",
+   "0d87dc985cf55f2d",
+   "27f4113a64bcd630",
+   "bdc1bb97b23d9d46",
+   "9a55ba6e0ff7033b"
+  ]
+ }
+}

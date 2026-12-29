@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Turn a short hit into a ringing chord. Choose the number of voices, then tune the chord and adjust its decay.",
+      "Removed a duplicate author credit (documentation only)."
+    ]
+  }
+]

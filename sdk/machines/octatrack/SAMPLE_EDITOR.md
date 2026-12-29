@@ -41,7 +41,8 @@ The target descriptor test reads the registry index instead of assuming 32.
   and row writes preserve frame/DMA interrupts. The 0.1.65 candidate briefly
   excludes level 5 only for a recorder's final state/controls/trim check and
   count store, with DMA still enabled; physical timing remains unqualified.
-  PCM analysis, playback processing and implicit saves remain out of scope.
+  Playback processing and implicit saves remain out of scope. A peak read copies
+  absolute levels on the engine task; no sample pointer leaves the base.
 - `sample_editor_menu.c` and `sample_editor_hooks.s`: native menu/selection and
   waveform-worker boundaries, built with `--sample-editor`. The beta base sets
   it; a base built without it leaves the stock editor sites alone and refuses
@@ -185,6 +186,38 @@ bounded native sample-frame pairs on engine work, using the opening's
 LEFT/RIGHT/BOTH selection, and publishes the complete table only after the
 source and owner still match. Cancelled, stale, failed or over-limit work leaves
 the old marker table intact. No module PCM pointer or callback crosses the API.
+
+## Peak reads
+
+`read` is the optional member after `replace_options`. `bytes` covers it only
+when this base provides it. An options-sized client still sees `replace_options`,
+and an ABI-1 client still sees only the prefix. The UI call arms one request of
+at most 32 peaks and returns BUSY. Each peak is the loudest of `span` frames (1
+to 4096; 1 reads single frames), and every window starts inside the captured
+trim; the last one stops at the trim end. The engine task, on the same queue as
+SNAP, reads it at most 32 pairs a job and posts the next job itself until the
+request is done, so a whole loop is a few hundred requests, not thousands of UI
+round trips. If the source is not ready, that job stops and the next UI call
+posts it again, as a SNAP analysis does. The same request later copies the peaks
+into the module. Channel 0 is the louder of the pair, 1 is left and 2 is right.
+A stale source publishes nothing; a failed read keeps only the windows it
+finished. On a MKII, one pair read per UI round trip scanned a drum loop at
+about 1% every 3 s (6 December 2026), which is why reads take windows.
+
+## Actions that ignore the tempo
+
+The base ends an action when its source changes, and the project tempo counts
+as part of the source, because a beat grid is placed from it. An LFO on the
+tempo (Tempo LFO's TMPO) or an external clock rewrites the project tempo every
+frame, so a scan by such an action never finished: on a MKII, Threshold Slices'
+page closed within a second while TMPO moved the tempo, and scanned in about
+7 s with the LFO's depth at 0 (7 December 2026). An action whose proposal comes
+from the audio, not a grid, sets `MODWERK_SAMPLE_ACTION_TEMPO_FREE` in its
+record's `flags`. The base then leaves the project tempo out of every check for
+that opening, at reads and again before YES publishes; any other change still
+ends it, and the view keeps the tempo seen at opening. A grid action leaves
+`flags` 0. A base without this flag refuses a record that sets it, so such an
+action needs this base.
 
 From stock SLICE GRID, FUNC+AED selects the first registered action. Further
 FUNC+AED presses advance through actions in registration order; from the last

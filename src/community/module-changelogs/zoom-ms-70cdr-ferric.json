@@ -1,0 +1,11 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-12-28",
+    "changes": [
+      "First release: a three-head tape echo for the MS-70CDR with wow, tape age, record level and seven head combinations.",
+      "SYNC sets the delay to a note value at the tapped tempo.",
+      "Add it to your set, sync the set from the pedal page over USB, then switch the pedal off and on."
+    ]
+  }
+]

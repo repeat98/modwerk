@@ -29,7 +29,7 @@ When a piece moves, update this table, the [recipe's table](../../../docs/MACHIN
 1. **Memory for modules.** Finish #1411's whole-gap check on 1.42. Until it passes, nothing of Modwerk's lives in SDRAM.
 2. **A core that stays.** At boot, copy the core into the gap so its code keeps running after the BSS clear. Then register the Syntakt in the shared linker table (owner review: the shared builder assumes the Digitakt's hook shape) and give the interface its first events from the located sites. After that, the base builds in the browser from the owner's own OS file.
 3. **USB link**, on development bases. It needs a core that stays. It starts with identify, status and the unit's log (diagnostics), then adds chunked writes for module packages.
-4. **Loading without a reflash.** Port the runtime loader: review, a trial in RAM, Keep, Undo.
+4. **Loading without a reflash.** Review changes, install modules and verify the saved set. Hardware tests restore the starting set.
 5. **Base updates over USB.** Two slots and at most one restart. The maker's recovery (FUNC + TRIG 4, then the stock `.syx` over MIDI DIN) stays the floor.
 6. **Device tools and the machine page.** Put the link behind the MCP's existing tools, then add the Octatrack's unit pages for the Syntakt, beta-only.
 
