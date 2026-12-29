@@ -64,3 +64,12 @@ and source labels. Verified the header at 64x, −64 and 1/16 locally.
 Software procedure and three-second USB smoke test passed.
 During the manual trial the developer reported that A and C were too
 sensitive. No explicit confirmation of the captions yet.
+
+## Encoder response
+
+Caption and encoder trials each completed 120 seconds and restored the
+11-module inventory. No crash, stall, freeze or skipped track logged.
+Three-count build SHA-256
+`b9516bd3f0d0f572b772d6e685c94f35f92c303f052323c90c3d9cbc9538fde6`.
+Host checks exercise independent residuals, reversal, reopening and large
+deltas. Developer feedback was positive and requested gain in dB.

@@ -12,6 +12,22 @@ int main(void) {
     assert(!beat_key(LEFT,1) && beat_key(TEMPO,1));
     assert(beat_key(TEMPO,0) && !beat_key(LEFT,0));
     assert(ui.open && ui.rate==3 && !beat_enc(6,1));
+    beat_enc(0,2);
+    beat_enc(2,2);
+    assert(ui.gain==0 && ui.rate==3);
+    beat_enc(0,1);
+    beat_enc(2,-1);
+    assert(ui.gain==1 && ui.rate==3);
+    beat_enc(2,-2);
+    assert(ui.rate==2);
+    beat_enc(0,127);
+    beat_enc(2,127);
+    assert(ui.gain==2 && ui.rate==3);
+    beat_enc(2,2);
+    beat_key(NO,1); beat_key(NO,0);
+    beat_key(LEFT,1); beat_key(TEMPO,1); beat_key(TEMPO,0); beat_key(LEFT,0);
+    beat_enc(2,1);
+    assert(ui.rate==3);
     pattern[0x8e53]=7;
     const unsigned speeds[]={3,4,6,8,12,24,48};
     audio[0]=INT32_MIN; audio[31]=INT32_MAX;
@@ -19,7 +35,9 @@ int main(void) {
         pattern[0x8e54]=speed;
         u32 span=2646000*speeds[speed];
         for (int rate=1; rate<=7; ++rate) {
-            beat_enc(2,rate-ui.rate);
+            for (int turn=0; turn<7 && ui.rate!=rate; ++turn)
+                beat_enc(2,rate>ui.rate ? 3 : -3);
+            assert(ui.rate==rate);
             u32 now=UINT32_MAX-400;
             for (unsigned step=0; step<65; ++step) {
                 unsigned counter=(step+1)%7;
@@ -38,14 +56,14 @@ int main(void) {
         }
     }
     pattern[0x8e54]=2; pattern[0x47]=2; pattern[0x52]=25;
-    beat_enc(2,-4);
+    for (int i=0;i<4;i++) beat_enc(2,-3);
     sample(0,0,1,1,1,pattern,audio);
     assert(grid.span==23814000);
     for (int i=1;i<=16;i++) sample(0,i*992250,1,2,i==16,pattern,audio);
     assert(grid.column>=20 && grid.column<=22);
     for (int i=17;i<=24;i++) sample(0,i*992250,1,2,0,pattern,audio);
     assert(grid.column==32);
-    beat_enc(2,-127);
+    for (int i=0;i<3;i++) beat_enc(2,-127);
     for (int i=0;i<256;i++) sample(0,0,0,0,0,pattern,audio);
     assert(valid==128 && grid.column==127);
     u8 frame[1026]={0};
@@ -53,7 +71,7 @@ int main(void) {
         beat_enc(0,127); beat_enc(1,i%2 ? -127 : 127);
         beat_draw(frame+1);
         assert(!frame[0] && !frame[1025] && frame[1+8*64+6]);
-        beat_enc(2,1);
+        beat_enc(2,3);
     }
     assert(audio_block(0,0)==0x80003190u && audio_block(7,1)==0x80003910u);
     assert(beat_enc(3,1) && ui.main_mix);

@@ -13,7 +13,7 @@ typedef struct {
 static struct {
     volatile u8 open, rate, revision, main_mix;
     u8 left, gain, tempo, no;
-    int offset;
+    int offset, gain_motion, rate_motion;
 } ui = {.rate=3};
 static Grid grid = {0};
 static volatile Peak trace[128] = {0};
@@ -26,6 +26,7 @@ int beat_key(int code, int down) {
     if (code == TEMPO && down && (ui.left || ui.open)) {
         ui.tempo = 1;
         ui.revision++;
+        ui.gain_motion = ui.rate_motion = 0;
         ui.open ^= 1;
         return 1;
     }
@@ -43,13 +44,27 @@ static int clamp(int x, int lo, int hi) {
     return x < lo ? lo : x > hi ? hi : x;
 }
 
+// Gain and time are coarse choices. Discard acceleration and partial turns
+// in the opposite direction so a quick correction never skips a setting.
+static int stepped(int *motion, int delta) {
+    if ((*motion < 0 && delta > 0) || (*motion > 0 && delta < 0)) *motion = 0;
+    *motion += delta;
+    if (*motion > -3 && *motion < 3) return 0;
+    int direction = *motion > 0 ? 1 : -1;
+    *motion = 0;
+    return direction;
+}
+
 int beat_enc(int encoder, int delta) {
     if (!ui.open || (unsigned)encoder >= 6) return 0;
-    if (encoder == 0) ui.gain = clamp(ui.gain + delta, 0, 6);
+    if (encoder == 0) ui.gain = clamp(ui.gain + stepped(&ui.gain_motion,delta), 0, 6);
     if (encoder == 1) ui.offset = clamp(ui.offset + delta, -64, 63);
     if (encoder == 2) {
-        ui.rate = clamp(ui.rate + delta, 0, 7);
-        ui.revision++;
+        int rate = clamp(ui.rate + stepped(&ui.rate_motion,delta), 0, 7);
+        if (rate != ui.rate) {
+            ui.rate = rate;
+            ui.revision++;
+        }
     }
     if (encoder == 3 && delta && ui.main_mix != (delta > 0)) {
         ui.main_mix = delta > 0;

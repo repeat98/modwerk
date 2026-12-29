@@ -11,6 +11,9 @@ Hold LEFT and tap TEMPO. Release LEFT. Press NO to close.
 - D selects the source. Turn right for MAIN, left for the selected track.
   The top right reads TRACK or MAIN. T1–T8 still identifies the timing reference.
 
+A and C move one setting per three encoder counts. A fast turn advances
+at most one setting per input event. Reversing clears partial motion.
+
 TRACK is post-FX and pre-fader. MAIN reads the stereo output buffer after
 mixing, including master-track processing. Both display the mono average. Opposite polarities can cancel.
 The trace updates in place, with no decay. STOP holds the last trace.
