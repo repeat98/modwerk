@@ -4,12 +4,12 @@
 
 USB draft SHA-256 `3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8`, 5904 bytes, ABI 9. The offline procedure passed software checks, package identification and the DSP cost model. No emulator was used.
 
-- Run `python3 -B generate.py --check` and `python3 -B verify.py` in the draft with the SDK toolchain. The host now checks entry on step six, the final swing bit under an eight-step master and continuity through odd-length loops. The DSP tests step AMT and HOLD at a fixed phase on a 4,000,000-count input. The first changed sample moves by at most 62,501 counts. Both edits reach silence. The initial cut and the first block after a wrap still pass the silence checks.
+- Run `python3 -B generate.py --check` and `python3 -B verify.py` in the module folder with the SDK toolchain. The host now checks entry on step six, the final swing bit under an eight-step master and continuity through odd-length loops. The DSP tests step AMT and HOLD at a fixed phase on a 4,000,000-count input. The first changed sample moves by at most 62,501 counts. Both edits reach silence. The initial cut and the first block after a wrap still pass the silence checks.
 - Run `python3 -B perf.py` in the same directory. See [the record](evidence/performance.json) for the phase, split and control cases. One shared 225-word program uses six X words per slot, up to 48 per core or 96 across 16 slots. No delay region. Eight simultaneous voices on one simulated core test memory and execution only. The physical unit determines how many can be admitted.
 - Stock reference from the SDK stock benchmark on both local images with a matching null stub. The additional split runs use the same source, 4096 blocks and positions 0 and 4. No audit limits changed.
 
 ```text
-npm run --silent perf:audit -- check sdk/drafts/duck/evidence/performance.json --stamp
+npm run --silent perf:audit -- check sdk/octatrack/modules/duck/evidence/performance.json --stamp
 ✓ record          dsp record for duck@0.5.0-experimental
 ✓ cycles          8 x 60 = 480 of 3120 per sample per core (15%), measured 44.9 per instance
 ✓ stock benchmark 44.9 vs COMPRESSOR 71.875 (0.62x); the dearest stock effect is 330.75
@@ -43,7 +43,7 @@ Clean revision `30c5fc79db30`, same SHA-256 as above, file `duck.mwrm`. Rebuilt 
 - Steps 6–10 passed. The empty pattern admitted eight FX2 inserts, CPU 37.7%, DSP peaks 37.8% and 46.7%. All 12 Part transitions passed.
 - Seed 243497179, 2400 MIDI operations in 122 seconds, 757 pattern changes. The test restored the mutes, T2 focus and Part 1 on A02.
 - The [single-slot measurement](evidence/cpu-price.json) found a 0.6 point frame increase in use. The [instance curve](evidence/frame-cost.json) on T1, T3, T6 and T7 measured increases of 4.0, 5.0, 5.1 and 5.7 points on A01. Admission on A02 and A01 peaked at 32.3% and 71.5% with no drops or stalls. No deliberate DSP FULL or 85% boundary test.
-- The timed test rolled back. Returning to the original base restored all twelve entries with the original set digest and no refusals. The listening and persistence checks below remain open. No project save or flash.
+- The timed test rolled back. Returning to the original base restored all twelve entries with the original set digest and no refusals. Persistence with this version remains untested. No project save or flash.
 
 ### Memory and stack
 
@@ -63,6 +63,10 @@ OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a, revision e37997f9c59d with l
 | Controls | Changed all four controls while playing. Saw all divisions, a flat dry graph at AMT 0, full cut at AMT and HOLD 100, zero times dry, overlapping release and fade, and the regular page after timeout. The final FX2 screenshots show the solo insert. |
 | Restore | Stopped on A02. All four Part pairs matched their initial hashes. Timed rollback restored the empty development inventory. The original base, twelve live modules and set digest matched the pre-boot snapshot. |
 | Limits | The tester confirmed headphone output on A01. Musical timing, click evaluation, scene recall, project persistence and restart with this version remain open. No Octatrack audio input was available on the host for MAIN/CUE dropout measurement. Short-master swing was tested on the host only. |
+
+## Author listening test, 2026-12-29
+
+On the same MKII development twin, with the same 3ee561d85568 package, the author listened on A01 with Rhodes on T2 FX2 and kick on T5. The starting settings were AMT 100, HOLD 25, REL 60 and RATE 1/4. The author liked the result and reported no more clicks. This is a listening report for this setup. No MAIN/CUE recording was made. The RAM test was stopped at the author's request. No crash, stall, freeze or skipped track was logged. All four Part pairs matched before and after the test. The original base and all twelve modules were verified after rollback.
 
 ## Earlier hardware coverage
 

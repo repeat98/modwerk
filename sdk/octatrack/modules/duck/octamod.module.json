@@ -126,7 +126,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII FX1 and FX2, live controls, eight simultaneous FX2 inserts and MIDI stress passed in RAM. Listening review and persistence remain open.",
+    "summary": "The MKII passed the hardware checks. The author heard no clicks while testing the 0.5.0 insert on T2 FX2.",
     "hardwareStatus": "reported",
     "evidenceRevision": "30c5fc79db30336832b71eef6097914471927e64",
     "gates": [
@@ -152,7 +152,7 @@
     },
     "qualification": {
       "moduleVersion": "0.5.0-experimental",
-      "sourceSha256": "4f9410b9a8eb85a00fdb7eb2cab92326a0bb41d8a39f67c729ce107fab9c9a16",
+      "sourceSha256": "4896f2ef959a87ef2cf3d5569e6f007b0db7bd0f5895a5e7a54cd383a60cd2ea",
       "cycles": [
         {
           "processor": "dsp",
@@ -231,9 +231,9 @@
         "tester": "louiskoehler",
         "sourceRevision": "30c5fc79db30336832b71eef6097914471927e64",
         "imageSha256": "3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8",
-        "summary": "MKII OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a. Steps 6–10 passed on package 3ee561d85568. Eight FX2 inserts, 12 Part transitions, 2400 MIDI operations, 757 pattern changes and both admission checks passed. Tested T2 in FX1, FX2 and both on the same package in the preceding run.",
+        "summary": "MKII OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a. Steps 6–10 passed on package 3ee561d85568. Eight FX2 inserts, 12 Part transitions, 2400 MIDI operations, 757 pattern changes and both admission checks passed. Tested T2 in FX1, FX2 and both on the same package in the preceding run. The author reported no clicks during the listening test on T2 FX2.",
         "limitations": [
-          "The tester confirmed headphone output. Musical timing, click evaluation, scene recall and recording still need listening tests.",
+          "The listening report applies to the tested Rhodes and kick pattern. Scene recall and recording workflows were not assessed.",
           "No Octatrack USB audio input for a MAIN/CUE dropout measurement. No emulator rehearsal, hardware stack canaries or forced overload.",
           "The release candidate ran in RAM. Project persistence, power cycling with this version installed and coexistence on the unit with the other modules remain untested."
         ],

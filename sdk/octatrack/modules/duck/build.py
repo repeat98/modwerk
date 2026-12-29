@@ -1,10 +1,10 @@
-"""Build the USB draft with the base stream feature declared, outside the checkout."""
+"""Build the USB package with the base stream feature declared, outside the checkout."""
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[3]
+root = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(root / "sdk/runtime/loader"))
 import abi9
 

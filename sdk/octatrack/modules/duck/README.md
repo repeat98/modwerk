@@ -50,18 +50,18 @@ The horizontal axis spans one cycle. The bottom is silence and the top is unity 
 
 The insert uses 225 DSP program words and six X words per slot, with no delay buffer. The MKII ran DUCK in FX1, FX2 and both slots on T2. Only the earlier 0.4.0 build was tested across a restart with eleven other modules. See [the test report](TESTING.md) for the exact build, coverage and limitations.
 
-### Reproduce the draft checks
+### Reproduce the checks
 
 Run from the checkout with Node 24, the cross-toolchain and DSP tools available. Keep the output outside Git.
 
 ```sh
-python3 -B sdk/drafts/duck/generate.py --check
-python3 -B sdk/drafts/duck/verify.py
-python3 -B sdk/drafts/duck/build.py ~/.modwerk/duck.mwrm
-npm run module:doctor -- --draft duck
+python3 -B sdk/octatrack/modules/duck/generate.py --check
+python3 -B sdk/octatrack/modules/duck/verify.py
+python3 -B sdk/octatrack/modules/duck/build.py ~/.modwerk/duck.mwrm
+npm run module:doctor -- duck
 ```
 
-Use build.py for the private USB package. It runs the draft builder and declares the programs feature through the SDK's ABI 9 packager, as a listed stream effect does. The plain development builder omits this feature declaration. Requires the base's per-slot stream channel. No firmware input is needed.
+Use build.py for the private USB package. It runs the development builder and declares the programs feature through the SDK’s ABI 9 packager. The plain development builder omits this feature declaration. Requires the base's per-slot stream channel. No firmware input is needed.
 
 The ColdFire callback publishes one timing word per frame through ot_dsp_effects, cached per track for dual inserts. The DSP folds eight steps to the selected rate and calculates the stereo envelope. Timing units, sequencer records and stream layout follow the MIT-licensed examples Euclid by Sam Banks and Dub Johnson by repeat98. No other module is required.
 

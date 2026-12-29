@@ -1445,6 +1445,20 @@
       "sha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6"
     },
     {
+      "id": "duck",
+      "slots": "both",
+      "cycles": 60,
+      "cyclesKind": "modeled",
+      "state": 6,
+      "buffer": 0,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "version": "0.5.0-experimental",
+      "path": "octatrack-modules/duck/0.5.0-experimental.mwrm"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,

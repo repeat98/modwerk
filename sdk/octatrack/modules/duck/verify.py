@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "octatrack/tools"))
+sys.path.insert(0, str(HERE.parents[2] / "octatrack/tools"))
 import dsp_gate as G
 
 
