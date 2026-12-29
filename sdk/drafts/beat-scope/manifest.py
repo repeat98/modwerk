@@ -6,6 +6,6 @@ MODULE = Module(
     doc="View the selected track against its sequencer grid.",
     category=Category.TRACK, author="louiskoehler", author_url="https://github.com/louiskoehler",
     proof=Proof.UNTESTED, proof_note="Experimental. See TESTING.md for coverage.",
-    linked=(Linked("unit", "modules/beat-scope/unit.s", dram=True),),
+    linked=(Linked("beat_scope", "modules/beat-scope/unit.s", dram=True),),
     gates=(Gate("modules/beat-scope/verify.py", remix_arg=False),),
 )
