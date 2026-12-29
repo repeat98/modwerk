@@ -105,3 +105,17 @@ The same 0.1.2 package passed procedure steps 6–10 at revision a57a12b29. Manu
 ### Player listening, 28 December 2026
 
 Jason reported “HANDCLAP 0.1.2 sounds the same to me” during the temporary MKII trial of package `88412c968ded` on release base 0.8.12 alongside 37 modules. The trial logged CPU at or above 90% for one second, with no fault logged. The CPU warning occurred with transport stopped, no HANDCLAP signature in the track snapshot and recent project-menu keys. The main CPU read 99.3% while DSP loads were 32.8% and 41.9%. No skipped renders were reported. Project loading is a likely explanation, but the snapshot does not identify the exact cause or measure the total duration. After Jason returned to MODTEST and stopped playback, rollback completed. The 37 live inventory entries matched the starting record byte for byte, with 37 saved and nothing missing.
+
+## 0.1.2 on the merged Octatrack development base, MKII OS 1.40C, 29 December 2026
+
+Focused RAM trial on `base/octatrack-next` revision `7f99423d821d` after PRs #3266 and #3263 merged. This covers HANDCLAP and project loading. Full base qualification and physical power cycling remain open.
+
+- Development base 9033676518a812d9, image SHA-256 `4b4ae33ab7242a5cc41cf2f0b7604821bbbf78696143e341895e59435beaa2a3`.
+- Return base 0.8.12, 369c74e1b37b6c3e, image SHA-256 `ea5809f49e86e376071a56629441cce211c7438a9cf4da260d8abd6db8985b7f`.
+- Package SHA-256 `88412c968ded377d1ad9c247db460234e8de0a9285395f94a9f42bf22201fe0f`.
+
+Procedure steps 6–10 passed on MODTEST A01 Part 1. Playback on T1 and T5 separately peaked at 5.5% and 9.0% of a frame. Triggered means exceeded quiet by 1.4 and 1.5 percentage points. The frame limit refused T3–T8 after two assignments. The diagnostic counters showed six frame-limit refusals and none from the Part budget. Under a temporarily raised allowance the cumulative peak increases for one to four instances were 6.3, 11.0, 12.4 and 13.7 points. The procedure returned to 45%. MIDI stress seed 799109247 passed 2,400 operations with 707 pattern changes.
+
+The player loaded HCTEST without modules. MISSING identified HANDCLAP. The T1 and T2 HC v1 signatures, distinct SRC and SRC SETUP settings and Part digests matched the previous isolated test. Loading HANDCLAP cleared MISSING with no change to the Part digests or controls. The working Part contained the sounds. The saved Part held FLEX defaults. Do not infer saved Part recall from this trial. A 99.4% main CPU reading occurred while stopped around project change. The timed transfer logged no fault.
+
+The player returned to MODTEST. The working and saved Part 1 digests matched the start before rollback. The release base restored all 37 modules with no refusals and the inventory matched byte for byte including handles. No flash, installation or project save. The procedure saved the clean MODTEST test Part once for reload.
