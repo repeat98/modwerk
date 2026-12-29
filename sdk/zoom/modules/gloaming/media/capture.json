@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "machine": "zoom-ms-70cdr",
   "moduleId": "gloaming",
-  "moduleVersion": "1.0.0",
-  "imageSha256": "d5b87e425e986745568b2af1448229aafa8ac7327da0ab8ef645913e86a191e2",
+  "moduleVersion": "1.2.0",
+  "imageSha256": "e81f4287d57e73ef58fd2420965967dd08c0fcb7088f71dd2314f02b2e801225",
   "firmware": "2.10",
   "captures": [
     {

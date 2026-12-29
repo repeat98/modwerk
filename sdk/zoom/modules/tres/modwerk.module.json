@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "tres",
   "name": "T-Res",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "machine": "zoom-ms-70cdr",
   "category": "effects",
   "exclusive": false,
@@ -19,7 +19,7 @@
   ],
   "source": {
     "repository": "https://github.com/repeat98/ZoomMultistompZDL",
-    "revision": "f6cd80a9edfa80a69275b62b4780d704f0620c96",
+    "revision": "15e66541b53e043b4abfa6ce4b7ebf0cfbca9a5c",
     "path": "src/custom/tres"
   },
   "presentation": {
@@ -126,6 +126,7 @@
       "It has not been compared with a Jomox T-Resonator, so nobody can say how close it comes.",
       "Turning TIME quickly over MIDI makes some audio blocks late; Ferric does the same. Whether you hear it is not tested.",
       "Its sound and loudness on the pedal were not measured, only its load.",
+      "Start with one T-Res. Two fit the MIDISTOMP budget but a test with the same processing code recorded two late audio blocks. Check your patch before playing live.",
       "Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP."
     ]
   },
@@ -136,14 +137,14 @@
       "gid": 8,
       "fxid": 445
     },
-    "effectVersion": "1.00",
-    "dspCost": 160,
+    "effectVersion": "1.02",
+    "dspCost": 145,
     "binary": {
-      "sha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
-      "bytes": 24464,
+      "sha256": "778e073c4a0f5715911b1d9dabdfa8cc0e66cf22682cd6167909a59bb304fa39",
+      "bytes": 24680,
       "release": {
         "repository": "https://github.com/repeat98/ZoomMultistompZDL",
-        "tag": "tres-1.00",
+        "tag": "tres-1.02",
         "asset": "TRES.ZDL"
       }
     },
@@ -158,39 +159,39 @@
     ]
   },
   "resources": {
-    "memoryBytes": 24464,
+    "memoryBytes": 24680,
     "fastBytes": null,
     "load": {
-      "display": "DSP 160 of 225 per patch",
+      "display": "DSP 145 of 225 per patch",
       "method": "static",
-      "conditions": "The cost T-Res declares, ten times its measured load rounded up. Average on a real MS-70CDR with MIDISTOMP 2.0.5: 9.1 % at the defaults, up to 15.6 % alone in a patch and 16.5 % behind another effect, measured on this file."
+      "conditions": "MIDISTOMP 2 allows 300 units. On an MS-70CDR with MIDISTOMP 2.0.5, T-Res averaged 18.85% CPU in slot 3 of SweepFlt → Ferric → T-Res. Order and settings affect the load."
     }
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "1.0.0",
-    "sourceSha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+    "moduleVersion": "1.2.0",
+    "sourceSha256": "778e073c4a0f5715911b1d9dabdfa8cc0e66cf22682cd6167909a59bb304fa39",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Zoom MS-70CDR",
       "release": "2.10+MIDISTOMP 2.0.5",
-      "testedOn": "2026-12-28",
+      "testedOn": "2026-12-29",
       "tester": "Jannik Aßfalg",
       "durationMinutes": null,
-      "summary": "The release file was installed over USB, read back identical and ran after a power cycle. Its DSP load was measured on the pedal in all eight programs, alone and in a chain.",
+      "summary": "The USB readback matched the release. The 297-unit chain ran at 64.97% total CPU with no new late blocks during the check. The author played the effect and reported that saved patches survived a power cycle.",
       "limitations": [
-        "MIDISTOMP 2.0.5 on Zoom's 2.10, not Zoom's 2.10 alone.",
-        "Sound and loudness on the pedal were not measured.",
-        "No signal was sent to the input while the load was measured."
+        "Tested with MIDISTOMP 2.0.5. Unmodified Zoom 2.10 was not tested.",
+        "The timing check covers one short interval at the stated settings. Other combinations can still overload the processor.",
+        "Start with one T-Res. Two fit the MIDISTOMP budget but a test with the same processing code recorded two late audio blocks. Check your patch before playing live."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The release file was installed over USB, read back identical and ran after a power cycle, and its DSP load was measured on the pedal. Its sound was checked on a computer only. The file has no code from Zoom's effects and passes Ziddle's loader check.",
+    "summary": "The compiled audio matched 1.00 in all tested settings. On the MS-70CDR, the USB readback matched and the edit buffer and 50 saved patches were restored byte for byte. The author confirmed playing 1.02 and checking saved patches after a restart.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -224,7 +225,7 @@
     {
       "path": "media/tres-screen.png",
       "kind": "screenshot",
-      "caption": "T-Res's screen",
+      "caption": "Turn CUT to move both filters together.",
       "alt": "Pedal screen of T-Res: its name beside woven threads, and the CUT, RESO and TIME dials",
       "credit": "Jannik Aßfalg",
       "license": "MIT",
@@ -232,8 +233,8 @@
       "capture": {
         "type": "emulator",
         "release": "2.10",
-        "moduleVersion": "1.0.0",
-        "imageSha256": "002514a72b7298950a5c63bfdaafb723061638f3dc2cd6cfb9c540e2b54172e8",
+        "moduleVersion": "1.2.0",
+        "imageSha256": "778e073c4a0f5715911b1d9dabdfa8cc0e66cf22682cd6167909a59bb304fa39",
         "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and T-Res alone in the patch at its defaults, page 1."
       }
     }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-29",
+    "changes": [
+      "FLNGR-21 now reserves 29 DSP units per slot, down from 30.",
+      "The audio processing and saved settings are unchanged."
+    ]
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-28",
     "changes": [

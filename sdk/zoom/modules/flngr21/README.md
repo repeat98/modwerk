@@ -4,7 +4,7 @@ Flanger for the Zoom MS-70CDR, by Jannik Aßfalg.
 
 ## Overview
 
-FLNGR-21 is a stereo BBD flanger and double tracker, voiced after the Dynacord TAM-21. Two flangers and two double trackers are joined by JET, where the two delay lines move against each other. It costs less than a third of the DSP of the pedal's TapeEcho3.
+FLNGR-21 is a stereo BBD flanger and double tracker, voiced after the Dynacord TAM-21. Two flangers and two double trackers are joined by JET, where the two delay lines move against each other.
 
 ## Controls
 
@@ -44,7 +44,7 @@ Add FLNGR-21 to your set and sync the set from the pedal page over USB, or insta
 - Not tested on the pedal: a saved patch after a power cycle.
 - The tempo was tested on MIDI clock; tapping it with the footswitch is not tested on this effect.
 - Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP.
-- DSP 30 of the patch's 225 (300 with MIDISTOMP 2).
+- DSP 29 of the patch's 225 (300 with MIDISTOMP 2).
 
 ## Tests and measurements
 
@@ -52,7 +52,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-FLNGR-21 is by Jannik Aßfalg, MIT. It is voiced after the Dynacord TAM-21 through the author's own circuit model; Dynacord has no part in it and none of its code or data is used. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/flngr21](https://github.com/repeat98/ZoomMultistompZDL/tree/e79ed1507ed71b80411489712760c5afe09d0d03/src/custom/flngr21); release: [flngr21-1.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/flngr21-1.00).
+FLNGR-21 is by Jannik Aßfalg, MIT. It is voiced after the Dynacord TAM-21 through the author's own circuit model; Dynacord has no part in it and none of its code or data is used. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/flngr21](https://github.com/repeat98/ZoomMultistompZDL/tree/515e6dd19840acfcc531194b32309583c5abb3f1/src/custom/flngr21); release: [flngr21-1.02](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/flngr21-1.02).
 
 ## Screens and audio
 
