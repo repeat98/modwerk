@@ -1,0 +1,369 @@
+| SPDX-License-Identifier: MIT
+| SPDX-FileCopyrightText: 2026 jonathanwardle1992-beep
+|
+| XFADER CUT -- MIN* and MAX* past MIN and MAX on the scenes' volumes: XLV, the
+| track level (after the effects), and AMP XVOL (before them).
+|
+| Stock's XLV (hold SCENE A or B, turn LEVEL) and XVOL (the same, AMP encoder F)
+| are MIN or MAX: a byte per scene and track (XLV Part + 5730 + scene * 10 + slot,
+| XVOL Part + 1634 + (scene * 8 + track) * 32 + 17; 0, 127, or -1 for no lock),
+| and the crossfader blends the two scenes' values. A star is the same value with
+| no blend. MIN* is stored as 1. MAX* is 126 in XLV and 119 in XVOL, where stock
+| itself leaves 126 and a little less (one click down from no lock). Stock writes
+| no 1 or 119, and its Part check (0x40002d66, 0x40002db0) corrects only values
+| under -1. The track's own XVOL must stay 127 and is never written here.
+|
+| With a star on either side, a track plays side A's value with the fader at
+| the A end, side B's at the B end, and the louder of the two in between. So
+| MAX* on A and MIN* on B is silent at the B end and full everywhere else.
+        .text
+        .global xc_frame, xc_enc_a, xc_enc_b, xc_step, xc_box, xc_pre_a, xc_pre_b, xc_text
+        .global xc_last, xc_count, xc_dir
+
+        .equ    MIN_STAR,  1
+        .equ    MAX_STAR,  126
+        .equ    PRE_MAX,   119          | MAX* in XVOL
+        .equ    PAST,      4            | detents past MIN or MAX before the star
+
+        .equ    PAIRS,     0x800010d4   | the playing Part's XLV: (A, B) bytes, T1-T8, AB, CD
+        .equ    LEVELS,    0x80000c80   | what stock made of them this frame: a halfword a slot
+        .equ    PRE_PAIRS, 0x80000ef6   | the same for XVOL: T1's (A, B) bytes, a track every 64
+        .equ    PRE_WORDS, 0x8000011a   | XVOL in the tracks' records: 64 a track, 512 a half
+        .equ    HALF,      0x800000e0   | the half stock is filling
+        .equ    WEIGHTS,   0x80003c60   | a long a slot: A's weight high, B's low; 0 at the other end
+        .equ    STEP,      258          | one fader position, in the weights' 0..32768
+        .equ    B_IN,      2*STEP+1     | A's weight at 2: a real fader rests at 1 or 2, not 0
+        .equ    B_HOLD,    3*STEP+1     | at the B end already: 3 does not leave it
+        .equ    A_HOLD,    STEP+1       | at the A end already: 126 does not leave it
+        .equ    MUTE_A,    0x80000006
+        .equ    MUTE_B,    0x80000007
+        .equ    BANK,      0x46c82456
+        .equ    CUR_PART,  0x100b14cf
+        .equ    CUR_TRACK, 0x100b14cc
+        .equ    XVOL_PARAM, 17
+        .equ    XVOL,      586739       | Part 1's XVOL locks: + (scene * 8 + track) * 32
+        .equ    XLV,       590818       | Part 1's XLV rows in the bank
+
+| ---- ev_audio_frame_prepare: after stock's blend, before the levels are used
+| Stock's three values have bits 0 and 1 alike; the stars do not.
+xc_frame:
+        lea     PAIRS,%a0
+        .rept   5
+        move.l  (%a0)+,%d0
+        move.l  %d0,%d1
+        lsr.l   #1,%d1
+        eor.l   %d1,%d0
+        andi.l  #0x01010101,%d0
+        bne.w   xc_mix
+        .endr
+        lea     PRE_PAIRS,%a0
+        moveq   #8,%d1
+1:      mvs.b   (%a0),%d0
+        cmpi.l  #MIN_STAR,%d0
+        beq.s   xc_mix
+        cmpi.l  #PRE_MAX,%d0
+        beq.s   xc_mix
+        mvs.b   1(%a0),%d0
+        cmpi.l  #MIN_STAR,%d0
+        beq.s   xc_mix
+        cmpi.l  #PRE_MAX,%d0
+        beq.s   xc_mix
+        lea     64(%a0),%a0
+        subq.l  #1,%d1
+        bne.s   1b
+        rts
+
+xc_mix: lea     -24(%sp),%sp
+        movem.l %d2-%d5/%a2-%a3,(%sp)
+        move.l  WEIGHTS,%d0
+        beq.w   .Lout                   | no crossfader message yet
+        mvs.w   %d0,%d1
+        neg.l   %d1                     | d1 = B's weight, d0 = A's
+        swap    %d0
+        mvs.w   %d0,%d0
+        neg.l   %d0
+        move.l  xc_end,%d4              | the end it was at: 1 A, -1 B, 0 neither
+        tst.l   %d1
+        beq.s   .LatA
+        cmpi.l  #B_IN,%d0
+        ble.s   .LatB
+        tst.l   %d4
+        beq.s   .Lend
+        blt.s   .LwasB
+        cmpi.l  #A_HOLD,%d1
+        ble.s   .Lend
+        bra.s   .Lmid
+.LwasB: cmpi.l  #B_HOLD,%d0
+        ble.s   .Lend
+.Lmid:  clr.l   %d4
+        bra.s   .Lend
+.LatA:  moveq   #1,%d4
+        bra.s   .Lend
+.LatB:  moveq   #-1,%d4
+.Lend:  move.l  %d4,xc_end
+        movea.l %d4,%a2
+        lea     PAIRS,%a0
+        lea     LEVELS,%a1
+        movea.l #MAX_STAR,%a3
+        moveq   #10,%d5
+1:      bsr.s   xc_slot
+        addq.l  #2,%a0
+        addq.l  #2,%a1
+        subq.l  #1,%d5
+        bne.s   1b
+        lea     PRE_PAIRS,%a0
+        move.l  HALF,%d0
+        lsl.l   #8,%d0
+        add.l   %d0,%d0
+        addi.l  #PRE_WORDS,%d0
+        movea.l %d0,%a1
+        movea.l #PRE_MAX,%a3
+        moveq   #8,%d5
+1:      bsr.s   xc_slot
+        lea     64(%a0),%a0
+        lea     64(%a1),%a1
+        subq.l  #1,%d5
+        bne.s   1b
+.Lout:  movem.l (%sp),%d2-%d5/%a2-%a3
+        lea     24(%sp),%sp
+        rts
+
+| a0 = the (A, B) bytes, a1 = the halfword stock made of them, a2 = the end the
+| fader is at, a3 = this lock's MAX*
+xc_slot:
+        mvs.b   (%a0),%d0
+        mvs.b   1(%a0),%d1
+        tst.b   MUTE_A                  | a muted scene is no lock, as in stock
+        beq.s   1f
+        moveq   #-1,%d0
+1:      tst.b   MUTE_B
+        beq.s   2f
+        moveq   #-1,%d1
+2:      clr.l   %d4                     | set: a star
+        move.l  %d0,%d2
+        bsr.s   xc_value
+        move.l  %d2,%d3
+        move.l  %d1,%d2
+        bsr.s   xc_value                | d3 = A's value, d2 = B's
+        tst.l   %d4
+        beq.s   .Lnext
+        move.l  %a2,%d0
+        bgt.s   .Lput                   | the A end
+        blt.s   .Lb                     | the B end
+        cmp.l   %d2,%d3
+        bge.s   .Lput
+.Lb:    move.l  %d2,%d3
+.Lput:  lsl.l   #8,%d3
+        move.w  %d3,(%a1)
+.Lnext: rts
+
+| d2 = a lock byte -> its value; d4 set if it is a star
+xc_value:
+        tst.l   %d2
+        blt.s   3f
+        cmpi.l  #MIN_STAR,%d2
+        beq.s   4f
+        cmp.l   %a3,%d2
+        bne.s   5f
+        moveq   #1,%d4
+3:      moveq   #127,%d2
+5:      rts
+4:      moveq   #1,%d4
+        clr.l   %d2
+        rts
+
+| ---- LEVEL turned with SCENE A or B held, in place of stock's MIN / MAX pick
+| d6 = the turn, d7 = the scene; d4 = the byte stock then stores everywhere
+xc_enc_a:
+        bsr.s   xc_step
+        jmp     0x4005313c
+xc_enc_b:
+        bsr.s   xc_step
+        jmp     0x400536e0
+
+xc_step:
+        mvz.b   CUR_PART,%d0
+        move.l  #6322,%d1
+        muls.l  %d1,%d0
+        add.l   BANK,%d0
+        move.l  %d7,%d1
+        lsl.l   #3,%d1
+        add.l   %d1,%d0
+        add.l   %d7,%d0
+        add.l   %d7,%d0
+        mvz.b   CUR_TRACK,%d1
+        add.l   %d1,%d0
+        movea.l %d0,%a0
+        adda.l  #XLV,%a0
+        mvs.b   (%a0),%d4
+        bsr.w   xc_turn
+        tst.l   %d1
+        blt.s   .Ldown
+        cmpi.l  #MAX_STAR,%d4
+        beq.s   .Ldone
+        cmpi.l  #MIN_STAR,%d4
+        beq.s   .Lmin
+        cmpi.l  #127,%d4
+        bne.s   .Lmax
+        add.l   xc_count,%d0
+        move.l  %d0,xc_count
+        cmpi.l  #PAST,%d0
+        blt.s   .Ldone
+        moveq   #MAX_STAR,%d4
+.Ldone: rts
+.Ldown: cmpi.l  #MIN_STAR,%d4
+        beq.s   .Ldone
+        cmpi.l  #MAX_STAR,%d4
+        beq.s   .Lmax
+        tst.l   %d4
+        bne.s   .Lmin
+        add.l   xc_count,%d0
+        move.l  %d0,xc_count
+        cmpi.l  #PAST,%d0
+        blt.s   .Ldone
+        moveq   #MIN_STAR,%d4
+        rts
+.Lmax:  moveq   #127,%d4
+        clr.l   xc_count
+        rts
+.Lmin:  clr.l   %d4
+        clr.l   xc_count
+        rts
+
+| a0 = the lock, d6 = the turn -> d1 = its direction, d0 = its size
+xc_turn:
+        moveq   #1,%d1
+        move.l  %d6,%d0
+        bge.s   1f
+        moveq   #-1,%d1
+        neg.l   %d0
+1:      cmpa.l  xc_last,%a0
+        bne.s   2f
+        cmp.l   xc_dir,%d1
+        beq.s   3f
+2:      clr.l   xc_count                | another lock, or turned back
+        move.l  %a0,xc_last
+        move.l  %d1,xc_dir
+3:      rts
+
+| ---- an encoder turned with SCENE A or B held, just before stock stores the lock
+| a3 = the parameter, d3 = stock's new value, d6 = the turn, d7 = the scene
+xc_pre_a:
+        bsr.s   xc_pre
+        mvz.b   CUR_TRACK,%d0
+        jmp     0x40053356
+xc_pre_b:
+        bsr.s   xc_pre
+        mvz.b   CUR_TRACK,%d0
+        jmp     0x40053926
+
+xc_pre: move.l  %a3,%d0
+        cmpi.l  #XVOL_PARAM,%d0
+        bne.w   .Pret
+        mvz.b   CUR_PART,%d0
+        move.l  #6322,%d1
+        muls.l  %d1,%d0
+        add.l   BANK,%d0
+        move.l  %d7,%d1
+        lsl.l   #3,%d1
+        mvz.b   CUR_TRACK,%d2
+        add.l   %d2,%d1
+        lsl.l   #5,%d1
+        add.l   %d1,%d0
+        movea.l %d0,%a0
+        adda.l  #XVOL,%a0
+        mvs.b   (%a0),%d4               | the lock before this turn
+        bsr.w   xc_turn
+        cmpi.l  #PRE_MAX,%d4
+        beq.s   .Pmaxs
+        cmpi.l  #MIN_STAR,%d4
+        beq.s   .Pmins
+        tst.l   %d4
+        blt.s   .Pstock                 | no lock yet
+        tst.l   %d1
+        blt.s   .Pdown
+        tst.l   %d4
+        beq.s   .Pstock
+        moveq   #127,%d3                | up, at MAX
+        add.l   xc_count,%d0
+        move.l  %d0,xc_count
+        cmpi.l  #PAST,%d0
+        blt.s   .Pret
+        moveq   #PRE_MAX,%d3
+        rts
+.Pdown: tst.l   %d4
+        bne.s   .Pstock
+        clr.l   %d3                     | down, at MIN
+        add.l   xc_count,%d0
+        move.l  %d0,xc_count
+        cmpi.l  #PAST,%d0
+        blt.s   .Pret
+        moveq   #MIN_STAR,%d3
+.Pret:  rts
+.Pmaxs: moveq   #PRE_MAX,%d3
+        tst.l   %d1
+        bgt.s   .Pret
+        bra.s   .Pmax
+.Pmins: moveq   #MIN_STAR,%d3
+        tst.l   %d1
+        blt.s   .Pret
+        clr.l   %d3
+        bra.s   .Pclr
+.Pstock: tst.b  %d3                     | stock's pick, as a plain 0 or 127
+        beq.s   .Pclr
+.Pmax:  moveq   #127,%d3
+.Pclr:  clr.l   xc_count
+        rts
+
+| ---- XVOL's text: f(buffer, value). MIN or MAX, or with a star
+xc_text:
+        move.l  4(%sp),%d1
+        move.l  8(%sp),%d0
+        cmpi.l  #MIN_STAR,%d0
+        beq.s   1f
+        cmpi.l  #PRE_MAX,%d0
+        beq.s   2f
+        tst.l   %d0
+        jmp     0x4003b48c
+1:      pea     xc_mins
+        bra.s   3f
+2:      pea     xc_maxs
+3:      move.l  %d1,-(%sp)
+        jsr     0x40013a08
+        addq.l  #8,%sp
+        rts
+
+| ---- the XLV box: a star beside MIN or MAX. a0 = the lock, a2 = stock's text
+| routine; stock goes on with d1 and its flags (< 0 no lock, 0 MIN, else MAX)
+xc_box: mvs.b   (%a0),%d1
+        lea     48(%sp),%sp
+        cmpi.l  #MIN_STAR,%d1
+        bne.s   1f
+        clr.l   %d1
+        bra.s   2f
+1:      cmpi.l  #MAX_STAR,%d1
+        bne.s   3f
+        moveq   #127,%d1
+2:      move.l  %d1,-(%sp)
+        pea     xc_star
+        pea     -1
+        pea     0x2f
+        pea     0x36
+        pea     0x400bf10a
+        pea     0x400ba876
+        jsr     (%a2)
+        lea     24(%sp),%sp
+        move.l  (%sp)+,%d1
+3:      tst.l   %d1
+        jmp     0x4004da98
+
+        .data
+        .balign 4
+xc_end:   .long 0
+xc_last:  .long 0
+xc_count: .long 0
+xc_dir:   .long 0
+xc_star:  .asciz "*"
+xc_mins:  .asciz "MIN*"
+xc_maxs:  .asciz "MAX*"
+        .balign 4
