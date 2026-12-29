@@ -1,6 +1,90 @@
 # Beat Scope 0.1.0-experimental
 
-## Release candidate checks, 29 December 2026
+## Optimized draft, 29 December 2026
+
+Native revision `3a50c2321724deb4a16533bf14b24c00db0ff475`.
+Private package SHA-256 `2773f730c54edc1722725873af6049b6fd77c4774c8a2bc7aad00f0f2fa4536c`.
+4,552 bytes including 3,772 bytes of code and data, no BSS, 116 relocations,
+four shared callbacks and no stock patches. The generator flags with
+-fstack-usage report 52 bytes for beat_frame, 48 for edge, 16 for
+capture and 96 for beat_draw, excluding callees. No total stack claim.
+
+### What the earlier 98.5% meant
+
+The earlier guard reported a single maximum across 11,276 audio frames.
+The mean interrupt share over that window was 31.4%. It included stopped
+time and PLAY. To isolate the cost, the agent used a single MKII running
+OS 1.40C, development base `9c07f49a84d45532`, with no modules, then with
+one timed RAM package at a time. No other modules or effects were loaded
+by the test. A01 has a regular kick on T5. A03 has trigs on all eight
+tracks for each of the first 16 steps. Neither pattern was edited.
+
+Three starts per condition. Select T5 on A01 or T8 on A03. For module
+runs open DOWN + TEMPO, default TRACK, 1/4, 0 dB. Reset late and guard.
+Press PLAY, wait 550 ms and read late and guard. Wait 1,350 ms and read
+stats, late and guard. Take one LCD capture on the first repetition.
+Press STOP, wait 350 ms and read late and guard again. The mean is the
+average interrupt share of the three middle windows. Peak covers all
+three phases. CPU averages three meter samples and is indicative only.
+
+| Scene | Package | Mean interrupt | Peak frame | CPU |
+| --- | --- | ---: | ---: | ---: |
+| A01 | Base only | 29.37% | 79.5% | 45.7% |
+| A01 | Earlier 53f0c6ab | 31.57% | 73.8% | 55.2% |
+| A01 | Current 2773f730 | 31.30% | 76.3% | 54.0% |
+| A03 | Base only | 42.07% | 98.0% | 70.7% |
+| A03 | Earlier 53f0c6ab | 45.63% | 99.0% | 73.6% |
+| A03 | Current 2773f730 | 45.00% | 97.2% | 73.7% |
+
+The busy pattern alone comes close to the deadline. The new capture
+reduced the added mean interrupt time on A03 from 3.56 to 2.93 points.
+Individual peaks varied. Neither a guaranteed peak reduction nor a
+reduction in total CPU on A03 follows from these readings. The T8 trace
+was nearly flat. Repeat with a strong signal before generalizing.
+No waits or skips were observed in the sampled windows. The intermediate
+build c85dd9a4 reached 99.7% on A03 and averaged 45.47% in playback.
+
+### Signal and display checks
+
+The capture reads the high signed halfwords of all 16 stereo pairs.
+It averages only the extrema, skips unchanged peak writes and reuses
+the scale for unchanged step spans. The display fills vertical spans
+a byte at a time. Compared with 2900b5da5, a local replay of 262,144
+generated blocks yielded identical peak snapshots and LCD bytes at
+4,096 checkpoints. Host checks include signed extremes at every sample,
+odd sums, clearing a repeated column and all 1,431 inclusive line spans.
+AddressSanitizer and UndefinedBehaviorSanitizer passed.
+On the MKII the agent checked the T5 kick, MAIN, gain, offset, FREE,
+resync and a one-bar view. See [current captures](media/capture.json).
+
+### Scripted checks on 2773f730
+
+The same test:procedure settings as the previous package below,
+with the optimized package and H02 labelled playing during pricing.
+Self-test, all 12 Part changes and 2,400 MIDI actions over 122 seconds
+including 694 pattern changes passed. The test reloaded the clean
+H02 Part and restored mutes. The four working and saved Part digests
+and first four patterns' audio trig masks in H matched. USB refusals
+increased during polling. No crash, skipped track or stall was logged.
+Three eight-second readings per condition on empty H02 averaged 22.3%
+in the frame interrupt both without the module and with it closed.
+The measured CPU difference rounded to zero. The rebuilt package
+matched byte for byte. No emulator or persistent install test.
+
+### Developer trial and return
+
+The developer tested 2773f730 in a separate 120-second RAM trial
+starting on A01 with T5 selected. They reported stable timing and
+no audible clicks. This was a listening check. A sustained MAIN and CUE
+dropout recording, live tempo and swing tests, MKI and installation
+checks are still open. No permanent changes to the installed set.
+After rollback, the four working and saved Part digests in A and the
+first four audio trig masks per track matched their initial values.
+The sequencer was stopped. Returned to A01, T2 and RAM-booted the
+original base. Base and set identities, 12 live modules and slot usage
+matched the readings taken before the test.
+
+## Previous package, 29 December 2026
 
 Native revision `3237bdede645be38e0f2766d4bd131860de79c44`.
 Private package SHA-256 `53f0c6abd494b4421f80c12b7c6c014487addd1124393808a1a26b204a543222`.
@@ -44,7 +128,7 @@ npm run test:procedure -- beat-scope --package /tmp/beat-scope.mwrm --no-unit --
 
 Draft doctor, UI claims, cycle scan, ColdFire object guard and the C suite
 passed. There is one global monitor with no FX slots or DSP instances.
-The generated display captures are in [media](media/capture.json).
+The gallery now shows the optimized build.
 
 Ran `npm run test:procedure -- beat-scope` with the package above,
 `--no-emulator --soak-programs 112-115 --soak-pc-channel 11

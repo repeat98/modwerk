@@ -165,8 +165,8 @@
     "recorded": "2026-12-29",
     "storage": {
       "label": "Storage",
-      "display": "4,404 bytes",
-      "value": 4404,
+      "display": "4,552 bytes",
+      "value": 4552,
       "unit": "bytes",
       "method": "static",
       "conditions": "Private USB package built with module:dev, including headers and relocations.",
@@ -178,15 +178,15 @@
       "value": null,
       "unit": "unknown",
       "method": "unmeasured",
-      "conditions": "See TESTING.md for sampled MKII load with MAIN open and closed. Worst-case cycles remain unmeasured.",
+      "conditions": "See TESTING.md for paired MKII measurements with TRACK open. Worst-case cycles remain unmeasured.",
       "source": "TESTING.md"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII RAM trial on OS 1.40C. Scripted checks, MIDI soak and live display checks passed. Audio continuity, persistent installation and owner acceptance remain open.",
+    "summary": "MKII RAM trials on OS 1.40C passed the scripted checks and MIDI soak. The developer reported stable timing and no audible clicks. Persistent installation and recorded dropout checks remain open.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "3237bdede645be38e0f2766d4bd131860de79c44",
+    "evidenceRevision": "3a50c2321724deb4a16533bf14b24c00db0ff475",
     "gates": [
       "Synthetic clock, audio peaks and display bounds",
       "USB load, track selection, controls and restoration"

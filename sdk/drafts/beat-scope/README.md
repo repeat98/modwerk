@@ -53,12 +53,12 @@ still opens the normal tempo menu.
 
 ## Tests and measurements
 
-The current private package is 4,404 bytes with 3,620 bytes of code and
-data. See [TESTING.md](TESTING.md) for the hash, reproduction commands,
-host coverage and device trials. On a MKII playing a 120 BPM pattern,
-mean CPU use rose from 45.9% to 50.1% with MAIN open. A separate dense
-pattern reached 98.5% of one frame. These are observations on a development
-base with Beat Scope alone. Leave headroom for other modules.
+The current private package is 4,552 bytes with 3,772 bytes of code and
+data. On a MKII playing a dense eight-track pattern, the audio interrupt
+used 42.1% of the frame on average without modules and 45.0% with TRACK
+open. Individual frames reached 98.0% even without modules. Leave room
+for peaks, especially when triggering many tracks together.
+See [TESTING.md](TESTING.md) for the comparison, package hash and limits.
 
 ## Authorship and licences
 
