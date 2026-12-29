@@ -22,8 +22,9 @@ class MachinePackages(unittest.TestCase):
                             '-Isdk/machines/digitakt-ii/include', '-Isdk/runtime/loader', '-Isdk/runtime/upload',
                             'sdk/runtime/loader/loader.c', 'sdk/runtime/upload/sha256.c',
                             'sdk/tests/dt2_machine_packages_host.c', '-o', driver], cwd=ROOT, check=True)
-            for name, kind, start in [('elastic', 9, 0x200e8000), ('analog-drums', 8, 0x200e0000)]:
-                source = folder / name
+            for name, kind, start, stands_for in [('elastic', 9, 0x200e8000, 0), ('elastic', 9, 0x200e8000, 6),
+                                                  ('analog-drums', 8, 0x200e0000, 0)]:
+                source = folder / str(stands_for) / name
                 (source / 'src').mkdir(parents=True)
                 (source / 'modwerk.module.json').write_text(json.dumps(dict(
                     machine='digitakt-ii', category='machines', id=name)))
@@ -32,7 +33,7 @@ class MachinePackages(unittest.TestCase):
 #include <mk2/machines.h>
 void tick(void *p) {{ (void)p; }}
 void frame(int16_t *p, int n) {{ (void)p; (void)n; }}
-const struct dt2_machine test = {{ .type = {kind}, .strings = {{"Unit", "UNIT", 0}} }};
+const struct dt2_machine test = {{ .type = {kind}, .stands_for = {stands_for}, .strings = {{"Unit", "UNIT", 0}} }};
 """)
                 doc = dict(sources=['src/m.c'], claims=['machine:%d' % kind],
                            subscribe=[dict(event='ev_tick', fn='tick', order=50),
@@ -48,6 +49,12 @@ const struct dt2_machine test = {{ .type = {kind}, .strings = {{"Unit", "UNIT", 
                 self.assertFalse(package.exists())
                 subprocess.run([*cmd, '--machine-preview'], check=True)
                 self.assertEqual(subprocess.check_output([driver, package]).strip(), b'ok')
+                record = (source / 'src/m.c').read_text()
+                (source / 'src/m.c').write_text(record.replace(f'.stands_for = {stands_for}', '.stands_for = 4'))
+                error = subprocess.run([*cmd, '--machine-preview'], capture_output=True)
+                self.assertNotEqual(error.returncode, 0)
+                self.assertIn(b'SAMPLE or SLICE', error.stderr)
+                (source / 'src/m.c').write_text(record)
                 (source / 'src/p.sharc').write_text(f'.code {start+32}\nentry:\n  RTS\n')
                 error = subprocess.run([*cmd, '--machine-preview'], capture_output=True)
                 self.assertNotEqual(error.returncode, 0)

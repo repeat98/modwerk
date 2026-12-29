@@ -70,9 +70,9 @@ int main(int argc, char **argv)
     /* Older loaders check the feature before installing a controller. */
     assert(bytes[76] == 0x40 && !bytes[77]);
     assert(loader->enter(0));
-    for (unsigned i = 0; i < 9; ++i) {
+    for (unsigned i = 0; i < 10; ++i) {
         const unsigned off[] = {28, 76, 80, 96+length-24, 96+length-17, 96+length-12,
-                                96+length-5, 96+length-1, 96+length-n-25};
+                                96+length-5, 96+length-1, 96+length-n-25, 96+length-n-26};
         bytes[off[i]] ^= 0x41;
         assert(!loader->prepare(0, bytes, size));
         bytes[off[i]] ^= 0x41;
@@ -105,6 +105,8 @@ int main(int argc, char **argv)
     const struct dt2_machine *record = dt2_player_record(type);
     const char *name = record->strings[0];
     assert(record->type == type && !strcmp(name, (const char *)engine - sizeof(struct labels)));
+    /* The byte before the reserved one is the stock machine it borrows. */
+    assert(record->stands_for == engine[-2] && !engine[-1]);
     assert(!images[index] && !pending && !failed);
     /* Undo during transfer invalidates the token, player and engine pointer. */
     assert(loader->enter(0) && loader->prepare(0, bytes, size));

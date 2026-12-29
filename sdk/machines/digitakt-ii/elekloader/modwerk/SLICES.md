@@ -29,4 +29,10 @@ python3 sdk/machines/digitakt-ii/tools/check_slice_image.py /private/candidate /
 
 It runs the seven pieces of the final image in a CFV4E CPU and compares end address, calls and their arguments, memory writes, kept registers and stack with stock: type 7 standing for 6 against stock SLICE, every other type against itself. The surrounding OS calls are simulated. It does not boot the OS, open CREATE SLICE GRID or EDIT SLICE POINTS, draw the screen or play sound.
 
-Not checked yet: how the slice's start and length reach a machine player on the sound chip, and saving a project with such a machine. USB packages always stand for SAMPLE today (`dt2_player_switch` in [machine-packages.c](../base/machine-packages.c)), so only a linked machine can use this.
+Not checked yet: how the slice's start and length reach a machine player on the sound chip, and saving a project with such a machine.
+
+## USB packages
+
+A USB machine names SAMPLE (0) or SLICE (6) in the byte after its labels ([machine-packages.c](../base/machine-packages.c)). Bases built before this refuse a package with 6 there. Packages standing for SAMPLE do not change.
+
+The sound chip does not follow yet: the selector words of types 7 to 10 are fixed when the image is built, SAMPLE's for the USB types. So a USB machine standing for SLICE gets SLICE's controls, while the stock voice setup on the sound chip still treats it as SAMPLE.

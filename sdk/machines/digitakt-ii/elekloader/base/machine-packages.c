@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Private machine loader. No package address is retained by the OS's knob tables.
  * A slot is named by the module id, never by an address supplied over USB.
- * The two fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
+ * A machine stands for SAMPLE, or for SLICE when its labels say so. Keep kit numbers in sync with dt2-machine-slots.ts.
  */
 #include "machine-packages.h"
 #include "fx-packages.h"
 
+enum { SAMPLE = 0, SLICE = 6 };
 struct slot { uint32_t id, type, start, bytes; };
 static const struct slot slots[DT2_USB_PLAYERS] = {
     {0x7ddd6c41u, 8, 0x200e0000u, 0x8000u},
@@ -14,7 +15,7 @@ static const struct slot slots[DT2_USB_PLAYERS] = {
 struct labels {
     char name[16], brief[5], menu[16];
     struct { char name[16], label[5], values[128][6]; } knob[DT2_MACHINE_KNOBS];
-    uint8_t reserved[2];
+    uint8_t stands_for, reserved; /* bases before stands_for refuse anything but 0 here */
 };
 _Static_assert(sizeof(struct labels) == 3984, "machine_labels in build_package.py");
 struct resident {
@@ -78,7 +79,7 @@ int dt2_player_admit(const struct runtime_dsp *to)
     }
     const struct labels *p = (const struct labels *)(to->image + len + bss);
     if (!p->name[0] || !p->brief[0] || !label(p->name, 16) || !label(p->brief, 5) || !label(p->menu, 16) ||
-        p->reserved[0] || p->reserved[1]) return RUNTIME_MALFORMED;
+        (p->stands_for != SAMPLE && p->stands_for != SLICE) || p->reserved) return RUNTIME_MALFORMED;
     for (unsigned k = 0; k < DT2_MACHINE_KNOBS; ++k) {
         if (!label(p->knob[k].name, 16) || !label(p->knob[k].label, 5) ||
             (!p->knob[k].name[0] && p->knob[k].label[0])) return RUNTIME_MALFORMED;
@@ -122,7 +123,7 @@ const uint8_t *dt2_player_switch(unsigned i, const struct runtime_dsp *to, uint3
     const uint8_t *src = engine - sizeof(r->labels);
     for (unsigned j = 0; j < sizeof(r->labels); ++j) ((uint8_t *)&r->labels)[j] = src[j];
     r->record.type = slots[i].type;
-    r->record.stands_for = 0;
+    r->record.stands_for = r->labels.stands_for;
     r->record.strings[0] = r->labels.name;
     r->record.strings[1] = r->labels.brief;
     r->record.strings[2] = r->labels.menu[0] ? r->labels.menu : 0;
