@@ -55,8 +55,10 @@ still opens the normal tempo menu.
 
 The current private package is 4,404 bytes with 3,620 bytes of code and
 data. See [TESTING.md](TESTING.md) for the hash, reproduction commands,
-host coverage and earlier device trials. CPU cost and acceptance on the
-current build remain unverified.
+host coverage and device trials. On a MKII playing a 120 BPM pattern,
+mean CPU use rose from 45.9% to 50.1% with MAIN open. A separate dense
+pattern reached 98.5% of one frame. These are observations on a development
+base with Beat Scope alone. Leave headroom for other modules.
 
 ## Authorship and licences
 
@@ -73,6 +75,10 @@ It patches no stock sites and needs no other module.
 ## Screens and audio
 
 The [preview](presentation/thumbnail.svg) and [cover](presentation/sleeve.svg)
-illustrate a repeating transient. Current LCD captures are pending.
+illustrate a repeating transient. These MKII LCD captures show the
+[track](media/beat-track.png), [gain at +6 dB](media/beat-plus.png),
+[MAIN at +6 dB](media/beat-mix.png) and [one bar](media/beat-bar.png).
+See [capture details](media/capture.json) for setup and credits.
+The LCD images are for UI documentation under LicenseRef-OT-UI-Documentation.
 Earlier captures are kept with the test record for documentation only.
 Beat Scope does not change the audio, so there is no audio preview.

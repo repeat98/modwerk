@@ -1,0 +1,76 @@
+{
+  "firmware": "1.40C",
+  "packageSha256": "53f0c6abd494b4421f80c12b7c6c014487addd1124393808a1a26b204a543222",
+  "capturedOn": "2026-12-29",
+  "method": "hardware",
+  "media": [
+    {
+      "path": "beat-track.png",
+      "captureType": "hardware",
+      "caption": "Hold DOWN and press TEMPO to see one beat.",
+      "alt": "T5 kick at 0 dB in the quarter-note TRACK view.",
+      "credit": "Beat Scope by louiskoehler. Underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "DOWN + TEMPO",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Octatrack MKII, 29 December 2026. Development base 9c07f49a, timed USB trial on A01 at 120 BPM. T5 plays a kick every four steps."
+      }
+    },
+    {
+      "path": "beat-plus.png",
+      "captureType": "hardware",
+      "caption": "Turn A to +6 dB to double the trace height.",
+      "alt": "The same kick at +6 dB with no horizontal offset.",
+      "credit": "Beat Scope by louiskoehler. Underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "DOWN + TEMPO",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Octatrack MKII, 29 December 2026. Development base 9c07f49a, timed USB trial on A01 at 120 BPM. T5 plays a kick every four steps."
+      }
+    },
+    {
+      "path": "beat-mix.png",
+      "captureType": "hardware",
+      "caption": "Turn D right to compare MAIN at the same gain.",
+      "alt": "MAIN at +6 dB with the T5 beat grid and a second transient.",
+      "credit": "Beat Scope by louiskoehler. Underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "DOWN + TEMPO",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Octatrack MKII, 29 December 2026. Development base 9c07f49a, timed USB trial on A01 at 120 BPM. T5 plays a kick every four steps."
+      }
+    },
+    {
+      "path": "beat-bar.png",
+      "captureType": "hardware",
+      "caption": "Turn D left and set C to one bar.",
+      "alt": "Four evenly spaced kick transients in the T5 TRACK view at +6 dB.",
+      "credit": "Beat Scope by louiskoehler. Underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "DOWN + TEMPO",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Octatrack MKII, 29 December 2026. Development base 9c07f49a, timed USB trial on A01 at 120 BPM. T5 plays a kick every four steps."
+      }
+    }
+  ]
+}

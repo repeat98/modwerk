@@ -9,8 +9,9 @@ including 3,620 bytes of code and data, no BSS, 117 relocations, four
 shared callbacks and zero stock patch sites. These sizes do not measure
 total memory consumption on the device.
 
-**Not tested on a unit:** the shortcut, display and clock code have changed
-since the last physical trial. No emulator result is claimed.
+**Agent tested on a unit**, Octatrack MKII, OS 1.40C, development
+base `9c07f49a84d45532`. Timed RAM trials only, Beat Scope alone.
+No emulator, owner acceptance or persistent install result is claimed.
 
 Run from the repository root with Node 24 and the Modwerk build tools.
 Keep the package outside the checkout.
@@ -30,14 +31,62 @@ npm run test:procedure -- beat-scope --package /tmp/beat-scope.mwrm --no-unit --
 | Switch during a step | Earlier source peaks could reappear | Switch to MAIN and back after column zero | Pass |
 | A and C | Rapid turns, reversal and partial steps | Host event sequences | Pass |
 | Mono peaks, clipping, labels | Display overflow or sign errors | All 73 gains and 128 offsets, UBSan | Pass |
-| Source tap and repeat alignment | Incorrect hardware phase or routing | Repeated kick on T1 and T8, MAIN, live tempo, swing and restart | Not run, needs the exact package on a test bank |
-| Live interaction and cost | Key conflicts, dropouts, frame deadlines | Scope absent, Tuner present, current LCD captures, price, soak and USB audio | Not run, needs hardware |
-| Saved set and recovery | Project or installation changes | Install, reload, reboot, remove and compare inventory with permission | Not run, needs hardware |
+| Source switching | Stale peaks after a change | T5 TRACK, MAIN, T2 and a track change | Distinct traces, no previous source visible after a sweep |
+| Beat alignment | Drift or restart offset | Repeated T5 kick at 120 BPM on A01, STOP and PLAY | Stable by eye at 1/4, four peaks per bar. No sample-level claim |
+| Other inputs | Missing audio | T1, T8, empty H02 and busy A03 | Flat on H02, small T8 trace on A03. Repeat with known signals on T1 and T8 |
+| Panel | Intercepting stock controls | TEMPO alone, DOWN + TEMPO, NO, reopen and TEMPO to close | Passed. Menus, modifiers, Tuner and dialog conflicts not covered |
+| Controls | Lost steps or clipped header | A at ±36 and ±6 dB, B at −64, −8 and +63, all eight C positions, both D positions, E and F | Passed. STOP held the synced trace. FREE continued while stopped |
+| Load | Frame overrun | Play A01 and briefly A03 | No waits or skips observed. Busy peak 98.5%, limited margin |
+| Audio continuity | Clicks, dropouts | No active USB audio endpoint. A combined test would retain a cost table in battery RAM | Not run. Needs sustained MAIN and CUE signals |
+| Project and set | Persistence and recovery | RAM only | No install, removal, project reload, power cycle, full pool or combined set test |
+
+### Scripted and manual trials
 
 Draft doctor, UI claims, cycle scan, ColdFire object guard and the C suite
 passed. There is one global monitor with no FX slots or DSP instances.
-Verify separate sources on tracks on both cores. No user confirmation
-or release acceptance is recorded for this package.
+The generated display captures are in [media](media/capture.json).
+
+Ran `npm run test:procedure -- beat-scope` with the package above,
+`--no-emulator --soak-programs 112-115 --soak-pc-channel 11
+--soak-auto-channel 11 --pick-pattern 2 --measure-pattern 1` on H02.
+Preflight, self-test, 12/12 Part switches, rollback and restoration passed.
+The MIDI soak (seed 1293140518) passed 2,400 actions in 122 seconds
+including 722 pattern changes. The Part and mute checks passed afterwards.
+USB refusal counters rose during polling. No cause established.
+
+| Scene | Mean CPU | Mean frame interrupt | Peak frame |
+| --- | ---: | ---: | ---: |
+| H02 without module | 35.9% | 22.3% | 32.1% |
+| H02 loaded, closed | 36.1% | 22.4% | 32.3% |
+| A01 loaded, closed | 45.91% | 29.87% | 71.1% |
+| A01 MAIN open | 50.06% | 31.70% | 71.6% |
+
+H02 had no audio trigs. The scene label describes the stopped start.
+device:price played three eight-second readings per condition.
+For A01, ten stats and guard readings per state about a second apart,
+T5 selected, MAIN at +6 dB and 1/4. The open window added 4.15 CPU
+percentage points in this comparison. The A03 peak above includes PLAY
+and opening on T8. No matching closed baseline was taken there.
+
+ColdFire object inspection with the generator flags and -fstack-usage
+found 594 bytes of mutable data (512 peak data, 16 column mask,
+46 grid, 20 controls). The frame and draw functions report 72 and 88
+bytes of bounded local stack respectively. These exclude callees.
+Exact total memory and worst-case cycle evidence remain outstanding.
+Also outstanding are MKI, live tempo, speed and swing changes, listening
+and the developer's own test of this package.
+
+### Return to the starting set
+
+The 240-second trial expired with the overlay open. The normal track
+page returned, the test inventory cleared and no crash, freeze, stall
+or skipped track was logged. Reloaded only the clean H02 test Part.
+All four working and saved Part digests in each of A and H matched the
+starting readings, including the pre-existing working edit on A.
+The audio trig masks on patterns 1–4 in both banks also matched.
+Returned to A02, T2, stopped. RAM-booted the original base
+`027aa40c9bd6153f`. Base and set identities, all 12 live inventory
+entries and slot use matched the original readings. No card set writes.
 
 ## Earlier track-only prototype, 29 December 2026
 
@@ -72,7 +121,7 @@ Draft based on 70c01ff2b076. USB package SHA-256
   stopped, then RAM-booted 369c74e1b37b6c3e. Card set 1, all 11 modules
   live. Inventory order changed, IDs, names, handles and layouts matched.
 
-## Outstanding
+## Outstanding at the time of the prototype
 
 No dedicated test bank for the full scripted unit run, MIDI soak or
 dropout capture. No project edits or card installs. Check repeated
