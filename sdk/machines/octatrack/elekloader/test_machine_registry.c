@@ -1471,6 +1471,13 @@ int main(void)
     CHECK(mw_validate(part0()) == 11 && seen[0] == 0x70);
     part0()[0x22 + 3] = 1; part0()[62 + 90] = 2;                             /* another revision: unknown */
     CHECK(mw_validate(part0()) == 11 && seen[0] == 0x70 && seen[11] == 0x7b);
+    /* HANDCLAP is still absent during battery restore. Only HC version 1 is protected. */
+    memcpy((void *)(part0() + SIG + 90), "HC\1", 3);
+    CHECK(mw_validate(part0()) == 11 && seen[0] == 0x40 && seen[11] == 0x40);
+    for (unsigned k = 0; k < 12; ++k)
+        CHECK(part0()[(k < 6 ? 0x2a : 0x1da) + 90 + 6 + k % 6] == 0x70 + k);
+    part0()[SIG + 90 + 2] = 2;
+    CHECK(mw_validate(part0()) == 11 && seen[0] == 0x70 && seen[11] == 0x7b);
     part0()[60 + 90] = 'D'; part0()[61 + 90] = 'V'; part0()[62 + 90] = 1;   /* a signature this base does not know */
     CHECK(mw_validate(part0()) == 11 && seen[0] == 0x70);
     /* Beta finding 47 (#712): a set-up Sidechain Compressor on T4 FX2 shows stock its own COMPRESSOR defaults in
