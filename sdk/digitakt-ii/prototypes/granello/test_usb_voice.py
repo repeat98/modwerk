@@ -17,6 +17,7 @@ KNOBS = 0x200C2D34
 STATE = 0x200F6E00
 PCM = 0x85004000
 SOURCE_FRAMES = 8000
+JOBS = 0x200F5A00
 
 CALLER = """
 .equ granello_voice_entry, 0xb80000 + (0x200f3000 - 0x20000000) / 2
@@ -46,12 +47,14 @@ def word(kernel, address, value):
     kernel.write(address, struct.pack('<I', value))
 
 
-def voice_record(kernel, voice, pcm, active=True):
+def voice_record(kernel, voice, pcm, active=True, *, frames=SOURCE_FRAMES,
+                 pitch_fraction=0x40000000, pitch_words=0):
     address = VOICE + 0x1D8 * voice
     words = [0] * 118
     words[0] = pcm
-    words[0x62] = SOURCE_FRAMES
-    words[0x6A] = 0x40000000
+    words[0x62] = frames
+    words[0x6A] = pitch_fraction
+    words[0x6B] = pitch_words
     words[0x6E] = int(active)
     kernel.write(address, struct.pack('<118I', *words))
 
@@ -64,14 +67,67 @@ def controls(kernel, track, *, anchor=0x3400, effective=0x3400, size=0x0C00, sca
     word(kernel, params + 0x27 * 4, number(spray))
 
 
-def render(kernel, track):
-    return tuple(invoke_voice(kernel, voice, record=VOICE + 0x1D8 * voice)[0]
+def call_pair(kernel, track):
+    return tuple(invoke_voice(kernel, voice, record=VOICE + 0x1D8 * voice)
                  for voice in range(2 * track, 2 * track + 2))
+
+
+def render(kernel, track):
+    return tuple(samples for samples, _ in call_pair(kernel, track))
 
 
 def read_launch(kernel, track):
     # The first grain's cursor is written back after one rendered block.
     return kernel.core.peek(STATE + 0x100 * track + 64)
+
+
+def check_short_sources(kernel):
+    for frames in (1, 2, 3, 7):
+        for side, sample in enumerate((12000, -6000)):
+            address = PCM + 0x4000 * side
+            kernel.load_pcm(address, (sample,) * frames + (-30000, 30000) * 512)
+            voice_record(kernel, side, address, frames=frames, pitch_fraction=0x50000000, pitch_words=7)
+        controls(kernel, 0, anchor=0x7800, effective=0x7800, size=0, scan=-64, spray=1)
+        for _ in range(24):
+            left, right = render(kernel, 0)
+            for a, b in zip(left, right):
+                assert math.isfinite(a) and math.isfinite(b), (frames, a, b)
+                assert 0.0 <= a <= 0.37 and -0.185 <= b <= 0.0, (frames, a, b)
+                assert math.isclose(a, -2 * b, abs_tol=1e-6), (frames, a, b)
+        assert any(left) and any(right), frames
+    print('Short samples passed: 1, 2, 3 and 7 frames at a high fractional pitch')
+
+
+def check_dense_tracks(kernel):
+    tracks = 16
+    for voice in range(2 * tracks):
+        track, channel = divmod(voice, 2)
+        amplitude = (10000, -(2000 + track * 350))[channel]
+        address = PCM + 0x4000 * voice
+        kernel.load_pcm(address, (amplitude,) * SOURCE_FRAMES)
+        voice_record(kernel, voice, address)
+    for track in range(tracks):
+        controls(kernel, track, size=0, scan=16 if track % 2 else -16, spray=1)
+
+    peak_pair = peak_all = 0
+    for block in range(36):
+        full_cost = 0
+        for track in range(tracks):
+            (left, first), (right, second) = call_pair(kernel, track)
+            ratio = (2000 + track * 350) / 10000
+            assert all(math.isclose(b, -ratio * a, abs_tol=1e-6) for a, b in zip(left, right)), (block, track)
+            if block >= 12:
+                assert any(left) and any(right), (block, track)
+            if block == 16:
+                assert kernel.core.peek(JOBS + 16 * track + 8) == 4, track
+            peak_pair = max(peak_pair, first + second)
+            full_cost += first + second
+        peak_all = max(peak_all, full_cost)
+    voice_record(kernel, 0, PCM, False)
+    assert render(kernel, 0) == ((0.0,) * BLOCK,) * 2
+    assert all(any(channel) for channel in render(kernel, tracks - 1))
+    print(f'Dense playback passed: {tracks} stereo tracks, four grains each, '
+          f'{peak_pair:,} peak voice pair instructions and {peak_all:,} peak summed instructions per block')
 
 
 def run(args):
@@ -138,6 +194,8 @@ def run(args):
     assert render(kernel, 0) == ((0.0,) * BLOCK,) * 2
     assert any(render(kernel, 1)[0])
     print('Packaged Granello voice passed: stereo, native buffers, two tracks, scan, freeze, live POS, locks, fallback and retrigger')
+    check_short_sources(kernel)
+    check_dense_tracks(kernel)
 
 
 def main():
