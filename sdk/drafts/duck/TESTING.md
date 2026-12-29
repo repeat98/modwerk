@@ -1,3 +1,21 @@
+# DUCK 0.2.0-experimental
+
+## Envelope preview, 2026-12-29
+
+USB package SHA-256 `b3f2d5ffb77aeff71f8a97884d78207bdd3a1036ef1620caf25cfb409cf0f257`. Generated assembly check, DSP host, synthetic clock, draft doctor and procedure software checks passed. The host panel test exercised all 10,201 ATK/REL pairs under address and undefined behavior sanitizers, including timer wrap, page changes and retrigger overlap.
+
+On a stopped MKII running the 0.8.13 development base from RAM, the DSP map showed DUCK on T2 FX2. Captured the screen over USB.
+
+| Case | Observation |
+| --- | --- |
+| Turn A, B and C | Highlight moved to the active value. The curve followed depth, attack and recovery. |
+| ATK 35, REL 85 | Partial reduction at both ends of the cycle. |
+| ATK 0, REL 0 | Flat line at unity. |
+| Leave the controls alone | Visible at 1.2 s, stock page at 1.65 s. |
+| Turn D or select SRC | Stock page visible within 150 ms. |
+
+The 80-second test rolled back automatically with no logged crash, stall, freeze or skipped track. The Part clipboard restored the original assignment. All four working and saved Parts matched their initial hashes. No flash, project save or module install. This was a targeted display test. No FX1 hardware capture, playback, listening test, emulator run, soak or release qualification on this build.
+
 # DUCK 0.1.0-experimental
 
 ## Local tests

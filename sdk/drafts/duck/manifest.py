@@ -7,7 +7,7 @@ MODULE = Module(
     name="duck", key="DUCK", kind=Kind.DSP_EFFECT, category=Category.TRACK,
     author="louiskoehler", author_url="https://github.com/louiskoehler",
     doc="Duck stereo audio on the track grid and return along an S-curve.",
-    proof=Proof.RENDER, proof_note="DSP host render and synthetic timing tests. No hardware run yet.",
+    proof=Proof.RENDER, proof_note="DSP host render and synthetic timing tests. See TESTING.md for hardware coverage.",
     menu=MenuEntry(fx2_id=0x0a, donor_desc=0x400d58b8, abbr=b"DUCK",
                    fullname=b"DUCK", build_tag=False),
     params=(
@@ -20,7 +20,8 @@ MODULE = Module(
     ),
     dsp=DspSection(asm="modules/duck/engine.asm", priority=10,
                    bus_role=BusRole.NONE, ybase=YBase.NEVER),
-    linked=(Linked("duck", "modules/duck/clock.s", cpu="5475", dram=True),),
+    linked=(Linked("duck", "modules/duck/clock.s", cpu="5475", dram=True),
+            Linked("duck_panel", "modules/duck/panel.s", cpu="5475", dram=True)),
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/duck/verify.py", remix_arg=False),),
     dear={"AMT": 100, "ATK": 5, "REL": 95, "RATE": 0},

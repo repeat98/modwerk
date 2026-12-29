@@ -39,9 +39,10 @@ def check():
     gate = G.Gates("duck")
     with G.workdir("duck-") as tmp:
         work = Path(tmp)
-        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                        str(HERE/"host_test.c"), "-o", str(work/"clock")], check=True)
-        subprocess.run([work/"clock"], check=True)
+        for test in ("host_test", "panel_test"):
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            str(HERE/(test+".c")), "-o", str(work/test)], check=True)
+            subprocess.run([work/test], check=True)
         asm = G.assemble(HERE/"engine.asm", work)
         problems = G.trap_problems(asm)
         gate("Disassembly and signed multipliers", not problems, str(problems))
