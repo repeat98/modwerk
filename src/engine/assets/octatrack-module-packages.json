@@ -1648,6 +1648,22 @@
       "module": "768a69b3",
       "bytes": 9020,
       "sha256": "b6e297c64d8f92494da25d05defae1b6c0542bce0383e2ac476f0c9c8c342ec6"
+    },
+    {
+      "id": "beat-scope",
+      "version": "0.1.0-experimental",
+      "octabam": true,
+      "unitName": "Beat Scope",
+      "path": "octatrack-modules/beat-scope/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Beat Scope",
+      "module": "b421ace5",
+      "bytes": 4552,
+      "sha256": "2773f730c54edc1722725873af6049b6fd77c4774c8a2bc7aad00f0f2fa4536c"
     }
   ],
   "usbAudio": {
