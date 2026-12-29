@@ -36,6 +36,21 @@ dc                      -60 dBFS DC in, after 1.5 s: DC -66.0 dBFS after 1.5 s (
 dc-tone                 -60 dBFS DC in, after 1.5 s: DC -67.1 dBFS after 1.5 s (limit -45)  OK
 ```
 
+## Recorded qualification run, 2026-12-29
+
+Clean revision `30c5fc79db30`, same SHA-256 as above, file `duck.mwrm`. Rebuilt with build.py and compared byte for byte with the panel test package. The captured screens came from that panel run. MKII, OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a, Part 1, 120 BPM. Use test:procedure with the package path, pick pattern 2, measure pattern 1, soak programs 0–3 and PC and AUTO channels 11. Software, cross-compatibility and cost model passed. No emulator.
+
+- Steps 6–10 passed. The empty pattern admitted eight FX2 inserts, CPU 37.7%, DSP peaks 37.8% and 46.7%. All 12 Part transitions passed.
+- Seed 243497179, 2400 MIDI operations in 122 seconds, 757 pattern changes. The test restored the mutes, T2 focus and Part 1 on A02.
+- The [single-slot measurement](evidence/cpu-price.json) found a 0.6 point frame increase in use. The [instance curve](evidence/frame-cost.json) on T1, T3, T6 and T7 measured increases of 4.0, 5.0, 5.1 and 5.7 points on A01. Admission on A02 and A01 peaked at 32.3% and 71.5% with no drops or stalls. No deliberate DSP FULL or 85% boundary test.
+- The timed test rolled back. Returning to the original base restored all twelve entries with the original set digest and no refusals. The listening and persistence checks below remain open. No project save or flash.
+
+### Memory and stack
+
+The relocatable package reserves image bytes 0–4435 inclusive (ColdFire code, data, tables, static timing and panel state, padding and embedded DSP payload), no BSS. Each DSP uses logical P offsets 0–224 once and X offsets 0–5 per slot, packed at three bytes per word. Physical addresses depend on the loader. No separate Y state, delay buffers, scratch arrays or heap. The insert reuses the base stereo blocks, clock lane and LCD buffer.
+
+With generate.py flags plus -fstack-usage, duck_draw → label → glyph → dot uses 84 + 48 + 28 + 4 bytes, plus four 4-byte return addresses, or 180. duck_turn uses 4 plus return and runs separately. duck_fill → swing_delay uses 68 + 8 plus two returns, or 84. Charge 264 for overlapping display and interrupt paths on the existing stack. Stock callees and dispatch frames belong to the base. Hardware stack canaries were not measured. The total is 4436 + 2 × 675 + 264 + 16 × 18 = 6338 bytes. DSP guard results are in the performance record.
+
 ## MKII development run, 2026-12-29
 
 OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a, revision e37997f9c59d with local TESTING.md notes. The package above ran in RAM. Steps 6–10 passed. This run used the filename duck5.mwrm, so the cost report identified the file as duck5. Exclude it from automated release pricing.

@@ -74,31 +74,61 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-29",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "DSP program / state",
+      "display": "225 words / 6-word state",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The ABI 9 header declares 225 DSP program words per core and six state words per slot. The maximum below includes both cores and ColdFire stack usage.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "DSP instruction peak",
+      "display": "45 instructions/sample per instance",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "The DSP host measured up to 44.9 instructions per sample with recovery overlapping the fade. Allow 60 for setup and split blocks. Chip stalls are outside this model.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0.6,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-29",
+      "conditions": "A02, Part 1, stopped; base development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 29.3 % before, 29.3 % installed and used nowhere, 29.9 % on T1 FX2; CPU meter 45.7 % before, 45.7 % at rest, 47.9 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "MKII at 120 BPM. Picks on empty A02, measurements under playback on A01 with six triggered tracks. The DSP comparison uses the host, with splits at samples 1, 5 and 15.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "At rest the measured increase was zero. One T1 FX2 insert added 0.6 points to the longest frame in the single-slot test. The separate one-to-four-instance curve budgets 4.4 for the first instance and 0.6 per additional instance.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "The measured peak of 44.9 instructions per sample was 62% of COMPRESSOR and 14% of DJ EQ in the same host.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "At the 16-slot ceiling, the image, both program copies, state and module stack allowance total 6338 bytes.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII FX1 and FX2, live edits, dual inserts, display and MIDI stress tested in RAM. Listening review and persistence for 0.5.0 remain open.",
+    "summary": "MKII FX1 and FX2, live controls, eight simultaneous FX2 inserts and MIDI stress passed in RAM. Listening review and persistence remain open.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "e37997f9c59d33ff871322c93239f6715770277a",
+    "evidenceRevision": "30c5fc79db30336832b71eef6097914471927e64",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -119,6 +149,112 @@
         "media/ot-hold.png"
       ],
       "screenshotStyle": "black-and-white"
+    },
+    "qualification": {
+      "moduleVersion": "0.5.0-experimental",
+      "sourceSha256": "4f9410b9a8eb85a00fdb7eb2cab92326a0bb41d8a39f67c729ce107fab9c9a16",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 60,
+          "maxConfiguration": 480,
+          "maxInstances": 16,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Full depth, full release and 5% hold force both curves at 97%. The 60 instruction allowance covers two setups per 16 samples, the division loop and all gain paths.",
+            "parameterModulation": "Seeded locks refresh all twelve slots every 32 blocks, with AMT, HOLD and REL moving every block. The host steps AMT and HOLD inside a dip.",
+            "modeSwitching": "All three rates, grid changes, dry at zero depth, missing lane and STOP in the host. Twelve Part transitions and live rate changes on MKII.",
+            "maxLoad": "Eight instances per core at 60 cost 480 of 3120 per sample. Eight voices on one simulated core and eight across both physical cores were exercised separately.",
+            "inputConditions": "Seeded stereo noise at 95%, constant levels, tones, DC and silence. The stereo loop has no audio-dependent branches or feedback, so impulses and full-scale inputs have the same instruction bound."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP 1 shared program",
+            "space": "dsp-p",
+            "words": 225,
+            "wordBits": 24,
+            "bytes": 675,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 6,
+            "wordBits": 24,
+            "bytes": 18,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 4436,
+            "wordBits": 8,
+            "bytes": 4436,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP 2 shared program",
+            "space": "dsp-p",
+            "words": 225,
+            "wordBits": 24,
+            "bytes": 675,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire callback stack including nested interrupt allowance",
+            "space": "cpu-ram",
+            "words": 264,
+            "wordBits": 8,
+            "bytes": 264,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 18,
+        "sharedBytes": 6050,
+        "maxInstances": 16,
+        "totalBytes": 6338,
+        "conditions": "ABI 9 image and logical 24-bit DSP words on two cores. The bounded stack is charged once for nested display and timing callbacks. The base owns audio, clock lanes and the LCD framebuffer. No heap, Y memory or delay buffer. See TESTING.md for the accounting.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-29",
+        "tester": "louiskoehler",
+        "sourceRevision": "30c5fc79db30336832b71eef6097914471927e64",
+        "imageSha256": "3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8",
+        "summary": "MKII OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a. Steps 6–10 passed on package 3ee561d85568. Eight FX2 inserts, 12 Part transitions, 2400 MIDI operations, 757 pattern changes and both admission checks passed. Tested T2 in FX1, FX2 and both on the same package in the preceding run.",
+        "limitations": [
+          "The tester confirmed headphone output. Musical timing, click evaluation, scene recall and recording still need listening tests.",
+          "No Octatrack USB audio input for a MAIN/CUE dropout measurement. No emulator rehearsal, hardware stack canaries or forced overload.",
+          "The release candidate ran in RAM. Project persistence, power cycling with this version installed and coexistence on the unit with the other modules remain untested."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Make room for a four-on-the-floor kick",
+          "steps": [
+            "On a track playing a sustained bass note, hold FUNC and press FX2. Select DUCK with LEVEL, press YES, then press FX2.",
+            "Start playback. Set RATE to 1/4 and turn AMT to 100 for a full cut on each beat.",
+            "Set HOLD to 25 and REL to 60. Listen for a gap followed by a smooth return before the next kick.",
+            "Shorten HOLD to bring the bass back sooner. Turn AMT to 0 to compare with the dry track."
+          ]
+        },
+        "screenshots": [
+          "media/ot-controls.png",
+          "media/ot-hold.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
     }
   },
   "license": {
