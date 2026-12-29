@@ -37,6 +37,7 @@ Not tested: a soak. Nobody but the author has listened.
   - One voice (LT): it rendered for 30,296 blocks, which means it rang the whole time. Mean 4.95 % of an audio block, dearest block 8.10 %. The unit's load window went from 49.1 % at rest to 56.0 % (window peak 67.1 %).
   - Two voices (LT, plus MT and HT, which share one voice): 60,576 blocks, mean 4.65 % a voice-block. Load window 48.9 % to 59.3 % (window peak 77.3 %, the peak since boot 79.2 %). No CPU or OVR warning was asked for or read from the screen.
 - For comparison, HH ALLOY (a sample-table voice) measured 2.3 % and a synthesised voice 8.8 %, so PE WOMP sits between them. The emulator's figure above is not comparable: it counts instructions only, not cache refills.
+- TB22 (29 December 2026): body modes that wait out DLY with nothing of the last hit in them are no longer turned, and the bend turns the body's rotations every other block. Same spectra in the host tests (cosine 1.000 against TB21's renders); paulsso by ear on the unit: sounds the same. One voice on LT, as above: DLY 127, mean 4.78 %, dearest block 7.27 %; DLY 0, mean 5.30 %, dearest 10.83 %. The load window went from 39–40 % at rest to 47 %. Emulator, 8 voices: 1.9 % mean, 4.5 % dearest.
 
 ## By the author
 

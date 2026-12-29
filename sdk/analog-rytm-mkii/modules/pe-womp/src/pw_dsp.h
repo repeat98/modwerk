@@ -34,6 +34,7 @@ struct pw_voice {
     uint32_t seed;
     uint16_t nleft;                         /* samples of noise still to play */
     uint8_t restart;                        /* the body was just struck: turn its rotations */
+    uint8_t bodd;                           /* the bend turns the rotations every other block: this one's turn */
     uint8_t live;
 };
 

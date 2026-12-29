@@ -196,8 +196,10 @@ void pw_render(struct pw_voice *s, int32_t *__restrict out)
         if (s->inc[TICK])
             rotation(pw_pow2mul(s->inc[TICK], s->tdrop), s->r[TICK], &s->rc[TICK], &s->rs[TICK]);
     }
-    /* Once the body is struck its bump falls and its bend steps a block at a time; its rotations follow both. */
+    /* Once the body is struck its bump falls and its bend steps a block at a time; its rotations follow both, every
+     * other block (2 ms, under a step anyone hears), and at the strike and the bend's end so they land exact. */
     if (!s->bwait && (s->restart || s->batt || s->bup || s->bdown)) {
+        int first = s->restart;
         s->restart = 0;
         if (s->batt) {
             s->batt = qmul(s->batt, PW_ATT_DEC32);
@@ -211,10 +213,15 @@ void pw_render(struct pw_voice *s, int32_t *__restrict out)
             s->bend -= s->bdstep;
             s->bdown--;
         }
-        int32_t now = s->batt + s->bend;
-        for (int i = 0; i < PW_BODY; i++)
-            if (s->inc[i])
-                rotation(pw_pow2mul(s->inc[i], now), s->r[i], &s->rc[i], &s->rs[i]);
+        int last = !s->batt && !s->bup && !s->bdown;
+        if (first)
+            s->bodd = 0;
+        if (first || last || (s->bodd ^= 1)) {
+            int32_t now = s->batt + s->bend;
+            for (int i = 0; i < PW_BODY; i++)
+                if (s->inc[i])
+                    rotation(pw_pow2mul(s->inc[i], now), s->r[i], &s->rc[i], &s->rs[i]);
+        }
     }
 
     for (int n = 0; n < PW_FRAMES; n++)
@@ -240,10 +247,16 @@ void pw_render(struct pw_voice *s, int32_t *__restrict out)
         s->nhp = hp;
     }
 
-    /* The modes, summed at a quarter scale. A body mode waiting for its strike is kept, however quiet. */
+    /* The modes, summed at a quarter scale. A body mode waiting for its strike is kept, however quiet, but while
+     * nothing of the last hit rings in it (under -102 dB) it is not turned: it starts from its strike. */
     for (int i = 0; i < PW_MODES; i++) {
         if (!s->inc[i])
             continue;
+        if (i < PW_BODY && s->pend[i] && (uint32_t)(s->x[i] + MODE_END) <= 2u * MODE_END
+            && (uint32_t)(s->y[i] + MODE_END) <= 2u * MODE_END) {
+            s->x[i] = s->y[i] = 0;
+            continue;
+        }
         int32_t x = s->x[i], y = s->y[i], rc = s->rc[i], rs = s->rs[i], nrs = -rs;
         for (int n = 0; n < PW_FRAMES; n++) {
             int32_t nx = qsum2(rc, x, nrs, y);
