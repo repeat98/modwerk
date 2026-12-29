@@ -1,13 +1,13 @@
 {
-  "moduleVersion": "0.4.0-experimental",
+  "moduleVersion": "0.5.0-experimental",
   "firmware": "1.40C",
   "base": "9c07f49a84d45532",
   "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-  "packageSha256": "345575da150374d17264378cfe082e21080c6489dd6f060251b97197be6f79e9",
-  "method": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.4.0 package 345575da1503. LCD captured over USB at 2×.",
+  "packageSha256": "3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8",
+  "method": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.5.0 package 3ee561d85568. LCD captured over USB at 2×.",
   "date": "2026-12-29",
   "screenshots": {
-    "ot-controls.png": "2fd1976be51193499f76beb281b7912e4ccd512593bec42ab047b05a7b521cfe",
+    "ot-controls.png": "4cc9a0b41bdaa10a00514bd8425f26157076059f850f4ae737c40fe8def8655e",
     "ot-hold.png": "fde9da71c89a9d0cbfcb5be8938cf76f221bbbcb2f1488d9dc96b8b3177b68bd"
   }
 }

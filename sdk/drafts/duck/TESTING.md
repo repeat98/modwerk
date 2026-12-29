@@ -2,7 +2,7 @@
 
 ## Offline measurements, 2026-12-29
 
-USB draft SHA-256 `3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8`, 5904 bytes, ABI 9. The offline procedure passed software checks, package identification and the DSP cost model. No emulator or hardware run for this revision yet.
+USB draft SHA-256 `3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8`, 5904 bytes, ABI 9. The offline procedure passed software checks, package identification and the DSP cost model. No emulator was used.
 
 - Run `python3 -B generate.py --check` and `python3 -B verify.py` in the draft with the SDK toolchain. The host now checks entry on step six, the final swing bit under an eight-step master and continuity through odd-length loops. The DSP tests step AMT and HOLD at a fixed phase on a 4,000,000-count input. The first changed sample moves by at most 62,501 counts. Both edits reach silence. The initial cut and the first block after a wrap still pass the silence checks.
 - Run `python3 -B perf.py` in the same directory. See [the record](evidence/performance.json) for the phase, split and control cases. One shared 225-word program uses six X words per slot, up to 48 per core or 96 across 16 slots. No delay region. Eight simultaneous voices on one simulated core test memory and execution only. The physical unit determines how many can be admitted.
@@ -36,11 +36,22 @@ dc                      -60 dBFS DC in, after 1.5 s: DC -66.0 dBFS after 1.5 s (
 dc-tone                 -60 dBFS DC in, after 1.5 s: DC -67.1 dBFS after 1.5 s (limit -45)  OK
 ```
 
-## Hardware coverage
+## MKII development run, 2026-12-29
 
-The earlier 0.4.0 package was heard on MKII T2 FX2 on a 0.8.13 development boot. A later installation on 0.8.13 with eleven other modules survived a power cycle. All twelve saved and active entries matched the intended set with no loader refusals. The LCD images and installation evidence refer only to that build.
+OS 1.40C, Modwerk 0.8.13 development twin 9c07f49a, revision e37997f9c59d with local TESTING.md notes. The package above ran in RAM. Steps 6–10 passed. This run used the filename duck5.mwrm, so the cost report identified the file as duck5. Exclude it from automated release pricing.
 
-For 0.5.0, capture selection and controls again. Check both slots, mid-play entry, live AMT and HOLD jumps, rate changes, swing with shortened master, dual inserts, transport, Part recall and isolation. The multi-instance frame cost, admission, MIDI soak and listening review are pending.
+| Case | Observation |
+| --- | --- |
+| Simultaneous inserts | All eight FX2 picks ran on empty A02. CPU 37.7%, DSP peaks 37.8% and 46.7%. All 12 Part transitions passed. |
+| MIDI stress | 2400 operations in 122 seconds with 754 pattern changes across A01–A04. Passed. |
+| T2 on A01 | A sustained Rhodes sample on T2 and kick on T5. FX1 and FX2 admitted in 118 and 117 ms in the panel test. Added FX2 during playback with FX1 dry. Both slots read handle 9. Returning FX1 to stock left FX2 active. |
+| Controls | Changed all four controls while playing. Saw all divisions, a flat dry graph at AMT 0, full cut at AMT and HOLD 100, zero times dry, overlapping release and fade, and the regular page after timeout. The final FX2 screenshots show the solo insert. |
+| Restore | Stopped on A02. All four Part pairs matched their initial hashes. Timed rollback restored the empty development inventory. The original base, twelve live modules and set digest matched the pre-boot snapshot. |
+| Limits | The tester confirmed headphone output on A01. Musical timing, click evaluation, scene recall, project persistence and restart with this version remain open. No Octatrack audio input was available on the host for MAIN/CUE dropout measurement. Short-master swing was tested on the host only. |
+
+## Earlier hardware coverage
+
+The earlier 0.4.0 package was heard on MKII T2 FX2 on a 0.8.13 development boot. A later installation on 0.8.13 with eleven other modules survived a power cycle. All twelve saved and active entries matched the intended set with no loader refusals. The installation evidence refers only to that build.
 
 # DUCK 0.4.0-experimental
 

@@ -30,7 +30,7 @@ At 120 BPM and normal speed the default quarter note lasts 500 ms. The hold last
 
 ## Compatibility and limitations
 
-Octatrack MKI and MKII, OS 1.40C with a Modwerk base that supplies the per-slot DSP stream. Version 0.4.0 was tested on MKII.
+Octatrack MKI and MKII, OS 1.40C with a Modwerk base that supplies the per-slot DSP stream. Version 0.5.0 was tested in RAM on MKII.
 
 The grid starts at the first observed track step, including when enabling DUCK during playback. It continues across pattern loops. STOP returns to unity. Changing RATE releases the previous dip and joins the next point on the new grid. Changing tempo or speed stretches the curve with the track. The clock reads the track's swing mask and amount. A slot without an assigned timing lane passes dry.
 
@@ -44,11 +44,11 @@ Turn D to choose the pulse. At normal track speed, 1/8 repeats every two steps, 
 
 ![HOLD highlighted on the DUCK envelope](media/ot-hold.png)
 
-The horizontal axis spans one cycle. The bottom is silence and the top is unity gain. The short slope on the right makes space for the next kick. Both images came from the MKII LCD during the 0.4.0 test.
+The horizontal axis spans one cycle. The bottom is silence and the top is unity gain. The short slope on the right makes space for the next kick. Both images came from the MKII LCD during the 0.5.0 test.
 
 ## Tests and measurements
 
-The insert uses 225 DSP program words and six X words per slot, with no delay buffer. The 0.4.0 hardware run verified T2 FX2, the display and a restart with eleven other modules. See [the test report](TESTING.md) for the exact build, coverage and limitations.
+The insert uses 225 DSP program words and six X words per slot, with no delay buffer. The MKII ran DUCK in FX1, FX2 and both slots on T2. Only the earlier 0.4.0 build was tested across a restart with eleven other modules. See [the test report](TESTING.md) for the exact build, coverage and limitations.
 
 ### Reproduce the draft checks
 

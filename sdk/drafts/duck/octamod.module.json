@@ -96,9 +96,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.4.0 MKII FX2 listening and display test. The installed package returned after a power cycle with eleven other modules. Release measurements are still in progress.",
+    "summary": "MKII FX1 and FX2, live edits, dual inserts, display and MIDI stress tested in RAM. Listening review and persistence for 0.5.0 remain open.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "048a862554aa70ef704fce488ed14c4382b0ac08",
+    "evidenceRevision": "e37997f9c59d33ff871322c93239f6715770277a",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -148,9 +148,9 @@
         "page": "FX2",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.4.0-experimental",
+        "moduleVersion": "0.5.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.4.0 package 345575da1503. LCD captured over USB at 2×."
+        "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.5.0 package 3ee561d85568. LCD captured over USB at 2×."
       }
     },
     {
@@ -165,9 +165,9 @@
         "page": "FX2 envelope",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.4.0-experimental",
+        "moduleVersion": "0.5.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.4.0 package 345575da1503. LCD captured over USB at 2×."
+        "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.5.0 package 3ee561d85568. LCD captured over USB at 2×."
       }
     }
   ],
