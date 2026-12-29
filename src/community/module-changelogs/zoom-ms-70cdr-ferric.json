@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-29",
+    "changes": [
+      "Ferric now reserves 66 DSP units per slot, down from 70.",
+      "Saved patches keep the same controls and settings."
+    ]
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-28",
     "changes": [
