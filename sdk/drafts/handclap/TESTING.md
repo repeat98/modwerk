@@ -119,3 +119,30 @@ Procedure steps 6–10 passed on MODTEST A01 Part 1. Playback on T1 and T5 separ
 The player loaded HCTEST without modules. MISSING identified HANDCLAP. The T1 and T2 HC v1 signatures, distinct SRC and SRC SETUP settings and Part digests matched the previous isolated test. Loading HANDCLAP cleared MISSING with no change to the Part digests or controls. The working Part contained the sounds. The saved Part held FLEX defaults. Do not infer saved Part recall from this trial. A 99.4% main CPU reading occurred while stopped around project change. The timed transfer logged no fault.
 
 The player returned to MODTEST. The working and saved Part 1 digests matched the start before rollback. The release base restored all 37 modules with no refusals and the inventory matched byte for byte including handles. No flash, installation or project save. The procedure saved the clean MODTEST test Part once for reload.
+
+## CPU reservation, 29 December 2026
+
+Octatrack MKII, OS 1.40C, RAM development base 9033676518a812d9 from 7f99423d821d. Only HANDCLAP 0.1.2-experimental was loaded. On MODTEST A01 Part 1 at 120 BPM, T1 played the existing trigs first with HANDCLAP and then STATIC. No pattern edits. Four strikes, maximum decay, SRC [116, 3, 110, 114, 32, 127], SETUP [72, 45, 52, 85, 96, 1].
+
+Using the shared device link, read guard before and after 6 s stopped, then PLAY, wait 2.5 s, reset guard and read three consecutive 6 s windows before STOP. Frame interrupt means in percent follow. The stopped windows were taken before each playback and are excluded from pricing.
+
+| T1 | Stopped | Play 1 | Play 2 | Play 3 | Highest playback frame after warm-up |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HANDCLAP | 19.2 | 35.1 | 35.1 | 35.0 | 80.6 |
+| STATIC | 24.1 | 29.6 | 29.6 | 29.6 | 70.2 |
+
+No skips or late waits. The mean difference of 5.47 percentage points rounds up to 6% per track. The separate peak guard still applies. Part reload returned the working and saved Part to b54a5a264fc98578.
+
+The measurement used package 88412c968ded377d1ad9c247db460234e8de0a9285395f94a9f42bf22201fe0f. The priced package 499ddcac89c1a621f4d5c5225dab73b9de73f83827d5854b062ed0bff1328249 differs only at byte 3018 (one-based), the descriptor reservation from 0 to 6. Host playback checks passed on all eight track indices, including retriggers and split frames.
+
+### Priced build on the MKII
+
+The test runner and RAM base were from 7f99423d821d. The runner received the separate priced package above from the module branch. All five unit steps (6–10) passed in the 657 s procedure. The emulator, crash test and a new listening trial were not run.
+
+- Separate T1 and T5 auditions peaked at 5.6% and 9.1% render cost. Repeated auditions raised mean frame use from 27.4 to 28.8% and 27.8 to 29.3% respectively.
+- With normal limits, T1–T5 were accepted together (previously two tracks on this scene), T6–T8 refused. With five selected the CPU read 47.6%. All 12 Part switches passed. Boot 65 incidents 2127–2128 at +320 s identify a stopped T6 pick. The projected frame reserve reached 113% against 110%, including 8.5 points for the pick. The Part budget recorded zero refusals. This warning does not establish a playback dropout.
+- 2,400 operations in 122 s including 731 pattern changes passed. Highest sampled CPU in the soak was 58.2%.
+- For the curve only, the procedure raised the Part allowance to 400% and returned it to 45%. Adding T1, T3, T6 and T7 raised the longest frame by 5.2, 9.3, 13.0 and 13.4 points cumulatively. See evidence/frame-cost.json. The five-track admission result predates application of this curve and is specific to MODTEST.
+- A01 Part 1 matched its starting digest after rollback. The release base 369c74e1b37b6c3e returned with an identical inventory, 37 of 37 live, nothing missing. No project save or persistent installation.
+
+Still unmeasured for this package are worst-case cycles per event, paired stock and module CF METER captures under the same load and a counted wire-rate MIDI flood with stop and Part changes. The audition peaks and pattern soak do not establish those results.

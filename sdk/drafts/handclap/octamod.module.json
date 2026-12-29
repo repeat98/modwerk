@@ -133,14 +133,14 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-29",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "36700 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "USB package 499ddcac contains 36216 bytes of ColdFire code and data plus 484 bytes of BSS.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -151,13 +151,22 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 6,
+      "unit": "percent-of-frame",
+      "measure": "machine-render",
+      "tool": "npm run device -- do (guard)",
+      "date": "2026-12-29",
+      "conditions": "Octatrack MKII OS 1.40C, RAM base 9033676518a812d9, MODTEST A01 at 120 BPM. T1 four strikes at maximum decay against STATIC on identical trigs, three 6 s windows each after 2.5 s warm-up.",
+      "source": "TESTING.md"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host playback tests cover all controls, eight track indices and split frames. Hardware qualification pending.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "summary": "Octatrack MKII OS 1.40C, RAM base 9033676518a812d9, package 499ddcac. All five automated unit steps passed. Five tracks admitted on MODTEST A01. See TESTING.md for limits.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "c1ffcd230b8ebd1da5f364a36481f1067f726c32",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
