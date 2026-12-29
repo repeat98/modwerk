@@ -1,5 +1,47 @@
 # Pattern Mute testing
 
+## 0.1.1-experimental: a project change no longer brings the last project's mutes (#3240)
+
+**Cause.** Stock 1.40C's load of a project (read in the OS on a computer) raises `ev_project_new`, then switches the project directory, then loads the banks (`ev_bank_load`, caller `0x400853de`). 0.1.0 read `patmute.work` by comparing two project names, which can both still be the last project's, so it read the last project's file. It now reads at that bank load only.
+
+- `python3 -B verify.py`, 28 December 2026: 43 of 43 pass. New: a load in stock's order into a project with and without a file and back, a bank load of another kind and a bank write during a load, a load that never ends, and RELOAD PROJECT with and without a saved file.
+- **Emulator, not hardware** (adapted `ot_emu` as an MKII without the DSPs, development twin `2db94123` of base 0.8.13, a card with TEMPLATE, T3 and T5 pattern-muted on A01, and TESTB, a copy without a mute file), 28 December 2026, the same panel steps on both packages:
+
+| Case | 0.1.0 (`bd8bdfa3`) | 0.1.1 (`f36e943a`) |
+|---|---|---|
+| PROJECT > CHANGE from TEMPLATE to TESTB, FUNC held | cells 3 and 5: reproduced | no cell |
+| T4 muted in TESTB, SAVE, T1 muted, RELOAD PROJECT | cells 3, 4 and 5: TEMPLATE's mutes were saved into TESTB | cell 4 |
+| CHANGE to TEMPLATE | cells 3 and 5 | cells 3 and 5 |
+| CHANGE back to TESTB | cells 3, 4 and 5 | cell 4 |
+| CHANGE to CREATE EMPTY PROJECT | not run | no cell |
+
+- The frame hooks (`pm_voice_bind`, `pm_trig_muted`, `pm_in_use`), the key handler and the screen compile to the same instructions as in 0.1.0.
+- Performance, emulator, not hardware (twin `2db94123`, eight FLEX tracks with a trig on every step, 15 s MIDI flood): longest frame 54.5 % on stock, 54.6 % with 0.1.1; no message dropped, no stall. The cycle count per frame is 0.1.0's, whose frame code is unchanged ([evidence/performance.json](evidence/performance.json)).
+- **On the unit**, the owner's MKII, OS 1.40C, RAM-booted on development twin `2db94123` of base 0.8.13 (nothing flashed), 29 December 2026, two scratch projects made for it, the package as a RAM trial, read from the LCD over USB:
+
+| Case | 0.1.0 (`bd8bdfa3`) | 0.1.1 (`f36e943a`) |
+|---|---|---|
+| T3 and T5 pattern-muted in PMTEST1, SAVE, CHANGE to a new empty PMTEST2 | not run | no cell |
+| T4 muted in PMTEST2, SAVE, T1 muted, RELOAD PROJECT | not run | cell 4 |
+| CHANGE from PMTEST2 to PMTEST1 | cell 4, PMTEST2's mute: reproduced | cells 3 and 5 |
+| CHANGE back to PMTEST2 | not run | cell 4 |
+
+- Not observed on a unit: RELOAD PROJECT in a project saved without mutes (host checks only), and a power cycle with 0.1.1 kept.
+- Seen and unchanged from 0.1.0: with the PATTERN layer on, FUNC in stock's naming window draws the strip over that window's top right corner. The letters stay readable.
+- `npm run test:procedure -- pattern-mute` on package `f36e943a`: steps 1 to 4 and 6 to 10 passed, 29 December 2026, 304 s, revision `39a3bb9f`, twin `2db94123` of base 0.8.13 (RAM boot, nothing flashed), MKII, OS 1.40C, a scratch project on B01; step 5 not run (no emulator session given). The soak (120 s of program changes, START and STOP, mutes, levels) logged no new crash, stall or frozen frame. The run before it stopped at step 6, with nothing installed: the tool did not find the Part menu open. The same steps then worked five times out of five and the full run passed.
+- CPU, `npm run device:price`, the same scene: with no pattern mutes in the project +0.0 points of a frame and +0.1 of the CPU meter; in the procedure's own run, where two patterns of the project had mutes, +0.4 and +0.4 (it rests only while no pattern has one).
+- Afterwards the owner's project was loaded again: its current bank's Parts and patterns were byte for byte as read before, and the 26 kept modules were back on the release base.
+
+**Edge cases**
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| CHANGE into a project with, and without, its own file | the read moved to the bank load | the tables above, on the unit and in the emulator | passed |
+| RELOAD PROJECT with an edit after SAVE | the reload path was rewritten | on the unit and in the emulator | passed |
+| RELOAD PROJECT, no saved file | new: it clears the table | `verify.py` only | passed; not on a unit |
+| Installed into a project whose file exists | the install reads the file once | on the unit: trials started in PMTEST1 and PMTEST2 | passed |
+| A trial ended before stock saved | mutes are written at stock's saves only | on the unit: a mute set just before the trial ended was gone | as documented in the README |
+
 ## Software
 
 - `python3 -B verify.py` on 6 Dec 2026: 32 of 32 pass. pattern_mute.c compiled for the host against simulated memory, keys and files: the double tap and its 0.3 s window, FUNC + TRACK in each layer (taken only in PATTERN, never in MIDI mode, key repeats ignored), the voice-bind and trig-muted answers per pattern, `ev_in_use`, the overlay cells, a background save, SAVE PROJECT, RELOAD PROJECT, a new project, a LOAD of another project while stock's directory still names the old one, a damaged file left alone, and an install into a running project.
