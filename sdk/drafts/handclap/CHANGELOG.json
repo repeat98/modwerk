@@ -3,7 +3,8 @@
     "version": "0.1.2-experimental",
     "date": "2026-12-28",
     "changes": [
-      "Simplify playback and clear silent frames in groups while preserving the sound of saved patches."
+      "Simplify playback and clear silent frames in groups while preserving the sound of saved patches.",
+      "Reserve 6% of a frame per track so more claps can fit in a busy Part."
     ]
   },
   {

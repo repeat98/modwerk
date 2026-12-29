@@ -298,6 +298,7 @@ const struct modwerk_machine_setup hc_machine = {
             MODWERK_MACHINE_SETUP_ALL | MODWERK_MACHINE_START | MODWERK_MACHINE_PROTECT,
         .defaults=defaults, .admit_track=admit, .track_page=track_page, .leave=leave,
         .render=render,
+        .reserved={6},
     },
     .page=setup_page, .knob=edit,
 };
