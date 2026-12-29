@@ -1,0 +1,515 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Native scheduler for the four-slot Digitakt II development base.
+// The voices are consecutive stereo pairs. The left callback advances both
+// channels once, and the right callback uses the rendered cache.
+.equ native, GRANELLO_EPOCH / 4 + 1
+.equ native_state, native + 0
+.equ native_job, native + 1
+.equ native_left, native + 2
+.equ native_right, native + 3
+.equ native_last, native + 4
+.equ native_period, native + 5
+.equ native_tune, native + 6
+.equ native_tune_frac, native + 7
+.equ native_scan, native + 8
+.equ native_size, native + 9
+.equ native_density, native + 11
+.equ native_spray, native + 12
+.equ native_delta, native + 13
+.equ native_plan, native + 14
+.equ native_grain, native + 15
+.equ native_left_to_emit, native + 16
+.equ native_count, native + 17
+.equ position_marker, 0x13579bdf
+
+// One 256-byte track record: sample pair, last index, POS anchor, scan head,
+// launch countdown, random seed, note counter, and four private grain records.
+// Each grain owns cursor, fraction, remaining and elapsed blocks, and window step.
+.code 0x200f3800
+granello_native_frame:
+  R1 = 1
+  R1 = R0 AND R1
+  IF NE RTS
+  R1 = -1
+  R7 = LSHIFT R0 BY R1
+  R1 = 4
+  R0 = LSHIFT R7 BY R1
+  R1 = GRANELLO_JOBS
+  R0 = R0 + R1
+  DM(native_job) = R0
+  I1 = R0
+  R0 = DM(GRANELLO_EPOCH / 4)
+  R0 = R0 + 1
+  IF EQ R0 = R0 + 1
+  DM(GRANELLO_EPOCH / 4) = R0
+  M0 = 1
+  DM(I1,M0) = R0
+  R0 = 0
+  DM(I1,M0) = R0                 // revision zero, a new epoch per pair
+  DM(I1,M0) = R0                 // empty until the plan is complete
+  R0 = NATIVE_PLAN
+  DM(I1,M0) = R0
+
+  R0 = 8
+  R0 = LSHIFT R7 BY R0
+  R1 = NATIVE_STATE
+  R0 = R0 + R1
+  DM(native_state) = R0
+  I2 = R0
+  I0 = R4
+  M0 = 0x6e
+  R0 = DM(M0,I0)
+  R1 = 1
+  R0 = R0 AND R1
+  IF EQ JUMP granello_native_idle
+  M0 = 0x62
+  R0 = DM(M0,I0)
+  R1 = 1
+  COMP(R0,R1)
+  IF LT JUMP granello_native_idle
+  R1 = 0x1000000
+  COMP(R0,R1)
+  IF GT JUMP granello_native_idle
+  R6 = R0 - 1
+  DM(native_last) = R6
+  R1 = 1
+  R0 = LSHIFT R6 BY R1
+  DM(native_period) = R0
+
+  M0 = 0
+  R0 = DM(M0,I0)
+  CALL granello_sample_bounds
+  R0 = PASS R0
+  IF EQ JUMP granello_native_idle
+  DM(native_left) = R0
+  M0 = 118 + 0x62
+  R0 = DM(M0,I0)
+  R0 = R0 - 1
+  COMP(R0,R6)
+  IF NE JUMP granello_mono
+  M0 = 118
+  R0 = DM(M0,I0)
+  CALL granello_sample_bounds
+  R0 = PASS R0
+  IF NE JUMP granello_pair
+granello_mono:
+  R0 = DM(native_left)
+granello_pair:
+  DM(native_right) = R0
+
+  M0 = R7
+  I1 = 0x200c2d34
+  R8 = DM(M0,I1)                  // full-resolution C and the pre-LFO E
+  R0 = 0xffff
+  R0 = R8 AND R0
+  F0 = FLOAT R0
+  R1 = 0x3c2c58b1                 // 342 blocks / 0x7f00
+  F0 = F0 * F1
+  R0 = FIX F0
+  R1 = 360
+  R2 = 18
+  R0 = R0 + R2
+  R0 = MIN(R0,R1)
+  DM(native_size) = R0
+  R1 = -16
+  R8 = LSHIFT R8 BY R1
+  R1 = 0x7800
+  R8 = MIN(R8,R1)
+  F8 = FLOAT R8
+  R1 = 0x38088889
+  F8 = F8 * F1
+  F6 = FLOAT R6
+  F8 = F8 * F6                    // unmodulated POS in frames
+
+  R0 = 0x1b8
+  R1 = R7 * R0 (SSI)
+  R0 = 0x250738
+  R0 = R0 + R1
+  I1 = R0
+  M0 = 0x25
+  R0 = DM(M0,I1)                  // native START, after the POS LFO
+  CALL granello_unit
+  F0 = F0 * F6
+  F0 = F0 - F8
+  DM(native_delta) = R0
+  M0 = 0x26
+  R0 = DM(M0,I1)                  // owned LENGTH lane, SCAN and DENS packed by the controller
+  CALL granello_unit
+  R1 = 0x46f00000                 // 0x7800
+  F0 = F0 * F1
+  R1 = 0x3e800000
+  F0 = F0 + F1
+  R0 = FIX F0
+  R1 = -7
+  R2 = LSHIFT R0 BY R1
+  R1 = 128
+  R2 = MIN(R2,R1)
+  R1 = 64
+  R2 = R2 - R1
+  F2 = FLOAT R2
+  R1 = 0x3f000000                 // 32 frames / 64 detents
+  F2 = F2 * F1
+  DM(native_scan) = R2
+  R1 = 127
+  R0 = R0 AND R1
+  R1 = 120
+  R0 = MIN(R0,R1)
+  F0 = FLOAT R0
+  R1 = 0x3c088889
+  F0 = F0 * F1
+  DM(native_density) = R0
+  M0 = 0x27
+  R0 = DM(M0,I1)                  // SPRAY on the original LOOP lane
+  CALL granello_unit
+  R1 = 0x3dcccccd
+  F0 = F0 * F1
+  F0 = F0 * F6
+  DM(native_spray) = R0
+
+  // Native TUNE is a Q31 fraction and a whole count of packed words.
+  // Split into whole and fractional PCM frames without a large float cursor.
+  M0 = 0x6a
+  R0 = DM(M0,I0)
+  R1 = 0x7fffffff
+  R0 = R0 AND R1
+  F0 = FLOAT R0
+  R1 = 0x30800000
+  F0 = F0 * F1
+  M0 = 0x6b
+  R2 = DM(M0,I0)
+  R1 = 1
+  R2 = LSHIFT R2 BY R1
+  F3 = FLOAT R2
+  F0 = F3 + F0
+  F0 = ABS F0
+  R1 = 0x41800000                 // 16 source frames per rendered frame
+  F0 = MIN(F0,F1)
+  CALL granello_split
+  R3 = DM(native_period)
+  R3 = PASS R3
+  IF EQ JUMP granello_one_frame
+granello_pitch_modulo:
+  COMP(R2,R3)
+  IF LT JUMP granello_store_pitch
+  R2 = R2 - R3
+  JUMP granello_pitch_modulo
+granello_one_frame:
+  R2 = 0
+  R0 = 0
+granello_store_pitch:
+  DM(native_tune) = R2
+  DM(native_tune_frac) = R0
+
+  M0 = 0
+  R0 = DM(M0,I2)
+  R1 = DM(native_left)
+  COMP(R0,R1)
+  IF NE JUMP granello_native_onset
+  M0 = 1
+  R0 = DM(M0,I2)
+  R1 = DM(native_right)
+  COMP(R0,R1)
+  IF NE JUMP granello_native_onset
+  M0 = 2
+  R0 = DM(M0,I2)
+  R1 = DM(native_last)
+  COMP(R0,R1)
+  IF NE JUMP granello_native_onset
+  M0 = 0x6c
+  R0 = DM(M0,I0)
+  R1 = position_marker
+  COMP(R0,R1)
+  IF EQ JUMP granello_check_anchor
+granello_native_onset:
+  R1 = position_marker
+  M0 = 0x6c                       // the next native trig clears its fraction
+  DM(M0,I0) = R1
+  M0 = 0
+  R0 = DM(native_left)
+  DM(M0,I2) = R0
+  M0 = 1
+  R0 = DM(native_right)
+  DM(M0,I2) = R0
+  M0 = 2
+  R0 = DM(native_last)
+  DM(M0,I2) = R0
+  M0 = 3
+  DM(M0,I2) = R8
+  M0 = 4
+  DM(M0,I2) = R8
+  M0 = 5
+  R0 = 0
+  DM(M0,I2) = R0
+  M0 = 6
+  R1 = R7 + 1
+  DM(M0,I2) = R1
+  M0 = 7
+  R1 = DM(M0,I2)
+  R1 = R1 + 1
+  DM(M0,I2) = R1
+  M0 = 18
+  DM(M0,I2) = R0
+  M0 = 26
+  DM(M0,I2) = R0
+  M0 = 34
+  DM(M0,I2) = R0
+  M0 = 42
+  DM(M0,I2) = R0
+granello_check_anchor:
+  M0 = 3
+  R0 = DM(M0,I2)
+  COMP(R0,R8)
+  IF EQ JUMP granello_countdown
+  DM(M0,I2) = R8
+  M0 = 4                         // live POS edits move the next launch
+  DM(M0,I2) = R8
+
+granello_countdown:
+  M0 = 5
+  R0 = DM(M0,I2)
+  R0 = PASS R0
+  IF NE JUMP granello_tick_count
+  R1 = R0
+  R0 = DM(native_state)
+  R1 = 64
+  R0 = R0 + R1
+  I1 = R0
+  R5 = 4
+granello_find_grain:
+  M0 = 2
+  R0 = DM(M0,I1)
+  R0 = PASS R0
+  IF EQ JUMP granello_launch
+  M0 = 8
+  R0 = DM(I1,M0)
+  R5 = R5 - 1
+  IF NE JUMP granello_find_grain
+  JUMP granello_roll
+
+granello_launch:
+  // One pseudo-random offset for both sides, latched with the origin.
+  M0 = 6
+  R0 = DM(M0,I2)
+  R1 = 1664525
+  R0 = R0 * R1 (SSI)
+  R1 = 1013904223
+  R0 = R0 + R1
+  DM(M0,I2) = R0
+  R1 = -9
+  R0 = LSHIFT R0 BY R1
+  F0 = FLOAT R0
+  R1 = 0x34800000
+  F0 = F0 * F1
+  R1 = 0x3f800000
+  F0 = F0 - F1
+  R1 = DM(native_spray)
+  F0 = F0 * F1
+  M0 = 4
+  R1 = DM(M0,I2)
+  F0 = F0 + F1
+  R1 = DM(native_delta)
+  F0 = F0 + F1
+  F0 = MIN(F0,F6)
+  R1 = 0
+  F0 = MAX(F0,F1)
+  CALL granello_split
+  M0 = 0
+  DM(M0,I1) = R2
+  M0 = 1
+  DM(M0,I1) = R0
+  R0 = DM(native_size)
+  M0 = 2
+  DM(M0,I1) = R0
+  M0 = 3
+  R1 = 0
+  DM(M0,I1) = R1
+  R1 = 5
+  R0 = LSHIFT R0 BY R1
+  R0 = R0 - 1
+  F0 = FLOAT R0
+  CALL granello_inverse
+  F0 = F0 + F0
+  M0 = 4
+  DM(M0,I1) = R0
+  // Density interpolates between two launches per second and four
+  // overlapping grains. Every sounding grain keeps its own duration.
+  R0 = DM(native_size)
+  F0 = FLOAT R0
+  CALL granello_inverse
+  R1 = 0x40800000
+  F0 = F0 * F1
+  R1 = 0x3aaec33e
+  F0 = F0 - F1
+  R2 = DM(native_density)
+  F0 = F0 * F2
+  F0 = F0 + F1
+  CALL granello_inverse
+  R0 = FIX F0
+  M0 = 5
+  DM(M0,I2) = R0
+granello_tick_count:
+  R0 = R0 - 1
+  DM(M0,I2) = R0
+granello_roll:
+  M0 = 4
+  R0 = DM(M0,I2)
+  R1 = DM(native_scan)
+  F0 = F0 + F1
+  F0 = MIN(F0,F6)
+  R1 = 0
+  F0 = MAX(F0,F1)
+  DM(M0,I2) = R0
+
+  R0 = DM(native_state)
+  R1 = 64
+  R0 = R0 + R1
+  DM(native_grain) = R0
+  R0 = NATIVE_PLAN
+  DM(native_plan) = R0
+  R0 = 0
+  DM(native_count) = R0
+  R0 = 4
+  DM(native_left_to_emit) = R0
+granello_emit_grain:
+  I2 = DM(native_grain)
+  M0 = 2
+  R0 = DM(M0,I2)
+  R0 = PASS R0
+  IF EQ JUMP granello_next_grain
+  R0 = R0 - 1
+  DM(M0,I2) = R0
+  I1 = DM(native_plan)
+  M0 = 1
+  R0 = 0
+  DM(I1,M0) = R0                 // launch schedule uses 32-frame boundaries
+  R0 = DM(native_left)
+  DM(I1,M0) = R0
+  R0 = DM(native_right)
+  DM(I1,M0) = R0
+  M1 = 0
+  R5 = DM(M1,I2)
+  DM(I1,M0) = R5
+  M1 = 1
+  R3 = DM(M1,I2)
+  DM(I1,M0) = R3
+  R4 = DM(native_tune)
+  DM(I1,M0) = R4
+  R2 = DM(native_tune_frac)
+  DM(I1,M0) = R2
+  R6 = DM(native_period)
+  DM(I1,M0) = R6
+  M1 = 3
+  R0 = DM(M1,I2)
+  R1 = R0 + 1
+  DM(M1,I2) = R1
+  R1 = 5
+  R0 = LSHIFT R0 BY R1
+  F0 = FLOAT R0
+  M1 = 4
+  R1 = DM(M1,I2)
+  F0 = F0 * F1
+  R7 = 0x3f800000
+  F0 = F0 - F7
+  DM(I1,M0) = R0
+  DM(I1,M0) = R1
+  R0 = 32
+  DM(I1,M0) = R0
+  DM(native_plan) = I1
+  R0 = DM(native_count)
+  R0 = R0 + 1
+  DM(native_count) = R0
+
+  // Advance exactly one block. Carry is computed from a small fraction,
+  // so large samples retain sub-sample resolution.
+  R1 = 0x42000000
+  F0 = F2 * F1
+  F0 = F0 + F3
+  CALL granello_split
+  R1 = 5
+  R4 = LSHIFT R4 BY R1
+  R5 = R5 + R4
+  R5 = R5 + R2
+  R6 = PASS R6
+  IF EQ JUMP granello_clear_cursor
+granello_cursor_modulo:
+  COMP(R5,R6)
+  IF LT JUMP granello_store_cursor
+  R5 = R5 - R6
+  JUMP granello_cursor_modulo
+granello_clear_cursor:
+  R5 = 0
+  R0 = 0
+granello_store_cursor:
+  M0 = 0
+  DM(M0,I2) = R5
+  M0 = 1
+  DM(M0,I2) = R0
+granello_next_grain:
+  R0 = DM(native_grain)
+  R1 = 32
+  R0 = R0 + R1
+  DM(native_grain) = R0
+  R0 = DM(native_left_to_emit)
+  R0 = R0 - 1
+  DM(native_left_to_emit) = R0
+  IF NE JUMP granello_emit_grain
+
+  I1 = DM(native_job)
+  M0 = 2
+  R0 = DM(native_count)
+  DM(M0,I1) = R0
+  RTS
+
+granello_native_idle:
+  M0 = 0
+  R0 = 0
+  DM(M0,I2) = R0                  // any later voice use starts a new cloud
+  RTS
+
+// R0 is the candidate PCM address, R6 its last sample index.
+granello_sample_bounds:
+  R1 = 0x84000000
+  COMP(R0,R1)
+  IF LT JUMP granello_bad_sample
+  R1 = 3
+  R1 = R0 AND R1
+  IF NE JUMP granello_bad_sample
+  R1 = 1
+  R2 = LSHIFT R6 BY R1
+  R1 = 0x9d42b9c4
+  R1 = R1 - R2
+  COMP(R0,R1)
+  IF LE RTS
+granello_bad_sample:
+  R0 = 0
+  RTS
+
+granello_unit:
+  R1 = 0
+  R2 = 0x3f800000
+  F0 = MAX(F0,F1)
+  F0 = MIN(F0,F2)
+  RTS
+
+// Return floor in R2 and a nonnegative fractional part in F0.
+granello_split:
+  R2 = FIX F0
+  F1 = FLOAT R2
+  COMP(F1,F0)
+  IF LE JUMP granello_split_fraction
+  R2 = R2 - 1
+  F1 = FLOAT R2
+granello_split_fraction:
+  F0 = F0 - F1
+  RTS
+
+granello_inverse:
+  F1 = RECIPS F0
+  R2 = 0x40000000
+  F3 = F1 * F0
+  F3 = F2 - F3
+  F1 = F1 * F3
+  F3 = F1 * F0
+  F3 = F2 - F3
+  F0 = F1 * F3
+  RTS
