@@ -47,14 +47,19 @@ still opens the normal tempo menu.
   the trace. STOP holds the last trace and PLAY starts a new sweep.
   FREE runs independently of playback and shows about 93 ms.
 - The display records the lowest and highest sample per column. There is
-  no decay. The settings live in RAM and do not write to the project.
+  no decay. The scope starts closed. NO closes it without stopping playback.
+  Settings stay in RAM. Saving a Part or project does not store them.
+  After a restart the module starts at its defaults.
   No FX slot, routing change or audio processing is required. A card build
   uses the platform DRAM reserve.
 
 ## Tests and measurements
 
-The current private package is 4,552 bytes with 3,772 bytes of code and
-data. On a MKII playing a dense eight-track pattern, the audio interrupt
+The USB file is 4,552 bytes. The loader reserves 4,800 bytes including
+the 3,772-byte image. The [resource inventory](evidence/memory.md)
+also accounts for up to 308 bytes of stack use.
+
+On a MKII playing a dense eight-track pattern, the audio interrupt
 used 42.1% of the frame on average without modules and 45.0% with TRACK
 open. Individual frames reached 98.0% even without modules. Leave room
 for peaks, especially when triggering many tracks together.

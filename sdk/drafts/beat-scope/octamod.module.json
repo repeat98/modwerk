@@ -164,33 +164,171 @@
   "resources": {
     "recorded": "2026-12-29",
     "storage": {
-      "label": "Storage",
-      "display": "4,552 bytes",
-      "value": 4552,
+      "label": "ColdFire image",
+      "display": "3772 bytes",
+      "value": 3772,
       "unit": "bytes",
       "method": "static",
-      "conditions": "Private USB package built with module:dev, including headers and relocations.",
-      "source": "TESTING.md"
+      "conditions": "Relocated code and data. The USB file includes 780 additional bytes for the header, hooks and relocations.",
+      "source": "evidence/memory.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "ColdFire audio callback",
+      "display": "1354 cycles/event",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "See TESTING.md for paired MKII measurements with TRACK open. Worst-case cycles remain unmeasured.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "Isolated emulator maximum in model cycles per 16 samples. Static bound 1685. Separate UI workload and MKII measurements in TESTING.md.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-29",
+      "conditions": "H02, Part 1, playing, empty; base development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 22.3 % before, 22.3 % installed and used nowhere; CPU meter 36.1 % before, 35.9 % at rest.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One system module. Closed H02 price and separate open TRACK trials on A01 and dense A03. No added DSP processing.",
+      "cpu": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "Open TRACK added 1.93 and 2.93 points of mean frame time on A01 and A03. CPU samples rose by 8.3 and 3.0 points respectively. Closed H02 measured 0 additional frame points.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP program or state. The ColdFire reads the existing stereo block.",
+        "source": "evidence/memory.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "5108 bytes including loader overhead and nested stack demand for the single monitor. The shared LCD and audio buffers already exist.",
+        "source": "evidence/memory.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII 1.40C install, removal, Part changes and MIDI soak passed. The developer reported stable timing. MAIN and CUE recorded without dropouts. See TESTING.md for periodic T2 events and restoration.",
+    "summary": "MKII 1.40C, shipping base 027aa40c. Beat Scope replaced Scope in a 15-second RAM test with eleven companions. Rollback restored the exact set and slots. Development twin 9c07f49a covered CF install and removal, Part changes, timing and USB Audio. See TESTING.md for the T2 comparison. Clean dfa41e2b4 procedure with 2400 MIDI actions and 722 pattern changes.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "3a50c2321724deb4a16533bf14b24c00db0ff475",
+    "evidenceRevision": "dfa41e2b4a898d9da8af7c8613c49f4fdfdbcd8b",
     "gates": [
       "Synthetic clock, audio peaks and display bounds",
       "USB load, track selection, controls and restoration"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "ccd7148f0153700450940b45dc478feb50be3a87b4fc75d583885f22dd03f59f",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 1685,
+          "maxConfiguration": 1685,
+          "maxInstances": 1,
+          "budget": 9577,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "All eight rates, both sources, gain −36/0/+36 dB and offset −64/0/+63. The frame bound includes every branch. Gain and offset affect draw only.",
+            "parameterModulation": "Encoder deltas −127 through +127. No scene, p-lock, LFO or MIDI parameter targets. The monitor only reads audio.",
+            "modeSwitching": "Charge both clear paths, edge and capture even across resets. Twelve Part changes on MKII. TRACK, MAIN, FREE and resync exercised.",
+            "maxLoad": "Single system monitor, no FX slots or DSP program. One 16-pair block independent of active track count. See TESTING.md for A03 with eight tracks, USB Audio and separate MIDI runs.",
+            "inputConditions": "Silence, signed rails and ramps in the emulator. Host tests inject impulses at each sample. No feedback path or signal-dependent loop length."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data",
+            "space": "cpu-ram",
+            "words": 3772,
+            "wordBits": 8,
+            "bytes": 3772,
+            "scope": "shared"
+          },
+          {
+            "name": "Runtime descriptor",
+            "space": "sdram",
+            "words": 1024,
+            "wordBits": 8,
+            "bytes": 1024,
+            "scope": "shared"
+          },
+          {
+            "name": "Loader image alignment",
+            "space": "sdram",
+            "words": 4,
+            "wordBits": 8,
+            "bytes": 4,
+            "scope": "shared"
+          },
+          {
+            "name": "UI stack including return PC",
+            "space": "sdram",
+            "words": 188,
+            "wordBits": 8,
+            "bytes": 188,
+            "scope": "shared"
+          },
+          {
+            "name": "Interrupt stack including return PC",
+            "space": "sdram",
+            "words": 120,
+            "wordBits": 8,
+            "bytes": 120,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 5108,
+        "maxInstances": 1,
+        "totalBytes": 5108,
+        "conditions": "ABI 8, generate.py flags, 16-byte pool alignment on twin 9c07f49a. One shared 4800-byte extent plus 308 bytes of nested UI and frame stack demand. No heap, BSS or DSP allocation. Reuses audio and LCD buffers. See evidence/memory.md for exact ranges and exclusions.",
+        "report": "evidence/memory.md"
+      },
+      "imageSha256": "2773f730c54edc1722725873af6049b6fd77c4774c8a2bc7aad00f0f2fa4536c",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-29",
+        "tester": "louiskoehler",
+        "sourceRevision": "dfa41e2b4a898d9da8af7c8613c49f4fdfdbcd8b",
+        "imageSha256": "2773f730c54edc1722725873af6049b6fd77c4774c8a2bc7aad00f0f2fa4536c",
+        "summary": "MKII 1.40C, shipping base 027aa40c. Beat Scope replaced Scope in a 15-second RAM test with eleven companions. Rollback restored the exact set and slots. Development twin 9c07f49a covered CF install and removal, Part changes, timing and USB Audio. See TESTING.md for the T2 comparison. Clean dfa41e2b4 procedure with 2400 MIDI actions and 722 pattern changes.",
+        "limitations": [
+          "Price and MIDI soak on development twin 9c07f49a. The closed, empty H02 timing omits active capture and drawing. See the separate A01 and A03 open tests.",
+          "No MKI run, cold boot with Beat Scope saved, live swing sweep or project save and reload. The shipping-base test was stopped. Scope shares the shortcut and must be excluded.",
+          "Dense A03 already peaked at 98.0% on the base alone. No chip-level cycle guarantee."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Compare a kick with the mix",
+          "steps": [
+            "Select an audio track with a regular kick, press PLAY, then hold DOWN and tap TEMPO.",
+            "Set C to 1/4 and turn D left for TRACK. Look for the kick at the start of each beat.",
+            "Turn D right for MAIN. Compare the mix against the same grid and lower A if the trace reaches the edges.",
+            "Press NO to close the scope. Playback continues until you press STOP."
+          ]
+        },
+        "screenshots": [
+          "media/beat-track.png",
+          "media/beat-mix.png",
+          "media/beat-plus.png",
+          "media/beat-bar.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",

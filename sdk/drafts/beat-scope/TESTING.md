@@ -2,12 +2,95 @@
 
 ## Optimized draft, 29 December 2026
 
-Native revision `3a50c2321724deb4a16533bf14b24c00db0ff475`.
+Native revision `dfa41e2b4a898d9da8af7c8613c49f4fdfdbcd8b`.
+The unique link label beat_scope replaces unit, which Déjà Vu uses.
+Rebuilding produced the identical bytes as 3a50c2321.
 Private package SHA-256 `2773f730c54edc1722725873af6049b6fd77c4774c8a2bc7aad00f0f2fa4536c`.
 4,552 bytes including 3,772 bytes of code and data, no BSS, 116 relocations,
 four shared callbacks and no stock patches. The generator flags with
 -fstack-usage report 52 bytes for beat_frame, 48 for edge, 16 for
-capture and 96 for beat_draw, excluding callees. No total stack claim.
+capture and 96 for beat_draw, excluding callees. See [the full inventory](evidence/memory.md) for
+nested calls, the pool descriptor and the separate draw budget.
+
+The price and MIDI procedure started from 2900b5da5 with local changes.
+The measured file was called next.mwrm. Only the filename-derived ID
+was normalized to beat-scope when importing the price. Compared the
+original file, the later CF qualification file and a fresh module:dev
+build from the committed native source byte for byte. All three share
+the SHA-256 above. The original procedure still records a dirty tree.
+Repeated the procedure from a clean checkout of dfa41e2b4. The
+published price evidence uses that second run with beat-scope.mwrm.
+
+### Clean resource run
+
+MKII, 1.40C. The shipping-base test used image
+`acdc9d41e00508b348de47249cc3a27ec1b96519143e606ec22dfa522cd9e952`.
+The automated run used development image
+`60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6`.
+Both received the same USB module identified above.
+
+Run test:procedure on the isolated twin with H02 Part 1 stopped and
+clean. Use --pick-pattern 2 --measure-pattern 1 --soak-programs 112-115
+--soak-pc-channel 11 --soak-auto-channel 11. The separate emulator
+comparison below replaces the optional rehearsal for this run.
+The procedure saved the identical clean test Part once for RELOAD.
+Scripted checks, 2400 MIDI actions over 122 seconds including
+722 pattern changes, pricing and restoration passed.
+H02 without trigs, playing, panel closed, 3 × 8 seconds per
+condition. Mean frame share was 22.3% without the module and
+22.3% with it. This figure covers the closed hook only.
+All twelve Part switches passed. During the soak the first one-second
+poll reported 141 USB refusals and the last 7341. The soak reported
+no failure. Verified the four working and saved Part digests and audio
+trig masks on the first four patterns of A and H before leaving the
+twin. Returned stopped to A01, T2. After the RAM boot the base and
+whole-set identities, twelve inventory entries, handles and occupied
+slots agreed with the fresh preflight, including Duck on T2 FX2.
+
+### Shipping base, 29 December 2026
+
+On MKII 1.40C, shipping base 027aa40c, checked that Scope was free
+to remove. Ran a single 15-second device test-set with two changes,
+removing Scope and adding Beat Scope in RAM. The other eleven modules
+remained loaded. All 15 polls reported active, with no USB refusals.
+No crash, stall, freeze or skipped track was logged. Automatic rollback
+returned the exact base and set identities, saved and live counts of
+12, inventory, handles and in-use slots including Duck on T2 FX2.
+No card write. Stopped transport throughout. This exercises admission
+and rollback on the shipping base. The display, load and musical
+checks below ran on the development twin.
+
+### Whole-project emulator comparison
+
+Adapted ot_emu f7d7290, development twin 9c07f49a, MKII, DSP and
+frame interrupts enabled. The same scratch project used synthetic
+44.1 kHz stereo tones at 440 and 660 Hz. Injected the relocated module
+into the emulator's live slot, UI dispatch bits and frame event row at
+one second. No simulated package admission. PLAY at 1.8 s. The panel
+sequence alone left the window closed. For the open measurement set
+ui.open at 2.6 s and checked the final state. This exercises the
+renderer separately from the shortcut tested on the unit.
+
+From 3 s, send one three-byte message per ms for 12 seconds. Alternate
+note-on (48, velocity 80), CC1 and matching note-off. Advance channel
+1–8 after each triplet. Add F8 every 10 ms, FC at 7.999 s and FA at
+8.750 s. Count completed interrupts between first and last MIDI handler.
+Use the first wrapper hit before each epilogue, ignoring repeated
+entry hits. See evidence/performance.json for the time conversion.
+
+| Setup | Longest interrupt (model µs) | Idle (model %) |
+| --- | ---: | ---: |
+| Twin alone | 122.826 | 64.924 |
+| Beat Scope closed | 122.900 | 69.318 |
+| Beat Scope open | 124.951 | 67.52 |
+
+The open run reached beat_frame 33072 times and beat_draw 817 times.
+All 128 column validity bits were set at the end. There were 4000
+hits each at note-on, CC and note-off plus 1200 at MIDI clock.
+The idle estimate includes scheduling variation. The closed run alone
+differs from the baseline by over four points. Use the paired MKII
+measurements below for practical load. No hardware dropout conclusion
+follows from emulator timing.
 
 ### What the earlier 98.5% meant
 
@@ -344,7 +427,7 @@ The same formatter now handles B and G. Tested spacing for all 128
 offsets and 73 gain levels. Inspected four host renders. Software
 procedure and assembly verification passed. No device run for this build.
 
-## DOWN + TEMPO
+## DOWN + TEMPO (historical build)
 
 Build bbb62da59757481246598bb1fbbc507b4b99c9da80f0bf140cc3a12316002ace.
 Host checks cover physical DOWN (0x20), release before TEMPO, plain
@@ -352,5 +435,5 @@ TEMPO, the former LEFT gesture and closing the overlay. The UI gate
 reports a collision with Scope without compatibility.conflicts and
 accepts the declared conflict. The Octatrack USB package does not prove
 that a saved configuration excludes both modules. Test with Scope absent.
-The user's current set contains Scope, so no USB trial of this shortcut
-was run. Recapture the current header and gesture before publication.
+The original set included Scope. Later isolated trials of the optimized
+package and new LCD captures are recorded at the top of this report.

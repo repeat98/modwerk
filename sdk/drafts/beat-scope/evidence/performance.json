@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "module": "beat-scope",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "b7ccdff6f4551bfbc1460dd6671187d6a35113f438ce419d4ed8833163023e8e",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 1685,
+    "measured": 1354,
+    "budget": 9577,
+    "method": "One ev_usb_frame call per 16 stereo samples. Count unit.s instructions on every branch, unroll capture 16 times and charge both clears and swing calls. Bound 676 instructions. Maximum 543 executed across 14,336 isolated ot_emu calls on package 2773f730. Multiply by 2.49216 cycles/instruction and round up as in Scope 0.2.0. Budget 10% of 362.8 us at 264 MHz. UI runs separately. See evidence/memory.md for call paths, inputs and redraw. This model excludes interrupt dispatch, cache stalls and bus contention."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 122.826,
+    "moduleLongestUs": 124.951,
+    "stockIdlePercent": 64.924,
+    "moduleIdlePercent": 67.52,
+    "method": "Adapted ot_emu f7d7290, MKII 1.40C twin 9c07f49a, same project and synthetic tones, PLAY then 12 s MIDI. Compare bare twin and relocated package 2773f730 wired into the emulator's callback tables. Set TRACK 1/4 open directly in emulated RAM before the flood. For each completed interrupt count from the first wrapper entry at 0x40aead80 to 0x4000d9a6. Use 63840 instructions per 362.8 us. Idle is 100 times one minus instruction delta between first and last epilogue divided by elapsed frame intervals times 63840. Scheduling varies. See TESTING.md for closed control and MKII measurements."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 12,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "In each run 4000 note-on, 4000 matching note-off, 4000 CC and 1200 clock handler hits. Note 48 cycled through channels 1 to 8. MIDI Stop and Start sent mid-run. No unmatched note messages at the handler boundary. Beat Scope produces and consumes no MIDI. No acoustic stuck-note test. Part changes covered separately on MKII."
+  },
+  "hardwareEvidence": {
+    "status": "reported",
+    "existingReport": "TESTING.md",
+    "note": "Shipping-base RAM exchange on MKII plus separate development-base cost, display, CF and USB Audio checks. Model cycles and the paired flood come from emulation."
+  }
+}
