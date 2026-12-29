@@ -1,6 +1,45 @@
 # Beat Scope 0.1.0-experimental
 
-## Agent run, 29 December 2026
+## Release candidate checks, 29 December 2026
+
+Native revision `3237bdede645be38e0f2766d4bd131860de79c44`.
+Private package SHA-256 `53f0c6abd494b4421f80c12b7c6c014487addd1124393808a1a26b204a543222`.
+Two offline builds produced the same bytes. The package is 4,404 bytes
+including 3,620 bytes of code and data, no BSS, 117 relocations, four
+shared callbacks and zero stock patch sites. These sizes do not measure
+total memory consumption on the device.
+
+**Not tested on a unit:** the shortcut, display and clock code have changed
+since the last physical trial. No emulator result is claimed.
+
+Run from the repository root with Node 24 and the Modwerk build tools.
+Keep the package outside the checkout.
+
+```sh
+python3 sdk/drafts/beat-scope/verify.py
+python3 sdk/drafts/beat-scope/generate.py --check
+npm run module:dev -- beat-scope --build-only --out /tmp/beat-scope.mwrm
+npm run test:procedure -- beat-scope --package /tmp/beat-scope.mwrm --no-unit --no-emulator
+```
+
+| Case | Risk | How run | Result |
+| --- | --- | --- | --- |
+| DOWN held, released or absent | Capturing normal tempo presses | Host key events including LEFT | Pass |
+| Track timing and wrap | Drift at seven speeds and odd lengths | Synthetic clock crossing 32-bit wrap | Pass |
+| Short master length | Wrong last step or swing mask | Different local and master speeds, finite and infinite master | Pass |
+| Switch during a step | Earlier source peaks could reappear | Switch to MAIN and back after column zero | Pass |
+| A and C | Rapid turns, reversal and partial steps | Host event sequences | Pass |
+| Mono peaks, clipping, labels | Display overflow or sign errors | All 73 gains and 128 offsets, UBSan | Pass |
+| Source tap and repeat alignment | Incorrect hardware phase or routing | Repeated kick on T1 and T8, MAIN, live tempo, swing and restart | Not run, needs the exact package on a test bank |
+| Live interaction and cost | Key conflicts, dropouts, frame deadlines | Scope absent, Tuner present, current LCD captures, price, soak and USB audio | Not run, needs hardware |
+| Saved set and recovery | Project or installation changes | Install, reload, reboot, remove and compare inventory with permission | Not run, needs hardware |
+
+Draft doctor, UI claims, cycle scan, ColdFire object guard and the C suite
+passed. There is one global monitor with no FX slots or DSP instances.
+Verify separate sources on tracks on both cores. No user confirmation
+or release acceptance is recorded for this package.
+
+## Earlier track-only prototype, 29 December 2026
 
 Draft based on 70c01ff2b076. USB package SHA-256
 `c232d518f8d613aa170b4084f545458e6d0dd14e237e55e5652ca8cdae48c3ca`.
@@ -21,7 +60,7 @@ Draft based on 70c01ff2b076. USB package SHA-256
   closed and TEMPO alone showed the native tempo window. Captured all
   eight C positions, A at 1×, 4× and 16×, B at −8 and zero, T1 and T8,
   PLAY, STOP and restart. T1 manually triggered via TRIG9 showed audio
-  at 1/4 and 1/16. See media/ot-quarter.png and media/ot-sixteenth.png.
+  at 1/4 and 1/16. See evidence/track-only/capture.json.
 - Observed frame maxima up to 56%, zero waits or skipped tracks in
   sampled windows. USB refusal counter rose from 6 to 18 during the
   second run. Cause unverified. No crash, freeze or stall logged.

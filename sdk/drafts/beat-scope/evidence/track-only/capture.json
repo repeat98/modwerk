@@ -1,0 +1,43 @@
+{
+  "firmware": "1.40C",
+  "packageSha256": "c232d518f8d613aa170b4084f545458e6d0dd14e237e55e5652ca8cdae48c3ca",
+  "capturedOn": "2026-12-29",
+  "method": "hardware",
+  "note": "Track-only prototype with LEFT + TEMPO. Not release screenshots.",
+  "media": [
+    {
+      "path": "ot-quarter.png",
+      "captureType": "hardware",
+      "caption": "Hold LEFT and press TEMPO to see one beat of the selected audio track.",
+      "alt": "Track 1 at unity gain with a transient in the quarter-note window.",
+      "credit": "louiskoehler",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LEFT + TEMPO",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link. Earlier draft captured with LEFT + TEMPO before the shortcut and header changed."
+      }
+    },
+    {
+      "path": "ot-sixteenth.png",
+      "captureType": "hardware",
+      "caption": "Turn C to 1/16 to inspect one step, then press NO to close.",
+      "alt": "Track 1 showing a detailed waveform across one sixteenth note.",
+      "credit": "louiskoehler",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LEFT + TEMPO",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link. Earlier draft captured with LEFT + TEMPO before the shortcut and header changed."
+      }
+    }
+  ]
+}

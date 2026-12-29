@@ -8,7 +8,9 @@
   "author": {
     "github": "louiskoehler",
     "credits": [
-      "louiskoehler"
+      "Louis Köhler (@louiskoehler) — Beat Scope, graphics and tests.",
+      "Timing references from Sam Banks (Euclid), repeat98 (Dub Johnson) and louiskoehler (Duck).",
+      "Audio buffer layout from the Modwerk USB Audio module."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -19,10 +21,13 @@
     "overview": "Turn D right for the MAIN output mix or left for the selected track after its effects and before level. The selected track supplies timing in both modes.",
     "highlights": [
       "Track-relative timing from one step to four bars.",
-      "A free sweep works with the transport stopped."
+      "A free sweep works with the transport stopped.",
+      "Switch between TRACK and MAIN without changing routing or using an FX slot."
     ],
     "usage": [
-      "Hold DOWN and press TEMPO. Turn C to choose a window. Press NO to exit."
+      "Select an audio track and hold DOWN while pressing TEMPO.",
+      "Turn D to choose TRACK or MAIN. Turn C to set the sweep length.",
+      "Adjust A for display gain and B for offset. Press NO to close."
     ]
   },
   "controls": [
@@ -157,14 +162,14 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-29",
     "storage": {
       "label": "Storage",
-      "display": "Not measured",
-      "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "display": "4,404 bytes",
+      "value": 4404,
+      "unit": "bytes",
+      "method": "static",
+      "conditions": "Private USB package built with module:dev, including headers and relocations.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -173,15 +178,15 @@
       "value": null,
       "unit": "unknown",
       "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "conditions": "The current build still needs a device measurement with the window open and closed.",
       "source": "TESTING.md"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Experimental. See TESTING.md for measured coverage.",
+    "summary": "Host timing, signal and display tests passed. Earlier USB trials used different builds. The current package awaits hardware testing.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "evidenceRevision": "3237bdede645be38e0f2766d4bd131860de79c44",
     "gates": [
       "Synthetic clock, audio peaks and display bounds",
       "USB load, track selection, controls and restoration"
@@ -190,44 +195,9 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Original Beat Scope implementation by louiskoehler. Timing record references in README.md."
+    "declaration": "Beat Scope code and original diagrams by louiskoehler, MIT. See LICENSE and README.md for references and the separate documentation rights for historical LCD captures."
   },
-  "media": [
-    {
-      "path": "media/ot-quarter.png",
-      "captureType": "hardware",
-      "caption": "Hold DOWN and press TEMPO to see one beat of the selected audio track.",
-      "alt": "Track 1 at unity gain with a transient in the quarter-note window.",
-      "credit": "louiskoehler",
-      "license": "LicenseRef-OT-UI-Documentation",
-      "source": "original",
-      "otUi": {
-        "page": "DOWN + TEMPO",
-        "shows": "location-and-controls",
-        "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link. Earlier draft captured with LEFT + TEMPO before the shortcut and header changed."
-      }
-    },
-    {
-      "path": "media/ot-sixteenth.png",
-      "captureType": "hardware",
-      "caption": "Turn C to 1/16 to inspect one step, then press NO to close.",
-      "alt": "Track 1 showing a detailed waveform across one sixteenth note.",
-      "credit": "louiskoehler",
-      "license": "LicenseRef-OT-UI-Documentation",
-      "source": "original",
-      "otUi": {
-        "page": "DOWN + TEMPO",
-        "shows": "controls",
-        "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link. Earlier draft captured with LEFT + TEMPO before the shortcut and header changed."
-      }
-    }
-  ],
+  "media": [],
   "access": {
     "location": "DOWN + TEMPO on an audio track",
     "steps": [
@@ -236,9 +206,6 @@
       "Turn D right for MAIN or left for the track alone.",
       "Turn A for gain, B for offset or C for sync. Press NO to close."
     ],
-    "screenshots": [
-      "media/ot-quarter.png",
-      "media/ot-sixteenth.png"
-    ]
+    "screenshots": []
   }
 }

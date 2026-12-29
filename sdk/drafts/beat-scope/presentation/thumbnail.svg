@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192">
+  <rect width="320" height="192" fill="#111316"/>
+  <path d="M0 52H320M0 97H320M0 142H320M64 0V192M128 0V192M192 0V192M256 0V192" stroke="#fff" stroke-opacity=".07"/>
+  <g fill="#e5e2dc" font-family="monospace" font-size="10" letter-spacing="1.4">
+    <text x="24" y="28">TRACK</text>
+    <text x="262" y="28">1/4</text>
+    <text x="24" y="174" opacity=".65">1</text>
+    <text x="152" y="174" opacity=".65">2</text>
+    <text x="280" y="174" opacity=".65">3</text>
+  </g>
+  <g fill="none" stroke="#e5e2dc">
+    <path d="M28 43V151M92 43V151M156 43V151M220 43V151M284 43V151" stroke-dasharray="2 5" opacity=".55"/>
+    <path d="M28 97Q33 5 41 97T57 97Q65 30 74 97T95 97Q105 67 114 97T136 97Q145 87 156 97Q161 5 169 97T185 97Q193 30 202 97T223 97Q233 67 242 97T264 97Q273 87 284 97" stroke-width="2.5"/>
+  </g>
+  <g fill="#e5e2dc"><circle cx="28" cy="97" r="4"/><circle cx="156" cy="97" r="4"/><circle cx="284" cy="97" r="4"/></g>
+</svg>

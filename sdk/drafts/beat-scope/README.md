@@ -1,36 +1,78 @@
 # Beat Scope
 
-Select an audio track on an Octatrack MKI or MKII with Modwerk on OS 1.40C.
-Hold DOWN and tap TEMPO. Release DOWN. Press NO to close.
+## Overview
 
-Choose either Beat Scope or Scope. Both use DOWN + TEMPO and cannot
-be selected together. TEMPO on its own opens the normal tempo window
-when Beat Scope is closed.
+Watch a kick against the beat, then switch to MAIN to see what the rest
+of the mix adds. Beat Scope draws a single waveform on the Octatrack
+MKI or MKII. The selected audio track sets the timing for both views.
 
-- A sets display gain from −36 to +36 dB in 1 dB steps. Start at 0 dB.
-- B moves the waveform and grid together by −64 to +63 pixels.
-- C selects FREE, 1/16, 1/8, 1/4 (default), 1/2, 1, 2 or 4 bars.
-  One bar means 16 track steps. FREE sweeps in about 93 ms.
+## Controls
 
-- D selects the source. Turn right for MAIN, left for the selected track.
-  The top right reads TRACK or MAIN. T1–T8 still identifies the timing reference.
+| Encoder | Initial setting | Action |
+| --- | --- | --- |
+| A · Gain | 0 dB | Scale the display from −36 to +36 dB in 1 dB steps. At −6 dB the trace is about half as tall. |
+| B · Offset | 0 px | Move the trace and dotted grid together from −64 to +63 pixels. The ends wrap around. |
+| C · Sync | 1/4 | Choose FREE, 1/16, 1/8, 1/4, 1/2, 1, 2 or 4 bars. One bar means 16 track steps. |
+| D · Source | TRACK | Turn right for MAIN or left for the selected track. |
+| E and F | Inactive | Turning these while the window is open has no effect. |
 
-A and C move one setting per three encoder counts. A fast turn advances
-at most one setting per input event. Reversing clears partial motion.
+A and C move one setting per three encoder counts. Each input event moves
+at most one setting. Changing direction clears a partial turn.
 
-TRACK is post-FX and pre-fader. MAIN reads the stereo output buffer after
-mixing, including master-track processing. Both display the mono average. Opposite polarities can cancel.
-The trace updates in place, with no decay. STOP holds the last trace.
-PLAY starts a fresh sweep. Track steps keep rolling across pattern loops.
-Changing tracks or patterns starts a new capture. Timing follows tempo,
-track speed and swing. No FX slot, project writes or saved settings.
+## Usage
 
-## Implementation
+Hold DOWN, tap TEMPO and release DOWN. Read the selected track at the
+left, gain and offset in the middle, and sweep length and source at the
+right. Press NO or TEMPO to close. TEMPO by itself outside the window
+still opens the normal tempo menu.
 
-The base supplies module_key, module_enc, module_draw and ev_usb_frame.
-The frame hook reads one 16-sample stereo block and keeps one signed pair
-of extrema per column. The compositor draws the 128 × 64 one-bit overlay.
-No stock patches. The card build needs the platform DRAM reserve.
+### Compare a kick with the mix
 
-Timing record references come from Euclid and louiskoehler's Duck.
-Audio buffer layouts follow the USB Audio module's read-back documentation.
+1. Select an audio track with a regular kick, press PLAY, then hold DOWN and tap TEMPO.
+2. Set C to 1/4 and turn D left for TRACK. Look for the kick at the start of each beat.
+3. Turn D right for MAIN. Compare the mix against the same grid and lower A if the trace reaches the edges.
+4. Press NO to close the scope. Playback continues until you press STOP.
+
+## Compatibility and limitations
+
+- Requires a Modwerk base for OS 1.40C with the shared USB frame hook.
+  Choose either Beat Scope or Scope. Both use DOWN + TEMPO.
+- TRACK reads the selected audio track after its effects and before its
+  level control. MAIN reads the stereo output mix including master processing.
+  Both views average left and right. Opposite polarities can cancel.
+  The signal paths have different latency. This display does not measure
+  sample-accurate phase between sources.
+- In sync, the sweep follows track speed, tempo and swing. Steps continue
+  across loops. Changing the track, pattern, source or time window clears
+  the trace. STOP holds the last trace and PLAY starts a new sweep.
+  FREE runs independently of playback and shows about 93 ms.
+- The display records the lowest and highest sample per column. There is
+  no decay. The settings live in RAM and do not write to the project.
+  No FX slot, routing change or audio processing is required. A card build
+  uses the platform DRAM reserve.
+
+## Tests and measurements
+
+The current private package is 4,404 bytes with 3,620 bytes of code and
+data. See [TESTING.md](TESTING.md) for the hash, reproduction commands,
+host coverage and earlier device trials. CPU cost and acceptance on the
+current build remain unverified.
+
+## Authorship and licences
+
+Louis Köhler (@louiskoehler) wrote Beat Scope and its tests. See
+[LICENSE](LICENSE) for the MIT terms. The diagrams follow the Modwerk
+[sleeve recipe](../../../docs/MODULE_SLEEVES.md) and its shared print filters.
+
+The timing references are Sam Banks’s Euclid, repeat98’s Dub Johnson
+and louiskoehler’s Duck. The Modwerk USB Audio module documents the
+track and MAIN read-back buffers. Beat Scope subscribes directly to the
+base through module_key, module_enc, module_draw and ev_usb_frame.
+It patches no stock sites and needs no other module.
+
+## Screens and audio
+
+The [preview](presentation/thumbnail.svg) and [cover](presentation/sleeve.svg)
+illustrate a repeating transient. Current LCD captures are pending.
+Earlier captures are kept with the test record for documentation only.
+Beat Scope does not change the audio, so there is no audio preview.
