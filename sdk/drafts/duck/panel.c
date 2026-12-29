@@ -53,10 +53,12 @@ static void plot(unsigned amount, unsigned hold, unsigned release) {
     label(1,hold);
     label(2,release);
     unsigned a=6*hold, r=6*release;
-    unsigned last = a==600 ? 1024 : recovery(600-a,r);
+    unsigned last = a+r ? 1024 : 0;
     for (unsigned x=0; x<=120; ++x) {
         unsigned t=x*5;
-        unsigned level = (a==600 || t<a) ? 1024 : recovery(t-a,r);
+        unsigned level = t<a ? 1024 : recovery(t-a,r);
+        if (a+r && t>570)
+            level = 1024 - ((1024-level)*recovery(t-570,24)+512)/1024;
         unsigned high = last>level ? last : level;
         unsigned low = last<level ? last : level;
         unsigned bottom=16+(high*amount*43+51200)/102400;

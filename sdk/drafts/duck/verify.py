@@ -26,6 +26,9 @@ def reference(phases, knobs):
             target = amount/100 * (1 - u*u*(3 - 2*u))
         else:
             target = 0
+        if percent > 95 and hold + release:
+            u = min(1, (percent-95)/4)
+            target += (amount/100-target)*u*u*(3-2*u)
         for _ in range(16):
             reduction += max(-1/64, min(1/64, (target - reduction)/16))
             yield round(4000000 * (1 - reduction))
@@ -56,6 +59,23 @@ def check():
                 actual = G.run(asm, [inst], image=dynamic).outputs[0][1]
                 error = max(abs(a-b) for a,b in zip(actual, reference(phases, knobs)))
                 gate(f"RATE {rate} HOLD {hold} REL {release} max error", error < 32, str(error))
+        for rate in range(3):
+            pulse = 8192 << rate
+            for rel in (60, 100):
+                inst = G.Instance(left, right, (100, 25, rel, rate))
+                out = G.run(asm, [inst], image=dynamic).outputs[0][1]
+                end = out[pulse*96//100:pulse]
+                gate(f"Smooth approach RATE {rate} REL {rel}",
+                     end[0] > 500000 and max(abs(a-b) for a,b in zip(end,end[1:])) < 50000
+                     and end[-1] < 1000 and not any(out[pulse:pulse+pulse//4]), str(end[-1]))
+        for bpm in (120, 180, 240):
+            blocks = round(44100*30/bpm/16)
+            clock = [round(i*8192/blocks) for i in range(blocks+1)]
+            carrier = [v for phase in clock for v in [phase]+[0]*15]
+            inst = G.Instance(carrier, [4000000]*len(carrier), (100, 25, 60, 0))
+            out = G.run(asm, [inst], image=dynamic).outputs[0][1]
+            gate(f"Downbeat at {bpm} BPM, eighth note", abs(out[-17]) < 10000
+                 and not any(out[-16:]), str(out[-17]))
         # Switch from half to eighth mid-cycle. No pulse until the next
         # eighth boundary. The zero-depth lock must then silence modulation.
         change = G.Instance(left, right, (100, 0, 100, 2),
@@ -68,6 +88,7 @@ def check():
         for label, inputs, knobs in [
             ("Stopped", stream(phase=65535), (80, 1, 60, 1)),
             ("No lane", {}, (80, 1, 60, 1)),
+            ("Zero times", stream(phase=8100), (100, 0, 0, 0)),
             ("Zero amount", stream(), (0, 0, 100, 0)),
         ]:
             got = G.run(asm, [G.Instance(*noise, knobs)], image=asm.image(x=inputs))
@@ -82,7 +103,7 @@ def check():
         rows = {10: (80, 10, 90, 2), 25: (0, 0, 100, 1), 35: (100, 0, 100, 0)}
         pair = [G.Instance(*noise, (100, 5, 95, 0), rows=rows, core=i) for i in (0, 1)]
         peak = 0
-        for phase in (128, 4096):
+        for phase in (128, 4096, 31900):
             baseline = G.run(asm, pair, image=asm.image(x=stream(phase=phase)))
             gate.same("Two cores", baseline.outputs[0], baseline.outputs[1])
             for split in (1, 5, 15):

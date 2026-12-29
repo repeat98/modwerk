@@ -97,7 +97,7 @@ normal:
         sub     x0,a
         move    x:(r6+2),x0
         cmp     x0,a
-        bge     recovered
+        bge     drytail
 ; u = elapsed / REL. Recovery reduction = depth * (1 - 3u^2 + 2u^3).
         andi    #$fe,ccr
         do      #24,>relquot
@@ -114,6 +114,42 @@ relquot:
         move    x:(r7+2),y1
         move    y1,a
         mac     -x0,y1,a
+        bra     tail
+drytail:
+        move    x:(r6+1),a
+        add     x0,a
+        tst     a
+        beq     recovered
+        clr     a
+tail:
+; Fade the remaining gain toward depth at 95..99%. The final 1% lets
+; the sample smoother settle before HOLD, even on a short division.
+        move    a,x1
+        move    x:(r7+3),b
+        sub     #>$5f0000,b
+        tst     b
+        ble     ramp
+        move    #>$40000,x0
+        cmp     x0,b
+        bge     settle
+; Q16 percent / 4 in Q23. Scale the gap even if REL is still running.
+        lsl     #5,b
+        move    b1,x0
+        move    b1,y1
+        mpy     x0,y1,b
+        move    b1,x0
+        mac     -x0,y1,b
+        asl     b
+        add     x0,b
+        move    b,x0
+        move    x:(r7+2),a
+        sub     x1,a
+        move    a1,y1
+        move    x1,a
+        mac     x0,y1,a
+        bra     ramp
+settle:
+        move    x:(r7+2),a
         bra     ramp
 held:
 ; Set the gain before processing the first sample, including partial blocks.

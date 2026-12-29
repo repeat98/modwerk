@@ -3,7 +3,7 @@
   "id": "duck",
   "key": "DUCK",
   "name": "Duck",
-  "version": "0.3.0-experimental",
+  "version": "0.4.0-experimental",
   "category": "effects",
   "author": {
     "github": "louiskoehler",
@@ -16,7 +16,7 @@
     "label": "DUCK",
     "family": "Dynamics",
     "summary": "Duck a stereo track on the beat without a key track.",
-    "overview": "Each cycle lowers both channels together, then returns to unity with a smooth S-curve.",
+    "overview": "Both channels fade down just before each beat, hold the cut and recover along an S-curve.",
     "highlights": [
       "Temporary envelope preview when turning A, B or C",
       "Three track-relative rates",
