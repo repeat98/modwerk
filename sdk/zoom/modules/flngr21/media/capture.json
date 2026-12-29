@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "machine": "zoom-ms-70cdr",
   "moduleId": "flngr21",
-  "moduleVersion": "1.0.0",
-  "imageSha256": "5cc11fc3f1d595e2d96d8582a0e2416ffc57a980612c260ab0eda2ca596f5a21",
+  "moduleVersion": "1.2.0",
+  "imageSha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
   "firmware": "2.10",
   "captures": [
     {
