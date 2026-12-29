@@ -14,16 +14,19 @@ int main(void) {
     assert(!beat_key(LEFT,1) && beat_key(TEMPO,1));
     assert(beat_key(TEMPO,0) && !beat_key(LEFT,0));
     assert(ui.open && ui.rate==3 && !beat_enc(6,1));
-    for (int db=0;db<=36;db++) {
+    assert(ui.gain==0);
+    for (int i=0;i<37;i++) beat_enc(0,-3);
+    for (int db=-36;db<=36;db++) {
         assert(ui.gain==db);
         for (int v=-32768;v<=32767;v+=257) {
-            int y=clamp(36-(int)floor(v*26.0*pow(10.0,db/20.0)/32768.0),10,62);
+            int y=clamp(36-(int)round(v*26.0*pow(10.0,db/20.0)/32768.0),10,62);
             assert(abs(height(v)-y)<=1);
+            if (v!=INT16_MIN) assert(height(v)+height(-v)==72);
         }
         beat_enc(0,3);
     }
     assert(ui.gain==36 && height(INT16_MIN)==62 && height(INT16_MAX)==10);
-    for (int i=0;i<37;i++) beat_enc(0,-3);
+    for (int i=0;i<36;i++) beat_enc(0,-3);
     assert(ui.gain==0 && height(0)==36);
     beat_enc(0,2);
     beat_enc(2,2);

@@ -12,7 +12,8 @@ typedef struct {
 
 static struct {
     volatile u8 open, rate, revision, main_mix;
-    u8 left, gain, tempo, no;
+    u8 left, tempo, no;
+    int8_t gain;
     int offset, gain_motion, rate_motion;
 } ui = {.rate=3};
 static Grid grid = {0};
@@ -57,7 +58,7 @@ static int stepped(int *motion, int delta) {
 
 int beat_enc(int encoder, int delta) {
     if (!ui.open || (unsigned)encoder >= 6) return 0;
-    if (encoder == 0) ui.gain = clamp(ui.gain + stepped(&ui.gain_motion,delta), 0, 36);
+    if (encoder == 0) ui.gain = clamp(ui.gain + stepped(&ui.gain_motion,delta), -36, 36);
     if (encoder == 1) ui.offset = clamp(ui.offset + delta, -64, 63);
     if (encoder == 2) {
         int rate = clamp(ui.rate + stepped(&ui.rate_motion,delta), 0, 7);
@@ -206,12 +207,18 @@ static void number(u8 *frame, unsigned x, unsigned v) {
 static int height(int value) {
     // 26 pixels at 0 dB. Q5 keeps the full-scale product inside int32_t.
     static const uint16_t scale[] = {
-        832,934,1047,1175,1319,1480,1660,1863,2090,2345,
-        2631,2952,3312,3716,4170,4679,5250,5890,6609,7415,
-        8320,9335,10474,11752,13186,14795,16601,18626,20899,23449,
-        26310,29520,33123,37164,41699,46787,52496
+        13,15,17,19,21,23,26,30,33,37,
+        42,47,52,59,66,74,83,93,105,118,
+        132,148,166,186,209,234,263,295,331,372,
+        417,468,525,589,661,742,832,934,1047,1175,
+        1319,1480,1660,1863,2090,2345,2631,2952,3312,3716,
+        4170,4679,5250,5890,6609,7415,8320,9335,10474,11752,
+        13186,14795,16601,18626,20899,23449,26310,29520,33123,37164,
+        41699,46787,52496
     };
-    return clamp(36 - ((value * scale[ui.gain]) >> 20), 10, 62);
+    int scaled = value * scale[ui.gain+36];
+    int pixels = (scaled + (1<<19) - (scaled<0)) >> 20;
+    return clamp(36 - pixels, 10, 62);
 }
 
 void beat_draw(u8 *frame) {
@@ -221,8 +228,10 @@ void beat_draw(u8 *frame) {
     for (unsigned i=0; i<1024; ++i) frame[i]=0;
     text(frame,1,"T");
     number(frame,5,grid.track+1);
-    text(frame,21,"G");
-    number(frame,25,ui.gain);
+    text(frame,17,"G");
+    unsigned magnitude = ui.gain<0 ? -ui.gain : ui.gain;
+    if (ui.gain) text(frame,magnitude<10 ? 25 : 21,ui.gain<0 ? "-" : "+");
+    number(frame,25,magnitude);
     text(frame,33,"dB");
     text(frame,55,ui.offset<0 ? "B-" : "B+");
     number(frame,63,ui.offset<0 ? -ui.offset : ui.offset);

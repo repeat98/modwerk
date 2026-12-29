@@ -81,3 +81,18 @@ Host test compared the 37 levels to the amplitude formula within one
 pixel. Checked both source labels at maximum offset and the longest rate.
 Software checks and three-second USB smoke test passed. The developer
 requested attenuation during the timed hardware trial.
+
+## Signed display gain
+
+The positive-only dB trial completed 120 seconds on the device. All
+11 original modules returned. No crash, stall, freeze or skipped track
+logged. The USB refusal counter rose periodically during these manual
+trials. The cause remains unverified.
+
+Signed build SHA-256
+`a2a5fd8cee3c90b12b39ac05e53bd458e943f30d425f2ad7cf570c6703678c37`.
+Host checks passed for all 73 levels, unity default, both endpoints,
+positive and negative symmetry, and the amplitude reference within a
+pixel. Rendered the longest header with both gain signs and both source
+labels. Generated assembly check, draft doctor and software procedure
+passed. The signed build has not yet been verified on hardware.
