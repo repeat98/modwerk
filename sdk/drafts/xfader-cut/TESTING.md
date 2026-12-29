@@ -2,7 +2,7 @@
 
 What ran, on which build, and what it showed. Emulator and hardware results are kept apart; "not tested" means exactly that.
 
-Two builds are named here. 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes, the one listened to. 0.2.1, this folder: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes; the cut's rules are the same, and it rests while no star is set.
+Two builds are named here. 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes. 0.2.1, this folder: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes; the cut's rules are the same, and it rests while no star is set.
 
 ## Host
 
@@ -36,10 +36,11 @@ Saving: stars set on T1, SAVE PROJECT, changed, RELOAD PROJECT. The stars come b
 
 ## On the unit (29 December 2026)
 
-One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. The base was a RAM-booted development build with the shared hooks of repeat98/modwerk#3034 merged, not a released one. Every run was a timed test that removes itself; nothing was kept or flashed.
+One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 and 0.2.0 the base was a RAM-booted development build with the shared hooks of repeat98/modwerk#3034 merged, not a released one. Every run was a timed test that removes itself; nothing was kept or flashed.
 
 - **POST**, version 0.1.0 (the same POST rules, before PRE was added; package 4b8b75e0…): a clean cut at both ends, "every time". With the fader sent to positions 1 and 2, the track level read zero in 18 of 18 readings. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged.
 - **PRE**, version 0.2.0: delay tails ring out after the cut ("Yes, they ring out"). T1 had MIN* on A, T2 MIN* on B, with no lock on the other side and XLV without stars. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged. A log read the levels about every 1.6 seconds: of 12 spells with two or more equal readings, 11 showed the cut expected at that fader position. The twelfth, at 127 during fast moves near the A end, showed T1 cut in one of its two frame buffers and open in the other; the log reads the values one after the other, so it cannot tell a moving fader from a miss.
+- **0.2.1**, this folder's package, on development twin 9c07f49a of the base from main: the same PRE settings cut as cleanly as before, with the echoes ringing out ("Yes, same as before"). The 30-minute run ended by itself with no crash, stall, freeze or skipped track logged.
 - Two earlier POST builds cut the B end only at position 0. That fader rests at 1 or 2, so B often did not cut: the reason the B end is 0 to 2.
 
 ## Cost on the unit (29 December 2026)
@@ -59,6 +60,6 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. The base was
 
 - Worst-case cycles, and the cost with stars on all eight tracks.
 - The test procedure (`npm run test:procedure`) and a released base on the unit.
-- By ear: MAX* and MIN* together on one track's XVOL; PRE and POST stars on one track at once.
+- By ear: MAX* and MIN* together on one track's XVOL; PRE and POST stars on one track at once; POST on 0.2.1.
 - The CUE output, recorders, a Part change, scene clear, copy and paste, Part Save and Reload, and parameter locks or LFOs on the same track.
 - A MKI.

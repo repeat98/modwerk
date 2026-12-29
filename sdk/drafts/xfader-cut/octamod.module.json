@@ -71,7 +71,7 @@
     "report": "TESTING.md",
     "summary": "Emulator checks of the gestures, the text and the cut pass. Heard on one MKII, 29 December 2026: PRE and POST cut cleanly at both ends, and tails ring out with PRE. Cost on it: 0 points of the frame at rest, 2.9 with stars on two tracks.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "7c45e0ae608e06e6998188f6d2a05d777953c984",
+    "evidenceRevision": "453d41252b1d39e1fdb9747e3f4c8bc953b27d61",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
