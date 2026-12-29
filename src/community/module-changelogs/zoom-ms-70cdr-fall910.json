@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.20.0",
+    "date": "2026-12-29",
+    "changes": [
+      "Pitch the repeats up or down, set a fixed delay, or bend notes with modulation or your playing dynamics.",
+      "Detune each repeat by a few cents or move it a full octave.",
+      "Start with low monitoring volume and FDBK at 44. High feedback can sustain a loud tone. A-F is a pitch effect and cannot prevent acoustic feedback.",
+      "Find Fall910 in Delay. It uses one slot and 85 DSP units."
+    ]
+  }
+]
