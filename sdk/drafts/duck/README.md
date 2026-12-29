@@ -9,13 +9,13 @@ Select an audio track. Hold FUNC and press FX1 or FX2. Turn LEVEL to DUCK, press
 | Encoder | Control | Default | Range |
 | --- | --- | --- | --- |
 | A | AMT | 80 | 0–100% reduction in amplitude. At 80 the low point is 20% of the input. |
-| B | ATK | 1 | 0–100% of the cycle to reach that reduction. |
+| B | HOLD | 1 | 0–100% of the cycle held at that reduction. AMT 100 gives silence from the first sample. |
 | C | REL | 60 | 0–100% of the cycle to return along an S-curve. |
 | D | RATE | 1/4 | 1/8, 1/4 or 1/2, relative to track speed. |
 
-Turn A, B or C on the main DUCK page to preview one cycle. The highlighted control changes as you turn. The line shows target gain before smoothing, including any remaining reduction at the next beat. The display returns after 1.5 seconds or when you turn D or leave the page.
+Turn A, B or C on the main DUCK page to preview one cycle. The highlighted control changes as you turn. The line shows the immediate cut, flat hold and target S-curve before release smoothing. The display returns after 1.5 seconds or when you turn D or leave the page.
 
-At 120 BPM and normal speed the default quarter note lasts 500 ms. The attack takes 5 ms, the recovery 300 ms and the rest passes dry. Shorten REL for a quick bounce. Lengthen it past the next beat to retrigger from the current level. Time controls specify the target shape. The audio follows it with a short smoothing ramp, so very short settings soften the peak and two zero times produce no dip.
+At 120 BPM and normal speed the default quarter note lasts 500 ms. The hold lasts 5 ms, the recovery 300 ms and the rest passes dry. Shorten REL for a quick bounce. Each positive HOLD starts immediately at the selected depth, even if the previous release was still running. Abrupt cuts can click. Recovery uses a short smoothing ramp. HOLD 0 skips the plateau. Both times at zero produce no dip. HOLD 100 keeps the reduction for the entire cycle.
 
 PLAY starts the eight-step grid on the first running step. It continues across pattern loops. STOP returns to unity. Changing RATE releases the previous dip and joins the next point on the new grid. Changing tempo or speed stretches the curve with the track. The clock reads the track's swing mask and amount. A slot without an assigned timing lane passes dry.
 

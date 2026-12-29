@@ -21,14 +21,14 @@ static void glyph(unsigned x, unsigned rows) {
 }
 
 static void label(unsigned index, unsigned n) {
-    static const uint16_t names[][3] = {
-        {025755,057755,072222}, {025755,072222,055655}, {065655,074647,044447}
+    static const uint16_t names[][4] = {
+        {025755,057755,072222}, {055755,075557,044447,065556}, {065655,074647,044447}
     };
     static const uint16_t digits[] = {
         075557,026227,071747,071717,055711,074717,074757,071222,075757,075717
     };
     unsigned x = index*43;
-    for (unsigned i=0; i<3; ++i) glyph(x+5+i*4,names[index][i]);
+    for (unsigned i=0; i<4; ++i) glyph(x+3+i*4,names[index][i]);
     if (n==100) glyph(x+21,digits[1]);
     if (n>=10) glyph(x+25,digits[n/10%10]);
     glyph(x+29,digits[n%10]);
@@ -47,20 +47,17 @@ static unsigned recovery(unsigned t, unsigned length) {
     return (u*u*(3072-2*u) + (1u<<19)) >> 20;
 }
 
-static void plot(unsigned amount, unsigned attack, unsigned release) {
+static void plot(unsigned amount, unsigned hold, unsigned release) {
     for (unsigned i=0; i<1024; ++i) panel.pixels[i]=0;
     label(0,amount);
-    label(1,attack);
+    label(1,hold);
     label(2,release);
-    unsigned a=6*attack, r=6*release;
-    unsigned start=recovery(600-a,r);
-    unsigned last=start;
+    unsigned a=6*hold, r=6*release;
+    unsigned last = a==600 ? 1024 : recovery(600-a,r);
     for (unsigned x=0; x<=120; ++x) {
         unsigned t=x*5;
-        unsigned level = t<a ? start+(1024-start)*t/a : recovery(t-a,r);
-        /* Connect the exact trough even when both slopes fit in one column. */
-        unsigned peak = (a+r && t>=a && t<a+5) ? 1024 : level;
-        unsigned high = last>peak ? last : peak;
+        unsigned level = (a==600 || t<a) ? 1024 : recovery(t-a,r);
+        unsigned high = last>level ? last : level;
         unsigned low = last<level ? last : level;
         unsigned bottom=16+(high*amount*43+51200)/102400;
         for (unsigned y=15+(low*amount*43+51200)/102400; y<=bottom; ++y)

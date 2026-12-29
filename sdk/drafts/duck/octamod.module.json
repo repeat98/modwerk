@@ -3,7 +3,7 @@
   "id": "duck",
   "key": "DUCK",
   "name": "Duck",
-  "version": "0.2.0-experimental",
+  "version": "0.3.0-experimental",
   "category": "effects",
   "author": {
     "github": "louiskoehler",
@@ -20,10 +20,10 @@
     "highlights": [
       "Temporary envelope preview when turning A, B or C",
       "Three track-relative rates",
-      "Attack and recovery as percentages of the cycle"
+      "Hold and recovery as percentages of the cycle"
     ],
     "usage": [
-      "Try AMT 80, ATK 1 and REL 60 at 1/4 on a sustained bass."
+      "Try AMT 80, HOLD 1 and REL 60 at 1/4 on a sustained bass."
     ]
   },
   "controls": [
@@ -35,10 +35,10 @@
       "labels": null
     },
     {
-      "name": "ATK",
+      "name": "HOLD",
       "default": 1,
       "count": 101,
-      "doc": "Percent of the interval to reach maximum reduction.",
+      "doc": "Percent of each cycle held at the selected reduction. AMT 100 mutes immediately.",
       "labels": null
     },
     {

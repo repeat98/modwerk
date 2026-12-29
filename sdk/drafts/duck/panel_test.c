@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
     NOW=UINT32_MAX-10;
     duck_turn(0xff01,25,20);
     duck_draw(frame);
-    assert(lit(4,15) && lit(28,50) && lit(64,33) && lit(100,15));
+    assert(lit(4,15) && lit(5,50) && lit(18,50) && lit(28,50) && lit(64,33) && lit(100,15));
     assert(lit(43,1) && !lit(0,1));
     if (argc>1)
         for (unsigned y=0;y<64;y++)
@@ -54,7 +54,9 @@ int main(int argc, char **argv) {
     plot(100,50,0);
     assert(lit(64,59) && lit(65,15));
     plot(100,50,100);
-    assert(lit(4,37) && lit(124,37));
+    assert(lit(4,37) && lit(5,59) && lit(124,37));
+    plot(100,100,0);
+    assert(lit(4,59) && lit(124,59) && !lit(4,15));
     for(unsigned a=0;a<=100;a++)
         for(unsigned r=0;r<=100;r++) plot(100,a,r);
     return 0;

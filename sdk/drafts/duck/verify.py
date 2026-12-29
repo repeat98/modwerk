@@ -13,19 +13,16 @@ def stream(address=0x1000, phase=0):
 
 
 def reference(phases, knobs):
-    amount, attack, release, rate = knobs
+    amount, hold, release, rate = knobs
     period = 8192 << rate
-    reduction = previous = origin = 0
+    reduction = 0
     for phase in phases:
         at = phase % period
-        if at < previous:
-            origin = reduction
-        previous = at
         percent = at * 100 / period
-        if percent < attack:
-            target = origin + (amount/100 - origin) * percent/attack
-        elif percent < attack + release:
-            u = (percent - attack) / release
+        if percent < hold:
+            target = reduction = amount/100
+        elif percent < hold + release:
+            u = (percent - hold) / release
             target = amount/100 * (1 - u*u*(3 - 2*u))
         else:
             target = 0
@@ -53,12 +50,12 @@ def check():
         right = [4000000]*len(left)
         dynamic = asm.image(x=stream(0x80))
         for rate in range(3):
-            for attack, release in [(1, 60), (25, 75), (50, 90), (0, 100), (100, 0)]:
-                knobs = (80, attack, release, rate)
+            for hold, release in [(1, 60), (25, 75), (50, 90), (0, 100), (100, 0)]:
+                knobs = (80, hold, release, rate)
                 inst = G.Instance(left, right, knobs)
                 actual = G.run(asm, [inst], image=dynamic).outputs[0][1]
                 error = max(abs(a-b) for a,b in zip(actual, reference(phases, knobs)))
-                gate(f"RATE {rate} ATK {attack} REL {release} max error", error < 32, str(error))
+                gate(f"RATE {rate} HOLD {hold} REL {release} max error", error < 32, str(error))
         # Switch from half to eighth mid-cycle. No pulse until the next
         # eighth boundary. The zero-depth lock must then silence modulation.
         change = G.Instance(left, right, (100, 0, 100, 2),
@@ -75,6 +72,10 @@ def check():
         ]:
             got = G.run(asm, [G.Instance(*noise, knobs)], image=asm.image(x=inputs))
             gate.same(label, got.outputs[0], noise)
+        for phase in (0, 2048, 4095, 8192):
+            held = G.Instance(*noise, (100, 50, 25, 0))
+            out = G.run(asm, [held], image=asm.image(x=stream(phase=phase))).outputs[0]
+            gate(f"Silent from first sample at {phase}", all(not any(ch) for ch in out))
         loud = G.Instance(*noise, (100, 0, 100, 0))
         result = gate.two_seeds("Dirty state", asm, [loud], x=stream())
         gate("Full attenuation on both channels", all(not any(ch[-256:]) for ch in result.outputs[0]))

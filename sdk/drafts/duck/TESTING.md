@@ -1,3 +1,16 @@
+# DUCK 0.3.0-experimental
+
+## HOLD, 2026-12-29
+
+USB package SHA-256 `ae04502a2fbe002201624fd5365c85487cc3599c1f36ccfc88c5e3ebd8aeb719`. The DSP now uses 179 program words and six state words. The draft software checks and modeled cost passed. The two-core split test peaked at 41.9 executed instructions per sample.
+
+- Compared 15 HOLD/REL/rate combinations against a floating-point reference, including HOLD 0 and 100 and retrigger during recovery.
+- With AMT 100 and HOLD 50, stereo noise yielded all zeros from sample one at the pulse, inside HOLD, immediately before release and at the next pulse.
+- Checked the preview plateau, full-cycle hold and zero times under address and undefined behavior sanitizers. Generated assembly matched the C sources.
+- Abrupt gain changes may click. Listening quality, persistence and release qualification are unverified on this build.
+
+On a RAM-booted 0.8.13 MKII the live DSP map showed 179 words on T2 FX2. At AMT 100, HOLD 25 and REL 60 the display showed the vertical cut, flat bottom, rising S-curve and unity plateau. The stock page returned with HOLD on encoder B. No FX1 hardware run on this build.
+
 # DUCK 0.2.0-experimental
 
 ## Envelope preview, 2026-12-29

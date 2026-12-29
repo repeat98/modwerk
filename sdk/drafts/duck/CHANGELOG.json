@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-29",
+    "changes": ["Replace ATK with HOLD. Existing B values now set the duration of a constant cut. AMT 100 mutes immediately during HOLD."]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-12-29",
     "changes": ["Preview one cycle of target gain when turning AMT, ATK or REL on either FX page."]

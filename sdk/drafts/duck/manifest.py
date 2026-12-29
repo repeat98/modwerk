@@ -12,7 +12,7 @@ MODULE = Module(
                    fullname=b"DUCK", build_tag=False),
     params=(
         Param(b"AMT", 80, 101, True, P, doc="Gain reduction in percent. 0 passes dry."),
-        Param(b"ATK", 1, 101, True, P, doc="Percent of the interval to reach maximum reduction."),
+        Param(b"HOLD", 1, 101, True, P, doc="Percent of each cycle held at the selected reduction. AMT 100 mutes immediately."),
         Param(b"REL", 60, 101, True, P, doc="Percent of the interval for the S-curve return."),
         Param(b"RATE", 1, 3, True, Formatter.STEPPED, labels=("1/8", "1/4", "1/2"),
               doc="Repeat every two, four or eight track steps."),
@@ -24,5 +24,5 @@ MODULE = Module(
             Linked("duck_panel", "modules/duck/panel.s", cpu="5475", dram=True)),
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/duck/verify.py", remix_arg=False),),
-    dear={"AMT": 100, "ATK": 5, "REL": 95, "RATE": 0},
+    dear={"AMT": 100, "HOLD": 5, "REL": 95, "RATE": 0},
 )
