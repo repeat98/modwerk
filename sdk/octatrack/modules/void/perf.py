@@ -6,7 +6,8 @@
 
 Assembles void.asm through dsp_asm the same way verify.py does (FX id 0x21
 cannot sit in a card remix). bench subtracts a null rts stub; stress drives
-four instances under -guard -dirty with param churn. Needs the patched
+eight instances (FX1 and FX2 of a core's four
+tracks) under -guard -dirty with param churn, each with its own trig split. Needs the patched
 DSP56300 tools only — no OS image.
 """
 from __future__ import annotations
@@ -89,13 +90,13 @@ def q23(xs):
     return [max(-(1 << 23), min((1 << 23) - 1, int(round(x * (1 << 23))))) for x in xs]
 
 
-def peak_ps(mem, syms, samples, inst=1, guard=False, paramfiles=None, **kw):
+def peak_ps(mem, syms, samples, inst=1, guard=False, paramfiles=None, split=0, **kw):
     work = mem.parent
     src = work / "in.raw"
     src.write_bytes(b"".join(struct.pack("<i", m) for m in samples))
     out, meter = work / "out.raw", work / "meter.txt"
     pcsv = ",".join(str(x) for x in params(**kw))
-    r7 = ",".join(str(2 + 3 * k) for k in range(inst))
+    r7 = ",".join(str(2 + 2 * k) for k in range(inst))
     alloc = ",".join(str(1 + 2 * k) for k in range(inst))
     n = len(samples)
     cmd = [str(DSP_HOST), "-mem", str(mem),
@@ -106,6 +107,8 @@ def peak_ps(mem, syms, samples, inst=1, guard=False, paramfiles=None, **kw):
            "-inmask", str((1 << inst) - 1),
            "-frames", str(FRAMES), "-blocks", str(n // FRAMES),
            "-in", str(src), "-out", str(out), "-meter", str(meter)]
+    if split:
+        cmd += ["-split", split if isinstance(split, str) else str(split)]
     if guard:
         cmd += ["-guard", "-dirty", "0x5a"]
     for i in range(inst):
@@ -144,10 +147,11 @@ def bench():
     ]
     rows = []
     for name, kw in cases:
-        raw = peak_ps(work / "void.mem", vs, sine, **kw)["max_ps"]
-        net = round(raw - stub, 2)
-        rows.append((name, net, raw))
-        print(f"{name:10s} net={net:7.2f}  raw={raw:7.2f}  stub={stub:.2f}")
+        for split in (0, 1, 8, 15):
+            raw = peak_ps(work / "void.mem", vs, sine, split=split, **kw)["max_ps"]
+            net = round(raw - stub, 2)
+            rows.append((f"{name} split {split}", net, raw))
+            print(f"{rows[-1][0]:18s} net={net:7.2f}  raw={raw:7.2f}  stub={stub:.2f}")
     worst = max(rows, key=lambda r: r[1])
     print(f"worst {worst[0]} = {worst[1]} executed instructions/sample (null stub subtracted)")
     return worst[1]
@@ -158,7 +162,7 @@ def stress(seconds=3):
     vw, vs = assemble(work, (HERE / "void.asm").read_text().replace("$fab1e0", f"${TABLE_AT:x}"), "void")
     write_mem(vw, work / "void.mem")
     blocks = int(44100 * seconds / FRAMES)
-    inst = 4
+    inst = 8
     rng = random.Random(1)
     step = 17
     files = []
@@ -176,7 +180,7 @@ def stress(seconds=3):
         files.append(path)
     noise = q23([(0.25 * math.sin(i * 0.17) + 0.2 * math.cos(i * 0.91)) for i in range(blocks * FRAMES)])
     t0 = time.time()
-    st = peak_ps(work / "void.mem", vs, noise, inst=inst, guard=True, paramfiles=files,
+    st = peak_ps(work / "void.mem", vs, noise, inst=inst, guard=True, paramfiles=files, split="0,3,8,15,1,7,12,0",
                  BAL=127, REL=100, COLR=20, HPF=40, DRV=80, FDBK=64, MODE=2, ATK=40, WID=100, SRC=1)
     print(f"stress {inst} instances, {seconds}s, peak {st['max_ps']}/sample, "
           f"clobbers={st['clobbers']} strays={st['strays']} in {time.time() - t0:.1f}s")

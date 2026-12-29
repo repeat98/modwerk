@@ -163,7 +163,8 @@ int host_read_slot(const char *path, unsigned slot)
     return 1;
 }
 int host_put(const char *path, const void *src, unsigned n) { struct file *f = create(path); memcpy(f->work, src, n); return 1; }
-int host_get(const char *path, void *dst, unsigned n) { struct file *f = find(path); if (!f) return 0; memcpy(dst, f->work, n); return 1; }
+static int looks;                                /* files opened to look at their first bytes */
+int host_get(const char *path, void *dst, unsigned n) { ++looks; struct file *f = find(path); if (!f) return 0; memcpy(dst, f->work, n); return 1; }
 int host_copy(const char *to, const char *from)
 {
     struct file *f = find(from);
@@ -260,7 +261,12 @@ static void put_arr01_08(void)
     for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.work", n + 1); host_arr_write(p, n); }
 }
 static int tap(int code) { int t = as_key(code, 1); as_key(code, 0); return t; }
-static void job(void) { as_writer(0x100b14f0u, 0xff, 0, 0); }   /* the card task runs the posted job */
+int as_host_waiting(void);
+int as_host_ahead(void);
+int as_host_setlist(void);
+static void one_job(void) { as_writer(0x100b14f0u, 0xff, 0, 0); }
+/* The card task runs the posted job. A switch chosen while an opened list's own job ran follows it: the next frame posts it. */
+static void job(void) { one_job(); if (as_host_waiting()) { as_tick(0); one_job(); } }
 static unsigned diag(void) { struct { volatile uint32_t value; } api = {0}; as_tick((void *)&api); return api.value; }
 static unsigned book(void) { return diag() & 15; }
 /* ARR > CHANGE's cursor on arrangement n (all 8 shown: the first row is 1) */
@@ -502,6 +508,10 @@ int main(void)
     int before = file_count();
     as_project_stored();
     check("SAVE PROJECT copies arr09-arr24 and arrbook to .strd, and nothing past them", find("/SET/PROJ/arr09.strd") && find("/SET/PROJ/arr24.strd") && !find("/SET/PROJ/arr25.strd") && find("/SET/PROJ/arrbook.strd") && file_count() == before + 17);
+    host_dir = ""; before = file_count();          /* stock answered no project directory */
+    as_project_stored(); as_project_reloaded();
+    check("SAVE or RELOAD with no project directory writes nothing (not to the card's root)", file_count() == before && !find("/arrlists.strd") && !find("/arr09.strd"));
+    host_dir = "/SET/PROJ";
     mark(0x55); cs1[CHG] = 1; job();               /* book 2 edited and written after the save */
     as_project_reloaded(); as_project_new(); mark(0x10);
     check("RELOAD PROJECT leaves the slots on book 1", book() == 0);
@@ -916,7 +926,7 @@ int main(void)
       uint8_t mine = a7->work[400];
       host_stock_writer(0, 0x80u, 0, 0);            /* stock alone: only 8 saved with the setlist's copy */
       as_host_reinstall(); as_modules_ready(); as_tick(0); job(); as_tick(0);
-      check("installed again after a week's edit of arrangement 7: arr07.work keeps the edit, arr08.work gets its own back",
+      check("installed again after a week's edit of arrangement 7: arr07.work keeps the edit, arr08.work looks its own back",
             find("/SET/PROJ/arr07.work")->work[400] == mine && cs1[W(6) + 400] == mine && find("/SET/PROJ/arr08.work")->work[100] == b8
             && cs1[W(7) + 100] == b8 && find("/SET/PROJ/arrlend.work")->work[5] == 0); }
     /* The owner's review: a note never given back (the record lost), then a setlist on another book: the first book's
@@ -1171,7 +1181,7 @@ int main(void)
     as_setlists_open(); page_draw();
     check("and B's setlists are its own: empty, not A's", !strcmp(text_at(12), "EMPTY")); tap(NO);
     job();                                            /* a sync in B */
-    check("no file of B gets A's setlists or place", !find("/SET/PROJB/arrlists.work") && !(find("/SET/PROJB/arrbook.work") && find("/SET/PROJB/arrbook.work")->work[22]));
+    check("no file of B looks A's setlists or place", !find("/SET/PROJB/arrlists.work") && !(find("/SET/PROJB/arrbook.work") && find("/SET/PROJB/arrbook.work")->work[22]));
     job();                                            /* LOAD's save of project B */
     { uint32_t y = yes_handler; yes_handler = 0x4005e4c8u; page_draw();
       check("in B: no setlist shown in the Part box", text_at(34)[0] == 0);
@@ -1423,6 +1433,120 @@ int main(void)
       check("the setlist ended and that book in the slots", !(rec[7] & 0x80) && book() == b0 + 1u);
       check("its arrangement 3 chosen", chosen == 2);
       change_window = 0; yes_handler = y; as_tick(0); }
+
+    /* The developer's MKII, 20 December 2026: a boot with no set while book 2 was in the slots let stock save book 2
+     * over arr01-08; the module came back taking the slots for book 1, and the next switch replaced book 1's backup
+     * with the copy. Book 1's own arrangements were then nowhere on the card. */
+    { char p[64];
+      mark(0x10);
+      for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.bak", n + 1); host_arr_write(p, n); }
+      mark(0x20);
+      for (unsigned n = 0; n < SLOTS; ++n) { snprintf(p, sizeof p, "/SET/PROJ/arr%02u.work", n + 9); host_arr_write(p, n); }
+      put_arr01_08();                                 /* stock without the module: book 2's slots over arr01-08 */
+      rec[4] = 0; rec[8] ^= 0xff;                     /* the record says book 1, its fingerprint off */
+      cs1[CHG] = 0; last_message[0] = 0;
+      as_host_reinstall(); as_modules_ready();
+      int w0 = writes; job();
+      check("book 1 overwritten by book 2: the slots are taken for book 2, and nothing is written", book() == 1 && writes == w0);
+      check("it says book 1 comes back from its backup", strstr(last_message, "BOOK 1 LOST") != 0);
+      check("book 1's backup is kept", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7));
+      change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job();
+      check("opening book 1 brings back its own arrangements", book() == 0 && marked(0x10));
+      cs1[CHG] = 0xff; job();
+      check("and the next write puts them back into arr01-08", find("/SET/PROJ/arr01.work")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7)
+            && find("/SET/PROJ/arr09.work")->work[50] == (uint8_t)(0x20 + (W(0) + 50) % 7));
+      /* Taken for book 1 once more with the copy in the slots (no start check this time): leaving it keeps the backup. */
+      mark(0x20); put_arr01_08(); cs1[CHG] = 0; last_message[0] = 0;
+      change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
+      check("leaving book 1 that holds book 2's arrangements does not replace its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x10 + (W(0) + 50) % 7)
+            && strstr(last_message, "BOOK 1 BACKUP KEPT") != 0);
+      /* A book 1 of its own, unlike any other book, still refreshes its backup on leaving. */
+      change_window = 0x46c7d384u; tap(LEFT); change_window = 0; job(); mark(0x40); cs1[CHG] = 0xff; job(); last_message[0] = 0;
+      change_window = 0x46c7d384u; tap(RIGHT); change_window = 0; job();
+      check("an ordinary book 1 still writes its backup", find("/SET/PROJ/arr01.bak")->work[50] == (uint8_t)(0x40 + (W(0) + 50) % 7) && !strstr(last_message, "BACKUP KEPT")); }
+
+    /* 0.2.5 looked at up to 24 files on every switch from book 1, and stock's writer wrote arr01-08 again each time
+     * (the developer's MKII, 22 December 2026: 1 to 2 got slower). Books 1 and 2 with names of their own. */
+    { struct file *a1;
+      #define GO(k) do { change_window = 0x46c7d384u; tap(k); change_window = 0; job(); } while (0)
+      while (book()) GO(LEFT);
+      mark(0x50); cs1[CHG] = 0xff; job(); GO(RIGHT);              /* saved, and its backup written */
+      GO(LEFT);
+      int w = writes, sw = stock_writes, g = looks; GO(RIGHT);
+      check("1 to 2 with nothing edited: no file of book 1 written, none looked at", book() == 1 && writes == w && stock_writes == sw && looks == g);
+      GO(LEFT); check("and book 1 comes back as it was", book() == 0 && marked(0x50));
+      cs1[W(3) + 100] ^= 0x15; w = writes; GO(RIGHT);
+      a1 = find("/SET/PROJ/arr04.work");
+      check("one arrangement of book 1 edited: only its file and its backup are written", writes == w + 2 && a1->work[100] == find("/SET/PROJ/arr04.bak")->work[100]);
+      GO(LEFT); check("and the edit comes back", cs1[W(3) + 100] == a1->work[100]);
+      cs1[W(3) + 40] ^= 0x80; cs1[W(3) + 80] ^= 0x80; w = writes; GO(RIGHT);
+      check("the same top bit changed in two rows is an edit too", writes == w + 2);
+      GO(LEFT); w = writes; job();
+      check("a job of stock's own on book 1 still writes all 8", writes == w + 8);
+      { uint32_t h = 2166136261u;                                 /* the record as 0.2.5 wrote it, book 2 in the slots */
+        GO(RIGHT);
+        for (unsigned i = 4; i < 4 + 2 * SLOTS * BLOCK + SLOTS; ++i) h = (h ^ cs1[i]) * 16777619u;
+        rec[8] = (uint8_t)(h >> 24); rec[9] = (uint8_t)(h >> 16); rec[10] = (uint8_t)(h >> 8); rec[11] = (uint8_t)h;
+        as_host_reinstall(); as_modules_ready();
+        check("updated from 0.2.5 on book 2: still book 2, whole", book() == 1 && rec[6] == 0); }
+      w = writes; GO(LEFT); GO(RIGHT);
+      check("after an update the first switch from book 1 writes its 8 files and its backup again", writes >= w + 8);
+      /* The list opened after a start writes the book in use ahead, so the first switch does not have to (0.2.6). */
+      #define OPEN() do { change_window = 0; as_tick(0); change_window = 0x46c7d384u; as_tick(0); } while (0)
+      while (book()) GO(LEFT);
+      mark(0x51); as_host_reinstall(); as_modules_ready();        /* edits of book 1 only battery RAM has */
+      int p0 = posted; w = writes; OPEN();
+      check("the list opened after a start posts one card job", posted == p0 + 1 && as_host_ahead() && writes == w);
+      as_tick(0); check("and only one", posted == p0 + 1);
+      one_job(); a1 = find("/SET/PROJ/arr01.work");
+      check("it writes book 1's files and its backup, and stays on book 1", book() == 0 && marked(0x51) && !as_host_ahead()
+            && a1->work[50] == cs1[W(0) + 50] && find("/SET/PROJ/arr01.bak")->work[50] == cs1[W(0) + 50] && writes >= w + 16);
+      p0 = posted; OPEN(); check("opened again: nothing to write, no job", posted == p0);
+      w = writes; sw = stock_writes; tap(RIGHT); one_job();
+      check("then the first switch writes no file of book 1", book() == 1 && writes == w && stock_writes == sw);
+      as_tick(0); tap(LEFT); job(); check("and book 1 comes back", book() == 0 && marked(0x51));
+
+      as_host_reinstall(); as_modules_ready(); OPEN(); p0 = posted; tap(RIGHT);
+      check("a switch chosen while that job runs waits", as_host_waiting() && posted == p0 && book() == 0);
+      tap(RIGHT); change_window = 0; one_job(); post_refuse = 3;       /* book() is a frame too */
+      check("not in the same job; stock still ending it: asked again", book() == 0 && as_host_waiting() && posted == p0); post_refuse = 0;
+      as_tick(0); one_job(); check("then it is made, once, the list closed or not", book() == 1 && !as_host_waiting() && posted == p0 + 1);
+
+      /* a load begins before the kept switch is made: it is not carried into the project loaded */
+      while (book()) GO(LEFT);
+      as_host_reinstall(); as_modules_ready(); OPEN(); tap(RIGHT); change_window = 0;
+      check("a switch is kept as a load begins", as_host_waiting());
+      as_project_load(); as_project_loaded(); as_project_new(); mark(0x51); settle(); job(); as_tick(0); job(); as_tick(0);
+      check("and dropped: the project loaded stays on its book", !as_host_waiting() && book() == 0);
+      /* stock busy for good: the keys come back */
+      while (book()) GO(LEFT);
+      as_host_reinstall(); as_modules_ready(); OPEN(); tap(RIGHT); change_window = 0; one_job(); post_refuse = 3;
+      for (int i = 0; i < 1300; ++i) as_tick(0);
+      check("stock busy for 20 s: given up, and it says so", !as_host_waiting() && book() == 0 && !strcmp(last_message, "CARD BUSY")); post_refuse = 0;
+      GO(RIGHT); check("and the next press switches", book() == 1);
+
+      as_host_reinstall(); as_modules_ready(); w = writes; OPEN(); one_job();
+      check("on book 2 its own files are written, none of book 1", book() == 1 && writes >= w + 8 && a1->work[50] != cs1[W(0) + 50]);
+      w = writes; tap(LEFT); job(); check("so leaving it writes nothing", book() == 0 && marked(0x51) && writes == w);
+
+      as_host_reinstall(); as_modules_ready(); OPEN();
+      { p0 = posted; for (int i = 0; i < 601; ++i) as_tick(0);
+        check("a job that never came is given up", !as_host_ahead()); one_job(); }
+      as_host_reinstall(); as_modules_ready(); post_refuse = 3; OPEN(); post_refuse = 0;
+      check("refused by stock: a switch goes its own way", !as_host_ahead());
+      tap(RIGHT); one_job(); check("at once", book() == 1);
+      as_tick(0); tap(LEFT); job();
+      while (book()) GO(LEFT);
+      /* a setlist chosen while the job runs starts after it, never CARD BUSY */
+      as_host_reinstall(); as_modules_ready(); change_window = 0; as_setlists_open(); one_job(); tap(NO);   /* its setlists read */
+      for (int i = 0; i < 300; ++i) as_tick(0);
+      OPEN(); change_window = 0; as_setlists_open(); last_message[0] = 0; p0 = posted;
+      tap(YES); check("a setlist started while that job runs waits", as_host_waiting() && posted == p0 && strcmp(last_message, "CARD BUSY"));
+      one_job(); as_tick(0); check("and has its own job right after", posted == p0 + 1 && !as_host_waiting()); one_job(); as_tick(0);
+      check("then it plays from its songs", as_host_setlist());
+      #undef OPEN
+      #undef GO
+    }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

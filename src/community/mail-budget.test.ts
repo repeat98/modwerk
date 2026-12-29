@@ -18,7 +18,8 @@ describe('independent mail budgets', () => {
     expect(limits[0].daily).toBeGreaterThan(83)
     expect(limits[1].daily).toBeGreaterThan(0)
     expect(limits[2].daily).toBeGreaterThan(63)
-    expect(limits.every(({ daily, monthly }) => monthly > daily && monthly < daily * 30)).toBe(true)
+    // Only activity mail (index 3) may be held at 0; every other purpose stays on.
+    expect(limits.every(({ daily, monthly }, index) => index === 3 && daily === 0 || monthly > daily && monthly < daily * 30)).toBe(true)
   })
 
   it('keeps free-plan defaults within 100/day and rejects invalid configuration', () => {

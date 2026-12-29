@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -8,6 +9,8 @@ import { SUPPORT_URL } from '../config/support'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
 import audioPreviewAnnouncement from '../../docs/announcements/audio-previews-2026-10-13.draft.json'
 import { AUDIO_PREVIEW_GUIDE_HREF, AUDIO_PREVIEW_GUIDE_ROUTE, LEGACY_AUDIO_PREVIEW_GUIDE_HREF } from '../components/audio-preview-guide'
+import { ZOOM_EFFECTS, zoomEffectThumbnail } from '../devices/zoom-effects'
+import { COMMUNITY_MODULES } from './modules'
 import { FaqPage } from '../components/FaqPage'
 import { routeFromUrl } from '../routing'
 import { announcementLink } from '../../server/announcements'
@@ -85,6 +88,15 @@ describe('quiet public announcements', () => {
     expect(support).toContain('Credits')
     expect(support).toContain('target="_blank" rel="noreferrer"')
     expect(support).toContain('aria-label="Dismiss announcement"')
+  })
+  it('shows a picture that exists for every module: its sleeve, or a Zoom effect\'s own thumbnail', () => {
+    for (const module of COMMUNITY_MODULES) {
+      const line: NotificationLine = { kind: 'announcement', text: '', excerpt: '', href: module.href, ids: [id('a')], seen: false, created_at: '', actor: null, official: true, avatar: null }
+      const picture = renderToStaticMarkup(createElement(PublicAnnouncementCard, { line, onDismiss() {}, onOpen() {} })).match(/<img src="([^"]+)"/)![1]
+      const effect = ZOOM_EFFECTS.find(item => item.machine + '-' + item.id === module.id)
+      if (effect) expect(picture).toBe(zoomEffectThumbnail(effect))
+      else expect(existsSync('public' + new URL(picture, 'http://x').pathname), picture).toBe(true)
+    }
   })
   it('turns a Discord announcement into the community invitation, offering signed-out visitors an account too', () => {
     const line: NotificationLine = { kind: 'announcement', text: 'Join the Modwerk community', excerpt: 'Meet other developers on Discord.', href: DEVELOPMENT_DISCORD_URL, ids: [id('a')], seen: false, created_at: '', actor: null, official: true, avatar: null }

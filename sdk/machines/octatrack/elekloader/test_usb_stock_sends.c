@@ -21,6 +21,13 @@ int main(void)
     }
     /* The model's flush register never clears: the wait is bounded and the slots are still retired. */
     CHECK(flush == USB_STOCK_SEND_EP1_IN);
+    /* Nine or more waiting (fewer than four free ahead of the last slot used) is full, across the wrap from 15 to 4. */
+    for (unsigned last = 4; last <= 15u; ++last)
+        for (unsigned waiting = 0; waiting <= 12u; ++waiting) {
+            for (unsigned s = 0; s < 16u; ++s) pool[8u * s + 1u] = 0;
+            for (unsigned n = 0; n < waiting; ++n) pool[8u * (4u + (last - 4u + 12u - n) % 12u) + 1u] = 0x000d8080u;
+            CHECK(usb_stock_sends_full(pool, last) == (waiting >= 9u));
+        }
     if (failures) return 1;
     puts("usb_stock_sends: ok");
     return 0;

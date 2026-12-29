@@ -21,7 +21,7 @@
         "2.69"
       ],
       "renames": {},
-      "wideMaximum": null,
+      "wideMaximum": 7,
       "proofs": [
         {
           "namesAddress": 1074621238,
@@ -32,6 +32,40 @@
           "namesAddress": 1074623350,
           "bytes": 96,
           "sha256": "ba5c19ddb5e6040a4dbdfa2cb60edc5e8a7176a0002c77115a2ad5f4a83ce422"
+        }
+      ]
+    },
+    {
+      "id": "miniverb",
+      "key": "MINIVERB",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "MIX",
+        "SEND"
+      ],
+      "renames": {
+        "0": {
+          "5": "MIX",
+          "6": "MIX"
+        },
+        "1": {
+          "5": "SEND",
+          "6": "SEND"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 156,
+          "sha256": "698a6b63948c25f50d2d9f448898ce5085b632ec689d8786cb9a6513aa0879db"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 156,
+          "sha256": "82140e50a1d80b4ef91bc3c64f7927b12c5c2121226a5012ba647ccb2b4e7257"
         }
       ]
     },
@@ -2531,6 +2565,287 @@
           "namesAddress": 1074623350,
           "bytes": 352,
           "sha256": "5d5023bfda06b668743d9245dee3f60c5d0ad178c28c725c843307f9cec372c4"
+        }
+      ]
+    },
+    {
+      "id": "push-pull",
+      "key": "PUSH PULL",
+      "author": "Andrey-Sidorkin",
+      "slot": 0,
+      "name": "CPS",
+      "labels": [
+        "20",
+        "30",
+        "60",
+        "100",
+        "150"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 68,
+          "sha256": "fd00defe4256900466306c1c3612436691025f13fcd9cfefef2262d8b0c8427e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 68,
+          "sha256": "fd00defe4256900466306c1c3612436691025f13fcd9cfefef2262d8b0c8427e"
+        }
+      ]
+    },
+    {
+      "id": "push-pull",
+      "key": "PUSH PULL",
+      "author": "Andrey-Sidorkin",
+      "slot": 3,
+      "name": "KPS",
+      "labels": [
+        "3",
+        "4",
+        "5",
+        "8",
+        "10",
+        "12",
+        "16"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "c2f5f84c2f4c5c0f372ff84f8a077a32fd09178cf728fc8817650e0792748164"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "c2f5f84c2f4c5c0f372ff84f8a077a32fd09178cf728fc8817650e0792748164"
+        }
+      ]
+    },
+    {
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "author": "Andrey-Sidorkin",
+      "slot": 0,
+      "name": "THRS",
+      "labels": [
+        "-40",
+        "-39",
+        "-38",
+        "-37",
+        "-36",
+        "-35",
+        "-34",
+        "-33",
+        "-32",
+        "-31",
+        "-30",
+        "-29",
+        "-28",
+        "-27",
+        "-26",
+        "-25",
+        "-24",
+        "-23",
+        "-22",
+        "-21",
+        "-20",
+        "-19",
+        "-18",
+        "-17",
+        "-16",
+        "-15",
+        "-14",
+        "-13",
+        "-12",
+        "-11",
+        "-10",
+        "-9",
+        "-8",
+        "-7",
+        "-6",
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0"
+      ],
+      "renames": {},
+      "wideMaximum": 40,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 276,
+          "sha256": "f9695ebef5fd987b2069207b15091f66c47037e223ccd5944e581e2f238db453"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 276,
+          "sha256": "f9695ebef5fd987b2069207b15091f66c47037e223ccd5944e581e2f238db453"
+        }
+      ]
+    },
+    {
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "author": "Andrey-Sidorkin",
+      "slot": 1,
+      "name": "MKUP",
+      "labels": [
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "+1",
+        "+2",
+        "+3",
+        "+4",
+        "+5",
+        "+6",
+        "+7",
+        "+8",
+        "+9",
+        "+10",
+        "+11",
+        "+12",
+        "+13",
+        "+14",
+        "+15"
+      ],
+      "renames": {},
+      "wideMaximum": 20,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 150,
+          "sha256": "d17bdf6cec2aed8eab2dcd7cde342f7d3c7bbab9b920e4dbfc872a4ef667b6df"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 150,
+          "sha256": "d17bdf6cec2aed8eab2dcd7cde342f7d3c7bbab9b920e4dbfc872a4ef667b6df"
+        }
+      ]
+    },
+    {
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "author": "Andrey-Sidorkin",
+      "slot": 3,
+      "name": "ATK",
+      "labels": [
+        "0.1",
+        "0.3",
+        "1",
+        "3",
+        "10",
+        "30",
+        "100"
+      ],
+      "renames": {},
+      "wideMaximum": 6,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 76,
+          "sha256": "1fc56353b1369addc3e5e3140109d8d7b340c76135b407d4b5abeec66df6ea18"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 76,
+          "sha256": "1fc56353b1369addc3e5e3140109d8d7b340c76135b407d4b5abeec66df6ea18"
+        }
+      ]
+    },
+    {
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "author": "Andrey-Sidorkin",
+      "slot": 4,
+      "name": "REL",
+      "labels": [
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2",
+        "1BAR",
+        "AUTO"
+      ],
+      "renames": {},
+      "wideMaximum": 6,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 86,
+          "sha256": "672ddcec43bbc5b92a692474438dff19135a7425a2ae59dd0a447b0b5409536a"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 86,
+          "sha256": "672ddcec43bbc5b92a692474438dff19135a7425a2ae59dd0a447b0b5409536a"
+        }
+      ]
+    },
+    {
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "author": "Andrey-Sidorkin",
+      "slot": 6,
+      "name": "RAT",
+      "labels": [
+        "1.5",
+        "2",
+        "4",
+        "10"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 60,
+          "sha256": "4364100b18f17ad01ed34178e261a92d8684a7f805aede5591b9c84f7210b0c6"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 60,
+          "sha256": "4364100b18f17ad01ed34178e261a92d8684a7f805aede5591b9c84f7210b0c6"
+        }
+      ]
+    },
+    {
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "author": "Andrey-Sidorkin",
+      "slot": 7,
+      "name": "SCHP",
+      "labels": [
+        "OFF",
+        "60",
+        "150",
+        "250",
+        "500"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 70,
+          "sha256": "c840838feb4e066d1a1052451ef101e470ecb016a5a8b81c33dc36ebb83401ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 70,
+          "sha256": "c840838feb4e066d1a1052451ef101e470ecb016a5a8b81c33dc36ebb83401ef"
         }
       ]
     }

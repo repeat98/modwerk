@@ -17,7 +17,7 @@ typedef struct {
     uint16_t values[64];
     uint16_t level, origin, target;
     uint8_t initialized, mode, active;
-    uint16_t reserved;
+    uint16_t seeded; /* rng and all values still have their initial contents */
 } EuState;
 
 typedef struct {

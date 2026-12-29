@@ -94,7 +94,7 @@ Every Octatrack module must install beside every other active module and the Mod
 - **One owner per byte.** No two modules, and no module and the base, may patch overlapping stock bytes or relocate the same stock table (Elekloader's rule 5).
 - **Share behaviour through hooks.** When two modules need to act at the same stock site, the base owns that site as a [hook](#hooks), and each module subscribes to it or contributes to its table. Never patch a site the base owns (Elekloader's rule 4).
 - **Copy stock bytes only from bytes nobody patches.** A copy taken from bytes that another module or the base patches depends on install order. Take the identical bytes from an unpatched location instead. For example, a Tape Echo runtime port copied 13 bytes from 0x4000230e, under the machine group's Part-validator hook at 0x40002318; its fix takes the same instruction bytes from 0x4003886a.
-- **An effect ID is only preferred.** The base gives each effect its own at install, so two modules may prefer one. Only a pinned ID (its ColdFire code names it: Tape Echo, Euclid, BBD) and the stock ID a replacement takes are exclusive.
+- **An effect ID is only preferred.** The base gives each effect its own at install, so two modules may prefer one. ColdFire code reads the ID it got (Midiverb's `mv_id`). Only pinned IDs (Euclid, BBD) and the stock ID a replacement takes are exclusive.
 
 The only exceptions are the reviewed entries in `sdk/machines/octatrack/compatibility.json`. Each names both modules, the exact addresses and a reason:
 
@@ -117,7 +117,7 @@ A module reaches the musician and the instrument through an entry point: a key g
 
 Build your module to work with everything else: that is the default. Two modules must not take the same key gesture or the same stock screen, because the musician would get whichever one runs first. Declare what yours takes in `compatibility.uiClaims` in `octamod.module.json`, and the gate compares it with every active module:
 
-- `key:HELD+PRESSED`: the keys held, in any order, then the key pressed or the encoder turned, for example `key:UP+TEMPO` or `key:CUE+LEVEL`. Add `@PAGE` when it only works on one page (`key:FUNC+LEFT@CHROMATIC`); without it, the gesture counts on every page. `TRACK` and `TRIG` stand for any track or trig key, `A`-`F` and `LEVEL` for turning an encoder, `PUSHA`-`PUSHF` for pressing one (`key:TRIG+PUSHD`: a trig held, knob D pressed). The contract lists every name.
+- `key:HELD+PRESSED`: the keys held, in any order, then the key pressed or the encoder turned, for example `key:UP+TEMPO` or `key:CUE+LEVEL`. Add `@PAGE` when it only works on one page (`key:FUNC+LEFT@CHROMATIC`); without it, the gesture counts on every page. `TRACK` and `TRIG` stand for any track or trig key, `A`-`F` and `LEVEL` for turning an encoder, `PUSHA`-`PUSHF` and `PUSHLEVEL` for pressing one (`key:TRIG+PUSHD`: a trig held, knob D pressed). The contract lists every name.
 - `screen:NAME`: a stock window or page your module draws over or replaces, for example `screen:TEMPO`.
 - `[]` when it takes neither. What it adds through the base's FX list, machine list or menu rows is not a claim: the base shares those.
 
@@ -227,7 +227,7 @@ Heavy, and refused at the plan:
 
 - **Audio work on the ColdFire:** synthesis, filtering or any per-sample processing. It belongs on the DSP. An effect never renders on the ColdFire (`module:doctor` refuses it); a new machine makes its sound with a DSP voice wherever it can.
 - **Work every frame or every tick that could run less often:** polling, scanning, recomputing what has not changed.
-- **A ColdFire render dearer than a stock track:** one stock FLEX track takes about 7 % of a frame. Grain (33 % for its first instance) and POLY8 (51 %) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like them.
+- **A ColdFire render dearer than a stock track:** a sample track that trigs takes about 5 % of a frame. POLY8 (51 % for its first instance) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like it.
 
 The light places, which the plan uses instead:
 
@@ -241,7 +241,7 @@ The plan the developer agrees to says, for each piece of work, which of these it
 While you build:
 
 - **Nothing in use, nothing spent.** Answer `ev_in_use` and mark your frame detours `"rests"` ([HOOKS.md](../../sdk/machines/octatrack/HOOKS.md)). Other hooks, a tick hook among them, are not rested by that: do their work only when something changed, never a scan, checksum or derivation on every tick.
-- **Module code runs uncached.** A loop over a pattern record or a 64-step table costs many times what it would in the base. On a knob turn, write only the bytes that change, in place, and never call a stock routine that rescans every track.
+- **Edits run on the UI task.** Module code runs cached on the Octatrack, but a loop over a pattern record or 64-step table adds up. On a knob turn, write only the changed bytes, in place, and never call a stock routine that rescans all tracks.
 - **Bound the render.** Time it with DTCN3 and cap the work as POLY8's voice governor does ([machines](machines.md)). Take a write lease only where a call writes, at most once a frame.
 - **Measure the first prototype, not only the release.** As soon as a draft runs on the unit, `npm run device:price -- <draft .mwrm>` (a machine or an effect: add `--curve T1,T3,T6,T7`) shows its cost at rest and in use, and the curve shows whether it is admitted on the medium pattern. A prototype heavier than the plan changes its design now. A release must stay at or under 0.2 points of the frame interrupt at rest (unless it rests) and 2 points of the CPU meter. Past either, or past its curve, `modules:check` refuses it ([performance](../MODULE_PERFORMANCE.md#measure-a-module)). The emulator measures no load: only a unit shows this.
 

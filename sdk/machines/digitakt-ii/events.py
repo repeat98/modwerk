@@ -24,7 +24,7 @@ OUTPUTS = {'elekloader/base/runtime_events.h': 'header', 'elekloader/base/runtim
 
 
 def raw(path=REGISTRY):
-    doc = json.loads(Path(path).read_text())
+    doc = json.loads(Path(path).read_text(encoding='utf-8'))
     events = doc['events']
     if [e['index'] for e in events] != list(range(len(events))):
         raise ValueError('events.json: indices run 0, 1, 2 ... in order, never renumbered.')
@@ -100,8 +100,8 @@ def main():
         text = header(doc) if kind == 'header' else asm(doc)
         path = HERE / name
         if args.write:
-            path.write_text(text)
-        elif not path.is_file() or path.read_text() != text:
+            path.write_text(text, encoding='utf-8', newline='\n')
+        elif not path.is_file() or path.read_text(encoding='utf-8') != text:
             stale.append(name)
     if stale:
         sys.exit('events.py: stale: %s (run --write).' % ', '.join(stale))

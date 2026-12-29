@@ -3,8 +3,7 @@
 
     python3 -B verify.py
 
-Simulated: the playing bank and pattern, MIDI mode, the held-key rows, the project names stock compares while a load
-runs, and the project folder (a dict of files). It checks the layer switch, FUNC + TRACK in each layer, the voice-bind
+Simulated: the playing bank and pattern, MIDI mode, the held-key rows, and the project folder (a dict of files). It checks the layer switch, FUNC + TRACK in each layer, the voice-bind
 and trig-muted answers per pattern, the overlay, ev_in_use, and the file through save, reload, load and a new project.
 It also checks that pattern_mute_core.s is generated from pattern_mute.c.
 """
@@ -18,7 +17,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 FUNC, T1, PLAY = 0x2D, 0x10, 0x28
 SEQ_BANK, SEQ_PATTERN, MIDI_MODE, HELD_ROWS = 0x800065BD, 0x800065BE, 0x80000012, 0x46100B18
-CUR_NAME, JOB_NAME = 0x100F8378, 0x460BDEC1
+PROJECT_BANKS, OTHER_BANKS = 0x400853DE, 0x40085458     # ev_bank_load's callers: a whole project, some banks
 failed, passed = [], []
 
 
@@ -36,11 +35,6 @@ project = ['/AUDIO/SET/PROJ1']
 
 def rd8(address):
     return mem.get(address, 0)
-
-
-def set_name(base, text):
-    for i, ch in enumerate(text.encode() + b'\0'):
-        mem[base + i] = ch
 
 
 def write_bytes(path, data, n):
@@ -125,6 +119,7 @@ with tempfile.TemporaryDirectory() as tmp:
     lib.pm_in_use.restype = ctypes.c_uint
     lib.pm_draw.argtypes = [ctypes.c_void_p]
     lib.pm_tick.argtypes = [ctypes.c_void_p]
+    lib.pm_ev_bank_load.argtypes = [ctypes.c_uint, ctypes.c_uint32]
 
     def key(code, down):
         held = mem.get(HELD_ROWS + (code >> 3), 0)
@@ -149,11 +144,17 @@ with tempfile.TemporaryDirectory() as tmp:
     def pattern(bank, pat):
         mem[SEQ_BANK], mem[SEQ_PATTERN] = bank, pat
 
+    def load(folder):
+        """PROJECT > CHANGE as stock 1.40C runs it: the folder changes after ev_project_new, before the bank load."""
+        lib.pm_ev_banks_load()
+        lib.pm_ev_project_new()
+        project[0] = folder
+        lib.pm_ev_bank_load(0xFFFF, PROJECT_BANKS)
+
     def voice(track):
         return lib.pm_voice_bind(track)
 
     work, strd = project[0] + '/patmute.work', project[0] + '/patmute.strd'
-    set_name(CUR_NAME, 'PROJ1'); set_name(JOB_NAME, 'PROJ1')
     pattern(0, 0)
     lib.pm_ev_modules_ready()
 
@@ -228,23 +229,51 @@ with tempfile.TemporaryDirectory() as tmp:
     lib.pm_ev_project_reloaded(); lib.pm_ev_project_new()
     check('RELOAD PROJECT brings back the saved table', lib.pm_trig_muted() == 0x81 and files[work] == files[strd])
 
+    # RELOAD PROJECT, whichever of stock's load steps follow it.
+    lib.pm_ev_project_reloaded(); lib.pm_ev_project_new()
+    lib.pm_ev_bank_load(0xFFFF, PROJECT_BANKS)
+    check('RELOAD PROJECT reads the saved table through the bank load too', lib.pm_trig_muted() == 0x81)
+    lib.pm_ev_project_reloaded(); lib.pm_ev_banks_load(); lib.pm_ev_project_new()
+    check('RELOAD PROJECT that also raises ev_banks_load keeps the table', lib.pm_trig_muted() == 0x81)
+    saved = files.pop(strd)
+    lib.pm_ev_project_reloaded(); lib.pm_ev_project_new()
+    check('RELOAD PROJECT without a saved file leaves no pattern mutes', lib.pm_trig_muted() == 0
+          and files[work][4:] == bytes(512))
+    files[strd] = files[work] = saved
+
     lib.pm_ev_project_new()
     check('a new project starts empty', lib.pm_trig_muted() == 0 and lib.pm_in_use() == 0)
 
-    # LOAD of another project: the directory still names the old one until the load is over.
+    # LOAD of another project (#3240): stock's folder is still the last project's until the project's bank load.
+    lib.pm_ev_banks_load(); lib.pm_ev_project_new()
+    pattern(0, 1)
+    check('during a load the last project\'s file is not read', lib.pm_trig_muted() == 0)
+    lib.pm_ev_bank_load(0x0002, OTHER_BANKS); lib.pm_ev_bank_written()
+    check('nor at another bank load or a bank write', lib.pm_trig_muted() == 0 and files[work] == saved)
+    load('/AUDIO/SET/PROJ3')
+    check('a project without pattern mutes opens without the last project\'s', lib.pm_trig_muted() == 0
+          and lib.pm_in_use() == 0)
+    ticks(30); func_track(3); lib.pm_ev_bank_written()
+    check('an edit there is saved in its own file, without the last project\'s mutes',
+          files['/AUDIO/SET/PROJ3/patmute.work'][4:6] == bytes([0, 0x08]) and files[work] == saved)
     files['/AUDIO/SET/PROJ2/patmute.work'] = b'PMU1' + bytes([0x40] + [0] * 511)
-    set_name(JOB_NAME, 'PROJ2')
-    lib.pm_ev_banks_load(); lib.pm_ev_banks_loaded()
+    load('/AUDIO/SET/PROJ2')
     pattern(0, 0)
-    check('while the old name is in use the old file is not read', lib.pm_trig_muted() == 0)
-    project[0] = '/AUDIO/SET/PROJ2'; set_name(CUR_NAME, 'PROJ2')
-    lib.pm_ev_project_new()
-    check('the load\'s own new-project step reads the new project\'s file', lib.pm_trig_muted() == 0x40)
+    check('a project with pattern mutes opens with its own', lib.pm_trig_muted() == 0x40)
+    load('/AUDIO/SET/PROJ1')
+    pattern(0, 1)
+    check('and back in the first project its own are there again', lib.pm_trig_muted() == 0x81)
+    load('/AUDIO/SET/PROJ2')
+    pattern(0, 0)
+    lib.pm_ev_banks_load()
+    ticks(3600)
+    lib.pm_ev_bank_written()
+    check('a load that never ends is given up after a minute', lib.pm_trig_muted() == 0x40)
 
     # A damaged file is never written over.
     work2 = '/AUDIO/SET/PROJ2/patmute.work'
     files[work2] = b'XXXX' + bytes(512)
-    lib.pm_ev_banks_load(); lib.pm_ev_banks_loaded()
+    load('/AUDIO/SET/PROJ2')
     ticks(30); key(FUNC, 1); key(FUNC, 0); ticks(30)
     func_track(0)
     lib.pm_ev_bank_written(); lib.pm_ev_project_store()
@@ -256,17 +285,16 @@ with tempfile.TemporaryDirectory() as tmp:
     lib.pm_ev_modules_ready()
     check('installed into a running project: its file is read', lib.pm_trig_muted() == 0x02)
 
-    # Installed after a RAM boot: no load job has run, so the job's record is empty (owner's MKII, 8 December 2026).
+    # Installed after a RAM boot: no load has run (owner's MKII, 8 December 2026).
     lib.pm_host_reinstall()
     files[work2] = b'PMU1' + bytes([0x04] + [0] * 511)
-    set_name(JOB_NAME, '')
     lib.pm_ev_modules_ready()
-    check('installed with an empty load-job record: its file is read', lib.pm_trig_muted() == 0x04)
+    check('installed with no load before: its file is read', lib.pm_trig_muted() == 0x04)
     ticks(30); tap_tap(); ticks(30)
     check('and FUNC + TRACK in PATTERN is taken, not stock\'s mute', func_track(1) == (1, 1) and lib.pm_trig_muted() == 0x06)
     files['/AUDIO/SET/PROJ2/patmute.strd'] = b'PMU1' + bytes([0x08] + [0] * 511)
     lib.pm_ev_project_reloaded(); lib.pm_ev_project_new()
-    check('RELOAD PROJECT with an empty load-job record reads the saved table', lib.pm_trig_muted() == 0x08)
+    check('RELOAD PROJECT with no load before reads the saved table', lib.pm_trig_muted() == 0x08)
 
 if shutil.which('m68k-elf-gcc'):
     gen = subprocess.run([sys.executable, '-B', str(HERE / 'generate.py'), '--check'], capture_output=True, text=True)

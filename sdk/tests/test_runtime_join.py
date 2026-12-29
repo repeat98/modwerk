@@ -41,11 +41,11 @@ class RuntimeJoinTests(unittest.TestCase):
             self.assertEqual(self.placement(ids), {'sc_cf': False, 'sc_ui': False}, ids)
 
     def test_dram_beside_a_runtime(self):
-        for ids in (['tapeecho', 'sidechain-compressor'], ['synth', 'sidechain-compressor', 'mute-modes'], ['sidechain-compressor', 'playmodes']):
+        for ids in (['euclid', 'sidechain-compressor'], ['synth', 'sidechain-compressor', 'mute-modes'], ['sidechain-compressor', 'playmodes']):
             self.assertEqual(self.placement(ids), {'sc_cf': True, 'sc_ui': True}, ids)
 
     def test_registry_declaration_unchanged(self):
-        self.placement(['tapeecho', 'sidechain-compressor'])
+        self.placement(['euclid', 'sidechain-compressor'])
         self.assertTrue(all(not u.dram for u in self.known[self.keys['sidechain-compressor']].linked))
 
 

@@ -18,7 +18,7 @@ glue.
 | [`tests/host_test.c`](tests/host_test.c) | Host test, run by `sdk/tests/test_runtime_loader.py` |
 
 
-A change to the runtime, including a licence line, requires a new base for each machine that builds from it. The Octatrack uses these sources directly. The published Digitakt II and Model:Cycles bases still use the [shared revision they shipped with](../releases/b4171718b/README.md). Update each machine’s source paths when qualifying its next base. Run `node scripts/base-sources.mjs` and rebuild each affected package from stock.
+A change to the runtime, including a licence line, requires a new base for each machine that builds from it. The Octatrack uses these sources directly. The published Digitakt II and Model:Cycles bases still use the [shared revision they shipped with](../releases/b4171718b/README.md), and the Analog Rytm MKII base [its own](../releases/5fef402d9/README.md). Update each machine’s source paths when qualifying its next base. Run `node scripts/base-sources.mjs` and rebuild each affected package from stock.
 
 ## Package, ABI 4
 
@@ -225,8 +225,8 @@ entry, a DSP word u32. Then the DSP words and relocations, as before. Claims and
   resident base refuses a claim on any base feature's words but a read wholly inside a feature the package requires,
   and one over a live or planned slot buffer (`RUNTIME_BUFFER`, 12; `RUNTIME_MEMORY` until base 0.7.10), and keeps
   every buffer clear of live claims. A slot's buffer counts as the whole block unless the effect's exact package has
-  a reviewed extent (`controller-policy/controller_policy.c`: E-Verb, Mini Verb, BBD Delay and Vibrato), so a key-bus
-  reader is refused only beside a module effect on FX2 of T1, T5 or T7 whose buffer can reach the bus.
+  a reviewed extent (`controller-policy/controller_policy.c`: every shipped one but Air Chorus), so a key-bus reader
+  is refused only beside a module effect on an FX2 block whose buffer can reach the bus.
 - **Hook entries** are checked whole and then refused (`RUNTIME_CONFLICT`) in an ABI 9 package: an ABI 9 base has no
   hook slots. ABI 10 gives them to engines (below).
 
@@ -236,8 +236,8 @@ ABI 10 keeps ABI 9's 80-byte header and lets a package's DSP words be an **engin
 instead of an effect: DSP words with slots 0 (and id, init, proc, cycles, kind, state and buffer 0). The loader parses
 such words into `runtime_dsp.engine` (count 0, so nothing takes them for an effect) and asks the machine
 (`modwerk_machine_dsp_engine_admit`, weak: refuses every engine) in place of the claims' check. A machine refuses an
-engine there, at admission (its words are not kept yet): a refusal at the switch reaches the host as `RUNTIME_BUSY`,
-which it retries, so check what needs the words when the package is built.
+engine there, at admission (its words are not kept yet): a refusal at the switch reaches the host as `RUNTIME_BUSY`
+(in a set, as the machine's own reason) and the host retries it, so check what needs the words when the package is built.
 
 - **Hook entries** (8 bytes each, at least one, an engine's only): site u8 (the base's catalogue index), cores u8, exit u16
   and entry u32. `exit` is 0 or the engine word holding a long branch's displacement: the base writes it per core so the
@@ -345,6 +345,11 @@ torn writes. Exact-build hardware, audio and reboot persistence remain open.
   and saved registers: an address inside a site (other than its first byte)
   means a paused task could resume in the middle of a new instruction, so
   the switch is refused and can be retried. Unknown task state also refuses.
+  Stacks are read in 2-byte steps, since a packed pointer can start there. Two
+  neighbouring words can then read as an address nobody holds: such a value is
+  passed over only when it is off the 4-byte grid and overlaps a return address
+  the machine is sure of (`modwerk_machine_return_address()`: right after a call
+  instruction in stock or base code; without a machine's own, never).
 - **No overwriting running code.** Pool memory is reused only once no
   paused task can return into it (above). Data-cache lines of a site are
   pushed before it is written, and the instruction and branch caches
@@ -387,6 +392,8 @@ A machine provides, next to its base:
 - `modwerk_machine_mask()` / `modwerk_machine_unmask()`.
 - `modwerk_machine_paused()`: every other task's live stack and saved
   registers, from the kernel's task records.
+- `modwerk_machine_return_address(value)`, optional: `value` is surely a return
+  address into stock or base code. Without it the loader refuses more.
 - Trampolines subscribed to its core's `ev_tick`, `ev_draw`, `ev_key` and
   `ev_enc`. Each reads every position (`modwerk_runtime_module(i)`) once
   and calls its hook.

@@ -11,8 +11,10 @@ this file is the reference.
 
 ## Set up
 
-- Python 3 with `mido` and `python-rtmidi` (the link), and `numpy`, `soundfile`, `sounddevice` for cases with sound
-  (`rytm_audio.py` loads only for those). A virtual environment outside the repository is fine.
+- Python 3.12 or newer with `mido` and `python-rtmidi` (the link), and `numpy`, `soundfile`, `sounddevice` for cases with sound
+  (`rytm_audio.py` loads only for those). A virtual environment outside the repository is fine; point `MODWERK_PYTHON` at
+  its `python`, because `npm run test:procedure` runs the link with the first Python 3.12+ it finds (`scripts/python.mjs`) and skips
+  an older one, and its unit steps then fail with `No module named 'mido'`.
 - rytm-emu from `npm run upstream:tools`, built once with `cargo build --release` in its checkout: `dtboot` is the
   binary (`--emu` or `RYTM_EMU`).
 - A test image: a development base (`npm run machine:base -- analog-rytm-mkii --stock STOCK.syx --dev --out DIR`,

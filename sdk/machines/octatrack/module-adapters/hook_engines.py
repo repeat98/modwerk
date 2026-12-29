@@ -169,4 +169,27 @@ def analog_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
 
 
-PACKAGES = {'analog-bassdrum': analog_package}  # base-bound modules whose packages carry an engine
+def amiga_package(data, sdk, work, assemble):
+    """The paired Amiga controller preprocesses FLEX and always returns to the chain."""
+    entry, regions = site(16)
+    if entry['index'] != 5 or len(regions) != 1 or regions[0]['space'] != 'x' or \
+            (int(regions[0]['start'], 16), int(regions[0]['words'], 16)) != (0x3700, 0x140):
+        raise ValueError('Amiga needs the source chain and its reserved X memory')
+    root = Path(sdk) / 'modules/amiga/hybrid'
+    text = (root / 'dispatch.asm').read_text() + '\n' + (root / 'engine.asm').read_text()
+    words, relocations, labels = _unit(text, work, assemble)
+    if labels['amiga_source'] != 0:
+        raise ValueError('Amiga source must be the first word')
+    unit = dict(words=words, relocations=relocations, exit=0)
+    for base in resident_dsp.ENGINE_PROOFS:
+        fresh, _ = resident_dsp.assemble_authored(text, base, work, assemble)
+        if fresh != placed(unit, base, 0):
+            raise ValueError('Amiga placement differs from assembly at $%x' % base)
+    init = json.loads((root / 'initial-x.json').read_text())
+    if len(init) != 0x140 or any(type(v) is not int or not 0 <= v < 1 << 24 for v in init):
+        raise ValueError('Amiga needs a complete X initializer')
+    return abi9.engine(data, words, relocations, entry['index'], 3, 0,
+                       [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=768, kind='executed')
+
+
+PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package}  # base-bound modules whose packages carry an engine

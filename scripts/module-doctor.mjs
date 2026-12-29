@@ -31,6 +31,7 @@ import { judgeRecord, ownerWaivedPerformanceRow, priceLimits, approvalCoversSour
 import { LINK_DEVICES } from '../src/engine/elektron/elemod.ts'
 import { dt2RuntimePin } from './digitakt-ii-runtime-pin.mjs'
 import { checkModuleKitData } from './module-doctor-kit-data.ts'
+import { checkRytmVoiceIdle } from './module-doctor-rytm-voice.mjs'
 import { stageDraft } from './draft-stage.mjs'
 import { requireZdlBinary, zdlPath } from './zdl-binaries.mjs'
 import { moduleCardless } from '../src/catalog/usb-only.ts'
@@ -426,6 +427,8 @@ function machineModule({ id, machine, folder, zdl = false }) {
     if ((machine === 'digitakt-ii' || machine === 'digitone-ii') && manifest) for (const pin of pins.filter(pin => pin.version === manifest.version))
       lines.push(checkModuleKitData(resolve(root, 'vendor/elekloader/catalog'), pin, manifest.resources?.kitDataBytes))
   }
+  const idle = machine === 'analog-rytm-mkii' && manifest ? checkRytmVoiceIdle(resolve(root, folder), { id, version: manifest.version }) : null
+  if (idle) lines.push(idle)
   if (rulesWait) lines.push(rulesWaitLine)
   else if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
   else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3, evidence tier, documentation (npm run modules:check)' })

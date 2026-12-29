@@ -1,6 +1,6 @@
 # Fuzzbox
 
-Version 0.2.0-experimental · by @jrs1717 · experimental: tested on the author's unit (see TESTING.md).
+Version 0.2.2-experimental · by @jrs1717 · experimental. 0.2.2 renders the same samples as 0.2.1 for about 30 % fewer DSP instructions. On 28 December 2026 it ran on the Modwerk owner's MKII without a stop: every knob turned while playing, then eight on T1-T4 and eight on T5-T8 at once, at the settings it starts with. Nobody has listened to it on a unit yet, and no saved project was opened with it (see [TESTING.md](TESTING.md)). 0.2.1 was tested on the author's unit.
 
 ## Overview
 
@@ -54,7 +54,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Runs on FX1 or FX2 of any track and on both DSP cores; it needs no buffer.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - A project that selects Fuzzbox on a set without it falls back as described in the base's missing-module rules.
-- Cost: at most 349.8 executed DSP instructions a sample in SUST, 283 in VINT and CLIP and 317 in OCTV in dsp_host, 1.11x stock SPRING REV's worst (314) and 1.06x DJ EQ's (331). 0.1.0 cost 0.1 % of a frame an instance on the author's MKII, with seven admitted at once.
+- Cost: at most 195.5 executed DSP instructions a sample in dsp_host (SUST with a trig split and a MODE change; unsplit SUST 185, OCTV 177, VINT and CLIP 159; 0.2.1's worst was 283.7), 0.62x stock SPRING REV's worst (314) and 0.59x DJ EQ's (331). On the owner's MKII, eight on T1-T4 and eight on T5-T8 at the settings it starts with read a DSP peak of 54 % and 61 %. 0.2.1 on the author's MKII (package 756c26df): 0 % of a frame, tracks 1-4's DSP load up 9.4 points with it on T1 FX2, seven admitted at once while playing.
 - Aliasing: a hard fuzz folds high harmonics back at 44.1 kHz (fx:audit -5 to -22 dBc on 1-9 kHz tones at full DIST; TESTING.md). It was judged acceptable by ear; there is no oversampling.
 - VOL above 64 on a loud track reaches full scale and is limited there (a harder, flatter fuzz).
 
@@ -72,7 +72,7 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The voici
 
 ![Fuzzbox main page: DIST, TONE, VOL, MIX](media/ot-controls.png)
 
-Both captured on the author's Octatrack over USB from 0.2.0 (media/capture.json).
+Real LCD pictures of 0.2.2, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ## Develop
 

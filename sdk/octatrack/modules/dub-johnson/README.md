@@ -39,7 +39,7 @@ Each assigned slot uses one base stream lane. The ColdFire passes track position
 
 ## Tests and measurements
 
-On the MKII, six tracks played together on a light pattern, three per DSP. A fourth pick on either core kept DELAY and showed FX2 FULL. On a busier pattern one instance in place of DELAY added 1.2 percentage points of frame time, 2.8 on the CPU meter and 5.2 on its DSP. The simulated peak was 167 executed instructions per sample. See [the report](TESTING.md) for the measurements on each build and remaining checks.
+On the MKII, six tracks played together on a light pattern, three per DSP. That was base 0.8.9, where a fourth pick on either core kept DELAY and showed FX2 FULL. Base 0.8.12 has delay memory for the fourth, not yet tried on a unit. On a busier pattern one instance in place of DELAY added 1.2 percentage points of frame time, 2.8 on the CPU meter and 5.2 on its DSP. The simulated peak was 167 executed instructions per sample. See [the report](TESTING.md) for the measurements on each build and remaining checks.
 
 ## Authorship and licences
 

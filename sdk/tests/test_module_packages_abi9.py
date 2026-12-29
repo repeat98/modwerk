@@ -22,7 +22,7 @@ def load(name, path):
 abi9 = load('test_mp_abi9', ROOT / 'sdk/runtime/loader/abi9.py')
 builder = load('test_mp_builder', ROOT / 'sdk/machines/octatrack/elekloader/module_packages.py')
 entry = load('test_mp_entry', ROOT / 'scripts/octatrack-module-packages.py')
-EVERB = (ROOT / 'public/octatrack-modules/everb/0.1.2-experimental.mwrm').read_bytes()
+EVERB = (ROOT / 'public/octatrack-modules/everb/0.1.3-experimental.mwrm').read_bytes()
 CLAIMS = [abi9.parse_claim(c) for c in ('y:0:r:0x800:0x200', 'y:1:r:0x800:0x200', 'y:0:r:0x33dfe:0x202', 'y:1:r:0x3bdfe:0x202')]
 
 

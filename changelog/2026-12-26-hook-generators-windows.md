@@ -1,0 +1,1 @@
+- Hook tools on Windows: `events.py --check` no longer calls current hook files stale, and `--write` no longer breaks their special characters and line endings. Nothing changes on macOS and Linux.

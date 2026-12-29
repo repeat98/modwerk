@@ -19,10 +19,10 @@ async function fixture() {
   const list = async () => (await (await server.call('/admin/stability/shares', 'GET', undefined, '', admin)).json() as { shares: StabilityShare[] }).shares
   const revoke = (id: string) => server.call('/admin/stability/shares/' + id + '/revoke', 'POST', {}, '', admin)
   /** The viewer: no session, no Origin of a signed-in page needed, the secret in the header only. */
-  const view = (token: string | null, ip = '198.51.100.7') => {
+  const view = (token: string | null, ip = '198.51.100.7', query = '') => {
     const headers = new Headers({ 'CF-Connecting-IP': ip })
     if (token !== null) headers.set('X-Stability-Share', token)
-    return handleCommunity(new Request('https://api.example.test/api/stability/shared', { headers }), server.env)
+    return handleCommunity(new Request('https://api.example.test/api/stability/shared' + query, { headers }), server.env)
   }
   const row = (id: string) => server.db.prepare('SELECT * FROM stability_shares WHERE id=?').get(id) as Record<string, string | null> | undefined
   return { ...server, get admin() { return admin }, login, create, list, revoke, view, row }
@@ -66,6 +66,24 @@ describe('Stability share links', () => {
     // The secret is never read from the address.
     const inQuery = await handleCommunity(new Request('https://api.example.test/api/stability/shared?token=' + token), env)
     expect(inQuery.status).toBe(404)
+  })
+
+  it('scopes both reads to the selected machine only after checking access', async () => {
+    const { create, view, call, admin } = await fixture()
+    const { token } = await (await create({ label: 'Devices', days: 7 })).json() as StabilityShareCreated
+    const query = '?machine=digitakt-ii'
+    expect((await view(null, undefined, query)).status).toBe(404)
+    expect((await call('/admin/stability' + query)).status).toBe(403)
+    for (const response of [await view(token, undefined, query), await call('/admin/stability' + query, 'GET', undefined, '', admin)]) {
+      expect(response.status).toBe(200)
+      expect(response.headers.get('Cache-Control')).toContain('no-store')
+      const body = await response.text()
+      expect(JSON.parse(body)).toMatchObject({ machine: 'digitakt-ii', through: null })
+      expect(JSON.parse(body).daily).toHaveLength(30)
+      expect(body).not.toMatch(/username|sharer|crc|bytes|sharer_id|moduleId|guest|device_log/)
+    }
+    expect((await call('/admin/stability?machine=bad', 'GET', undefined, '', admin)).status).toBe(400)
+    expect((await view(token, undefined, '?machine=bad')).status).toBe(400)
   })
 
   it('answers unknown, malformed, expired and withdrawn links with the same 404', async () => {
