@@ -29,7 +29,14 @@
 | Beside other digital voices in one image | not run: no image with another voice module linked |
 | A DLY longer than the hit spacing | not run; by design each hit restarts the wait |
 
-Not tested: the CPU meter on hardware, a soak. Nobody but the author has listened.
+Not tested: a soak. Nobody but the author has listened.
+
+## Cost on the unit (measured by the agent, 29 December 2026)
+
+- TB21 RAM-booted on the same MKII, scratch project stopped. Every knob at its dearest (DEC, DEP, DLY, GLT, SNP and ATK 127). Hard notes every 250 ms for 20 s. The base's `mw_voice_meter` for slot 38 was read over the link (`mem`), and the whole unit's audio load with `rytm_link.py load`. The script is outside the repository.
+  - One voice (LT): it rendered for 30,296 blocks, which means it rang the whole time. Mean 4.95 % of an audio block, dearest block 8.10 %. The unit's load window went from 49.1 % at rest to 56.0 % (window peak 67.1 %).
+  - Two voices (LT, plus MT and HT, which share one voice): 60,576 blocks, mean 4.65 % a voice-block. Load window 48.9 % to 59.3 % (window peak 77.3 %, the peak since boot 79.2 %). No CPU or OVR warning was asked for or read from the screen.
+- For comparison, HH ALLOY (a sample-table voice) measured 2.3 % and a synthesised voice 8.8 %, so PE WOMP sits between them. The emulator's figure above is not comparable: it counts instructions only, not cache refills.
 
 ## By the author
 
