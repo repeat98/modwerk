@@ -16,7 +16,7 @@ static unsigned swing_delay(const volatile uint8_t *track, unsigned step, unsign
     return 52920u * scale * (swing > 30 ? 30 : swing);
 }
 
-static void edge(Grid *g, const volatile uint8_t *pattern, unsigned t, unsigned counter) {
+static unsigned edge(Grid *g, const volatile uint8_t *pattern, unsigned t, unsigned counter) {
     static const uint8_t ticks[] = {3, 4, 6, 8, 12, 24, 48};
     const volatile uint8_t *track = pattern + 2330 * t;
     unsigned local = pattern[0x8e55];
@@ -24,11 +24,18 @@ static void edge(Grid *g, const volatile uint8_t *pattern, unsigned t, unsigned 
     unsigned scale = code < 7 ? ticks[code] : 6;
     unsigned length = local ? track[0x50] : pattern[0x8e53];
     if (!length || length > 64) length = 16;
+    int master = (int16_t)((pattern[0x8e50] << 8) | pattern[0x8e51]);
+    if (local && master > 0) {
+        unsigned speed = pattern[0x8e52];
+        unsigned count = (master * (speed < 7 ? ticks[speed] : 6) + scale - 1) / scale;
+        if (count < length) length = count;
+    }
     unsigned step = counter && counter <= length ? counter - 1 : length - 1;
     unsigned next = step + 1 == length ? 0 : step + 1;
     g->delay = swing_delay(track, step, scale);
     g->span = 2646000u * scale + swing_delay(track, next, scale) - g->delay;
     g->reciprocal = UINT32_MAX / (g->span >> 10);
+    return step;
 }
 
 static uint16_t position(Grid *g, unsigned frame, uint32_t now, unsigned playing,
@@ -44,15 +51,14 @@ static uint16_t position(Grid *g, unsigned frame, uint32_t now, unsigned playing
     g->running = playing;
     if (reset || !playing) {
         g->phase = UINT16_MAX;
-        g->step = 7;
         g->span = 0;
     }
     if (!playing) return g->phase;
     if (hit) {
         g->previous_scale = g->span ? g->reciprocal : 0;
-        edge(g, pattern, t, counter);
+        unsigned step = edge(g, pattern, t, counter);
         g->age = 0;
-        g->step = (g->step + 1) & 7;
+        g->step = (g->previous_scale ? g->step + 1u : step) & 7;
     } else if (g->span) {
         int32_t age = (int32_t)g->age + delta;
         g->age = age < 0 ? 0 : (uint32_t)age;

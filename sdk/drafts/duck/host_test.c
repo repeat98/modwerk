@@ -35,6 +35,15 @@ int main(void) {
     pattern[0x8e55] = 1;
     pattern[0x51] = 2;
     pattern[0x50] = 16;
+    Grid join = {0};
+    assert(position(&join, 0, 0, 1, 5, 3, pattern, 0) == UINT16_MAX);
+    assert(position(&join, 1, 24000, 1, 6, 1, pattern, 0) == (5 << 12));
+    pattern[0x8e51] = 8;
+    pattern[0x8e52] = 2;
+    pattern[0x47] = 128;
+    pattern[0x52] = 25;
+    assert(edge(&join, pattern, 0, 0) == 7 && join.delay == 7938000);
+    pattern[0x8e51] = 0;
     pattern[0x47] = 2;
     pattern[0x52] = 25;
     Grid g = {0};
