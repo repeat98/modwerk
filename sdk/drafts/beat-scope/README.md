@@ -1,7 +1,11 @@
 # Beat Scope
 
 Select an audio track on an Octatrack MKI or MKII with Modwerk on OS 1.40C.
-Hold LEFT and tap TEMPO. Release LEFT. Press NO to close.
+Hold DOWN and tap TEMPO. Release DOWN. Press NO to close.
+
+Choose either Beat Scope or Scope. Both use DOWN + TEMPO and cannot
+be selected together. TEMPO on its own opens the normal tempo window
+when Beat Scope is closed.
 
 - A sets display gain from −36 to +36 dB in 1 dB steps. Start at 0 dB.
 - B moves the waveform and grid together by −64 to +63 pixels.

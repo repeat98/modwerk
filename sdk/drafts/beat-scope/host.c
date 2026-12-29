@@ -11,8 +11,13 @@ static int32_t audio[32];
 
 int main(void) {
     assert(!beat_enc(2,1) && !beat_key(TEMPO,1));
-    assert(!beat_key(LEFT,1) && beat_key(TEMPO,1));
-    assert(beat_key(TEMPO,0) && !beat_key(LEFT,0));
+    assert(!beat_key(TEMPO,0));
+    assert(!beat_key(0x34,1) && !beat_key(TEMPO,1) && !ui.open);
+    assert(!beat_key(TEMPO,0) && !beat_key(0x34,0));
+    assert(!beat_key(0x20,1) && !beat_key(0x20,0));
+    assert(!beat_key(TEMPO,1) && !beat_key(TEMPO,0) && !ui.open);
+    assert(!beat_key(0x20,1) && beat_key(TEMPO,1));
+    assert(beat_key(TEMPO,0) && !beat_key(DOWN,0));
     assert(ui.open && ui.rate==3 && !beat_enc(6,1));
     for (int offset=-64; offset<=63; ++offset) {
         beat_enc(1,offset-ui.offset);
@@ -58,7 +63,7 @@ int main(void) {
     assert(ui.gain==2 && ui.rate==3);
     beat_enc(2,2);
     beat_key(NO,1); beat_key(NO,0);
-    beat_key(LEFT,1); beat_key(TEMPO,1); beat_key(TEMPO,0); beat_key(LEFT,0);
+    beat_key(DOWN,1); beat_key(TEMPO,1); beat_key(TEMPO,0); beat_key(DOWN,0);
     beat_enc(2,1);
     assert(ui.rate==3);
     pattern[0x8e53]=7;

@@ -22,7 +22,7 @@
       "A free sweep works with the transport stopped."
     ],
     "usage": [
-      "Hold LEFT and press TEMPO. Turn C to choose a window. Press NO to exit."
+      "Hold DOWN and press TEMPO. Turn C to choose a window. Press NO to exit."
     ]
   },
   "controls": [
@@ -144,12 +144,15 @@
   "compatibility": {
     "firmware": "1.40C",
     "location": "Audio tracks",
-    "conflicts": [],
+    "conflicts": [
+      "scope"
+    ],
     "uiClaims": [
-      "key:LEFT+TEMPO"
+      "key:DOWN+TEMPO"
     ],
     "limitations": [
-      "Mono sum. Opposite polarity on left and right can cancel. Settings are temporary."
+      "Mono sum. Opposite polarity on left and right can cancel. Settings are temporary.",
+      "Choose either Beat Scope or Scope. Both use DOWN + TEMPO."
     ],
     "effectId": null
   },
@@ -193,18 +196,18 @@
     {
       "path": "media/ot-quarter.png",
       "captureType": "hardware",
-      "caption": "Hold LEFT and press TEMPO to see one beat of the selected audio track.",
+      "caption": "Hold DOWN and press TEMPO to see one beat of the selected audio track.",
       "alt": "Track 1 at unity gain with a transient in the quarter-note window.",
       "credit": "louiskoehler",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
-        "page": "LEFT + TEMPO",
+        "page": "DOWN + TEMPO",
         "shows": "location-and-controls",
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link."
+        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link. Earlier draft captured with LEFT + TEMPO before the shortcut and header changed."
       }
     },
     {
@@ -216,20 +219,20 @@
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
-        "page": "LEFT + TEMPO",
+        "page": "DOWN + TEMPO",
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link."
+        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link. Earlier draft captured with LEFT + TEMPO before the shortcut and header changed."
       }
     }
   ],
   "access": {
-    "location": "LEFT + TEMPO on an audio track",
+    "location": "DOWN + TEMPO on an audio track",
     "steps": [
       "Select an audio track.",
-      "Hold LEFT and press TEMPO.",
+      "Hold DOWN and press TEMPO.",
       "Turn D right for MAIN or left for the track alone.",
       "Turn A for gain, B for offset or C for sync. Press NO to close."
     ],

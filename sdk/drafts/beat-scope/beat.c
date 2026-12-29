@@ -12,7 +12,7 @@ typedef struct {
 
 static struct {
     volatile u8 open, rate, revision, main_mix;
-    u8 left, tempo, no;
+    u8 down_held, tempo, no;
     int8_t gain;
     int offset, gain_motion, rate_motion;
 } ui = {.rate=3};
@@ -20,11 +20,11 @@ static Grid grid = {0};
 static volatile Peak trace[128] = {0};
 static volatile unsigned valid = 0;
 
-enum { LEFT=0x34, TEMPO=0x18, NO=0x32 };
+enum { DOWN=0x20, TEMPO=0x18, NO=0x32 };
 
 int beat_key(int code, int down) {
-    if (code == LEFT) ui.left = down;
-    if (code == TEMPO && down && (ui.left || ui.open)) {
+    if (code == DOWN) ui.down_held = down;
+    if (code == TEMPO && down && (ui.down_held || ui.open)) {
         ui.tempo = 1;
         ui.revision++;
         ui.gain_motion = ui.rate_motion = 0;

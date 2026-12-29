@@ -364,7 +364,7 @@ height:
 	.type	beat_key, @function
 beat_key:
 	move.l %d2,-(%sp)
-	moveq #52,%d2
+	moveq #32,%d2
 	move.l 8(%sp),%d1
 	move.l 12(%sp),%d0
 	cmp.l %d1,%d2

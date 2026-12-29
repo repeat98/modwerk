@@ -112,3 +112,14 @@ Final header build eafcf7d1af090b2bdf3408a7e22b3e14e39e7ec626871fbde8e9ce684ef88
 The same formatter now handles B and G. Tested spacing for all 128
 offsets and 73 gain levels. Inspected four host renders. Software
 procedure and assembly verification passed. No device run for this build.
+
+## DOWN + TEMPO
+
+Build bbb62da59757481246598bb1fbbc507b4b99c9da80f0bf140cc3a12316002ace.
+Host checks cover physical DOWN (0x20), release before TEMPO, plain
+TEMPO, the former LEFT gesture and closing the overlay. The UI gate
+reports a collision with Scope without compatibility.conflicts and
+accepts the declared conflict. The Octatrack USB package does not prove
+that a saved configuration excludes both modules. Test with Scope absent.
+The user's current set contains Scope, so no USB trial of this shortcut
+was run. Recapture the current header and gesture before publication.
