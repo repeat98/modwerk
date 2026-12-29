@@ -3,7 +3,7 @@
   "id": "duck",
   "key": "DUCK",
   "name": "Duck",
-  "version": "0.4.0-experimental",
+  "version": "0.5.0-experimental",
   "category": "effects",
   "author": {
     "github": "louiskoehler",
@@ -15,15 +15,16 @@
   "presentation": {
     "label": "DUCK",
     "family": "Dynamics",
-    "summary": "Duck a stereo track on the beat without a key track.",
-    "overview": "Both channels fade down just before each beat, hold the cut and recover along an S-curve.",
+    "summary": "Make room for the kick by dipping a bass or pad on the beat.",
+    "overview": "DUCK follows the track clock even when the kick drops out. A short fade leads into each beat. Hold the sound down, then bring it back along an S-curve. Turn a knob to see the shape on the Octatrack.",
     "highlights": [
-      "Temporary envelope preview when turning A, B or C",
-      "Three track-relative rates",
-      "Hold and recovery as percentages of the cycle"
+      "No trigger track or audio routing required",
+      "Eighth, quarter or half notes at the track’s speed",
+      "Live envelope preview with the active value highlighted"
     ],
     "usage": [
-      "Try AMT 80, HOLD 1 and REL 60 at 1/4 on a sustained bass."
+      "For a clear gap, try AMT 100, HOLD 25 and REL 60 at 1/4.",
+      "Lower AMT to let the bass through, or shorten REL for a faster bounce."
     ]
   },
   "controls": [
@@ -66,7 +67,9 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Needs the Modwerk per-slot DSP stream. Hardware testing pending."
+      "Requires a Modwerk base with a per-slot DSP stream. A missing timing lane passes dry.",
+      "The first pulse after PLAY or a rate reset has no leading fade and can click.",
+      "The preview shows target gain before smoothing."
     ],
     "effectId": 10
   },
@@ -93,26 +96,91 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Clock and synthetic DSP tests are local. Hardware qualification pending.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "summary": "0.4.0 MKII FX2 listening and display test. The installed package returned after a power cycle with eleven other modules. Release measurements are still in progress.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "048a862554aa70ef704fce488ed14c4382b0ac08",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Make room for a four-on-the-floor kick",
+        "steps": [
+          "On a track playing a sustained bass note, hold FUNC and press FX2. Select DUCK with LEVEL, press YES, then press FX2.",
+          "Start playback. Set RATE to 1/4 and turn AMT to 100 for a full cut on each beat.",
+          "Set HOLD to 25 and REL to 60. Listen for a gap followed by a smooth return before the next kick.",
+          "Shorten HOLD to bring the bass back sooner. Turn AMT to 0 to compare with the dry track."
+        ]
+      },
+      "screenshots": [
+        "media/ot-controls.png",
+        "media/ot-hold.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
   },
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
     "declaration": "Original MIT-licensed effect by louiskoehler. Timing based on the documented Modwerk stream and sequencer records."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "The same bass note at 120 BPM. First dry, then a quarter-note gap at 2 s and an eighth-note pulse at 4 s. Offline engine.asm render, RMS matched.",
+      "alt": "A sustained bass note starts steady, breaks into four deep pulses, then pumps twice as fast.",
+      "credit": "louiskoehler",
+      "license": "Original additive sample and offline render, MIT",
+      "source": "original"
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "On the DUCK page, turn D to set RATE to 1/4 for a dip on each beat.",
+      "alt": "Track 2 on FX2 with DUCK selected, three percentage knobs and RATE below them.",
+      "credit": "louiskoehler",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.4.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.4.0 package 345575da1503. LCD captured over USB at 2×."
+      }
+    },
+    {
+      "path": "media/ot-hold.png",
+      "captureType": "hardware",
+      "caption": "Turn B to hold the cut for 25% of the beat, then adjust the return with C.",
+      "alt": "HOLD 25% highlighted between AMT 100% and REL 60%, above the flat cut, curved rise and short final fade.",
+      "credit": "louiskoehler",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 envelope",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.4.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.4.0 package 345575da1503. LCD captured over USB at 2×."
+      }
+    }
+  ],
   "access": {
     "location": "Audio track FX1 or FX2",
     "steps": [
-      "Hold FUNC and press FX1 or FX2. Turn LEVEL to DUCK, press YES, then press the same FX key."
+      "Select an audio track and hold FUNC while pressing FX1 or FX2.",
+      "Turn LEVEL to DUCK and press YES. Press the same FX key to return to the controls.",
+      "Turn A, B or C to preview the envelope. Turn D to change the rate."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/ot-controls.png",
+      "media/ot-hold.png"
+    ]
   }
 }

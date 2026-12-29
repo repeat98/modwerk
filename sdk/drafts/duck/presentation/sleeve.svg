@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <filter id="sleeve-cut-duck" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="26"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-duck" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="60" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle class="k" cx="2.5" cy="2.5" r="1.5"/>
+    </pattern>
+  </defs>
+  <g filter="url(#sleeve-cut-duck)">
+    <path fill="url(#dots)" d="M-130 16H13Q22 16 22 26V99Q22 112 37 112H90C151 112 144 16 234 16H279V36H234C158 36 165 132 90 126H35Q2 126 2 103V36H-130Z"/>
+    <path class="k" d="M36 67Q32 59 42 62L96 82Q129 90 152 51C166 27 180 9 209 9C233 9 250 27 250 49Q250 65 235 77L214 94Q207 101 218 110L244 127Q190 169 126 148Q93 140 70 116Z"/>
+    <circle class="p" cx="224" cy="40" r="7"/>
+    <path class="s" d="M248 45L287 49Q295 50 288 57Q265 74 233 69Z"/>
+    <path class="p" d="M62 88L103 101C152 114 147 58 196 58Q202 58 198 65C178 95 168 144 108 129Q80 121 62 88Z"/>
+    <path class="s" d="M-130 29H-1Q10 29 10 41V92Q10 116 38 116H98C163 116 139 42 205 42L203 63C164 63 183 144 99 144H75Q53 144 48 126H10Q-15 126 -15 96V57H-130Z"/>
+    <path class="s" d="M207 145C283 145 259 29 350 29H430V57H350C284 57 306 173 207 173H155Q145 173 145 163V155Q145 145 155 145Z"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-duck)"/>
+</svg>
