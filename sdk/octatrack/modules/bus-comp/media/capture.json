@@ -1,0 +1,58 @@
+{
+  "firmware": "1.40C",
+  "moduleVersion": "0.1.0-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "Andrey-Sidorkin",
+  "method": "hardware",
+  "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
+  "baseIdentity": "7a94a76d6d1e07c98199acfa87560a8a9e9d573e8e89da1c538ed8e2afde21f6",
+  "packageSha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6",
+  "sourceRevision": "2d2d37b24067cd73f0657819a75c03d76e609015",
+  "sourceDirty": false,
+  "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "plan": [
+    "T8, FX1 (BUS COMP picked), F06, stopped",
+    "capture bus-comp-fx1-default.png",
+    "F03 playing, THRS -40",
+    "capture bus-comp-fx1-page.png",
+    "FUNC+FX1",
+    "capture bus-comp-fx1-setup.png"
+  ],
+  "images": [
+    {
+      "path": "bus-comp-fx1-setup.png",
+      "sha256": "e154565632433bca5c1ecbaebd53337166842abe2cf6d4bfd0bd9609e364301c",
+      "scale": 2,
+      "page": "FX1 SETUP (effect chooser and page 2)",
+      "state": "On T8, hold FUNC and press FX1, turn LEVEL to BUS COMP and press YES. The same page holds RAT, SCHP, MIX, SAT and LCMP."
+    },
+    {
+      "path": "bus-comp-fx1-default.png",
+      "sha256": "748da01cfb18f6b8f5fbc2fdb7f2d05aa53eac166784c2fff23bc55cd79a1527",
+      "scale": 2,
+      "page": "FX1, defaults, stopped",
+      "state": "Press FX1 for THRS, MKUP, ATK and REL. The bar on the right is the gain reduction, 0.0 while nothing is compressed."
+    },
+    {
+      "path": "bus-comp-fx1-page.png",
+      "sha256": "e8f6e13948bc428201d2b4d5089a5ec1620727f4814205a3e73d56269009acd8",
+      "scale": 2,
+      "page": "FX1, playing, THRS -40",
+      "state": "Play and turn THRS down until the loud parts are held: here the bar reads 11 dB of gain reduction. Then bring the level back with MKUP."
+    }
+  ]
+}
