@@ -184,7 +184,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII RAM trials on OS 1.40C passed the scripted checks and MIDI soak. The developer reported stable timing and no audible clicks. Persistent installation and recorded dropout checks remain open.",
+    "summary": "MKII 1.40C install, removal, Part changes and MIDI soak passed. The developer reported stable timing. MAIN and CUE recorded without dropouts. See TESTING.md for periodic T2 events and restoration.",
     "hardwareStatus": "reported",
     "evidenceRevision": "3a50c2321724deb4a16533bf14b24c00db0ff475",
     "gates": [

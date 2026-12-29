@@ -69,20 +69,79 @@ increased during polling. No crash, skipped track or stall was logged.
 Three eight-second readings per condition on empty H02 averaged 22.3%
 in the frame interrupt both without the module and with it closed.
 The measured CPU difference rounded to zero. The rebuilt package
-matched byte for byte. No emulator or persistent install test.
+matched byte for byte. No emulator was used. The separate installation run is below.
 
 ### Developer trial and return
 
 The developer tested 2773f730 in a separate 120-second RAM trial
 starting on A01 with T5 selected. They reported stable timing and
-no audible clicks. This was a listening check. A sustained MAIN and CUE
-dropout recording, live tempo and swing tests, MKI and installation
-checks are still open. No permanent changes to the installed set.
+no audible clicks. This was a listening check. Live tempo and swing tests and MKI
+coverage remain open. No permanent changes to the installed set.
 After rollback, the four working and saved Part digests in A and the
 first four audio trig masks per track matched their initial values.
 The sequencer was stopped. Returned to A01, T2 and RAM-booted the
 original base. Base and set identities, 12 live modules and slot usage
 matched the readings taken before the test.
+
+### Release test with card writes, 29 December 2026
+
+Agent run on the same MKII, 1.40C, development base `9c07f49a84d45532`,
+package `2773f730` above. The original 12 packages were recovered from a
+local backup and verified against the device's whole-set digest before
+writing. Scope was absent on the test base.
+
+Ran `npm run device:qualify -- --writes-ok --soak 60 --testing-entry run.md beat-scope.mwrm`
+on H02, Part 1, with the owner's explicit permission. Install and removal
+both returned saved status 7. The card and live counts went from one to
+zero. All 12 Part switches passed, including a separate queued change
+to A01 and back. The initial playback meter read 33.2% CPU with core
+peaks of 33.9% and 42.9%. The highest core peak during the 60-second
+soak was 48.3%. No failures reported. Beat Scope has no FX placement.
+This checks the lifecycle with the panel closed. It does not test
+cold boot with Beat Scope installed or deliberate crash recovery.
+
+### Digital output comparison
+
+A separate timed USB trial paired the same Beat Scope package with
+USB Audio 0.4.3-experimental (`3c3c996d`). Both were confirmed live.
+No USB Audio installation was saved. Recorded A01 at 120 BPM with
+T5 cued, 44.1 kHz, 20 channels, 32-bit PCM. Checked MAIN and CUE
+using `python3 scripts/octatrack-clicks.py TAKE.wav --channels 16,17,18,19 --grid 0.5 --expect SECONDS`.
+The grid excludes expected kick onsets. Counts below are per channel.
+
+| Signal | Overlay | Seconds | MAIN flags | CUE flags | Dropouts |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Mix | Closed | 8 | 4 | 0 | 0 |
+| Mix | MAIN | 8 | 4 | 0 | 0 |
+| T2 muted | Closed | 10 | 0 | 0 | 0 |
+| T2 muted | TRACK | 10 | 0 | 0 | 0 |
+
+All four recordings carried signal throughout. MAIN flags repeated at
+two-second intervals with the overlay closed and open, disappearing
+when T2 was muted. No additional event was isolated to the overlay.
+Neither stereo pair contained simultaneous zero samples or adjacent
+identical blocks of 16–64 stereo frames. The longest DSP frame gaps
+during the takes were 399, 389, 391 and 391 µs in table order.
+These short musical takes do not cover every signal or load.
+
+### Recovery after the release test
+
+The timed companion trial rolled back to zero modules. Cue and mute
+bits returned to zero, with A01, T2 selected and playback stopped.
+All working and saved Part digests in A and H and the audio trig masks
+of their first four patterns matched the starting values.
+
+The original base initially loaded zero modules, as expected after
+the two card writes. Reinstalled the 12 exact packages together.
+The card confirmed the save. On a further RAM boot for verification
+the Mac no longer saw the device after the 60-second timeout, while
+the developer reported a normal display. This matches the symptom
+in OCTATRACK_HARDWARE_TRAPS.md on RAM boots without USB. Beat Scope
+and USB Audio were both absent. The developer power-cycled the unit.
+USB returned on the original base. The restored card status was 1,
+12 in the set and 12 live. The base and whole-set identities, inventory,
+handles and slot assignments all matched the initial readings.
+The power cycle tested the restored set, not the Beat Scope package.
 
 ## Previous package, 29 December 2026
 
