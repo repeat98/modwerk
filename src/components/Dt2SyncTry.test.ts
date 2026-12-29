@@ -163,3 +163,30 @@ it.each(['before', 'after'] as const)('shows the confirmed readback in Sync afte
     await link.abandonModuleTrial()
   }
 })
+
+it('keeps the last confirmed set on screen when USB drops during an active Try', async () => {
+  vi.useFakeTimers()
+  const { link, uploads, seed, detach } = simulatedDt2Trial()
+  seed(trialPackage('track-names'))
+  await link.connect()
+  const container = document.createElement('div'), root = createRoot(container)
+  document.body.append(container)
+  try {
+    await act(async () => root.render(h(LoadDialog, {
+      link, trialLink: link, machine: DT2_SYNC, set: { name: 'Fixture set', moduleIds: [...trialIds] },
+      inventory: dt2Inventory(link.kept()!), prepareTrial: async id => trialPackage(id),
+      onEdit() {}, onClose() {}, onInstallBase() {},
+    })))
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Try Chord Arp"]')!.click())
+    expect(container.textContent).toContain('On trial')
+    const sent = [...uploads]
+    await act(async () => { detach(); await vi.advanceTimersByTimeAsync(1) })
+    expect(container.textContent).toContain('Try result unknown')
+    expect(container.textContent).toContain('Last confirmed set: Track Names')
+    expect(container.textContent).toContain('Reconnect')
+    expect(uploads).toEqual(sent)
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})

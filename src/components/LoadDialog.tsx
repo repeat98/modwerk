@@ -265,7 +265,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       </div>
       {trialBusy && <ProgressBar value={trialDecision ? undefined : progress} label={trialDecision ?? 'Starting trial'} busy />}
       {!trialBusy && (error || notice || trialRecovering) && <p className={error || trialRecovering || notice?.tone === 'error' ? 'file-error' : 'base-install-intro'} role="status">
-        {error || (trialRecovering && trialDecision ? trialDecision + ' result unknown. ' : '')}{!error && notice?.text}
+        {error || (trialRecovering ? (trialDecision ?? 'Try') + ' result unknown. ' : '')}{!error && notice?.text}
       </p>}
       {running && <p className="link-hint">Running now: {list(running.filter(row => row.live).map(dt2ModuleId)) || 'No modules'}</p>}
       {lastConfirmed && <p className="link-hint">Last confirmed set: {list(lastConfirmed.filter(row => row.live).map(dt2ModuleId)) || 'No modules'}</p>}

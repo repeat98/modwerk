@@ -11,22 +11,32 @@ const target = { name: 'Live set', moduleIds: [...trialIds] }
 
 export default function Dt2SyncTryPreview() {
   const [open, setOpen] = useState(true)
-  const drop = new URLSearchParams(location.search).get('drop')
-  const unit = useMemo(() => simulatedDt2Trial(drop === 'before' || drop === 'after' ? drop : undefined), [drop])
+  const query = new URLSearchParams(location.search)
+  const drop = query.get('drop'), hold = query.has('hold')
+  const unit = useMemo(() => {
+    const device = simulatedDt2Trial(drop === 'before' || drop === 'after' ? drop : undefined)
+    if (drop) device.seed(trialPackage('track-names'))
+    return device
+  }, [drop])
   const { link } = unit
   useEffect(() => { void link.connect() }, [link])
   const state = useOctatrackLink(link)
   useEffect(() => {
-    if (state.status !== 'busy' || state.dt2Recovery !== 'unconfirmed') return
+    if (drop !== 'trial' || !state.dt2Trial) return
+    const disconnect = setTimeout(() => unit.detach(), 600)
+    return () => clearTimeout(disconnect)
+  }, [drop, state.dt2Trial, unit])
+  useEffect(() => {
+    if (hold || state.status !== 'busy' || state.dt2Recovery !== 'unconfirmed') return
     const reconnect = setTimeout(() => unit.attach(), 1200)
     return () => clearTimeout(reconnect)
-  }, [state.dt2Recovery, state.status, unit])
+  }, [hold, state.dt2Recovery, state.status, unit])
   const recovering = state.dt2Recovery === 'unconfirmed' || state.dt2Recovery === 'unsaved'
   useEffect(() => {
-    if (drop !== 'before' || !recovering) return
+    if (drop !== 'before' || hold || !recovering) return
     const settle = setTimeout(() => { unit.expire(); void link.retry() }, 10000)
     return () => clearTimeout(settle)
-  }, [drop, link, recovering, unit])
+  }, [drop, hold, link, recovering, unit])
   const rows = link.kept(), inventory = rows ? dt2Inventory(rows) : undefined
   return <main className="workspace">
     <section style={{ padding: '4rem 2rem' }}><h1>Digitakt II</h1><p>Local preview · simulated USB MIDI</p>
