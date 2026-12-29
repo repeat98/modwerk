@@ -17,7 +17,7 @@
 | the A end, side B's at the B end, and the louder of the two in between. So
 | MAX* on A and MIN* on B is silent at the B end and full everywhere else.
         .text
-        .global xc_frame, xc_enc_a, xc_enc_b, xc_step, xc_box, xc_pre_a, xc_pre_b, xc_text
+        .global xc_join, xc_in_use, xc_enc_a, xc_enc_b, xc_step, xc_box, xc_pre_a, xc_pre_b, xc_text
         .global xc_last, xc_count, xc_dir
 
         .equ    MIN_STAR,  1
@@ -44,9 +44,84 @@
         .equ    XVOL,      586739       | Part 1's XVOL locks: + (scene * 8 + track) * 32
         .equ    XLV,       590818       | Part 1's XLV rows in the bank
 
-| ---- ev_audio_frame_prepare: after stock's blend, before the levels are used
-| Stock's three values have bits 0 and 1 alike; the stars do not.
-xc_frame:
+| ---- ev_in_use, from the UI tick: is there a star the playing Part, or a pattern
+| change, could bring in? With none the base takes xc_join out of the audio frame.
+| The playing Part's locks are read on every tick; the 64 scenes of the bank's four
+| Parts four at a time, so a pass takes 16 ticks. A star keeps the module on until
+| a whole pass finds none, and so does another bank until its first pass is done.
+xc_in_use:
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)
+        move.l  BANK,%d0
+        cmp.l   xc_bank,%d0
+        beq.s   1f
+        move.l  %d0,xc_bank
+        clr.l   xc_row
+        clr.l   xc_seen
+        moveq   #1,%d1
+        move.l  %d1,xc_keep
+1:      moveq   #4,%d4
+2:      move.l  xc_row,%d0
+        move.l  %d0,%d1
+        lsr.l   #4,%d1                  | the Part
+        moveq   #15,%d2
+        and.l   %d2,%d0                 | the scene
+        move.l  #6322,%d2
+        mulu.l  %d2,%d1
+        add.l   xc_bank,%d1
+        movea.l %d1,%a0
+        movea.l %d1,%a1
+        adda.l  #XLV,%a0
+        adda.l  #XVOL,%a1
+        move.l  %d0,%d2
+        lsl.l   #3,%d2
+        adda.l  %d2,%a0
+        adda.l  %d0,%a0
+        adda.l  %d0,%a0                 | + scene * 10
+        lsl.l   #8,%d0
+        adda.l  %d0,%a1                 | + scene * 8 * 32
+        moveq   #8,%d3
+3:      mvs.b   (%a0)+,%d0
+        cmpi.l  #MIN_STAR,%d0
+        beq.s   4f
+        cmpi.l  #MAX_STAR,%d0
+        beq.s   4f
+        mvs.b   (%a1),%d0
+        cmpi.l  #MIN_STAR,%d0
+        beq.s   4f
+        cmpi.l  #PRE_MAX,%d0
+        beq.s   4f
+        lea     32(%a1),%a1
+        subq.l  #1,%d3
+        bne.s   3b
+        bra.s   5f
+4:      moveq   #1,%d0
+        move.l  %d0,xc_seen
+        move.l  %d0,xc_keep
+5:      move.l  xc_row,%d0
+        addq.l  #1,%d0
+        moveq   #63,%d1
+        and.l   %d1,%d0
+        move.l  %d0,xc_row
+        bne.s   6f
+        move.l  xc_seen,%d1             | a pass is done
+        move.l  %d1,xc_keep
+        clr.l   xc_seen
+6:      subq.l  #1,%d4
+        bne.w   2b
+        move.l  xc_keep,%d0
+        bne.s   7f
+        bsr.s   xc_star_now
+        tst.l   %d0
+        bne.s   7f
+        clr.l   xc_end                  | it starts afresh when it wakes
+7:      movem.l (%sp),%d2-%d4/%a2
+        lea     16(%sp),%sp
+        rts
+
+| -> d0 = 1 if the playing Part's locks hold a star, else 0. Uses d0, d1, a0.
+| Stock's three values have bits 0 and 1 alike; XLV's stars do not.
+xc_star_now:
         lea     PAIRS,%a0
         .rept   5
         move.l  (%a0)+,%d0
@@ -54,24 +129,42 @@ xc_frame:
         lsr.l   #1,%d1
         eor.l   %d1,%d0
         andi.l  #0x01010101,%d0
-        bne.w   xc_mix
+        bne.s   2f
         .endr
         lea     PRE_PAIRS,%a0
         moveq   #8,%d1
 1:      mvs.b   (%a0),%d0
         cmpi.l  #MIN_STAR,%d0
-        beq.s   xc_mix
+        beq.s   2f
         cmpi.l  #PRE_MAX,%d0
-        beq.s   xc_mix
+        beq.s   2f
         mvs.b   1(%a0),%d0
         cmpi.l  #MIN_STAR,%d0
-        beq.s   xc_mix
+        beq.s   2f
         cmpi.l  #PRE_MAX,%d0
-        beq.s   xc_mix
+        beq.s   2f
         lea     64(%a0),%a0
         subq.l  #1,%d1
         bne.s   1b
+        clr.l   %d0
         rts
+2:      moveq   #1,%d0
+        rts
+
+| ---- 0x4000cf40, in the audio frame: where stock's ways through the blend join,
+| before the levels are used. Then stock's two instructions there.
+xc_join:
+        lea     -16(%sp),%sp
+        movem.l %d0-%d1/%a0-%a1,(%sp)
+        bsr.w   xc_star_now
+        tst.l   %d0
+        beq.s   1f
+        bsr.s   xc_mix
+1:      movem.l (%sp),%d0-%d1/%a0-%a1
+        lea     16(%sp),%sp
+        movea.l 128(%sp),%a2
+        adda.l  #-2147482016,%a2
+        jmp     0x4000cf4a
 
 xc_mix: lea     -24(%sp),%sp
         movem.l %d2-%d5/%a2-%a3,(%sp)
@@ -133,7 +226,16 @@ xc_mix: lea     -24(%sp),%sp
 xc_slot:
         mvs.b   (%a0),%d0
         mvs.b   1(%a0),%d1
-        tst.b   MUTE_A                  | a muted scene is no lock, as in stock
+        moveq   #MIN_STAR,%d2           | most slots have no star: out at once
+        cmp.l   %d2,%d0
+        beq.s   .Lstar
+        cmp.l   %d2,%d1
+        beq.s   .Lstar
+        cmp.l   %a3,%d0
+        beq.s   .Lstar
+        cmp.l   %a3,%d1
+        bne.s   .Lnext
+.Lstar: tst.b   MUTE_A                  | a muted scene is no lock, as in stock
         beq.s   1f
         moveq   #-1,%d0
 1:      tst.b   MUTE_B
@@ -176,10 +278,19 @@ xc_value:
 | d6 = the turn, d7 = the scene; d4 = the byte stock then stores everywhere
 xc_enc_a:
         bsr.s   xc_step
+        bsr.w   xc_wake
         jmp     0x4005313c
 xc_enc_b:
         bsr.s   xc_step
+        bsr.w   xc_wake
         jmp     0x400536e0
+
+| a star may just have been set: on from the next tick, whatever the pass has seen
+xc_wake:
+        moveq   #1,%d0
+        move.l  %d0,xc_seen
+        move.l  %d0,xc_keep
+        rts
 
 xc_step:
         mvz.b   CUR_PART,%d0
@@ -250,10 +361,12 @@ xc_turn:
 | a3 = the parameter, d3 = stock's new value, d6 = the turn, d7 = the scene
 xc_pre_a:
         bsr.s   xc_pre
+        bsr.w   xc_wake
         mvz.b   CUR_TRACK,%d0
         jmp     0x40053356
 xc_pre_b:
         bsr.s   xc_pre
+        bsr.w   xc_wake
         mvz.b   CUR_TRACK,%d0
         jmp     0x40053926
 
@@ -360,6 +473,10 @@ xc_box: mvs.b   (%a0),%d1
         .data
         .balign 4
 xc_end:   .long 0
+xc_bank:  .long 0
+xc_row:   .long 0
+xc_seen:  .long 0
+xc_keep:  .long 0
 xc_last:  .long 0
 xc_count: .long 0
 xc_dir:   .long 0

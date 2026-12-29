@@ -3,8 +3,8 @@
 
     python3 -B verify.py      # m68k-elf-as for the unit check; SKIPs that part without it
 
-1. manifest.py patches six stock sites, each behind a length and SHA-256 guard as long as its patch,
-   and runtime.json subscribes xc_frame to ev_audio_frame_prepare and nothing else.
+1. manifest.py patches seven stock sites, each behind a length and SHA-256 guard as long as its patch,
+   and runtime.json answers ev_in_use, with the audio frame's site as the one that rests.
 2. The offsets the source uses agree with each other, and no star is a value stock stores itself
    (0, 126 on XVOL, 127, or -1 for no lock).
 3. unit.s assembles for ColdFire, defines every symbol a detour or runtime.json names, and
@@ -33,7 +33,7 @@ def check(name, ok, detail=''):
 
 
 SITES = {0x40053130: ('xc_enc_a', 12), 0x400536D6: ('xc_enc_b', 10), 0x4004DA92: ('xc_box', 6),
-         0x40053350: ('xc_pre_a', 6), 0x40053920: ('xc_pre_b', 6), 0x4003B484: ('xc_text', 8)}
+         0x40053350: ('xc_pre_a', 6), 0x40053920: ('xc_pre_b', 6), 0x4003B484: ('xc_text', 8), 0x4000CF40: ('xc_join', 10)}
 source = (HERE / 'unit.s').read_text(encoding='utf-8')
 
 # 1. the manifest and the hook
@@ -44,10 +44,10 @@ for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.
     pad = next((k.value.value for k in call.keywords if k.arg == 'pad_to'), 6)
     ok = guard.args[0].value == call.args[0].value and guard.args[1].value == pad and len(guard.args[2].value) == 64
     found[call.args[0].value] = (call.args[3].value, pad if ok else None)
-check('six guarded detours, each guard as long as its patch', found == SITES, str(found))
+check('seven guarded detours, each guard as long as its patch', found == SITES, str(found))
 runtime = json.loads((HERE / 'runtime.json').read_text(encoding='utf-8'))
-check('runtime.json: ev_audio_frame_prepare -> xc_frame only',
-      [(s['event'], s['fn']) for s in runtime['subscribe']] == [('ev_audio_frame_prepare', 'xc_frame')])
+check('runtime.json: ev_in_use -> xc_in_use only, and 0x4000cf40 rests',
+      [(s['event'], s['fn']) for s in runtime['subscribe']] == [('ev_in_use', 'xc_in_use')] and runtime['rests'] == ['0x4000cf40'])
 
 # 2. the constants
 equ = {}

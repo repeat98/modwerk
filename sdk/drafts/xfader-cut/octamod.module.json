@@ -3,7 +3,7 @@
   "id": "xfader-cut",
   "key": "XFADER CUT",
   "name": "Xfader Cut",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "category": "scenes",
   "author": {
     "github": "jonathanwardle1992-beep",
@@ -50,7 +50,7 @@
     "recorded": "2026-12-29",
     "storage": {
       "label": "ColdFire code",
-      "display": "1,016 bytes of code and data",
+      "display": "1,368 bytes of code and data",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -63,7 +63,7 @@
       "value": null,
       "unit": "unknown",
       "method": "unmeasured",
-      "conditions": "Every audio frame it reads the playing Part's 10 XLV and 8 XVOL pairs; only with a star among them does it set levels. Not measured on a unit.",
+      "conditions": "It rests while no star is set in the bank. 0.2.0, which did not rest, read 0.8 points of the frame interrupt idle and 2.9 with two PRE stars on an MKII; this version has not been measured on a unit.",
       "source": "TESTING.md"
     }
   },

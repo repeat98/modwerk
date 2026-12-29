@@ -1,6 +1,6 @@
 # Xfader Cut
 
-Version 0.2.0-experimental · by @jonathanwardle1992-beep · a draft: run in an emulator and heard on one MKII, not measured.
+Version 0.2.1-experimental · by @jonathanwardle1992-beep · a draft: run in an emulator and heard on one MKII, not measured.
 
 ## Overview
 
@@ -40,7 +40,8 @@ Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box 
 
 ## Compatibility and limitations
 
-- OS 1.40C. Needs a Modwerk base with `ev_audio_frame_prepare`. ColdFire only.
+- OS 1.40C. Needs a Modwerk base with `ev_in_use`. ColdFire only.
+- While no star is set in the bank's four Parts the module rests: its code is out of the audio frame. A star that arrives without the encoders (a paste, a load) takes effect at the next UI tick, some milliseconds later.
 - A star is stored in the Part's own scene lock, so it is saved with the project. MIN* is 1. MAX* is 126 in XLV and 119 in XVOL. Without the module they fade like MIN and MAX; an XVOL MAX* is then slightly below full.
 - XVOL's MAX* is not 126 because stock leaves 126 there itself: one click down from no lock, shown as MAX. The module stores 127 instead for that click.
 - The track's own XVOL is never written. It must stay 127, or the unit refuses the bank.
