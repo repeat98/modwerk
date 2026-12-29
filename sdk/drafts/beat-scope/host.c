@@ -7,7 +7,29 @@
 #include <string.h>
 
 static u8 pattern[36568];
-static int32_t audio[32];
+static Stereo audio[16];
+
+static void test_peaks(void) {
+    Stereo block[16] = {0};
+    for (int i=0; i<16; ++i) {
+        block[i] = (Stereo){INT16_MIN, 1, INT16_MIN, -1};
+        block[(i+7)%16] = (Stereo){INT16_MAX, -1, INT16_MAX, 1};
+        capture(i, block);
+        assert(trace[i].low==INT16_MIN && trace[i].high==INT16_MAX);
+        memset(block, 0, sizeof(block));
+    }
+    block[0].left = -3;
+    block[15].right = 5;
+    capture(16, block);
+    assert(trace[16].low==-2 && trace[16].high==2);
+    memset(block, 0, sizeof(block));
+    capture(16, block);
+    assert(trace[16].low==-2 && trace[16].high==2);
+    clear_trace();
+    capture(16, block);
+    assert(trace[16].low==0 && trace[16].high==0);
+    clear_trace();
+}
 
 static void test_mid_step_switch(void) {
     u8 local[36568]={0};
@@ -96,7 +118,7 @@ int main(void) {
     test_mid_step_switch();
     pattern[0x8e53]=7;
     const unsigned speeds[]={3,4,6,8,12,24,48};
-    audio[0]=INT32_MIN; audio[31]=INT32_MAX;
+    audio[0].left=INT16_MIN; audio[15].right=INT16_MAX;
     for (unsigned speed=0; speed<7; speed++) {
         pattern[0x8e54]=speed;
         u32 span=2646000*speeds[speed];
@@ -158,5 +180,16 @@ int main(void) {
     memset(frame,0,sizeof(frame));
     beat_draw(frame);
     for (int i=0;i<1026;i++) assert(!frame[i]);
+    for (unsigned top=10; top<=62; ++top) {
+        for (unsigned bottom=top; bottom<=62; ++bottom) {
+            u8 actual[8], expected[8];
+            memset(actual, 0x11, sizeof(actual));
+            memset(expected, 0x11, sizeof(expected));
+            for (unsigned y=top; y<=bottom; ++y) dot(expected,0,y);
+            vertical(actual,0,top,bottom);
+            assert(!memcmp(expected,actual,sizeof(actual)));
+        }
+    }
+    test_peaks();
     puts("Grid, capture, controls and display bounds passed");
 }

@@ -4,6 +4,9 @@
 typedef uint8_t u8;
 typedef uint32_t u32;
 typedef struct { int16_t low, high; } Peak;
+// ColdFire stores the signed high half of each 32-bit sample first.
+typedef struct { int16_t left, left_tail, right, right_tail; } Stereo;
+_Static_assert(sizeof(Stereo) == 8, "Unexpected stereo sample stride");
 typedef struct {
     u32 clock, age, delay, span, scale, previous, pattern;
     unsigned step, count, column;
@@ -16,12 +19,13 @@ static struct {
     int8_t gain;
     int offset, gain_motion, rate_motion;
 } ui = {.rate=3};
-static Grid grid = {0};
+static Grid grid = {.column=128};
 static volatile Peak trace[128] = {0};
 // Capture can start anywhere in the sweep or skip pixels at fast tempos.
 static volatile u32 columns[4] = {0};
 
 static void clear_trace(void) {
+    grid.column = 128;
     for (unsigned i=0; i<4; i++) columns[i]=0;
 }
 
@@ -95,7 +99,7 @@ static unsigned ticks_per_step(unsigned speed) {
     return speed < 7 ? speeds[speed] : 6;
 }
 
-static void edge(Grid *g, const volatile u8 *pattern, unsigned counter, unsigned tick) {
+static __attribute__((noinline)) void edge(Grid *g, const volatile u8 *pattern, unsigned counter, unsigned tick) {
     const volatile u8 *track = pattern + 2330 * g->track;
     unsigned local = pattern[0x8e55];
     const volatile u8 *settings = local ? track + 0x50 : pattern + 0x8e53;
@@ -113,24 +117,33 @@ static void edge(Grid *g, const volatile u8 *pattern, unsigned counter, unsigned
     unsigned next = step+1 == length ? 0 : step+1;
     g->step = g->locked ? g->step+1 : step;
     g->delay = swing(track, step, ticks);
-    g->span = 2646000u*ticks + swing(track, next, ticks) - g->delay;
+    unsigned span = 2646000u*ticks + swing(track, next, ticks) - g->delay;
     g->previous = g->locked ? g->scale : 0;
-    g->scale = UINT32_MAX / (g->span >> 10);
+    if (span != g->span) {
+        g->span = span;
+        g->scale = UINT32_MAX / (span >> 10);
+    }
     g->age = tick <= ticks ? (tick-1)*2646000u : 0;
     g->locked = 1;
 }
 
-static void capture(unsigned x, const volatile int32_t *audio) {
-    int lo=32767, hi=-32768;
-    for (unsigned i=0; i<32; i+=2) {
-        int mono = ((audio[i] >> 16) + (audio[i+1] >> 16)) >> 1;
-        if (mono < lo) lo = mono;
-        if (mono > hi) hi = mono;
+static void capture(unsigned x, const volatile Stereo *audio) {
+    int lo=65534, hi=-65536;
+    for (unsigned i=0; i<16; ++i) {
+        int sum = audio[i].left + audio[i].right;
+        if (sum < lo) lo = sum;
+        if (sum > hi) hi = sum;
     }
-    if (x == grid.column && captured(x)) {
+    // Averaging preserves order, so only the two extrema need rounding.
+    lo >>= 1;
+    hi >>= 1;
+    if (x == grid.column) {
         Peak p = trace[x];
+        if (p.low <= lo && p.high >= hi) return;
         if (p.low < lo) lo = p.low;
         if (p.high > hi) hi = p.high;
+        trace[x] = (Peak){lo,hi};
+        return;
     }
     trace[x] = (Peak){lo,hi};
     grid.column = x;
@@ -138,7 +151,7 @@ static void capture(unsigned x, const volatile int32_t *audio) {
 }
 
 static void sample(unsigned t, u32 now, unsigned running, unsigned counter, unsigned tick,
-                   const volatile u8 *pattern, const volatile int32_t *audio) {
+                   const volatile u8 *pattern, const volatile Stereo *audio) {
     Grid *g = &grid;
     unsigned rate = ui.rate;
     if (g->revision != ui.revision || g->track != t || g->pattern != (u32)(uintptr_t)pattern) {
@@ -197,7 +210,7 @@ void beat_frame(void) {
     sample(t, LONG(0x46104cf0u), LONG(0x800065b8u)==1 && BYTE(0x80006500u+t),
            BYTE(0x800064d0u+t), BYTE(0x800064f0u+t),
            (const volatile u8 *)(0x400e21e0u + bank*635712u + pattern*36568u),
-           (const volatile int32_t *)audio_block(t, buffer));
+           (const volatile Stereo *)audio_block(t, buffer));
 }
 #endif
 
@@ -255,6 +268,19 @@ static int height(int value) {
     return clamp(36 - pixels, 10, 62);
 }
 
+// LCD bytes run from bottom to top. Preserve grid dots outside the span.
+static void vertical(u8 *frame, unsigned x, unsigned top, unsigned bottom) {
+    u8 *column = frame + 8*x;
+    unsigned first = 7 - (top >> 3);
+    unsigned last = 7 - (bottom >> 3);
+    unsigned mask = 0xffu << (top & 7);
+    while (first > last) {
+        column[first--] |= mask;
+        mask = 0xff;
+    }
+    column[last] |= mask & (0xffu >> (7 - (bottom & 7)));
+}
+
 void beat_draw(u8 *frame) {
     if (!ui.open) return;
     static const char *const labels[] = {"FREE","1/16","1/8","1/4","1/2","1B","2B","4B"};
@@ -283,7 +309,7 @@ void beat_draw(u8 *frame) {
             if (previous<top) top=previous;
             if (previous>bottom) bottom=previous;
         }
-        for (int y=top; y<=bottom; ++y) dot(frame,x,y);
+        vertical(frame,x,top,bottom);
         previous=last;
     }
 }
