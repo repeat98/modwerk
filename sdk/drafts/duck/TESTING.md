@@ -1,15 +1,15 @@
-# DUCK 0.3.0-experimental
+# DUCK 0.4.0-experimental
 
-## HOLD, 2026-12-29
+## Fade before the beat, 2026-12-29
 
-USB package SHA-256 `ae04502a2fbe002201624fd5365c85487cc3599c1f36ccfc88c5e3ebd8aeb719`. The DSP now uses 179 program words and six state words. The draft software checks and modeled cost passed. The two-core split test peaked at 41.9 executed instructions per sample.
+USB package SHA-256 `345575da150374d17264378cfe082e21080c6489dd6f060251b97197be6f79e9`. The DSP now uses 216 words and six state words. Peak 42.6 executed instructions per sample in the dual-core split test including the fade. Draft checks, cost model, assembly regeneration and sanitized preview tests passed.
 
-- Compared 15 HOLD/REL/rate combinations against a floating-point reference, including HOLD 0 and 100 and retrigger during recovery.
-- With AMT 100 and HOLD 50, stereo noise yielded all zeros from sample one at the pulse, inside HOLD, immediately before release and at the next pulse.
-- Checked the preview plateau, full-cycle hold and zero times under address and undefined behavior sanitizers. Generated assembly matched the C sources.
-- Abrupt gain changes may click. Listening quality, persistence and release qualification are unverified on this build.
+- The previous version's abrupt boundary prompted a fade over 95–99% of the cycle. Test with AMT 100, HOLD 25, REL 60, RATE 1/4 on a sustained sound.
+- Synthetic eighth-note timing at 120, 180 and 240 BPM gave 45, 918 and 5088 counts respectively immediately before the downbeat with a 4,000,000-count input. The first block on the beat was all zeros in each case.
+- All three rates passed with both completed and overlapping releases. Zero times pass dry. Split offsets 1, 5 and 15 matched unsplit processing. A cold start and an unanticipated rate change have no previous fade. This test does not establish click-free playback.
+- No release qualification, saved install or FX1 hardware run on this build.
 
-On a RAM-booted 0.8.13 MKII the live DSP map showed 179 words on T2 FX2. At AMT 100, HOLD 25 and REL 60 the display showed the vertical cut, flat bottom, rising S-curve and unity plateau. The stock page returned with HOLD on encoder B. No FX1 hardware run on this build.
+A RAM-booted 0.8.13 MKII reported DUCK active on T2 FX2 with 216 DSP words. The screen at AMT 100, HOLD 25, REL 60 showed the taper at the right edge. The earlier HOLD build was heard to click. The developer responded positively to the fade build. This is not a measurement of transients.
 
 # DUCK 0.3.0-experimental
 
