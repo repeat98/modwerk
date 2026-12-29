@@ -7,7 +7,6 @@
       "Turn C to compare one step, a beat or up to four bars, or choose FREE with playback stopped.",
       "Turn D to switch between the selected track and the MAIN mix.",
       "Use A for display gain and B to move the waveform and grid together.",
-      "Reuse step timing and draw each column in groups of pixels to reduce work while the scope is open.",
       "Choose either Beat Scope or Scope because both open with DOWN + TEMPO."
     ]
   }
