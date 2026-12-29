@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 3,
+  "id": "usb-multi",
+  "name": "USB Multi",
+  "version": "0.4.1-experimental",
+  "machine": "digitone-ii",
+  "category": "midi-usb",
+  "exclusive": false,
+  "author": {
+    "github": "naturarum",
+    "credits": [
+      "naturarum"
+    ]
+  },
+  "maintainers": [
+    "naturarum"
+  ],
+  "presentation": {
+    "label": "USB MULTI",
+    "family": "USB audio",
+    "summary": "A fourth USB CONFIG choice that sends all 42 channels to the computer: the 16 tracks as stereo pairs, the main mix, the FX returns and the inputs.",
+    "overview": "USB MULTI/MIDI makes the Digitone II a class-compliant USB Audio 2.0 device with 42 inputs at 48 kHz and 24 bits, no driver needed. The DSP already produces these channels every block; the mod sends them all instead of the two USB AUDIO/MIDI sends. USB AUDIO/MIDI stays the stock stereo mode, and USB MIDI, OVERBRIDGE and audio from the computer are unchanged.",
+    "highlights": [
+      "42 inputs, class compliant, 48 kHz, 24 bits",
+      "Track 1 on inputs 1-2, track 16 on 31-32",
+      "Main mix, delay, reverb and chorus returns, and the audio inputs too",
+      "The stock USB AUDIO/MIDI, USB MIDI and OVERBRIDGE choices unchanged"
+    ],
+    "usage": [
+      "Record every track to its own pair in a DAW in one pass.",
+      "Use it with an iPhone or iPad app that takes class-compliant multichannel audio."
+    ]
+  },
+  "access": {
+    "location": "SETTINGS > SYSTEM > USB CONFIG, the fourth choice: USB MULTI/MIDI.",
+    "steps": [
+      "Open SETTINGS (FUNC + PROJECT), then SYSTEM > USB CONFIG.",
+      "Choose USB MULTI/MIDI, the fourth item, and press YES. The Digitone leaves the computer and comes back with 42 inputs.",
+      "In your audio app, pick the Digitone as the input device: 1-32 are the 16 tracks as stereo pairs (track n on 2n-1 and 2n), 33-34 the main mix, 35-40 the delay, reverb and chorus returns, 41-42 the audio inputs.",
+      "Before an OS update or before going back to the stock OS, pick one of Elektron's three choices again."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.12"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "48 kHz and 24 bits only; all 42 inputs are always sent, whatever USB OUT is set to.",
+      "Saved as USB CONFIG 3, which the stock OS reads as USB MIDI at power-on: pick one of the stock choices again after going back to stock.",
+      "Not yet run on Modwerk's Digitone II base: the hardware runs so far were on Digiwerk builds (TESTING.md)."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "settings:SYSTEM > USB CONFIG",
+      "usb:USB AUDIO/MIDI stream and descriptors",
+      "memory:SRAM 0x80009700-0x8000cb36 (Overbridge's packet ring)"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2772,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured on a unit",
+      "method": "unmeasured",
+      "conditions": "Runs in the stock audio block handler, once per 32-sample block, only while USB MULTI/MIDI streams: it packs 42 channels into its packet ring in place of the stock stereo pack. Memory measured from the linked image: the base alone leaves 255,328 bytes of its RAM free, with this module 252,556."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.4.1-experimental",
+    "sourceSha256": null,
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.3 and 0.4 ran on a Digitone II in Digiwerk builds (OS 1.12, Digiwerk's own core), with a Mac and an iPhone. 0.4.1-experimental (0.4 with the USB CONFIG item's callbacks rewritten) has not run on a unit or on Modwerk's Digitone II base yet."
+  },
+  "license": {
+    "spdx": "GPL-2.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by naturarum, from a study of OS 1.12. First released in Digiwerk (github.com/naturarum/dn2-cfw)."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "USB Multi",
+      "alt": "Forty-two thin bars in pairs, standing for the USB inputs.",
+      "credit": "naturarum",
+      "license": "GPL-2.0-or-later",
+      "source": "Original vector illustration; not a device screenshot."
+    }
+  ]
+}
