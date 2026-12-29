@@ -26185,7 +26185,7 @@
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package c675513f, as built for the unit run on 7 December 2026: 556 bytes of ColdFire code and data, no bss. Each track's mode takes 8 bytes of battery RAM (0x100f85e8, listed in battery-ram.json) and one #TRIG_MODES line in the project file.",
+          "conditions": "The USB package b8c4ec69, as built for the unit run on 28 and 29 December 2026: 492 bytes of ColdFire code and data, no bss. Each track's mode takes 8 bytes of battery RAM (0x100f85e8, listed in battery-ram.json) and one #TRIG_MODES line in the project file.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -26214,7 +26214,7 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "556 bytes at 1 instances (tests.qualification.memory).",
+            "rationale": "492 bytes at 1 instances (tests.qualification.memory).",
             "source": "TESTING.md"
           }
         },

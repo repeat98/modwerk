@@ -1,6 +1,6 @@
 # Track Trig Mode
 
-Version 0.1.1-experimental · by Hteah · ported from octabam · 0.1.1 has not run on a unit as this Modwerk package yet; 0.1.0 ran on the owner's MKII (test procedure steps 6 to 11, 7 and 8 December 2026).
+Version 0.1.1-experimental · by Hteah · ported from octabam · 0.1.1 ran on the submitter's MKI (test procedure steps 6 to 12, 28 and 29 December 2026).
 
 ## Overview
 
