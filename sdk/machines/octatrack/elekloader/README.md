@@ -269,6 +269,22 @@ packages cannot inherit:
   need loader support. A free effect id or a successful ColdFire link proves
   neither layout.
 
+### The envelopes' tempo
+
+Stock's AMP envelope (with SYNC on) and the FILTER's envelope take their rate from halfword 31 of the track record, the
+tempo times 24. Every tempo-synced effect on the track reads the same halfword, so a module could not give the
+envelopes other times without moving those effects off the tempo. On this base the envelopes read halfword 1:
+
+- **The DSP** (`ENVELOPE_READS` in `dsp_loader.py`): five words on each core read halfword 1 instead of 31, at stock's
+  cost. The FILTER's is changed in the unpacked RAM copy, so its package's proofs stay stock's.
+- **The ColdFire** (`envelope_tempo.s`): halfword 1 is HOLD, which no DSP code reads. Stock, FM Synth and CX-OSC use it
+  while the record is built, before it is sent, so the base puts the tempo there only for the transfer: from `dl_state3`,
+  right before stock sends the eight records, until the start of state 6, right after. LFO View reads the sent record from
+  the UI task: a live HOLD value drawn during a transfer can show the tempo for one draw.
+
+A module changes one track's envelope times through the table `ot_envelope_tempo` ([HOOKS.md](../HOOKS.md)). Without a
+word there a track's envelopes run at its halfword 31, as in stock.
+
 ### Diagnostics log
 
 `diag.c` keeps what the unit did in battery RAM (0x100fc000, below `fxmap.c`'s map), so the power cycle a freeze

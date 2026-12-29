@@ -1,0 +1,1 @@
+The Octatrack base gives the AMP and FILTER envelopes a tempo of their own. Stock's envelope times stay as they are, but a module can now change them on any track without moving the tempo-synced effects on it.

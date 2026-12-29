@@ -1,0 +1,2 @@
+- Octatrack base: modules can now share the knob labels on the MIDI track pages, so one that names your knobs and one that shows CC numbers can run side by side. Without such a module every label stays as it is.
+- Ships with the next base.

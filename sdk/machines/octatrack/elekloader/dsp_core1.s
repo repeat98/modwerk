@@ -50,7 +50,8 @@ dl_state3:
         lea dl_tx+128,%a0               | sent once: a lost packet times out, a late answer never counts twice
         adda.l #UNCACHED,%a0
         clr.w (%a0)
-3:      clr.b %d0                       | the instructions the hook replaced
+3:      jsr mw_envelope_send            | envelope_tempo.s: the records go next, states 4 and 5
+        clr.b %d0                       | the instructions the hook replaced
         move.b %d0,0xfc0a400c
         jmp STATE3
 

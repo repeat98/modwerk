@@ -58,11 +58,17 @@ Begin therefore keeps its resolution of each call site (the owner, its bound
 slot, the trusted row and the backend's `owns_image` result) while the loader's
 owner epoch (`modwerk_runtime_owner_epoch`: every install, discard, reclaim,
 publish, restore and journal switch, odd while one is under way) and the
-registry's last bound generation stay unchanged. Every Begin and End still
-checks the caller's stack, the slot's state and jobs, `writes_blocked`,
-`resources_idle` and the owner's ledger entry and header
-(`modwerk_runtime_owner_held`); a slot that is not writing costs no owner check.
-`test_controller_board.py` (mode 11) counts those checks.
+registry's last bound generation stay unchanged. Every Begin still checks the
+caller's stack, the slot's state and jobs, `writes_blocked`, `resources_idle`
+and the owner's ledger entry and header (`modwerk_runtime_owner_held`); a slot
+that is not writing costs no owner check. End checks the stack and the slot's
+state, and trusts Begin's owner check for the same render while the owner epoch
+is even and unchanged, the registry generation and the slot binding are the
+same, and the stable lock has been held since Begin; otherwise it takes the full
+query. So an owner or header changed during a render is refused at the next
+Begin, one render later than an End check would, and that Begin cancels the
+binding, quarantining the predecessor with it. `test_controller_board.py`
+(mode 11) counts those checks: one owner check a steady pair.
 
 Cancellation, timeout, partial acknowledgment or unknown submission retains both
 incoming and predecessor images/resources. Late ACKs can drain owned jobs but
