@@ -11372,6 +11372,7 @@
           "Turn A, B or C to preview the envelope. Turn D to change the rate."
         ],
         "screenshots": [
+          "media/ot-chooser.png",
           "media/ot-controls.png",
           "media/ot-hold.png"
         ]
@@ -11516,6 +11517,7 @@
             ]
           },
           "screenshots": [
+            "media/ot-chooser.png",
             "media/ot-controls.png",
             "media/ot-hold.png"
           ],
@@ -11533,6 +11535,7 @@
               ]
             },
             "screenshots": [
+              "media/ot-chooser.png",
               "media/ot-controls.png",
               "media/ot-hold.png"
             ],
@@ -11644,6 +11647,23 @@
           "source": "original"
         },
         {
+          "path": "media/ot-chooser.png",
+          "captureType": "hardware",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to DUCK, then press YES.",
+          "alt": "DUCK highlighted below DARK REV in the Octatrack FX2 setup list.",
+          "credit": "louiskoehler",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 setup",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.5.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Octatrack MKII, OS 1.40C, Modwerk 0.8.13 development build 9c07f49a in RAM. T2 FX2, DUCK 0.5.0 package 3ee561d85568. LCD captured over USB at 2×."
+          }
+        },
+        {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
           "caption": "On the DUCK page, turn D to set RATE to 1/4 for a dip on each beat.",
@@ -11653,7 +11673,7 @@
           "source": "original",
           "otUi": {
             "page": "FX2",
-            "shows": "location-and-controls",
+            "shows": "controls",
             "firmware": "1.40C",
             "moduleVersion": "0.5.0-experimental",
             "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",

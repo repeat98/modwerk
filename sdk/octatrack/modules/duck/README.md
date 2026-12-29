@@ -38,13 +38,17 @@ The grid starts at the first observed track step, including when enabling DUCK d
 
 **Audio preview.** [Listen to the six-second comparison](media/audio-preview.mp3). The same generated bass note plays three times at 120 BPM. The first pass is dry. At 2 s, AMT 100, HOLD 25 and REL 60 leave a gap on each quarter note. At 4 s, AMT 80, HOLD 5 and REL 85 give a lighter eighth-note pulse. The DSP host rendered the module offline with each pass matched to the dry RMS.
 
+![DUCK in the FX2 setup list](media/ot-chooser.png)
+
+Hold FUNC and press FX2, turn LEVEL to DUCK, then press YES.
+
 ![Track 2 FX2 with DUCK selected](media/ot-controls.png)
 
 Turn D to choose the pulse. At normal track speed, 1/8 repeats every two steps, 1/4 every four and 1/2 every eight.
 
 ![HOLD highlighted on the DUCK envelope](media/ot-hold.png)
 
-The horizontal axis spans one cycle. The bottom is silence and the top is unity gain. The short slope on the right makes space for the next kick. Both images came from the MKII LCD during the 0.5.0 test.
+The horizontal axis spans one cycle. The bottom is silence and the top is unity gain. The short slope on the right makes space for the next kick. All three images came from the MKII LCD during the 0.5.0 test.
 
 ## Tests and measurements
 
