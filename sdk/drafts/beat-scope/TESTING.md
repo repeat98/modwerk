@@ -1,0 +1,42 @@
+# Beat Scope 0.1.0-experimental
+
+## Agent run, 29 December 2026
+
+Draft based on 70c01ff2b076. USB package SHA-256
+`c232d518f8d613aa170b4084f545458e6d0dd14e237e55e5652ca8cdae48c3ca`.
+2,904 bytes of code and data, four hooks, zero stock-code sites.
+
+- Host checks passed with python3 verify.py, including all seven speed
+  settings, note windows, a seven-step loop, clock wrap, swing, transport
+  restart, extrema, encoder limits and framebuffer bounds.
+- Draft doctor, compatibility and test:procedure --no-unit passed their
+  software steps. The build used modwerk-source-tools and m68k_codegen.
+  Run python3 generate.py --check inside that image to check unit.s.
+- Physical USB test on the 1.40C development twin 9c07f49a84d45532.
+  A03 Part 1 differed from saved at entry. Left it intact. Selected
+  P02 with four clean Parts and empty trig masks. Preflight passed there.
+  First timed load stopped early because the control sender queued behind
+  the test. Repeated with a queue hold for 75 seconds.
+- Verified Beat Scope b421ace5 in inventory. LEFT + TEMPO opened, NO
+  closed and TEMPO alone showed the native tempo window. Captured all
+  eight C positions, A at 1×, 4× and 16×, B at −8 and zero, T1 and T8,
+  PLAY, STOP and restart. T1 manually triggered via TRIG9 showed audio
+  at 1/4 and 1/16. See media/ot-quarter.png and media/ot-sixteenth.png.
+- Observed frame maxima up to 56%, zero waits or skipped tracks in
+  sampled windows. USB refusal counter rose from 6 to 18 during the
+  second run. Cause unverified. No crash, freeze or stall logged.
+  device:price on empty P02 with the overlay closed reported +0.2
+  frame and +0.3 CPU percentage points. Indicative only. A manual guard
+  read during pricing may have shortened a measurement window.
+- Timed loads rolled back. All four Part digests on P and the original
+  A03 Part digests matched their starting values. Restored A03, T2,
+  stopped, then RAM-booted 369c74e1b37b6c3e. Card set 1, all 11 modules
+  live. Inventory order changed, IDs, names, handles and layouts matched.
+
+## Outstanding
+
+No dedicated test bank for the full scripted unit run, MIDI soak or
+dropout capture. No project edits or card installs. Check repeated
+sequenced transients against the beat, live speed and tempo changes,
+swing, pattern changes, busy projects and both hardware revisions before
+release. No developer listening or power-cycle acceptance reported.

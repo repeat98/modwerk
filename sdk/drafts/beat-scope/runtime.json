@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event":"module_key","fn":"beat_key"},
+    {"event":"module_enc","fn":"beat_enc"},
+    {"event":"module_draw","fn":"beat_draw"},
+    {"event":"ev_usb_frame","fn":"beat_frame","order":55}
+  ]
+}

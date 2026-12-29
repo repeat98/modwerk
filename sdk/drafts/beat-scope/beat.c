@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: MIT
+#include <stdint.h>
+
+typedef uint8_t u8;
+typedef uint32_t u32;
+typedef struct { int16_t low, high; } Peak;
+typedef struct {
+    u32 clock, age, delay, span, scale, previous, pattern;
+    unsigned step, count, column;
+    u8 tick, running, locked, track, revision;
+} Grid;
+
+static struct {
+    volatile u8 open, rate, revision;
+    u8 left, gain, tempo, no;
+    int offset;
+} ui = {.rate=3};
+static Grid grid = {0};
+static volatile Peak trace[128] = {0};
+static volatile unsigned valid = 0;
+
+enum { LEFT=0x34, TEMPO=0x18, NO=0x32 };
+
+int beat_key(int code, int down) {
+    if (code == LEFT) ui.left = down;
+    if (code == TEMPO && down && (ui.left || ui.open)) {
+        ui.tempo = 1;
+        ui.revision++;
+        ui.open ^= 1;
+        return 1;
+    }
+    if (code == NO && down && ui.open) {
+        ui.no = 1;
+        ui.open = 0;
+        return 1;
+    }
+    if (!down && code == TEMPO && ui.tempo) { ui.tempo = 0; return 1; }
+    if (!down && code == NO && ui.no) { ui.no = 0; return 1; }
+    return 0;
+}
+
+static int clamp(int x, int lo, int hi) {
+    return x < lo ? lo : x > hi ? hi : x;
+}
+
+int beat_enc(int encoder, int delta) {
+    if (!ui.open || (unsigned)encoder >= 6) return 0;
+    if (encoder == 0) ui.gain = clamp(ui.gain + delta, 0, 6);
+    if (encoder == 1) ui.offset = clamp(ui.offset + delta, -64, 63);
+    if (encoder == 2) {
+        ui.rate = clamp(ui.rate + delta, 0, 7);
+        ui.revision++;
+    }
+    return 1;
+}
+
+// Octatrack track timing records as documented by Euclid and Duck.
+static u32 swing(const volatile u8 *track, unsigned step, unsigned ticks) {
+    unsigned byte = (step < 32 ? 0x47 : 0x43) - ((step & 31) >> 3);
+    if (!(track[byte] & (1u << (step & 7)))) return 0;
+    return 52920u * ticks * clamp(track[0x52], 0, 30);
+}
+
+static void edge(Grid *g, const volatile u8 *pattern, unsigned counter) {
+    static const u8 speeds[] = {3,4,6,8,12,24,48};
+    const volatile u8 *track = pattern + 2330 * g->track;
+    const volatile u8 *settings = pattern[0x8e55] ? track + 0x50 : pattern + 0x8e53;
+    unsigned length = clamp(settings[0], 1, 64);
+    unsigned speed = settings[1];
+    unsigned ticks = speed < 7 ? speeds[speed] : 6;
+    unsigned step = counter && counter <= length ? counter-1 : length-1;
+    unsigned next = step+1 == length ? 0 : step+1;
+    g->step = g->locked ? g->step+1 : step;
+    g->delay = swing(track, step, ticks);
+    g->span = 2646000u*ticks + swing(track, next, ticks) - g->delay;
+    g->previous = g->locked ? g->scale : 0;
+    g->scale = UINT32_MAX / (g->span >> 10);
+    g->age = 0;
+    g->locked = 1;
+}
+
+static void capture(unsigned x, const volatile int32_t *audio) {
+    int lo=32767, hi=-32768;
+    for (unsigned i=0; i<32; i+=2) {
+        int mono = ((audio[i] >> 16) + (audio[i+1] >> 16)) >> 1;
+        if (mono < lo) lo = mono;
+        if (mono > hi) hi = mono;
+    }
+    if (valid && x == grid.column) {
+        Peak p = trace[x];
+        if (p.low < lo) lo = p.low;
+        if (p.high > hi) hi = p.high;
+    }
+    trace[x] = (Peak){lo,hi};
+    grid.column = x;
+    if (x >= valid) valid = x+1;
+}
+
+static void sample(unsigned t, u32 now, unsigned running, unsigned counter, unsigned tick,
+                   const volatile u8 *pattern, const volatile int32_t *audio) {
+    Grid *g = &grid;
+    unsigned rate = ui.rate;
+    if (g->revision != ui.revision || g->track != t || g->pattern != (u32)(uintptr_t)pattern) {
+        g->revision = ui.revision;
+        g->track = t;
+        g->pattern = (u32)(uintptr_t)pattern;
+        g->running = g->count = valid = 0;
+    }
+    if (!rate) {
+        capture((g->count++ >> 1) & 127, audio);
+        return;
+    }
+    if (!running) { g->running = 0; return; }
+    int32_t delta = (int32_t)(now - g->clock);
+    if (!g->running || delta < -3000000 || delta > 3000000) {
+        g->locked = valid = g->tick = 0;
+        g->running = 1;
+    }
+    g->clock = now;
+    if (tick == 1 && g->tick != 1) edge(g, pattern, counter);
+    else if (g->locked && delta > 0) g->age += delta;
+    g->tick = tick;
+    if (!g->locked) return;
+    unsigned width = 128u >> (rate-1);
+    unsigned x = g->step * width;
+    if (g->age < g->delay) {
+        if (!g->previous) return;
+        unsigned remaining = (((g->delay - g->age) >> 10) * g->previous) >> 25;
+        x -= 1 + ((remaining * width) >> 7);
+    } else {
+        unsigned elapsed = g->age - g->delay;
+        unsigned fraction = elapsed >= (g->span & ~1023u) ? 127 :
+                            ((elapsed >> 10) * g->scale) >> 25;
+        x += (fraction * width) >> 7;
+    }
+    capture(x & 127, audio);
+}
+
+#ifndef HOST
+#define BYTE(a) (*(volatile u8 *)(a))
+#define LONG(a) (*(volatile u32 *)(a))
+void beat_frame(void) {
+    if (!ui.open) return;
+    unsigned t = BYTE(0x80000000u) & 7;
+    unsigned bank = BYTE(0x800065bdu) & 15;
+    unsigned pattern = BYTE(0x800065beu) & 15;
+    unsigned buffer = LONG(0x800000e4u) & 1;
+    sample(t, LONG(0x46104cf0u), LONG(0x800065b8u)==1 && BYTE(0x80006500u+t),
+           BYTE(0x800064d0u+t), BYTE(0x800064f0u+t),
+           (const volatile u8 *)(0x400e21e0u + bank*635712u + pattern*36568u),
+           (const volatile int32_t *)(0x80003190u + buffer*1024u + t*128u));
+}
+#endif
+
+static void dot(u8 *frame, unsigned x, unsigned y) {
+    frame[8*x + 7 - (y>>3)] |= 1u << (y&7);
+}
+
+static void text(u8 *frame, unsigned x, const char *s) {
+    static const char keys[] = "0123456789TGBX+-/FRE";
+    static const uint16_t glyph[] = {
+        075557,026227,071747,071717,055711,074717,074757,071222,075757,075717,
+        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647
+    };
+    for (; *s; s++,x+=4) {
+        unsigned n=0;
+        while (keys[n] && keys[n]!=*s) ++n;
+        if (!keys[n]) continue;
+        unsigned bits = glyph[n];
+        for (int y=6; y>=2; y--,bits>>=3)
+            for (unsigned i=0; i<3; ++i)
+                if (bits & (4u>>i)) dot(frame,x+i,y);
+    }
+}
+
+static void number(u8 *frame, unsigned x, unsigned v) {
+    char digits[3] = {v>=10 ? '0'+v/10 : ' ', '0'+v%10, 0};
+    text(frame,x,digits);
+}
+
+static int height(int value) {
+    return clamp(36 - ((value * (26 << ui.gain)) >> 15), 10, 62);
+}
+
+void beat_draw(u8 *frame) {
+    if (!ui.open) return;
+    static const char *const labels[] = {"FREE","1/16","1/8","1/4","1/2","1B","2B","4B"};
+    unsigned rate = ui.rate;
+    for (unsigned i=0; i<1024; ++i) frame[i]=0;
+    text(frame,1,"T");
+    number(frame,5,grid.track+1);
+    text(frame,24,"G");
+    number(frame,28,1u<<ui.gain);
+    text(frame,36,"X");
+    text(frame,55,ui.offset<0 ? "B-" : "B+");
+    number(frame,63,ui.offset<0 ? -ui.offset : ui.offset);
+    text(frame,94,labels[rate]);
+    unsigned spacing = rate >= 6 ? 16 : 32;
+    unsigned count = valid;
+    int previous = -1;
+    for (unsigned x=0; x<128; ++x) {
+        unsigned index = (x-ui.offset)&127;
+        if (rate && !(index & (spacing-1)))
+            for (unsigned y=11; y<63; y+=4) dot(frame,x,y);
+        if (!(x&7)) dot(frame,x,36);
+        if (index >= count) { previous=-1; continue; }
+        Peak p = trace[index];
+        int top = height(p.high), bottom = height(p.low);
+        int last = bottom;
+        if (previous>=0 && index && index != ((grid.column+1)&127)) {
+            if (previous<top) top=previous;
+            if (previous>bottom) bottom=previous;
+        }
+        for (int y=top; y<=bottom; ++y) dot(frame,x,y);
+        previous=last;
+    }
+}

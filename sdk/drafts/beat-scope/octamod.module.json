@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 2,
+  "id": "beat-scope",
+  "key": "BEAT SCOPE",
+  "name": "Beat Scope",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "louiskoehler",
+    "credits": [
+      "louiskoehler"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Beat Scope",
+    "family": "Meter",
+    "summary": "See the selected audio track on its own step grid.",
+    "overview": "The waveform follows the track after its effects and before level. Compare transients against the dotted grid without using an FX slot.",
+    "highlights": [
+      "Track-relative timing from one step to four bars.",
+      "A free sweep works with the transport stopped."
+    ],
+    "usage": [
+      "Hold LEFT and press TEMPO. Turn C to choose a window. Press NO to exit."
+    ]
+  },
+  "controls": [
+    {
+      "name": "GAIN",
+      "default": 0,
+      "count": 7,
+      "labels": [
+        "1x",
+        "2x",
+        "4x",
+        "8x",
+        "16x",
+        "32x",
+        "64x"
+      ],
+      "doc": "A magnifies the trace without changing audio."
+    },
+    {
+      "name": "OFFSET",
+      "labels": null,
+      "default": 64,
+      "count": 128,
+      "doc": "B shifts the trace and grid together from -64 to +63 pixels."
+    },
+    {
+      "name": "SYNC",
+      "default": 3,
+      "count": 8,
+      "labels": [
+        "FREE",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2",
+        "1 BAR",
+        "2 BARS",
+        "4 BARS"
+      ],
+      "doc": "C selects the sweep length in track time."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:LEFT+TEMPO"
+    ],
+    "limitations": [
+      "Mono sum. Opposite polarity on left and right can cancel. Settings are temporary."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Experimental. See TESTING.md for measured coverage.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Synthetic clock, audio peaks and display bounds",
+      "USB load, track selection, controls and restoration"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original Beat Scope implementation by louiskoehler. Timing record references in README.md."
+  },
+  "media": [
+    {
+      "path": "media/ot-quarter.png",
+      "captureType": "hardware",
+      "caption": "Hold LEFT and press TEMPO to see one beat of the selected audio track.",
+      "alt": "Track 1 at unity gain with a transient in the quarter-note window.",
+      "credit": "louiskoehler",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LEFT + TEMPO",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link."
+      }
+    },
+    {
+      "path": "media/ot-sixteenth.png",
+      "captureType": "hardware",
+      "caption": "Turn C to 1/16 to inspect one step, then press NO to close.",
+      "alt": "Track 1 showing a detailed waveform across one sixteenth note.",
+      "credit": "louiskoehler",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LEFT + TEMPO",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "USB capture on 29 December 2026, development base 9c07f49a, P02 with T1 triggered by hand over the panel link."
+      }
+    }
+  ],
+  "access": {
+    "location": "LEFT + TEMPO on an audio track",
+    "steps": [
+      "Select an audio track.",
+      "Hold LEFT and press TEMPO.",
+      "Turn A for gain, B for offset or C for sync. Press NO to close."
+    ],
+    "screenshots": [
+      "media/ot-quarter.png",
+      "media/ot-sixteenth.png"
+    ]
+  }
+}

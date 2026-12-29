@@ -1,0 +1,25 @@
+# Beat Scope
+
+Select an audio track on an Octatrack MKI or MKII with Modwerk on OS 1.40C.
+Hold LEFT and tap TEMPO. Release LEFT. Press NO to close.
+
+- A sets display gain from 1× to 64×. Start at 1×.
+- B moves the waveform and grid together by −64 to +63 pixels.
+- C selects FREE, 1/16, 1/8, 1/4 (default), 1/2, 1, 2 or 4 bars.
+  One bar means 16 track steps. FREE sweeps in about 93 ms.
+
+The mono sum is post-FX and pre-fader. Opposite polarities can cancel.
+The trace updates in place, with no decay. STOP holds the last trace.
+PLAY starts a fresh sweep. Track steps keep rolling across pattern loops.
+Changing tracks or patterns starts a new capture. Timing follows tempo,
+track speed and swing. No FX slot, project writes or saved settings.
+
+## Implementation
+
+The base supplies module_key, module_enc, module_draw and ev_usb_frame.
+The frame hook reads one 16-sample stereo block and keeps one signed pair
+of extrema per column. The compositor draws the 128 × 64 one-bit overlay.
+No stock patches. The card build needs the platform DRAM reserve.
+
+Timing record references come from Euclid and louiskoehler's Duck.
+Audio buffer layout follows the USB Audio module's read-back documentation.

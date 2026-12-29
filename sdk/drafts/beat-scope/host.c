@@ -1,0 +1,63 @@
+#define HOST
+#include "beat.c"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static u8 pattern[36568];
+static int32_t audio[32];
+
+int main(void) {
+    assert(!beat_enc(2,1) && !beat_key(TEMPO,1));
+    assert(!beat_key(LEFT,1) && beat_key(TEMPO,1));
+    assert(beat_key(TEMPO,0) && !beat_key(LEFT,0));
+    assert(ui.open && ui.rate==3 && !beat_enc(6,1));
+    pattern[0x8e53]=7;
+    const unsigned speeds[]={3,4,6,8,12,24,48};
+    audio[0]=INT32_MIN; audio[31]=INT32_MAX;
+    for (unsigned speed=0; speed<7; speed++) {
+        pattern[0x8e54]=speed;
+        u32 span=2646000*speeds[speed];
+        for (int rate=1; rate<=7; ++rate) {
+            beat_enc(2,rate-ui.rate);
+            u32 now=UINT32_MAX-400;
+            for (unsigned step=0; step<65; ++step) {
+                unsigned counter=(step+1)%7;
+                for (unsigned i=0; i<128; ++i) {
+                    sample(7,now,1,counter,i==0,pattern,audio);
+                    now+=span/128;
+                    if (!i) assert(grid.column==((step*(128>>(rate-1)))&127));
+                    assert(grid.column<128 && valid<=128);
+                }
+            }
+            assert(trace[0].low==-16384 && trace[0].high==16383);
+            sample(7,now,0,0,0,pattern,audio);
+            assert(!grid.running);
+            sample(7,0,1,1,1,pattern,audio);
+            assert(grid.column==0 && valid==1);
+        }
+    }
+    pattern[0x8e54]=2; pattern[0x47]=2; pattern[0x52]=25;
+    beat_enc(2,-4);
+    sample(0,0,1,1,1,pattern,audio);
+    assert(grid.span==23814000);
+    for (int i=1;i<=16;i++) sample(0,i*992250,1,2,i==16,pattern,audio);
+    assert(grid.column>=20 && grid.column<=22);
+    for (int i=17;i<=24;i++) sample(0,i*992250,1,2,0,pattern,audio);
+    assert(grid.column==32);
+    beat_enc(2,-127);
+    for (int i=0;i<256;i++) sample(0,0,0,0,0,pattern,audio);
+    assert(valid==128 && grid.column==127);
+    u8 frame[1026]={0};
+    for (int i=0;i<8;i++) {
+        beat_enc(0,127); beat_enc(1,i%2 ? -127 : 127);
+        beat_draw(frame+1);
+        assert(!frame[0] && !frame[1025] && frame[1+8*64+6]);
+        beat_enc(2,1);
+    }
+    assert(beat_key(NO,1) && beat_key(NO,0) && !ui.open);
+    memset(frame,0,sizeof(frame));
+    beat_draw(frame);
+    for (int i=0;i<1026;i++) assert(!frame[i]);
+    puts("Grid, capture, controls and display bounds passed");
+}
