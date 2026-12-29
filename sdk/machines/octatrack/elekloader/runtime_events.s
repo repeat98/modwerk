@@ -1016,7 +1016,7 @@ modwerk_site_4004e474:
         lea     -20(%sp),%sp
         movem.l %d0-%d1/%a0-%a2,(%sp)
 | ev_midi_knob_label: int f(const char **label, uint32_t page, unsigned slot)
-        movea.l modwerk_runtime_event_row+356,%a2
+        movea.l modwerk_runtime_event_row+404,%a2
 .L4004e474_ev_midi_knob_label:
         move.l  (%a2)+,%d0
         beq     .L4004e474_ev_midi_knob_label_end

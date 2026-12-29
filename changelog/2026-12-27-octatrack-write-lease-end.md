@@ -1,0 +1,3 @@
+- Octatrack base: tracks playing Analog BD, and Output Matrix and Sidechain Compressor while they write to the DSP, take less of the CPU each frame. Their sound does not change.
+- A module whose code changed while it was writing is stopped at its next frame instead of the same one.
+- Ships with the next base.

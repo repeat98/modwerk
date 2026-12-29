@@ -660,6 +660,10 @@ static int rebind_tick(void) /* 1: the handles follow the map's current generati
         owner_cycles[id] = moving[i].cycles, owner_measured[id] = moving[i].measured;
         for (unsigned c = 0; c < 16u; ++c) owner_name[id][c] = moving[i].name[c];
         list((unsigned)id, moving[i].page, moving[i].page_bytes);
+#ifdef MODWERK_RUNTIME_SETS
+        if ((unsigned)id != moving[i].from)
+            modwerk_runtime_effect_moved(moving[i].module, moving[i].generation, moving[i].from, (unsigned)id);
+#endif
         if (modwerk_fxmap_handle(moving[i].module) != id) generation = modwerk_fxmap_assign_at(generation, (unsigned)id, moving[i].module, moving[i].layout, moving[i].name);
     }
     if (fresh && generation) mapped = generation; /* 0: a load came in the middle, and the next tick follows it */
@@ -929,6 +933,7 @@ void modwerk_dsp_stall_record(unsigned reason)
 /* Best effort: take whatever a core still offers the host (a DSP waiting to hand
  * over words waits at P:$97 for ever), put the transfer machine's channel 1 back,
  * forget the transfer and let the next frame interrupt in, as stock state 7 does. */
+void mw_envelope_restore(void); /* envelope_tempo.s */
 static void recover(unsigned reason)
 {
     modwerk_dsp_stall_record(reason); /* before anything below changes the loader's state */
@@ -966,6 +971,7 @@ static void recover(unsigned reason)
     if (dl_phase && dl_rx_nbytes) *(volatile uint32_t *)0xfc045028u = dl_rx_nbytes; /* none saved with --dsp-hook usbin */
     /* Abandoned at state 3, stock's chain resumes with the next frame: its interrupt restarts at state 0. */
     dl_phase = dl_c1_phase = 0;
+    mw_envelope_restore(); /* stopped at states 4 to 6, the records still hold the tempo in HOLD's place */
     dl_abort();
     dl_residency_enabled = 0;
     *(volatile uint8_t *)0xfc04801du = 1; /* INTC0 CIMR: the frame interrupt */

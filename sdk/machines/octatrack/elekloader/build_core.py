@@ -32,7 +32,8 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
                              'controller_transport.c', 'controller_transport.h', 'controller_board.c', 'controller_board.h')
 # Built for size (RAM boot keeps MAIN under 1.25 MiB, the packed base inside its flash slot): task and boot-only
 # units, never reached from the USB or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3,
-# not by instruction counts, so it can only draw fewer frames in its 3.5 s. part_menu.c and midi_generators.c run
+# not by instruction counts, so it can only draw fewer frames in its 3.5 s. level_scroll.c runs on the UI task only
+# (ev_enc, ev_tick) and masks nothing, and part_menu.c and midi_generators.c run
 # on the UI task only (their stock sites, ev_key/ev_enc/ev_tick/ev_draw, the UI tick's mw_ui_tick and their key
 # layers); their one masked stretch is a copy of a table of at most 7 or 16 rows (pm_entries, mg_generators), a
 # loop no longer at -Os than at -O2. Apart from ep0.c, controller_write_lease.c and the loader's owner check (the last
@@ -43,7 +44,7 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c), the DSP loader's UI tick (DL_UI_SIZE
 # in START_CHECK_EDITS) and FX page management are built for size; the sample editor's engine-task steps, which read
 # the pairs, stay at -O2 (owner, #2699).
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c', 'level_scroll.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -202,6 +203,8 @@ DYNLOAD_HOOKS = (
     (0x4004a8a4, 6, '20577862965e35b56da3cc4660ac5df6a325e455467496552d181b68fff15e2d', 'dl_part_guard'),
     # Modwerk's: core 1's packet right after stock's own push to core 1 (dsp_core1.s), at frame-transfer state 3.
     (0x400049ca, 8, '2945c558a5df272b3fb2ef6df3e3ab594b0c2c162f29c38ba624c3ec610c71f5', 'dl_state3'),
+    # Modwerk's: HOLD back in the track records, once stock has sent them (envelope_tempo.s): frame-transfer state 6's start.
+    (0x40004b44, 8, '2945c558a5df272b3fb2ef6df3e3ab594b0c2c162f29c38ba624c3ec610c71f5', 'mw_envelope_sent'),
     # Modwerk's: the frame interrupt, right before it packs the live effect ids for the DSP, the only place stock reads them
     # (START_CHECK_EDITS: none starts unless it may; the entry makes the call it displaces).
     (0x4000d0e4, 6, 'c5a498505b358f7c5ad3db70392392c5badbbb45682e27cd4035a45978ab5a56', 'dl_start_gate_entry'),
@@ -2309,7 +2312,7 @@ def main():
             spec = importlib.util.spec_from_file_location('modwerk_usb_audio_profiles',
                 APP / 'sdk/machines/octatrack/module-adapters/usb-audio-profiles/profiles.py')
             usb_profiles = importlib.util.module_from_spec(spec); spec.loader.exec_module(usb_profiles)
-    for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s') + (('dev.c',) if args.dev else ()) + (
+    for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s', 'level_scroll.c') + (('dev.c',) if args.dev else ()) + (
             ('runtime_events.h', 'runtime_events.s', 'machine_registry.c', 'machine_registry.s', 'midi_generators.c',
              'midi_generators.s', 'sample_memory.c', 'lfo_pmtr_dest.c', 'lfo_pmtr_dest.s') if args.site_events else ()) + (
             ('part_menu.c', 'part_menu.s') if args.part_menu else ()):
@@ -2485,6 +2488,7 @@ def main():
         if stream:
             (source / 'dsp.c').write_text(stream.dsp_c((source / 'dsp.c').read_text(), args, usb=bool(usb_input)))
         shutil.copyfile(HERE / 'dsp_core1.s', source / 'dsp_core1.s')
+        shutil.copyfile(HERE / 'envelope_tempo.s', source / 'envelope_tempo.s')
         if stream:
             (source / 'dsp_core1.s').write_text(stream.core1((source / 'dsp_core1.s').read_text(), args))
         for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'in_use.h', 'diag.c', 'diag.h'):
@@ -2712,7 +2716,7 @@ def main():
         stock_packed_aliases, stock_packed_deltas = {}, {}
         if args.resident_stock_hooks:
             stock_catalog, stock_packed_aliases, stock_packed_deltas = share_sparse_stock_catalog(stock_catalog, dsp_layout)
-        definitions += stock_catalog + chooser_lists
+        definitions += loader_dsp.envelope_tempo(stock_catalog, dsp_layout) + chooser_lists
         # PROJ > MODWERK (status.c's pages): the four stock root rows, copied, then MODWERK with its icon and list. The
         # list descriptor ships initialised (7 visible rows): stock's boot init does not know it (MAINMENU.md section 1).
         if int.from_bytes(image[ROOT_MENU - device.main_load:][:4], 'big') != 4 or \
@@ -2770,7 +2774,7 @@ modwerk_retained_end:
                   license='GPL-3.0-or-later',
                   description='Private core-only Elekloader base with logger/startup, a USB vendor interface and a runtime module loader (hooks and stock-code sites); NOT a flash candidate.')
     recipe['sources'] += [p.name for p in sorted(source.glob('*.c'))] + ['hooks.s', 'retained.s', 'usb_base.s', 'boot.s', 'boot_anim.s', 'crash.s', 'run_unpack.s'] + (
-        ['dsp_hooks.s', 'dsp_core1.s', 'fxmap.s', 'fxpage.s', 'status.s'] if args.dsp_loader else []) + (
+        ['dsp_hooks.s', 'dsp_core1.s', 'envelope_tempo.s', 'fxmap.s', 'fxpage.s', 'status.s'] if args.dsp_loader else []) + (
         ['usbmidi.s', 'usbmidi_rx.s'] + (['usbaudio.s'] if args.usb_audio else []) if usb_functions else ['usbaudio.s'] if args.dev else [])
     if resident_boot_prepared:
         recipe['sources'].append('resident-dsp-boot.s')
@@ -2829,6 +2833,7 @@ modwerk_retained_end:
         recipe['cflags'].append('-DMODWERK_RUNTIME_EVENTS')
         # lfo_rest.s consults the same row as the generated depth dispatch.
         recipe.setdefault('defsym', {})['MW_LFO_DEPTH_ROW'] = str(4 * (EVENTS.index('ev_fm_lfo_depth_frame') - EVENTS.FIRST))
+        recipe['defsym']['MW_ENVELOPE_ROW'] = str(4 * (EVENTS.index('ot_envelope_tempo') - EVENTS.FIRST))  # envelope_tempo.s
         # .c files (machine_registry.c, midi_generators.c, lfo_pmtr_dest.c) are already pulled in by the *.c glob above.
         recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s', 'lfo_pmtr_dest.s']
         for addr, n, guard, label in EVENTS.base_sites():
@@ -2917,6 +2922,9 @@ modwerk_retained_end:
     # The machine-neutral loader's events (sdk/runtime/loader/loader.h), from the core's bus (core/bus.s).
     recipe.setdefault('subscribe', []).extend(dict(event='ev_' + e, fn='modwerk_runtime_' + e, order=90)
                                               for e in ('tick', 'draw', 'key', 'enc'))
+    # level_scroll.c: LEVEL in stock's pop-up menus and on AED > FILE, only for a turn no window or module took.
+    recipe['subscribe'] += [dict(event='ev_enc', fn='mw_level_scroll_enc', order=92),
+                            dict(event='ev_tick', fn='mw_level_scroll_tick', order=92)]
     if args.sample_editor:
         recipe['cflags'].append('-DMODWERK_SAMPLE_EDITOR')
         recipe['sources'].append('sample_editor_hooks.s')

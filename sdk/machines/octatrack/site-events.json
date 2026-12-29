@@ -515,8 +515,113 @@
   },
   {
    "index": 93,
+   "event": "ot_reserved_93",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 94,
+   "event": "ot_reserved_94",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 95,
+   "event": "ot_reserved_95",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 96,
+   "event": "ot_reserved_96",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 97,
+   "event": "ot_reserved_97",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 98,
+   "event": "ot_reserved_98",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 99,
+   "event": "ot_reserved_99",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 100,
+   "event": "ot_reserved_100",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 101,
+   "event": "ot_reserved_101",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 102,
+   "event": "ot_reserved_102",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 103,
+   "event": "ot_reserved_103",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 104,
+   "event": "ot_reserved_104",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 105,
    "event": "ev_midi_knob_label",
    "kind": "call"
+  },
+  {
+   "index": 106,
+   "event": "ot_reserved_106",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 107,
+   "event": "ot_reserved_107",
+   "kind": "table",
+   "room": 1,
+   "record": 4
+  },
+  {
+   "index": 108,
+   "event": "ot_envelope_tempo",
+   "kind": "table",
+   "room": 4,
+   "record": 4
   }
  ]
 }

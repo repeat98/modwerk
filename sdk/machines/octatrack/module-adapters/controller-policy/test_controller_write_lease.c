@@ -119,34 +119,44 @@ int main(void)
     int began = begin_impl(exec + 8, 2, lease, exec + 16, sp), ended = end_impl(lease, exec + 24, sp);
     steady_to();
     assert(began == 1 && ended == 1);
-    /* Begin's decision is kept, but every call still checks the owner ledger entry and the owner's header:
-     * a changed identity or digest refuses at once, without any ledger change. */
+    /* Begin's decision is kept, but every Begin still checks the owner ledger entry and the owner's header:
+     * a changed identity or digest refuses at once, without any ledger change, and cancels the binding (the slot
+     * quarantined). Each case undoes the quarantine for the next. */
     uint32_t epoch = modwerk_runtime_owner_epoch();
     struct runtime_owner *identity = test_owner_identity(0);
     struct runtime_module *header = test_owned(0);
+    const struct mw_controller_slot kept = modwerk_controller_registry.slots[slot];
+#define REFUSED_AND_CANCELLED() do { \
+        assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth); \
+        assert(modwerk_controller_registry.slots[slot].state == MW_CTL_QUARANTINED); \
+        modwerk_controller_registry.slots[slot] = kept; \
+    } while (0)
     identity->package_sha256[9] ^= 1u;
-    assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth);
+    REFUSED_AND_CANCELLED();
     identity->package_sha256[9] ^= 1u;
     identity->extent_bytes += 16u;
-    assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth);
+    REFUSED_AND_CANCELLED();
     identity->extent_bytes -= 16u;
     identity->generation += 1u;
-    assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth);
+    REFUSED_AND_CANCELLED();
     identity->generation -= 1u;
     header->dsp.package_sha256[30] ^= 1u;
-    assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth);
+    REFUSED_AND_CANCELLED();
     header->dsp.package_sha256[30] ^= 1u;
     header->dsp.image_bytes += 2u;
-    assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth);
+    REFUSED_AND_CANCELLED();
     header->dsp.image_bytes -= 2u;
     assert(modwerk_runtime_owner_epoch() == epoch && !(epoch & 1u));
-    /* ... and the same in End, while the lease is held: refused, the lock restored. Restored, the next pair holds. */
+    /* A header changed during a render: End trusts Begin's owner check for the same render (the epoch, registry
+     * generation and slot binding unchanged), so the pair completes; the next Begin refuses it and cancels the binding.
+     * Restored, the next pair holds. */
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && depth == 1);
-    identity->package_sha256[17] ^= 1u;
-    struct mw_controller_slot kept = modwerk_controller_registry.slots[slot];
-    assert(!end_impl(lease, exec + 24, sp) && !depth && !writing.active);
-    identity->package_sha256[17] ^= 1u;
-    modwerk_controller_registry.slots[slot] = kept; /* undo the quarantine for the rest of this test */
+    header->dsp.package_sha256[17] ^= 1u;
+    assert(end_impl(lease, exec + 24, sp) == 1 && !depth && !writing.active);
+    assert(modwerk_controller_registry.slots[slot].state == kept.state);
+    REFUSED_AND_CANCELLED();
+    header->dsp.package_sha256[17] ^= 1u;
+#undef REFUSED_AND_CANCELLED
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && end_impl(lease, exec + 24, sp) == 1 && !depth);
     /* A whole pair in the frame interrupt, inside a task's Begin while a module install has the ledger open (an odd
      * epoch, so neither keeps its decision), leaves the task its own: its End holds and quarantines nothing. */
