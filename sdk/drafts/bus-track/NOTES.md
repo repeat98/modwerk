@@ -1,8 +1,9 @@
 # Bus Track: brief and findings
 
-Status, 29 December 2026: scaffold only. No engine is written. The stock OS's control path was checked in the emulator
+Status, 29 December 2026: the mixer engine is written and passes in the DSP interpreter. It is not joined to a
+machine, a page or the base yet. The stock OS's control path was checked in the emulator
 (below); nothing has run on a unit. The six sends moved from the SRC page to T7's AMP page, with the developer's OK.
-The other files in this folder are still the unedited effect template.
+`engine.asm` and `engine_gate.py` are BUS's. The other files are still the unedited effect template.
 
 ## The agreed brief
 
@@ -70,3 +71,23 @@ itself, so no ColdFire write or lease is needed. T7 loses AMP VOL and BAL; its v
 
 **Still open:** whether T7 sounds without a trig, the bypass in a running engine, LFO destination names, AMP SETUP's page,
 and the page swap itself.
+
+## The mixer engine
+
+`engine.asm`, a member of the `dsp_track_source` chain. Test: `python3 -B sdk/drafts/bus-track/engine_gate.py`.
+
+- **Timing (agreed, 29 December 2026):** all six sends arrive together, 32 samples (0.7 ms) late. Each core also writes
+  its own tracks to the shared window, so T5 and T6 are read there, two blocks back, exactly as T1-T4 are.
+- **Loudness (agreed, 29 December 2026):** 4x make-up. The gain is 4 (v/128)^2: 0 is off, 64 is unity, 127 is +11.9 dB.
+  The six tracks are summed with headroom. Above full scale the result is clipped at 24 bits; it is not a soft limiter.
+- A send moves a quarter of the way to its knob each block, in even steps, and closes to exact silence.
+- Without a live key bus T7 is silent.
+
+**Seen in the DSP interpreter:** each send alone, all six together, jumping locks and six full-scale tracks match a
+bit-exact model; the AMP bypass bit is set in both records; another track is untouched. Five deliberately broken engines
+all fail the test. About 77 instructions a sample at worst, counted in the interpreter, not timed on a unit.
+
+**Not seen there:** the real base, the phase between the two cores, stock's AMP after the exit, and any unit.
+
+**Check on the unit:** Master Thru (#2604) found on an MKI that stock overwrites AMP slots A and D of the master track. On
+T7 the emulator shows both intact, stopped and playing. T1 and T4 depend on it.
