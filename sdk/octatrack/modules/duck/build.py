@@ -14,7 +14,7 @@ if out.is_relative_to(root):
 with tempfile.TemporaryDirectory() as work:
     raw = Path(work) / "duck.mwrm"
     subprocess.run(["node", "scripts/module-dev.mjs", "duck", "--build-only",
-                    "--slots", "both", "--cycles", "60", "--cycles-kind", "modeled",
-                    "--state", "6", "--out", str(raw)], cwd=root, check=True)
-    out.write_bytes(abi9.upgrade(raw.read_bytes(), abi9.base_features(["programs"])))
+                    "--slots", "both", "--cycles", "120", "--cycles-kind", "modeled",
+                    "--state", "13", "--out", str(raw)], cwd=root, check=True)
+    out.write_bytes(abi9.upgrade(raw.read_bytes(), abi9.base_features(["programs", "keybus"])))
 print(f"DUCK: {out} ({out.stat().st_size} bytes, ABI 9)")

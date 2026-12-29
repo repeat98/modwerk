@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.0-experimental",
+    "date": "2026-12-29",
+    "changes": [
+      "Choose a kick track with KEY to follow its attacks, including offbeat hits and pauses.",
+      "Use MUTE in FX SETUP to stop new triggers when the kick is muted (ON) or keep them going (OFF).",
+      "Raise THR to reject softer hits. Leave KEY off for the original tempo grid."
+    ]
+  },
+  {
     "version": "0.5.0-experimental",
     "date": "2026-12-29",
     "changes": [

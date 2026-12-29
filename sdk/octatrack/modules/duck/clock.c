@@ -1,4 +1,4 @@
-/* One halfword per frame: three step bits, twelve fractional bits, or
+/* First halfword per frame: three step bits, twelve fractional bits, or
  * 0xffff while stopped. Timing records per Dub Johnson and Euclid (MIT).
  * The DSP selects the division so locks and scenes use the live RATE. */
 #include <stdint.h>
@@ -77,6 +77,14 @@ static uint16_t position(Grid *g, unsigned frame, uint32_t now, unsigned playing
     return g->phase;
 }
 
+/* Stock mixer status. A solo excludes the other tracks, cue is independent. */
+static uint16_t blocked_keys(uint32_t mixer) {
+    unsigned solo = mixer & 255;
+    unsigned excluded = solo ? 255 ^ solo : 0;
+    /* Low byte follows mute. High byte ignores mute but still follows solo. */
+    return (excluded << 8) | excluded | ((mixer >> 8) & 255);
+}
+
 #ifndef DUCK_HOST
 #define BYTE(a) (*(volatile uint8_t *)(a))
 #define LONG(a) (*(volatile uint32_t *)(a))
@@ -86,7 +94,8 @@ void duck_fill(unsigned slot, uint32_t frame, volatile uint16_t *out) {
     unsigned t = slot & 7;
     uintptr_t pattern = 0x400e21e0u + (BYTE(0x800065bd) & 15) * 635712u
                        + (BYTE(0x800065be) & 15) * 36568u;
-    *out = position(&tracks[t], frame, LONG(0x46104cf0),
+    out[1] = blocked_keys(LONG(0x80000008));
+    out[0] = position(&tracks[t], frame, LONG(0x46104cf0),
                     LONG(0x800065b8) == 1 && BYTE(0x80006500u + t),
                     BYTE(0x800064d0u + t), BYTE(0x800064f0u + t),
                     (const volatile uint8_t *)pattern, t);

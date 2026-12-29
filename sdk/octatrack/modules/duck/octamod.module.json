@@ -3,7 +3,7 @@
   "id": "duck",
   "key": "DUCK",
   "name": "Duck",
-  "version": "0.5.0-experimental",
+  "version": "0.6.0-experimental",
   "category": "effects",
   "author": {
     "github": "louiskoehler",
@@ -16,15 +16,16 @@
     "label": "DUCK",
     "family": "Dynamics",
     "summary": "Make room for the kick by dipping a bass or pad on the beat.",
-    "overview": "DUCK follows the track clock even when the kick drops out. A short fade leads into each beat. Hold the sound down, then bring it back along an S-curve. Turn a knob to see the shape on the Octatrack.",
+    "overview": "DUCK repeats on the track clock or follows the attacks of a selected track. With MUTE ON, muting the key lets the current dip finish. MUTE OFF keeps the muted kick driving the envelope. HOLD sets the flat section and REL brings the sound back along an S-curve.",
     "highlights": [
-      "No trigger track or audio routing required",
+      "Choose a kick track or keep the original grid with KEY OFF",
       "Eighth, quarter or half notes at the track’s speed",
       "Live envelope preview with the active value highlighted"
     ],
     "usage": [
       "For a clear gap, try AMT 100, HOLD 25 and REL 60 at 1/4.",
-      "Lower AMT to let the bass through, or shorten REL for a faster bounce."
+      "Lower AMT to let the bass through, or shorten REL for a faster bounce.",
+      "On T2 try KEY T5 with a kick on T5. Mute T5 and listen for the return to dry."
     ]
   },
   "controls": [
@@ -59,6 +60,40 @@
         "1/4",
         "1/2"
       ]
+    },
+    {
+      "name": "KEY",
+      "default": 0,
+      "count": 9,
+      "doc": "OFF repeats on the grid. T1 to T8 follow audio attacks. See MUTE in FX SETUP.",
+      "labels": [
+        "OFF",
+        " T1 ",
+        " T2 ",
+        " T3 ",
+        " T4 ",
+        " T5 ",
+        " T6 ",
+        " T7 ",
+        " T8 "
+      ]
+    },
+    {
+      "name": "THR",
+      "default": 0,
+      "count": 128,
+      "doc": "Minimum key peak in 128ths of full scale, minimum 2.",
+      "labels": null
+    },
+    {
+      "name": "MUTE",
+      "default": 0,
+      "count": 2,
+      "doc": "ON blocks new hits from muted keys. OFF follows their pre-FX audio. Solo exclusions always apply.",
+      "labels": [
+        "ON",
+        "OFF"
+      ]
     }
   ],
   "compatibility": {
@@ -67,9 +102,10 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Requires a Modwerk base with a per-slot DSP stream. A missing timing lane passes dry.",
+      "Requires the base timing stream and key bus. A missing timing lane passes dry.",
       "The first pulse after PLAY or a rate reset has no leading fade and can click.",
-      "The preview shows target gain before smoothing."
+      "The preview shows target gain before smoothing.",
+      "Keyed attacks use a short ramp after detection. LEVEL and CUE do not mute the key."
     ],
     "effectId": 10
   },
@@ -77,20 +113,20 @@
     "recorded": "2026-12-29",
     "storage": {
       "label": "DSP program / state",
-      "display": "225 words / 6-word state",
+      "display": "428 words / 13-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The ABI 9 header declares 225 DSP program words per core and six state words per slot. The maximum below includes both cores and ColdFire stack usage.",
+      "conditions": "The local ABI 9 prototype uses 428 DSP program words per core, 13 state words per slot and two stream halfwords per frame.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "45 instructions/sample per instance",
+      "display": "66.2 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "The DSP host measured up to 44.9 instructions per sample with recovery overlapping the fade. Allow 60 for setup and split blocks. Chip stalls are outside this model.",
+      "conditions": "The host measured 66.2 instructions per sample in the split key test including the synthetic input fixture. The prototype reserves 120. Chip stalls are excluded.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -99,11 +135,11 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-29",
-      "conditions": "A02, Part 1, stopped; base development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 29.3 % before, 29.3 % installed and used nowhere, 29.9 % on T1 FX2; CPU meter 45.7 % before, 45.7 % at rest, 47.9 % in use.",
+      "conditions": "Historical 0.5.0 only. A02, Part 1, stopped; base development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 29.3 % before, 29.3 % installed and used nowhere, 29.9 % on T1 FX2; CPU meter 45.7 % before, 45.7 % at rest, 47.9 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
-      "conditions": "MKII at 120 BPM. Picks on empty A02, measurements under playback on A01 with six triggered tracks. The DSP comparison uses the host, with splits at samples 1, 5 and 15.",
+      "conditions": "Historical 0.5.0 only. MKII at 120 BPM. Picks on empty A02, measurements under playback on A01 with six triggered tracks. The DSP comparison uses the host, with splits at samples 1, 5 and 15.",
       "cpu": {
         "level": "low",
         "basis": "measured-comparison",
@@ -113,20 +149,20 @@
       "dsp": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "The measured peak of 44.9 instructions per sample was 62% of COMPRESSOR and 14% of DJ EQ in the same host.",
+        "rationale": "The synthetic split test used 66.2 instructions per sample including the fixture, below the historical COMPRESSOR benchmark of 71.875.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "At the 16-slot ceiling, the image, both program copies, state and module stack allowance total 6338 bytes.",
+        "rationale": "A 428-word DSP program runs once per core and each active slot needs 13 state words.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The MKII passed the hardware checks. The author heard no clicks while testing the 0.5.0 insert on T2 FX2.",
+    "summary": "0.6.0 is a private prototype. The unit qualification and media below document 0.5.0 only.",
     "hardwareStatus": "reported",
     "evidenceRevision": "30c5fc79db30336832b71eef6097914471927e64",
     "gates": [

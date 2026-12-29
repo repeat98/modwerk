@@ -47,7 +47,7 @@ static unsigned recovery(unsigned t, unsigned length) {
     return (u*u*(3072-2*u) + (1u<<19)) >> 20;
 }
 
-static void plot(unsigned amount, unsigned hold, unsigned release) {
+static void plot(unsigned amount, unsigned hold, unsigned release, unsigned keyed) {
     for (unsigned i=0; i<1024; ++i) panel.pixels[i]=0;
     label(0,amount);
     label(1,hold);
@@ -57,7 +57,7 @@ static void plot(unsigned amount, unsigned hold, unsigned release) {
     for (unsigned x=0; x<=120; ++x) {
         unsigned t=x*5;
         unsigned level = t<a ? 1024 : recovery(t-a,r);
-        if (a+r && t>570)
+        if (!keyed && a+r && t>570)
             level = 1024 - ((1024-level)*recovery(t-570,24)+512)/1024;
         unsigned high = last>level ? last : level;
         unsigned low = last<level ? last : level;
@@ -115,7 +115,7 @@ void duck_draw(u8 *frame) {
         return;
     }
     if (panel.dirty) {
-        plot(v[0],v[1],v[2]);
+        plot(v[0],v[1],v[2],v[4]>=1 && v[4]<=8);
         panel.dirty=0;
     }
     for (unsigned i=0; i<1024; ++i) frame[i]=panel.pixels[i];

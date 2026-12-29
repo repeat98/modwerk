@@ -15,7 +15,7 @@ record = """
         .globl duck_record
 duck_record:
         .long 1,0,0,0
-        .word 1,0
+        .word 2,0
         .long duck_fill,0,0
 """
 for name in ("clock", "panel"):
