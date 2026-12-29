@@ -1,46 +1,71 @@
 # Xfader Cut
 
-Version 0.2.0-experimental · by jonathanwardle1992-beep · a local draft.
+Version 0.2.0-experimental · by @jonathanwardle1992-beep · a draft: run in an emulator and heard on one MKII, not measured.
 
-The crossfader cuts a track instead of fading it. On stock, a scene's volume for a track is MIN or MAX, and the crossfader blends between the two scenes. This adds one step past each: MIN* and MAX*.
+## Overview
 
-## Use
+The crossfader cuts a track instead of fading it. On stock, a scene's volume for a track is MIN or MAX, and the crossfader blends between the two scenes. This adds one step past each: MIN* and MAX*. With a star, the track plays at full level until the fader reaches the end that silences it.
+
+## Controls
 
 Two volumes can be cut, and each track can use either or both:
 
 | | PRE: AMP XVOL | POST: XLV |
 |---|---|---|
 | Set it | hold SCENE A or B, turn encoder F on the AMP page | hold SCENE A or B, turn LEVEL |
-| Where it cuts | before the track's effects: delay and reverb ring out | after them: tails are cut too |
+| Where it cuts | before the track's effects: delay and reverb tails ring out | after them: tails are cut too |
 
-1. Hold SCENE A and turn up to MAX, then four clicks more: MAX*.
-2. Hold SCENE B and turn down to MIN, then four clicks more: MIN*.
-3. Move the crossfader. The track plays at full level everywhere, and is silent only at the B end.
-
-Set another track the opposite way (MIN* on A, MAX* on B) and the two swap at the ends; in between both play.
+MIN* is four clicks past MIN, MAX* four clicks past MAX. One click back from a star returns to MIN or MAX.
 
 | Side A | Side B | Result |
 |---|---|---|
-| MAX* | MIN* | silent only at the B end |
-| MIN* | MAX* | silent only at the A end |
-| no lock | MIN* | silent only at the B end |
-| MAX | MIN* | the same: a star on either side means no fade |
+| no lock, MAX or MAX* | MIN* | silent only at the B end |
+| MIN* | no lock, MAX or MAX* | silent only at the A end |
 | MAX | MIN | stock's fade |
 
-One click back from a star returns to MIN or MAX.
+One MIN* is enough. A star on either side means no fade.
 
-## Details
+## Usage
 
+Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box shows the value with its star.
+
+## Quick tutorial
+
+1. Play two tracks, the first with a delay on it.
+2. Select the first track, open the AMP page, hold SCENE B and turn encoder F down to MIN, then four clicks more: MIN*.
+3. Select the second track, hold SCENE A and set encoder F to MIN* the same way.
+4. Move the crossfader end to end: the two tracks swap at the ends, both play in between, and the delay rings out after its track is cut.
+5. Set the same on LEVEL instead, and the delay is cut with the track.
+6. To go back, turn one click up: MIN fades again as on stock.
+
+## Compatibility and limitations
+
+- OS 1.40C. Needs a Modwerk base with `ev_audio_frame_prepare`. ColdFire only.
 - A star is stored in the Part's own scene lock, so it is saved with the project. MIN* is 1. MAX* is 126 in XLV and 119 in XVOL. Without the module they fade like MIN and MAX; an XVOL MAX* is then slightly below full.
 - XVOL's MAX* is not 126 because stock leaves 126 there itself: one click down from no lock, shown as MAX. The module stores 127 instead for that click.
 - The track's own XVOL is never written. It must stay 127, or the unit refuses the bank.
 - A muted scene counts as no lock, as on stock.
-- The unit reads the crossfader as 128 positions, 0 (B) to 127 (A). The A end starts at 127 and is left at 125. The B end starts at 2 and is left at 4: the fader of the MKII this was tried on comes to rest at 1 or 2, never 0. The one position between start and leave keeps a wavering reading from reopening the track.
+- The unit reads the crossfader as 128 positions, 0 (B) to 127 (A). The A end starts at 127 and is left at 125. The B end starts at 2 and is left at 4: the fader of the MKII this was tried on rests at 1 or 2, never 0. The one position between start and leave keeps a wavering reading from reopening the track.
 - The inputs AB and CD keep stock's MIN and MAX.
-- ColdFire only. Needs a base with `ev_audio_frame_prepare`.
+- Beside [DJ Xfade](https://github.com/repeat98/modwerk/pull/2908), also a draft: that one fades groups of tracks picked on a settings page, this one works per scene and track. Their stock sites differ. They have not been run together.
 
-## Tested
+### Changes to stock flows
 
-- POST on one MKII, 29 December 2026 (version 0.1.0): a clean cut, at both ends, every time. With the fader sent to positions 1 and 2, the track level read zero in 18 of 18 readings.
-- PRE on the same MKII and day (version 0.2.0), by ear: delay and reverb tails ring out after the cut. Two tracks, each with MIN* on one side and no lock on the other, POST unset. With the fader resting at 127, the amp volume of the track with MIN* on A read zero.
-- Not heard: MAX* and MIN* together on one track's XVOL, and PRE and POST stars on one track at once. Those ran in an emulator only.
+Turning past MIN or MAX with a scene held does nothing on stock; here the fourth click sets a star. One click down from no lock on XVOL stores 127 where stock stores 126; both show MAX. With no star in the playing Part, the crossfader's blend is stock's.
+
+## Tests and measurements
+
+See [TESTING.md](TESTING.md).
+
+## Authorship and licences
+
+Idea and listening by jonathanwardle1992-beep; code and tests written with Claude Code. MIT, see [LICENSE](LICENSE). Stock addresses only: no Elektron firmware, extracted routines or tables are included.
+
+## Screens and audio
+
+None yet.
+
+## Develop
+
+- Check it: `python3 -B verify.py`, then `npm run module:doctor -- --draft xfader-cut`.
+- Hear it: `npm run module:dev -- xfader-cut` tries it on your unit over USB.

@@ -35,12 +35,48 @@
     "conflicts": [],
     "uiClaims": [
       "key:SCENEA+LEVEL",
-      "key:SCENEB+LEVEL"
+      "key:SCENEB+LEVEL",
+      "key:SCENEA+F@AMP",
+      "key:SCENEB+F@AMP"
     ],
     "limitations": [
       "The inputs AB and CD keep stock's MIN and MAX.",
       "Without the module, MIN* and MAX* fade like MIN and MAX.",
       "PRE and POST stars on one track at once have been run in an emulator only."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-29",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "1,016 bytes of code and data",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "m68k-elf-size of unit.s. No DSP code, no battery RAM, nothing new in the project file.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Every audio frame it reads the playing Part's 10 XLV and 8 XVOL pairs; only with a star among them does it set levels. Not measured on a unit.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator checks of the gestures, the text and the cut pass. Heard on one MKII, 29 December 2026: PRE and POST cut cleanly at both ends, and tails ring out with PRE. CPU price not measured.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "7c45e0ae608e06e6998188f6d2a05d777953c984",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "CPU price on a unit, at rest and in use",
+      "The test procedure on the package built from this branch"
     ]
   },
   "license": {
@@ -48,5 +84,14 @@
     "file": "LICENSE",
     "declaration": "Original module by jonathanwardle1992-beep, MIT. No firmware, extracted stock code or built images are included."
   },
-  "media": []
+  "media": [],
+  "access": {
+    "location": "Hold SCENE A or B, then LEVEL, or encoder F on the AMP page",
+    "steps": [
+      "Hold SCENE A and turn LEVEL, or encoder F on the AMP page, up to MAX and four clicks more: MAX*.",
+      "Hold SCENE B and turn the same control down to MIN and four clicks more: MIN*.",
+      "Turn one click back for plain MIN or MAX."
+    ],
+    "screenshots": []
+  }
 }
