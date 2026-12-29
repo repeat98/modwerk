@@ -53,3 +53,14 @@ Host source selection, capture reset, software procedure and five-second
 USB smoke test passed. The developer confirmed switching works and reported
 the missing TRACK caption when returning from MAIN. Screenshots in media/
 are of the original track-only build. They predate the source selector.
+
+## Source caption
+
+MAIN prototype rolled back after 337 seconds. Restored all 11 modules.
+Caption build SHA-256
+`9ea57d39be40217c4cc1297e2ca8c1f3ad4110d6fdb1493c3bd8af61b4dbf003`.
+Host checks passed for TRACK / MAIN / TRACK switching, pixel bounds
+and source labels. Verified the header at 64x, −64 and 1/16 locally.
+Software procedure and three-second USB smoke test passed.
+During the manual trial the developer reported that A and C were too
+sensitive. No explicit confirmation of the captions yet.

@@ -680,6 +680,8 @@ beat_frame:
 	.string	"X"
 .LC5:
 	.string	"MAIN"
+.LC6:
+	.string	"TRACK"
 	.text
 	.align	2
 	.globl	beat_draw
@@ -729,7 +731,7 @@ beat_draw:
 	lea (24,%sp),%sp
 	move.l ui+8,%d3
 	tst.l %d3
-	jge .L151
+	jge .L152
 	move.l #.LC0,%d0
 .L131:
 	move.l %d0,-(%sp)
@@ -755,15 +757,15 @@ beat_draw:
 	jeq .L133
 	pea .LC5
 	pea 111.w
+.L169:
 	move.l %a2,-(%sp)
 	jsr (%a3)
 	lea (12,%sp),%sp
-.L133:
 	moveq #5,%d0
 	cmp.l %d5,%d0
-	jcc .L152
+	jcc .L153
 	moveq #16,%d0
-.L134:
+.L135:
 	moveq #26,%d4
 	subq.l #1,%d0
 	lsl.l %d2,%d4
@@ -774,20 +776,20 @@ beat_draw:
 	move.l %d1,44(%sp)
 	lea dot,%a3
 	lea trace,%a4
-.L150:
+.L151:
 	move.l %d6,%d0
 	moveq #127,%d2
 	sub.l %d3,%d0
 	and.l %d0,%d2
 	move.l %d2,%a5
 	tst.l %d5
-	jeq .L135
+	jeq .L136
 	move.l %d2,%d0
 	and.l 48(%sp),%d0
 	tst.l %d0
-	jne .L135
+	jne .L136
 	moveq #11,%d2
-.L136:
+.L137:
 	move.l %d2,-(%sp)
 	move.l %d6,-(%sp)
 	move.l %a2,-(%sp)
@@ -796,20 +798,20 @@ beat_draw:
 	lea (12,%sp),%sp
 	moveq #63,%d0
 	cmp.l %d2,%d0
-	jne .L136
-.L135:
+	jne .L137
+.L136:
 	moveq #7,%d0
 	and.l %d6,%d0
 	tst.l %d0
-	jne .L137
+	jne .L138
 	pea 36.w
 	move.l %d6,-(%sp)
 	move.l %a2,-(%sp)
 	jsr (%a3)
 	lea (12,%sp),%sp
-.L137:
+.L138:
 	cmp.l 44(%sp),%a5
-	jcc .L153
+	jcc .L154
 	move.l (%a4,%a5.l*4),%d0
 	move.l %d0,%d1
 	moveq #15,%d2
@@ -820,90 +822,94 @@ beat_draw:
 	asr.l %d2,%d0
 	moveq #26,%d2
 	cmp.l %d0,%d2
-	jlt .L154
+	jlt .L155
 	moveq #36,%d2
 	sub.l %d0,%d2
 	moveq #62,%d0
 	cmp.l %d2,%d0
-	jge .L139
+	jge .L140
 	moveq #62,%d2
-.L139:
+.L140:
 	muls.l %d4,%d1
 	moveq #15,%d0
 	asr.l %d0,%d1
 	moveq #26,%d0
 	cmp.l %d1,%d0
-	jlt .L155
+	jlt .L156
 	move.w #36,%a6
 	sub.l %d1,%a6
 	moveq #62,%d1
 	cmp.l %a6,%d1
-	jge .L141
+	jge .L142
 	move.w #62,%a6
-.L141:
+.L142:
 	moveq #-1,%d0
 	cmp.l %d7,%d0
-	jne .L143
-.L145:
+	jne .L144
+.L146:
 	move.l %a6,%a5
-.L148:
+.L149:
 	cmp.l %a5,%d2
-	jle .L149
+	jle .L150
 	move.l %a6,%d7
-.L138:
+.L139:
 	addq.l #1,%d6
 	cmp.l #128,%d6
-	jne .L150
+	jne .L151
 .L128:
 	movem.l (%sp),#31996
 	lea (52,%sp),%sp
 	rts
-.L151:
+.L152:
 	move.l #.LC1,%d0
 	jra .L131
-.L152:
+.L133:
+	pea .LC6
+	pea 107.w
+	jra .L169
+.L153:
 	moveq #32,%d0
-	jra .L134
-.L154:
-	moveq #10,%d2
-	jra .L139
+	jra .L135
 .L155:
+	moveq #10,%d2
+	jra .L140
+.L156:
 	move.w #10,%a6
-	jra .L141
-.L143:
+	jra .L142
+.L144:
 	tst.l %a5
-	jeq .L145
+	jeq .L146
 	move.l grid+36,%d0
 	moveq #127,%d1
 	addq.l #1,%d0
 	and.l %d1,%d0
 	cmp.l %d0,%a5
-	jeq .L145
+	jeq .L146
 	cmp.l %d2,%d7
-	jge .L146
+	jge .L147
 	move.l %d7,%d2
-.L146:
+.L147:
 	move.l %a6,%a5
 	cmp.l %a6,%d7
-	jle .L148
+	jle .L149
 	move.l %d7,%a5
-	jra .L148
-.L149:
+	jra .L149
+.L150:
 	move.l %d2,-(%sp)
 	move.l %d6,-(%sp)
 	move.l %a2,-(%sp)
 	jsr (%a3)
 	addq.l #1,%d2
 	lea (12,%sp),%sp
-	jra .L148
-.L153:
+	jra .L149
+.L154:
 	moveq #-1,%d7
-	jra .L138
+	jra .L139
 	.size	beat_draw, .-beat_draw
 	.section	.rodata
 	.align	2
 	.type	glyph.0, @object
-	.size	glyph.0, 48
+	.size	glyph.0, 52
 glyph.0:
 	.word	31599
 	.word	11415
@@ -929,33 +935,34 @@ glyph.0:
 	.word	11245
 	.word	29847
 	.word	24573
+	.word	14627
+	.word	23469
 	.type	keys.1, @object
-	.size	keys.1, 25
+	.size	keys.1, 27
 keys.1:
-	.string	"0123456789TGBX+-/FREMAIN"
+	.string	"0123456789TGBX+-/FREMAINCK"
 	.section	.rodata.str1.1
-.LC6:
-	.string	"FREE"
 .LC7:
-	.string	"1/16"
+	.string	"FREE"
 .LC8:
-	.string	"1/8"
+	.string	"1/16"
 .LC9:
-	.string	"1/4"
+	.string	"1/8"
 .LC10:
-	.string	"1/2"
+	.string	"1/4"
 .LC11:
-	.string	"1B"
+	.string	"1/2"
 .LC12:
-	.string	"2B"
+	.string	"1B"
 .LC13:
+	.string	"2B"
+.LC14:
 	.string	"4B"
 	.section	.rodata
 	.align	2
 	.type	labels.2, @object
 	.size	labels.2, 32
 labels.2:
-	.long	.LC6
 	.long	.LC7
 	.long	.LC8
 	.long	.LC9
@@ -963,6 +970,7 @@ labels.2:
 	.long	.LC11
 	.long	.LC12
 	.long	.LC13
+	.long	.LC14
 	.type	speeds.3, @object
 	.size	speeds.3, 7
 speeds.3:

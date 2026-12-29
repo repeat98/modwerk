@@ -64,7 +64,10 @@ int main(void) {
     assert(frame[1+111*8+7] && !frame[0] && !frame[1025]);
     assert(beat_enc(3,-1) && !ui.main_mix);
     beat_draw(frame+1);
-    assert(!frame[1+111*8+7]);
+    assert(frame[1+107*8+7] && frame[1+125*8+7]);
+    assert(beat_enc(3,1));
+    beat_draw(frame+1);
+    assert(!frame[1+107*8+7] && frame[1+111*8+7]);
     assert(beat_key(NO,1) && beat_key(NO,0) && !ui.open);
     memset(frame,0,sizeof(frame));
     beat_draw(frame);

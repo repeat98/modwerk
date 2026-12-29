@@ -9,7 +9,7 @@ Hold LEFT and tap TEMPO. Release LEFT. Press NO to close.
   One bar means 16 track steps. FREE sweeps in about 93 ms.
 
 - D selects the source. Turn right for MAIN, left for the selected track.
-  MAIN appears at the top right. T1–T8 still identifies the timing reference.
+  The top right reads TRACK or MAIN. T1–T8 still identifies the timing reference.
 
 TRACK is post-FX and pre-fader. MAIN reads the stereo output buffer after
 mixing, including master-track processing. Both display the mono average. Opposite polarities can cancel.

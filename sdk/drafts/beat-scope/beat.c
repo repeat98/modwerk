@@ -167,10 +167,10 @@ static void dot(u8 *frame, unsigned x, unsigned y) {
 }
 
 static void text(u8 *frame, unsigned x, const char *s) {
-    static const char keys[] = "0123456789TGBX+-/FREMAIN";
+    static const char keys[] = "0123456789TGBX+-/FREMAINCK";
     static const uint16_t glyph[] = {
         075557,026227,071747,071717,055711,074717,074757,071222,075757,075717,
-        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647,057755,025755,072227,057775
+        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647,057755,025755,072227,057775,034443,055655
     };
     for (; *s; s++,x+=4) {
         unsigned n=0;
@@ -206,6 +206,7 @@ void beat_draw(u8 *frame) {
     number(frame,63,ui.offset<0 ? -ui.offset : ui.offset);
     text(frame,85,labels[rate]);
     if (ui.main_mix) text(frame,111,"MAIN");
+    else text(frame,107,"TRACK");
     unsigned spacing = rate >= 6 ? 16 : 32;
     unsigned count = valid;
     int previous = -1;
