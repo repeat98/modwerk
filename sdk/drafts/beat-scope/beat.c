@@ -57,7 +57,7 @@ static int stepped(int *motion, int delta) {
 
 int beat_enc(int encoder, int delta) {
     if (!ui.open || (unsigned)encoder >= 6) return 0;
-    if (encoder == 0) ui.gain = clamp(ui.gain + stepped(&ui.gain_motion,delta), 0, 6);
+    if (encoder == 0) ui.gain = clamp(ui.gain + stepped(&ui.gain_motion,delta), 0, 36);
     if (encoder == 1) ui.offset = clamp(ui.offset + delta, -64, 63);
     if (encoder == 2) {
         int rate = clamp(ui.rate + stepped(&ui.rate_motion,delta), 0, 7);
@@ -182,10 +182,10 @@ static void dot(u8 *frame, unsigned x, unsigned y) {
 }
 
 static void text(u8 *frame, unsigned x, const char *s) {
-    static const char keys[] = "0123456789TGBX+-/FREMAINCK";
+    static const char keys[] = "0123456789TGBX+-/FREMAINCKd";
     static const uint16_t glyph[] = {
         075557,026227,071747,071717,055711,074717,074757,071222,075757,075717,
-        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647,057755,025755,072227,057775,034443,055655
+        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647,057755,025755,072227,057775,034443,055655,011357
     };
     for (; *s; s++,x+=4) {
         unsigned n=0;
@@ -204,7 +204,14 @@ static void number(u8 *frame, unsigned x, unsigned v) {
 }
 
 static int height(int value) {
-    return clamp(36 - ((value * (26 << ui.gain)) >> 15), 10, 62);
+    // 26 pixels at 0 dB. Q5 keeps the full-scale product inside int32_t.
+    static const uint16_t scale[] = {
+        832,934,1047,1175,1319,1480,1660,1863,2090,2345,
+        2631,2952,3312,3716,4170,4679,5250,5890,6609,7415,
+        8320,9335,10474,11752,13186,14795,16601,18626,20899,23449,
+        26310,29520,33123,37164,41699,46787,52496
+    };
+    return clamp(36 - ((value * scale[ui.gain]) >> 20), 10, 62);
 }
 
 void beat_draw(u8 *frame) {
@@ -214,9 +221,9 @@ void beat_draw(u8 *frame) {
     for (unsigned i=0; i<1024; ++i) frame[i]=0;
     text(frame,1,"T");
     number(frame,5,grid.track+1);
-    text(frame,24,"G");
-    number(frame,28,1u<<ui.gain);
-    text(frame,36,"X");
+    text(frame,21,"G");
+    number(frame,25,ui.gain);
+    text(frame,33,"dB");
     text(frame,55,ui.offset<0 ? "B-" : "B+");
     number(frame,63,ui.offset<0 ? -ui.offset : ui.offset);
     text(frame,85,labels[rate]);

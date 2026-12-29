@@ -3,7 +3,7 @@
 Select an audio track on an Octatrack MKI or MKII with Modwerk on OS 1.40C.
 Hold LEFT and tap TEMPO. Release LEFT. Press NO to close.
 
-- A sets display gain from 1× to 64×. Start at 1×.
+- A sets display gain from 0 to +36 dB in 1 dB steps. Start at 0 dB.
 - B moves the waveform and grid together by −64 to +63 pixels.
 - C selects FREE, 1/16, 1/8, 1/4 (default), 1/2, 1, 2 or 4 bars.
   One bar means 16 track steps. FREE sweeps in about 93 ms.

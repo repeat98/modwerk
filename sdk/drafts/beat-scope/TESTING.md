@@ -73,3 +73,11 @@ Three-count build SHA-256
 `b9516bd3f0d0f572b772d6e685c94f35f92c303f052323c90c3d9cbc9538fde6`.
 Host checks exercise independent residuals, reversal, reopening and large
 deltas. Developer feedback was positive and requested gain in dB.
+
+## Positive dB gain
+
+Build 2c7c1db146147376102c32ffebc8b1a87d9f5f3bc1e53573e89abbbd2b917d98.
+Host test compared the 37 levels to the amplitude formula within one
+pixel. Checked both source labels at maximum offset and the longest rate.
+Software checks and three-second USB smoke test passed. The developer
+requested attenuation during the timed hardware trial.

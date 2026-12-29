@@ -181,8 +181,8 @@ text:
 	movem.l #15420,(%sp)
 	move.l 44(%sp),%a5
 	moveq #4,%d4
-	lea (keys.1),%a3
-	lea (glyph.0),%a2
+	lea (keys.2),%a3
+	lea (glyph.1),%a2
 	lea dot,%a4
 .L36:
 	move.b (%a5),%d1
@@ -371,10 +371,10 @@ beat_enc:
 	cmp.l %d0,%d1
 	jeq .L80
 	move.l %d0,%d2
-	moveq #6,%d0
+	moveq #36,%d0
 	cmp.l %d2,%d0
 	jge .L80
-	moveq #6,%d2
+	moveq #36,%d2
 .L80:
 	move.b %d2,ui+5
 .L82:
@@ -594,7 +594,7 @@ beat_frame:
 	moveq #6,%d6
 	cmp.l %d1,%d6
 	jcs .L125
-	lea (speeds.3),%a0
+	lea (speeds.4),%a0
 	mvz.b (%a0,%d1.l),%d1
 	move.l %d1,%a3
 .L113:
@@ -735,7 +735,7 @@ beat_frame:
 .LC3:
 	.string	"G"
 .LC4:
-	.string	"X"
+	.string	"dB"
 .LC5:
 	.string	"MAIN"
 .LC6:
@@ -771,19 +771,17 @@ beat_draw:
 	move.l %a2,-(%sp)
 	jsr (%a4)
 	pea .LC3
-	pea 24.w
+	pea 21.w
 	move.l %a2,-(%sp)
 	jsr (%a3)
 	lea (36,%sp),%sp
-	mvz.b ui+5,%d1
-	moveq #1,%d0
-	lsl.l %d1,%d0
+	mvz.b ui+5,%d0
 	move.l %d0,-(%sp)
-	pea 28.w
+	pea 25.w
 	move.l %a2,-(%sp)
 	jsr (%a4)
 	pea .LC4
-	pea 36.w
+	pea 33.w
 	move.l %a2,-(%sp)
 	jsr (%a3)
 	lea (24,%sp),%sp
@@ -804,7 +802,7 @@ beat_draw:
 	pea 63.w
 	move.l %a2,-(%sp)
 	jsr (%a4)
-	lea (labels.2),%a0
+	lea (labels.3),%a0
 	move.l (%a0,%d4.l*4),-(%sp)
 	pea 85.w
 	move.l %a2,-(%sp)
@@ -826,21 +824,21 @@ beat_draw:
 	move.l valid,%d1
 	subq.l #1,%d0
 	clr.l %d3
-	moveq #-1,%d6
-	moveq #26,%d5
+	moveq #-1,%d5
 	move.l %d1,40(%sp)
 	move.l %d0,44(%sp)
 	lea dot,%a3
 	lea trace,%a4
+	lea (scale.0),%a5
 .L169:
-	move.l %d3,%d7
-	moveq #127,%d0
-	sub.l ui+8,%d7
-	and.l %d0,%d7
+	move.l %d3,%d6
+	moveq #127,%d2
+	sub.l ui+8,%d6
+	and.l %d2,%d6
 	tst.l %d4
 	jeq .L154
 	move.l 44(%sp),%d0
-	and.l %d7,%d0
+	and.l %d6,%d0
 	tst.l %d0
 	jne .L154
 	moveq #11,%d2
@@ -851,8 +849,8 @@ beat_draw:
 	jsr (%a3)
 	addq.l #4,%d2
 	lea (12,%sp),%sp
-	moveq #63,%d1
-	cmp.l %d2,%d1
+	moveq #63,%d0
+	cmp.l %d2,%d0
 	jne .L155
 .L154:
 	moveq #7,%d0
@@ -865,23 +863,20 @@ beat_draw:
 	jsr (%a3)
 	lea (12,%sp),%sp
 .L156:
-	cmp.l 40(%sp),%d7
+	cmp.l 40(%sp),%d6
 	jcc .L172
-	move.l (%a4,%d7.l*4),%d0
+	mvz.b ui+5,%d2
+	move.l (%a4,%d6.l*4),%d0
 	move.l %d0,%d1
+	mvz.w (%a5,%d2.l*2),%d7
+	mvs.w %d0,%d0
+	moveq #20,%d2
 	swap %d1
 	ext.l %d1
-	mvz.b ui+5,%d2
-	mvs.w %d0,%d0
-	move.l %d1,%a1
-	move.l %d5,%d1
-	lsl.l %d2,%d1
-	muls.l %d1,%d0
-	move.l %d1,%a0
-	moveq #15,%d1
-	asr.l %d1,%d0
-	moveq #26,%d1
-	cmp.l %d0,%d1
+	muls.l %d7,%d0
+	asr.l %d2,%d0
+	moveq #26,%d2
+	cmp.l %d0,%d2
 	jlt .L173
 	moveq #36,%d2
 	sub.l %d0,%d2
@@ -890,30 +885,28 @@ beat_draw:
 	jge .L158
 	moveq #62,%d2
 .L158:
-	move.l %a0,%d0
-	move.l %a1,%d1
-	muls.l %d0,%d1
-	moveq #15,%d0
+	muls.l %d7,%d1
+	moveq #20,%d0
 	asr.l %d0,%d1
 	moveq #26,%d0
 	cmp.l %d1,%d0
 	jlt .L174
-	move.w #36,%a5
-	sub.l %d1,%a5
+	moveq #36,%d7
+	sub.l %d1,%d7
 	moveq #62,%d1
-	cmp.l %a5,%d1
+	cmp.l %d7,%d1
 	jge .L160
-	move.w #62,%a5
+	moveq #62,%d7
 .L160:
 	moveq #-1,%d0
-	cmp.l %d6,%d0
+	cmp.l %d5,%d0
 	jne .L162
 .L164:
-	move.l %a5,%d7
+	move.l %d7,%d6
 .L167:
-	cmp.l %d7,%d2
+	cmp.l %d6,%d2
 	jle .L168
-	move.l %a5,%d6
+	move.l %d7,%d5
 .L157:
 	addq.l #1,%d3
 	cmp.l #128,%d3
@@ -936,25 +929,25 @@ beat_draw:
 	moveq #10,%d2
 	jra .L158
 .L174:
-	move.w #10,%a5
+	moveq #10,%d7
 	jra .L160
 .L162:
-	tst.l %d7
+	tst.l %d6
 	jeq .L164
 	move.l grid+36,%d0
 	moveq #127,%d1
 	addq.l #1,%d0
 	and.l %d1,%d0
-	cmp.l %d0,%d7
+	cmp.l %d0,%d6
 	jeq .L164
-	cmp.l %d2,%d6
+	cmp.l %d2,%d5
 	jge .L165
-	move.l %d6,%d2
+	move.l %d5,%d2
 .L165:
-	move.l %a5,%d7
-	cmp.l %a5,%d6
+	move.l %d7,%d6
+	cmp.l %d7,%d5
 	jle .L167
-	move.l %d6,%d7
+	move.l %d5,%d6
 	jra .L167
 .L168:
 	move.l %d2,-(%sp)
@@ -965,14 +958,55 @@ beat_draw:
 	lea (12,%sp),%sp
 	jra .L167
 .L172:
-	moveq #-1,%d6
+	moveq #-1,%d5
 	jra .L157
 	.size	beat_draw, .-beat_draw
 	.section	.rodata
 	.align	2
-	.type	glyph.0, @object
-	.size	glyph.0, 52
-glyph.0:
+	.type	scale.0, @object
+	.size	scale.0, 74
+scale.0:
+	.word	832
+	.word	934
+	.word	1047
+	.word	1175
+	.word	1319
+	.word	1480
+	.word	1660
+	.word	1863
+	.word	2090
+	.word	2345
+	.word	2631
+	.word	2952
+	.word	3312
+	.word	3716
+	.word	4170
+	.word	4679
+	.word	5250
+	.word	5890
+	.word	6609
+	.word	7415
+	.word	8320
+	.word	9335
+	.word	10474
+	.word	11752
+	.word	13186
+	.word	14795
+	.word	16601
+	.word	18626
+	.word	20899
+	.word	23449
+	.word	26310
+	.word	29520
+	.word	-32413
+	.word	-28372
+	.word	-23837
+	.word	-18749
+	.word	-13040
+	.align	2
+	.type	glyph.1, @object
+	.size	glyph.1, 54
+glyph.1:
 	.word	31599
 	.word	11415
 	.word	29671
@@ -999,10 +1033,11 @@ glyph.0:
 	.word	24573
 	.word	14627
 	.word	23469
-	.type	keys.1, @object
-	.size	keys.1, 27
-keys.1:
-	.string	"0123456789TGBX+-/FREMAINCK"
+	.word	4847
+	.type	keys.2, @object
+	.size	keys.2, 28
+keys.2:
+	.string	"0123456789TGBX+-/FREMAINCKd"
 	.section	.rodata.str1.1
 .LC7:
 	.string	"FREE"
@@ -1022,9 +1057,9 @@ keys.1:
 	.string	"4B"
 	.section	.rodata
 	.align	2
-	.type	labels.2, @object
-	.size	labels.2, 32
-labels.2:
+	.type	labels.3, @object
+	.size	labels.3, 32
+labels.3:
 	.long	.LC7
 	.long	.LC8
 	.long	.LC9
@@ -1033,9 +1068,9 @@ labels.2:
 	.long	.LC12
 	.long	.LC13
 	.long	.LC14
-	.type	speeds.3, @object
-	.size	speeds.3, 7
-speeds.3:
+	.type	speeds.4, @object
+	.size	speeds.4, 7
+speeds.4:
 	.base64	"AwQGCAwYMA=="
 	.data
 	.align	2
