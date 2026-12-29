@@ -599,10 +599,8 @@
   },
   {
    "index": 105,
-   "event": "ot_reserved_105",
-   "kind": "table",
-   "room": 1,
-   "record": 4
+   "event": "ev_midi_knob_label",
+   "kind": "call"
   },
   {
    "index": 106,

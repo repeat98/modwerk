@@ -22,7 +22,7 @@
   "ot_reserved_102": "placeholder table keeping index 102 for the step clock for DSP effects (#2491) (board claim octatrack/102), so ot_envelope_tempo can take 108; its holder replaces it in place",
   "ot_reserved_103": "placeholder table keeping index 103 for the MIDI sequencer slot route (board claim octatrack/103), so ot_envelope_tempo can take 108; its holder replaces it in place",
   "ot_reserved_104": "placeholder table keeping index 104 for the audio editor FILE page rows of #3166 (left free for it by the octatrack/105 claim), so ot_envelope_tempo can take 108; its holder replaces it in place",
-  "ot_reserved_105": "placeholder table keeping index 105 for the MIDI knob label hook of #3238 (board claim octatrack/105), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ev_midi_knob_label": "added for Rename MIDI Parameters (#3200), which names the knobs of MIDI CONTROL 1 and 2; it subscribes once a base ships this hook",
   "ot_reserved_106": "placeholder table keeping index 106 for the MIDI sequence admission hook (board claim octatrack/106), so ot_envelope_tempo can take 108; its holder replaces it in place",
   "ot_reserved_107": "placeholder table keeping index 107 for the shared project and Part settings storage (board claim octatrack/107), so ot_envelope_tempo can take 108; its holder replaces it in place",
   "ot_envelope_tempo": "added for Improved Readouts (#3182, not released), which gives the AMP and FILTER envelopes finer short times; it can only work once a base ships this table"

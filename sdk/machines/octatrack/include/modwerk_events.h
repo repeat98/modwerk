@@ -531,9 +531,9 @@ typedef void modwerk_ev_knob_turned(unsigned track, unsigned slot, unsigned valu
 #define MODWERK_OT_RESERVED_104 104
 /* reserved for the audio editor FILE page rows of #3166: no record, no reader */
 
-/* ot_reserved_105 (table, contribute {"to": "ot_reserved_105", "order", "data"}): never: index 105 is reserved for the MIDI knob label hook of #3238, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 105 (board claim octatrack/105) */
-#define MODWERK_OT_RESERVED_105 105
-/* reserved for the MIDI knob label hook of #3238: no record, no reader */
+/* ev_midi_knob_label (0x4004e474): the main screen draws a knob's label on a MIDI track's page. The UI task, in the middle of a page draw: short, no firmware call that can block. page is the descriptor of the page in front (MIDI CONTROL 1 0x400d42f4, MIDI CONTROL 2 0x400d4486), slot the knob 0-5 (A-F), *label stock's label; the current track is the byte 0x100b14cc. To name the knob, set *label and return nonzero: later handlers are not asked. Return 0 and leave *label alone to pass. Stock centres the text as four characters and uses *label as a printf format, so write % as %%; the text must stay valid until the handler's next call. SETUP pages don't come through here */
+#define MODWERK_EV_MIDI_KNOB_LABEL 105
+typedef int modwerk_ev_midi_knob_label(const char **label, uint32_t page, unsigned slot);
 
 /* ot_reserved_106 (table, contribute {"to": "ot_reserved_106", "order", "data"}): never: index 106 is reserved for the MIDI sequence admission hook, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 106 (board claim octatrack/106) */
 #define MODWERK_OT_RESERVED_106 106
