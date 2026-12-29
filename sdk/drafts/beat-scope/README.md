@@ -8,7 +8,11 @@ Hold LEFT and tap TEMPO. Release LEFT. Press NO to close.
 - C selects FREE, 1/16, 1/8, 1/4 (default), 1/2, 1, 2 or 4 bars.
   One bar means 16 track steps. FREE sweeps in about 93 ms.
 
-The mono sum is post-FX and pre-fader. Opposite polarities can cancel.
+- D selects the source. Turn right for MAIN, left for the selected track.
+  MAIN appears at the top right. T1–T8 still identifies the timing reference.
+
+TRACK is post-FX and pre-fader. MAIN reads the stereo output buffer after
+mixing, including master-track processing. Both display the mono average. Opposite polarities can cancel.
 The trace updates in place, with no decay. STOP holds the last trace.
 PLAY starts a fresh sweep. Track steps keep rolling across pattern loops.
 Changing tracks or patterns starts a new capture. Timing follows tempo,
@@ -22,4 +26,4 @@ of extrema per column. The compositor draws the 128 × 64 one-bit overlay.
 No stock patches. The card build needs the platform DRAM reserve.
 
 Timing record references come from Euclid and louiskoehler's Duck.
-Audio buffer layout follows the USB Audio module's read-back documentation.
+Audio buffer layouts follow the USB Audio module's read-back documentation.

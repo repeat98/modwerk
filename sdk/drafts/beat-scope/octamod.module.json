@@ -15,8 +15,8 @@
   "presentation": {
     "label": "Beat Scope",
     "family": "Meter",
-    "summary": "See the selected audio track on its own step grid.",
-    "overview": "The waveform follows the track after its effects and before level. Compare transients against the dotted grid without using an FX slot.",
+    "summary": "Watch one audio track or the full MAIN mix against the selected track’s step grid.",
+    "overview": "Turn D right for the MAIN output mix or left for the selected track after its effects and before level. The selected track supplies timing in both modes.",
     "highlights": [
       "Track-relative timing from one step to four bars.",
       "A free sweep works with the transport stopped."
@@ -63,6 +63,16 @@
         "4 BARS"
       ],
       "doc": "C selects the sweep length in track time."
+    },
+    {
+      "name": "SOURCE",
+      "default": 0,
+      "count": 2,
+      "labels": [
+        "TRACK",
+        "MAIN"
+      ],
+      "doc": "Turn D right for the full MAIN mix or left for the selected audio track."
     }
   ],
   "compatibility": {
@@ -154,6 +164,7 @@
     "steps": [
       "Select an audio track.",
       "Hold LEFT and press TEMPO.",
+      "Turn D right for MAIN or left for the track alone.",
       "Turn A for gain, B for offset or C for sync. Press NO to close."
     ],
     "screenshots": [

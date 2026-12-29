@@ -11,7 +11,7 @@ typedef struct {
 } Grid;
 
 static struct {
-    volatile u8 open, rate, revision;
+    volatile u8 open, rate, revision, main_mix;
     u8 left, gain, tempo, no;
     int offset;
 } ui = {.rate=3};
@@ -49,6 +49,10 @@ int beat_enc(int encoder, int delta) {
     if (encoder == 1) ui.offset = clamp(ui.offset + delta, -64, 63);
     if (encoder == 2) {
         ui.rate = clamp(ui.rate + delta, 0, 7);
+        ui.revision++;
+    }
+    if (encoder == 3 && delta && ui.main_mix != (delta > 0)) {
+        ui.main_mix = delta > 0;
         ui.revision++;
     }
     return 1;
@@ -136,6 +140,12 @@ static void sample(unsigned t, u32 now, unsigned running, unsigned counter, unsi
     capture(x & 127, audio);
 }
 
+// MAIN is the single DAC read-back block. Track stems use the previous bank.
+static uintptr_t audio_block(unsigned track, unsigned bank) {
+    if (ui.main_mix) return 0x80005e60u;
+    return 0x80003190u + bank*1024u + track*128u;
+}
+
 #ifndef HOST
 #define BYTE(a) (*(volatile u8 *)(a))
 #define LONG(a) (*(volatile u32 *)(a))
@@ -148,7 +158,7 @@ void beat_frame(void) {
     sample(t, LONG(0x46104cf0u), LONG(0x800065b8u)==1 && BYTE(0x80006500u+t),
            BYTE(0x800064d0u+t), BYTE(0x800064f0u+t),
            (const volatile u8 *)(0x400e21e0u + bank*635712u + pattern*36568u),
-           (const volatile int32_t *)(0x80003190u + buffer*1024u + t*128u));
+           (const volatile int32_t *)audio_block(t, buffer));
 }
 #endif
 
@@ -157,10 +167,10 @@ static void dot(u8 *frame, unsigned x, unsigned y) {
 }
 
 static void text(u8 *frame, unsigned x, const char *s) {
-    static const char keys[] = "0123456789TGBX+-/FRE";
+    static const char keys[] = "0123456789TGBX+-/FREMAIN";
     static const uint16_t glyph[] = {
         075557,026227,071747,071717,055711,074717,074757,071222,075757,075717,
-        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647
+        072222,074557,065656,055255,002720,000700,011244,074644,065655,074647,057755,025755,072227,057775
     };
     for (; *s; s++,x+=4) {
         unsigned n=0;
@@ -194,7 +204,8 @@ void beat_draw(u8 *frame) {
     text(frame,36,"X");
     text(frame,55,ui.offset<0 ? "B-" : "B+");
     number(frame,63,ui.offset<0 ? -ui.offset : ui.offset);
-    text(frame,94,labels[rate]);
+    text(frame,85,labels[rate]);
+    if (ui.main_mix) text(frame,111,"MAIN");
     unsigned spacing = rate >= 6 ? 16 : 32;
     unsigned count = valid;
     int previous = -1;

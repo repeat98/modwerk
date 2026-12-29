@@ -55,6 +55,16 @@ int main(void) {
         assert(!frame[0] && !frame[1025] && frame[1+8*64+6]);
         beat_enc(2,1);
     }
+    assert(audio_block(0,0)==0x80003190u && audio_block(7,1)==0x80003910u);
+    assert(beat_enc(3,1) && ui.main_mix);
+    assert(audio_block(0,0)==0x80005e60u && audio_block(7,1)==0x80005e60u);
+    sample(0,0,0,0,0,pattern,audio);
+    assert(valid==0);
+    beat_draw(frame+1);
+    assert(frame[1+111*8+7] && !frame[0] && !frame[1025]);
+    assert(beat_enc(3,-1) && !ui.main_mix);
+    beat_draw(frame+1);
+    assert(!frame[1+111*8+7]);
     assert(beat_key(NO,1) && beat_key(NO,0) && !ui.open);
     memset(frame,0,sizeof(frame));
     beat_draw(frame);

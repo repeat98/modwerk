@@ -40,3 +40,16 @@ dropout capture. No project edits or card installs. Check repeated
 sequenced transients against the beat, live speed and tempo changes,
 swing, pattern changes, busy projects and both hardware revisions before
 release. No developer listening or power-cycle acceptance reported.
+
+## Developer trials, 29 December 2026
+
+On the installed 369c74e1 base the developer reported the track-only
+build worked well. Ended the timed test at 374 seconds by agreement.
+The original 11 modules matched after rollback.
+
+MAIN prototype SHA-256
+`08f1eb01a619cd819d5bc9704a2a6fc45d82ea0e9657e0d82eccef3235a72cc3`.
+Host source selection, capture reset, software procedure and five-second
+USB smoke test passed. The developer confirmed switching works and reported
+the missing TRACK caption when returning from MAIN. Screenshots in media/
+are of the original track-only build. They predate the source selector.
