@@ -1,3 +1,37 @@
+# DUCK 0.6.0-experimental — local KEY prototype
+
+Run generate.py --check and verify.py in the SDK environment. The DSP tests cover both key bus regions, all eight muted and unmuted sources, a missed beat, unmute during a tail, a threshold rejection, long recovery, and split blocks. ColdFire tests cover mute, solo and cue bits. The two stream halfwords carry phase and a blocked-track mask. Existing T2 FX2 in the test project reported E and F as zero on 0.5.0. KEY 0 and out-of-range values are treated as OFF. No claim for arbitrary legacy Parts.
+
+The earlier qualification record applies to 0.5.0. The MUTE screenshots show the 0.6.0 build below. The private prototype has a modeled budget of 120 cycles and 13 state words per slot. It has not been qualified for publication.
+
+## MUTE switch, MKII on 30 December 2026
+
+Private package SHA-256 `690a955b1319da7aa6fbf79ab40d10c14f8a8452a65d46954b5a739856a49046`, 7054 bytes. SETUP A maps 0 to ON and 1 to OFF. Only 1 opts out. The upper stream byte retains solo exclusions. The host checks both cores, all key tracks, invalid legacy values, switching mid-envelope, unmute during a tail and KEY OFF.
+
+RAM twin 2db94123, USB Audio 0.4.3, A01 at 120 BPM. T2 FX2 with KEY T5, AMT 100, HOLD 34, REL 60, RATE 1/4, THR 0. FUNC + FX2 showed MUTE and encoder A selected both labels. With T5 muted via FUNC + T5, the mixer mask remained 0x1000. Aligned two-second T2 excerpts on both channels matched AMT 0 within 3.6e-7 full scale at ON before and after the switch. OFF reduced RMS by 4.46 dB on the same passage. No fault logged during the timed run. Both working and saved Part matched their respective starting bytes. No install or hardware persistence test.
+
+### Previous KEY prototype
+
+Private USB package SHA-256 `5d010e053f8ba83faef5f1da879a7fd12140ce42ff8e50ccdaa772fc468937ea`, ABI 9, 6926 bytes. MKII diagnostic only, not qualified for release. A synthetic eight-second run at 120 BPM with AMT 95, HOLD 20, REL 60, RATE 1/4, KEY T5 produced twelve dips. All four muted hits from 4 to 6 seconds left the gain at unity.
+
+## MUTE build performance
+
+Run `python3 -B perf.py` in the module directory, then `npm run perf:audit -- check sdk/octatrack/modules/duck/evidence/performance.json --stamp` at the root.
+
+| Host check | Result |
+| --- | --- |
+| DSP | 66.2 instructions/sample measured with the split fixture. Eight instances budget 960 of 3120 per core. |
+| Stock comparison | Historical COMPRESSOR 71.875 instructions/sample. Chip stalls excluded. |
+| Stress | Eight tracks, three LFOs, twelve locked slots, two seconds, no register clobber or hang. |
+
+## Previous KEY prototype diagnostic, 29 December 2026
+
+On 0.8.13 with 13 live modules, the timed swap on T2 FX2 accepted KEY 5. The player reported continued pumping with the kick muted. The readback at the time of the report was stopped and unmuted. This run had no audio capture. The report remains open.
+
+With the same package and USB Audio 0.4.3 on RAM twin 2db94123, A01 at 120 BPM, T2 FX2, T5 KEY, AMT 100, REL 60, RATE 1/4 and THR 0, both MIDI mute (HOLD 25) and FUNC + T5 (HOLD 34) produced mixer mask 0x1000. Three muted passes matched the AMT 0 reference on T2 and MAIN after alignment within 2.4e-7 full scale. Unmuting restored the dip. KEY OFF kept pumping with T5 muted. The working and saved Part each matched its own starting bytes.
+
+**Failed timing check.** The twin reported one held late frame entry during playback at boot +92 s, less than 110 µs late, CPU 63.5%. The cause is undetermined. Repeat on an isolated baseline and on the full module set before release.
+
 # DUCK 0.5.0-experimental
 
 ## Offline measurements, 2026-12-29
@@ -5,7 +39,9 @@
 USB draft SHA-256 `3ee561d85568f581df96cae165c746b510b30dd200ac0bc41e7772d02d377fd8`, 5904 bytes, ABI 9. The offline procedure passed software checks, package identification and the DSP cost model. No emulator was used.
 
 - Run `python3 -B generate.py --check` and `python3 -B verify.py` in the module folder with the SDK toolchain. The host now checks entry on step six, the final swing bit under an eight-step master and continuity through odd-length loops. The DSP tests step AMT and HOLD at a fixed phase on a 4,000,000-count input. The first changed sample moves by at most 62,501 counts. Both edits reach silence. The initial cut and the first block after a wrap still pass the silence checks.
-- Run `python3 -B perf.py` in the same directory. See [the record](evidence/performance.json) for the phase, split and control cases. One shared 225-word program uses six X words per slot, up to 48 per core or 96 across 16 slots. No delay region. Eight simultaneous voices on one simulated core test memory and execution only. The physical unit determines how many can be admitted.
+- ## MUTE build performance
+
+Run `python3 -B perf.py` in the same directory. See [the record](evidence/performance.json) for the phase, split and control cases. One shared 225-word program uses six X words per slot, up to 48 per core or 96 across 16 slots. No delay region. Eight simultaneous voices on one simulated core test memory and execution only. The physical unit determines how many can be admitted.
 - Stock reference from the SDK stock benchmark on both local images with a matching null stub. The additional split runs use the same source, 4096 blocks and positions 0 and 4. No audit limits changed.
 
 ```text
