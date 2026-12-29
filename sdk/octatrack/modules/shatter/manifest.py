@@ -1,4 +1,8 @@
-"""SHATTER, imported from sambanks/octabam at 0e2ea1d."""
+"""SHATTER, imported from sambanks/octabam at 0e2ea1d.
+
+shatter.asm is upstream/shatter.asm reworked for less DSP time, sample for sample the same;
+upstream/ is the unchanged import.
+"""
 
 import math
 from pathlib import Path
@@ -11,9 +15,7 @@ _P = Formatter.PLAIN
 _BLANK = Param(b"", 0)
 _UI = "shatter_ui"
 _ROOT = Path(__file__).resolve().parent
-peak_limiter_source = run_path(str(_ROOT / "upstream/tools/remix/peak_limiter.py"))["source"]
-_SIGNED_FOLD_PRODUCT = ("        move    y1,x0                    ; Keep FOLD_GAIN signed\n"
-                       "        mpy     y0,x0,a")
+peak_limiter_source = run_path(str(_ROOT / "peak_limiter.py"))["source"]
 _W = lambda sym: dict(formatter_word=0, widget_word=(_UI, sym))
 
 FOLD_GAIN = tuple(
@@ -47,7 +49,7 @@ MODULE = Module(
         Param(b"CLIP", 0, active=True, **_W("wid_clip"),
               doc="Clip threshold. 0 is open; 127 is a brick wall."),
         Param(b"CRSH", 0, active=True, **_W("wid_crsh"),
-              doc="Bit-depth and sample-rate crush together."),
+              doc="Sample-rate reduction."),
         Param(b"FDBK", 0, active=True, **_W("wid_fdbk"),
               doc="Feedback around the fold, clip and crush. CHAOS flips its polarity."),
         Param(b"MIX", 127, active=True, formatter=_P,
@@ -66,9 +68,8 @@ MODULE = Module(
     ),
     mode_slot=6,
     dsp=DspSection(
-        asm="modules/shatter/upstream/shatter.asm",
-        subst={pl: {**peak_limiter_source("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, knob=0xd),
-                    "        mpy     y0,y1,a": _SIGNED_FOLD_PRODUCT}
+        asm="modules/shatter/shatter.asm",
+        subst={pl: peak_limiter_source("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, knob=0xd, collect=False)
                for pl in ("A", "B")},
         ptable=FOLD_GAIN,
         priority=18,

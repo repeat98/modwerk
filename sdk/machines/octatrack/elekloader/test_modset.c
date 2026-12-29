@@ -472,7 +472,8 @@ int main(void)
     unsigned old = card_bytes[0] ? 0 : 1;
     card[old][20] ^= 1; modwerk_test_said = 0; refused_m = refused_c = 0; written = writes; boot(); modwerk_modset_service();
     CHECK(modwerk_modset_result == REFUSED && installed == 1 && prepared == 1 && ids[0] == 0x701u && writes == written);
-    CHECK(said("SYNC FOR ALL MODULES") && refused_m == 0xabdb1445u && refused_c == BOUND_LEFT);
+    CHECK(!modwerk_test_said && refused_m == 0xabdb1445u && refused_c == BOUND_LEFT);
+    modwerk_test_ticks += NOTICE_LAST; modwerk_modset_notice_tick(); CHECK(said("MODULES LOADED")); /* what waits for a sync is no fault */
     CHECK(modwerk_modset_count == 1 && used() == HEADER + 56 && !memcmp(set + 20, modwerk_base_digest, 32));
     accept(1, 48); modwerk_modset_service(); CHECK(modwerk_modset_result == SAVED && card_bytes[!old]);
     put32(card[old] + 8, 99); boot(); modwerk_modset_service();

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "dusk24",
+  "moduleVersion": "0.10.0",
+  "imageSha256": "e5b4d1fd4d2182223a12370662590d5aa941833b60c49605f2d9d61e08ad8379",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/dusk24-screen.png",
+      "sha256": "4ea3ba5d2fbde91097af22634df5b6a83f03b5de3a991e4b645808e167b0f76f",
+      "plan": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials."
+    }
+  ]
+}

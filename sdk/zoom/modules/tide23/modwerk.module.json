@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 3,
+  "id": "tide23",
+  "name": "Tide23",
+  "version": "0.10.0",
+  "machine": "zoom-ms-70cdr",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg wrote Tide23 and drew its panel.",
+      "Berbasoft wrote the Ziddle C effect SDK and runtime."
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "source": {
+    "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+    "revision": "764466fdd150522399efb48fed63560d51301867",
+    "path": "src/custom/tide23"
+  },
+  "presentation": {
+    "label": "TIDE23",
+    "family": "Modulated reverb",
+    "summary": "Two modulated delay lines turn a single echo into a moving stereo reverb.",
+    "overview": "In Verb, one delay line feeds the other and a common oscillator bends both clocks. A short chord opens out across the stereo field. Echo brings the repeats to the centre. The send sums the inputs to mono and the dry signal stays stereo.",
+    "highlights": [
+      "Turn DELAY up to shorten the repeats and bend the pitch.",
+      "Bypass lets the last chord ring while the next chord plays dry."
+    ],
+    "usage": [
+      "Add Tide23 to a spare slot in the Delay group on the original MS-70CDR.",
+      "Set RANGE to 100ms and REGEN to 74, then choose Verb and lower RTN to 26.",
+      "Strike a chord. On page three, compare DEPTH at 0 and 35 as it fades."
+    ]
+  },
+  "access": {
+    "location": "Tide23 in the MS-70CDR Delay group.",
+    "steps": [
+      "Add Tide23 to a spare slot in the Delay group on the original MS-70CDR.",
+      "Use the page buttons to move between the three sets of knobs."
+    ],
+    "screenshots": [
+      "media/tide23-screen.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "RANGE",
+      "default": 1,
+      "doc": "Picks the 50, 100, 200 or 400 ms tap family. The numbers refer to Echo at its slowest clock.",
+      "labels": [
+        "50ms",
+        "100ms",
+        "200ms",
+        "400ms"
+      ]
+    },
+    {
+      "name": "DELAY",
+      "default": 58,
+      "doc": "Higher values speed up the clock, shorten the delay and raise pitch while the knob moves. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "REGEN",
+      "default": 90,
+      "doc": "Raises the amount fed back. The last few positions give the longest tails. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 1,
+      "doc": "Echo gives the same repeats on both sides. Verb connects two lines in series with cross feedback.",
+      "labels": [
+        "Echo",
+        "Verb"
+      ]
+    },
+    {
+      "name": "TONE",
+      "default": 78,
+      "doc": "Opens the return filter. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "RTN",
+      "default": 62,
+      "doc": "Adds the effect to the original stereo signal. Zero leaves only dry sound. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 26,
+      "doc": "Sets the speed of a common triangle oscillator from about 0.1 to 10 Hz. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "DEPTH",
+      "default": 35,
+      "doc": "Sets the amount of clock modulation. Zero stops the pitch movement. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "DRIVE",
+      "default": 50,
+      "doc": "Sets the level into the companders with inverse trim on the return. Strong transients round off first. Range 0–100.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "2.10"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Start with RTN at 26 and REGEN at 74. Give the return room to add to your dry signal.",
+      "A four-effect chain with both reverbs active flagged a late audio block. Use fewer effects or set Dusk24 to Echo.",
+      "The clock and feedback model draws on the VRS-23 service manual. Echo uses the same return on both channels.",
+      "The hardware test used MIDISTOMP 2.0.5. Power-cycle recall and stock Zoom 2.10 are unverified."
+    ]
+  },
+  "platform": {
+    "kind": "zdl",
+    "file": "TIDE23.ZDL",
+    "effectId": {
+      "gid": 8,
+      "fxid": 949
+    },
+    "effectVersion": "0.10",
+    "dspCost": 89,
+    "binary": {
+      "sha256": "5aad1bd060082970b596ab7ec422402a6b151e9bd522165585a3344275406370",
+      "bytes": 19032,
+      "release": {
+        "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+        "tag": "tide23-0.10",
+        "asset": "TIDE23.ZDL"
+      }
+    },
+    "screen": "static",
+    "pedals": [
+      {
+        "machine": "zoom-ms-70cdr",
+        "firmware": "2.10",
+        "status": "confirmed",
+        "report": "TESTING.md"
+      }
+    ]
+  },
+  "resources": {
+    "memoryBytes": 19032,
+    "fastBytes": null,
+    "load": {
+      "display": "DSP 89 of 225 per patch",
+      "method": "static",
+      "conditions": "The file reserves 89 units. MIDISTOMP 2.0.5 allows 300 per patch. The effect used 13.0% CPU alone and 14.3% in the four-effect patch at Verb, RANGE 100ms, REGEN 74, RTN 26, DEPTH 35."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.10.0",
+    "sourceSha256": "5aad1bd060082970b596ab7ec422402a6b151e9bd522165585a3344275406370",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.5",
+      "testedOn": "2026-12-29",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The USB readback matched the release file. The pedal ran it alone and in a saved four-effect patch. The author played all four and reported that they sounded good.",
+      "limitations": [
+        "The author used MIDISTOMP 2.0.5 on Zoom 2.10.",
+        "Power-cycle recall and exhaustive physical knob and footswitch checks are unverified."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The USB readback matched the release file. The pedal ran it alone and in a saved four-effect patch. The author played all four and reported that they sounded good. Ziddle and the stock-code checker passed.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Add Tide23 to a spare slot in the Delay group on the original MS-70CDR.",
+          "Set RANGE to 100ms and REGEN to 74, then choose Verb and lower RTN to 26.",
+          "Strike a chord. On page three, compare DEPTH at 0 and 35 as it fades."
+        ]
+      },
+      "screenshots": [
+        "media/tide23-screen.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND 0BSD",
+    "file": "LICENSE",
+    "declaration": "Jannik Aßfalg released Tide23 under MIT. The compiled file includes the Ziddle C runtime under 0BSD."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Tide23 signal diagram",
+      "alt": "Two rippling delay lines spread apart as their echoes fade.",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Original diagram for the Modwerk library."
+    },
+    {
+      "path": "media/tide23-screen.png",
+      "kind": "screenshot",
+      "caption": "In the Delay group, start at RANGE 100ms and turn REGEN down to 74 for a shorter tail.",
+      "alt": "Tide23 panel with RANGE, DELAY, REGEN below the effect name.",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials.",
+      "capture": {
+        "type": "emulator",
+        "release": "2.10",
+        "moduleVersion": "0.10.0",
+        "imageSha256": "5aad1bd060082970b596ab7ec422402a6b151e9bd522165585a3344275406370",
+        "setup": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials."
+      }
+    }
+  ]
+}

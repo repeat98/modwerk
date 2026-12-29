@@ -3,6 +3,7 @@
 // ot_emu and by scripts/octatrack-usb-bridge.py for a real unit,
 // plus the WebUSB calls UsbVendorTransport makes, carried over it.
 import { protect, proof, readKey } from '../desktop/src/bridge-access.mjs'
+import { chmodSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 
 /** A bench socket: a Unix socket's path, or a TCP port on this computer (octatrack-usb-bridge.py on Windows, reached from WSL). */
@@ -134,6 +135,13 @@ export function requestServer(handle) {
       handle(line.slice(0, line.indexOf('\n')), text => { if (!client.destroyed) client.end(text) })
     })
   })
+}
+
+/** Listen where `device.mjs serve`'s clients look: a Unix socket only this user can open, or a TCP port on this computer
+ * alone. A bare port string made Node listen on every network interface, and the chmod of a file named "47812" then ended serve. */
+export function listenRequests(server, path) {
+  const where = benchEndpoint(path)
+  return server.listen(where, () => { if (typeof where === 'string') chmodSync(where, 0o600) })
 }
 
 /** A second client on an open bench (test plan T1: the frontend MCP beside `device.mjs serve`, one USB owner): a socket

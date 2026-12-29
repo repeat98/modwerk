@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs about 45% less DSP, so more effects fit beside it.",
+      "The sound, the controls and saved settings are unchanged."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-06",
     "changes": [

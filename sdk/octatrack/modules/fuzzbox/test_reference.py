@@ -64,7 +64,9 @@ class Constants(unittest.TestCase):
         for table in R.MODES.values():
             words |= {w for w in table.values() if w}
         for w in words:
-            self.assertIn(f"#>${w:06x}", text)
+            # a constant with sixteen low zero bits may be a one-word load of its top byte: move #$05,y0
+            short = [] if w & 0xffff else [f"move    #${w >> 16:02x},{r}" for r in ("x0", "x1", "y0", "y1")]
+            self.assertTrue(any(form in text for form in [f"#>${w:06x}", *short]), f"${w:06x}")
 
     def test_gain_stays_inside_the_accumulator(self):
         # u = lp G 512 with |lp| <= 1 must stay under the 8 guard bits' 256.

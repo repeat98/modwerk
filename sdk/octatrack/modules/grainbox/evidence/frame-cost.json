@@ -1,10 +1,10 @@
 {
   "module": "grainbox",
-  "version": "0.1.0-experimental",
-  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "version": "0.1.1-experimental",
+  "base": "2db94123 (base 0.8.13 development twin of 4a9faf311)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-12-06T05:20:52.514Z",
+  "measuredAt": "2026-12-28T13:55:39.395Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 0,
+  "first": 0.7,
   "each": 0,
   "points": [
-    93.8,
-    86.4,
-    86.5,
-    86.5,
-    86.9
+    78.7,
+    78,
+    79.4,
+    79.1,
+    79
   ],
   "adds": [
-    -7.4,
-    -7.3,
-    -7.3,
-    -6.9
+    -0.7,
+    0.7,
+    0.4,
+    0.3
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 36.4,
-      "frame": 28,
+      "frameMax": 30.4,
+      "frame": 21.3,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 87,
-      "frame": 53.5,
+      "frameMax": 78.6,
+      "frame": 38.2,
       "dropped": 0,
       "stalls": 0
     }

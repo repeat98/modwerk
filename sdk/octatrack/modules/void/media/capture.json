@@ -1,13 +1,46 @@
 {
-  "moduleVersion": "0.1.0-experimental",
   "firmware": "1.40C",
-  "base": "0c8b6906b80812ae",
-  "packageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
-  "method": "device do png: during trial; id2pos LEVEL pick",
-  "date": "2026-12-01",
-  "screenshots": {
-    "ot-chooser.png": "575427731d5c2ba65772e52b8fab43adacaca95a7e323d44fa6a9a10a78b776b",
-    "ot-page1.png": "fd26b437d91be0c8c6003064ffc474294f2d35e51b9e7729373f365ae248dc53",
-    "ot-setup.png": "c2bd45b3089ad68b080940e4784729b074ef22c8d76a8470969901d2a2598731"
-  }
+  "moduleVersion": "0.1.2-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "6d9b5883939760a1443806ca20dc26fb2f2f6b470fc836bb60b7dda9d85b6d31",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "images": [
+    {
+      "path": "ot-chooser.png",
+      "sha256": "0f587043e11071dfed2e44f70774e22c36eafeb5ebac2bd53a782008d7d30f33",
+      "scale": 2,
+      "page": "FX2 SETUP"
+    },
+    {
+      "path": "ot-page1.png",
+      "sha256": "f2797ce12fb9d97d36bfce5719946ee70c9d64fc1c27953744b3fe4fae1ca441",
+      "scale": 2,
+      "page": "FX2"
+    },
+    {
+      "path": "ot-setup.png",
+      "sha256": "d257ce6550cb2cd3386a2ce2703af79f58edcca4dd4b7abc5444292ab70d6465",
+      "scale": 2,
+      "page": "FX2 SETUP"
+    }
+  ]
 }

@@ -139,7 +139,7 @@ kill the serve with the second `pkill`.
 
 **On Windows, from WSL** (12 October 2026). WSL sees no USB device, and the unit binds WinUSB by itself, so the
 bridge runs in Windows Python and serves TCP; with WSL's mirrored networking (`networkingMode=mirrored` in
-`.wslconfig`), WSL reaches it on 127.0.0.1. usbipd is not needed.
+`.wslconfig`), WSL reaches it on 127.0.0.1.
 
 ```sh
 # Windows, once: a venv with pyusb and libusb-package (cmd expands %LOCALAPPDATA%; a path with non-ASCII
@@ -186,7 +186,7 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `loader` | packets accepted, rejected, errors, jobs, selections, commits, rollbacks, code words per core |
 | `mem:0x80000ec4:16` | RAM in hex, read-only, any length, within 0x40000400-0x40cfffff (short of the pool's end and the loader's statics), 0x46000000-0x46ffffff, 0x80000000-0x8000ffff and the battery RAM's records 0x100f0000-0x100fffff (`dev.c`); the battery-RAM Part copies are outside it |
 | (any sequence) | answers within 20 s beyond its own `w` waits, else an error, and the next request runs |
-| `png:/path.png` | On bases advertising the Screen capability (MWCP bit 13), the Hub and this command read the same on-demand frame. Older development twins also answer the request. A screenshot, 256 x 128: cheaper to read than the text rendering. It shows stock's menus too (PERSONALIZE, read on an MKI twin) |
+| `png:/path.png` | On bases advertising the Screen capability (MWCP bit 13), the Hub and this command read the same on-demand frame. A screenshot, 256 x 128. It shows stock's menus too (PERSONALIZE, read on an MKI twin) |
 | `screen` | the screen as block characters (thousands of tokens; avoid) |
 | `crash` | the last crash record (vector, PC, registers); `crashtest` makes one. The PC and the stack read as names (`mw_frame_exit+0x2c`) when the running base was built with `octatrack:base -- --out` or started with `boot DIR` on this computer; your own names for stock addresses go in `~/.cache/modwerk-local/octatrack/addresses.json` (`{"0x…": "name"}`), never in Git. `diaglog` and `diagnostics:pull` name them the same way |
 | `selftest` | PROJ > MODWERK > SELF TEST over USB: start it (transport stopped), wait, print the verdict, the modules that ran and the CPU and core peaks |
@@ -234,8 +234,8 @@ stall. Each CC was checked on its own against the Part's bytes and the screen: l
   Start it before the run and stop it after: while it runs it holds the unit's MIDI port. After a RAM boot it reopens
   the port on a failed send.
 - The project: track channels 1-8, and TRANSP RECV and PROG CH RECV on in PROJECT > MIDI > SYNC. A project with
-  them off ignores START and program changes without an error: the summary then shows no pattern changes and the
-  stopped CPU. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'
+  them off ignores START and program changes without an error, so a soak whose program changes all miss
+  fails. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'
   AUTO channel, so pass that as `--pc-channel` (11 on the MKII of 20 November 2026). Track CCs go out on the track
   channels, the crossfader and scenes on `--auto-channel` (the unit took them on channel 1 too). Effects of the
   modules under test belong on the Parts that `--programs` reaches. A program change while playing lands at the
@@ -291,10 +291,13 @@ not isolated: verify each held-row transition and stock modifier release, and st
   while its working copy equals its saved one: the same bytes, and their closing RELOAD then works (`test:procedure`'s
   also after its soak). `reload` reports no failure: compare the Part with its saved copy afterwards.
 - **Patterns.** PATTERN+TRIG n selects pattern n of this bank. Another bank: BANK, then TRIG b (bank b), then
-  TRIG n (pattern n) within four seconds (the manual's "CHOOSE BANK", "CHOOSE PATTERN"). Stopped, it applies
+  TRIG n (pattern n) within four seconds. Stopped, it applies
   at once; playing, it waits for the pattern's end.
 - **Samples.** FUNC+SRC opens SRC SETUP on the machine list; RIGHT enters the slot list; YES on a slot
   assigns it; YES on an empty slot opens the card browser (LIVE/AUDIO). Parts store each track's slot.
+- **Audio editor.** The AED > SLICE menu (YES) starts with other rows once the sample has slices: the presses that
+  reached CREATE SLICE GRID can pick REVERSE SLICE, so look at a `png:` before YES. MIDI notes 48 to 71 move the
+  editor to another source (#1285).
 - **Modwerk's pages.** PROJ's fifth category, MODWERK (from S55, 12 October 2026), lists STATUS (the status dialog,
   also CUE+PROJ from anywhere), MODULE COST, MISSING, SELF TEST and, on a base with it, MODULES (every installed
   module, ON or OFF: UP and DOWN move, YES switches the one under the cursor at once, stopped, and the last line says

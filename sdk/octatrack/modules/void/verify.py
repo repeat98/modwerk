@@ -66,18 +66,18 @@ def rec(sp, addr, words):
     return struct.pack("<BII", sp, addr, len(words)) + struct.pack(f"<{len(words)}I", *words)
 
 
-def write_mem(words, path, *, seed=None, r7_bases=(2,)):
+def write_mem(words, path, *, seed=None, r7_bases=(0x6200,)):
     body = rec(0, ORG, words) + rec(0, TABLE_AT, PTABLE)
     x = {0x415: 0x700, 0x416: 0x700, 0x419: 0, 0x208: 0x500, 0x20a: 0x6000,
          0x20c: 0, 0x20d: 16, 0x20e: 0, 0x213: 0x256, 0x420: 0}
     x.update({0x256 + i: 0x4000 for i in range(16)})
     for a, v in x.items():
         body += rec(1, a, [v])
-    # Pre-init garbage in each instance's r7 block: init must clear before first read.
+    # Pre-init garbage in each instance's r7 block (dsp_host: X:$6000 + $100 * index): init must clear before first read.
     if seed is not None:
         junk = []
         x = seed & 0xffffff
-        for _ in range(0x50):
+        for _ in range(0x84):
             x ^= (x << 13) & 0xffffff
             x ^= x >> 17
             x ^= (x << 5) & 0xffffff
@@ -274,6 +274,10 @@ def main():
 
     _Gate().two_seeds("2 the same output from state filled with two seeds", same,
                       "" if same else "state word read before write")
+
+    from identity import compare
+    same, what = compare()
+    check(f"sample for sample the published 0.1.1 engine: {what}", same)
 
     if fails:
         sys.exit(f"{len(fails)} void gate(s) failed: {fails}")

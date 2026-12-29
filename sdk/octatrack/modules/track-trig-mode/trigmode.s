@@ -1,8 +1,8 @@
 | SPDX-License-Identifier: MIT
 | SPDX-FileCopyrightText: 2026 Hteah
 |
-| trigmode.s -- TRACK TRIG MODE: each audio track keeps its own CHROMATIC /
-| SLOTS / SLICES trig mode, saved with the project.
+| trigmode.s -- TRACK TRIG MODE: each audio track keeps its own trig mode,
+| saved with the project.
 |
 | Hteah's module from Hteah/ot-mods, as octabam carries it at ad1523f2
 | (upstream/modules/track-trig-mode/trigmode.s; PR preparation and gate by
@@ -14,21 +14,29 @@
 |
 | The trig mode is the long 0x460d16f0 (0 TRACKS, 1 CHROMATIC, 2 SLOTS,
 | 3 SLICES, 4 QUICK MUTE, 5 DELAY CONTROL). Stock keeps one for every track
-| and saves none. TM_NV holds one byte per audio track: 1..3, or 0 = not
-| set yet (the track takes whatever mode is showing); any other value reads
-| as 0. TM_NV is battery RAM (CS1, sdk/machines/octatrack/battery-ram.json):
+| and saves none. TM_NV holds one byte per audio track:
+|     0 not set yet (the track takes whatever mode is showing)
+|     1 CHROMATIC  2 SLOTS  3 SLICES  4 TRACKS  5 QUICK MUTE  6 DELAY CONTROL
+| and any other value reads as 0. 1..3 are the trig mode itself, as they
+| were while only those three were kept (version 0.1.0); TRACKS is the trig
+| mode 0, so it has a value of its own.
+| TM_NV is battery RAM (CS1, sdk/machines/octatrack/battery-ram.json):
 | a power-up restores the project from CS1 without parsing project.work
 | (27 Oct 2026, on the MKI: the modes were saved, and gone after a power
 | cycle, while they lived in DRAM).
 |
+| 0.1.1: all six modes are kept per track, as Hteah/ot-mods has them since
+| 7935568 (10 Dec 2026). In 0.1.0 TRACKS, QUICK MUTE and DELAY CONTROL were
+| global (not kept, and a step out of one landed on the track's own mode).
+| Reported in #2842: T1 put on TRACKS, T2 on SLOTS, back on T1 showed T1's
+| older CHROMATIC.
+|
 | Module-local guarded sites (no base hook covers them):
 | tm_up / tm_down (FUNC + UP / DOWN, 0x40051f88 / 0x40051f18, the store of
-|          the new mode): a step between CHROMATIC / SLOTS / SLICES is kept
-|          for the current track. TRACKS, QUICK MUTE and DELAY CONTROL stay
-|          global. A step out of a global mode lands on the track's own mode
-|          and writes nothing; a track with none keeps the pick.
+|          the new mode): the pick is kept for the current track.
 | tm_trk   (audio track select 0x40083bf8, after the track is stored): if
-|          the mode showing is 1..3 and the new track has one, show it.
+|          the new track has a mode of its own, show it. The select's own
+|          redraws follow the hook.
 |
 | Base hooks (runtime.json):
 | ev_bank_load / ev_bank_loaded: when the load's bank read called from
@@ -39,6 +47,8 @@
 | ev_project_load: the claim forgets every mode on an applying parse and
 |          declines, so a project without the line starts all unset.
 | ev_project_line: claims only the "#TRIG_MODES=" line and reads it.
+|          Version 0.1.0 stops reading the line at its first digit above 3
+|          (the tracks from there on come back unset).
 |
 | Audio tracks only: every hook is gated on 0x80000012 == 0 (MIDI tracks
 | not shown; stock's own test). In MIDI mode 0x80000000 holds the MIDI track.
@@ -53,7 +63,6 @@
         .set    UP_JOIN,   0x40051f8e
         .set    DOWN_JOIN, 0x40051f1e
         .set    LOAD_CALLER, 0x40084d66 | return address of the load's bank read
-        .set    MLIST,     0x46c7d330   | the mode list: top, offset, cursor, rows, count
         .set    WRITE,     0x400166b8   | (file, buf, len) -> < 0 on error
         .set    LINE_NEXT, 0x40088224   | parser: on to the next line
 | A take hook's claim runs inside the base's dispatcher: 28 bytes of saved
@@ -78,67 +87,54 @@ tm_down:
         jmp     DOWN_JOIN
 
 tm_pick:
-        movel   TMODE,%d1               | the mode before the step
         movel   %a0@,TMODE
         tstl    MIDI_MODE
-        bne.w   9f
+        bne.s   9f
         movel   TMODE,%d0
-        bsr.w   tm_pt                   | the new mode per track?
-        bne.w   9f                      | global: not kept
-        movel   %d1,%d0
-        bsr.w   tm_pt
-        beq.s   5f                      | per track to per track: keep it
-        moveq   #0,%d1
-        moveb   UI_TRACK,%d1
-        bsr.w   tm_own
-        beq.s   5f                      | out of a global mode, no own mode yet
-        movel   %d1,TMODE               | out of a global mode: the track's own
-        movel   %d2,%sp@-
-        lea     MLIST,%a1
-        movel   %a1@,%d0                | top
-        cmpl    %d0,%d1
-        bge.s   1f
-        movel   %d1,%d0                 | above the window: it starts there
-1:      movel   %d0,%d2
-        addl    %a1@(12),%d2            | top + rows
-        cmpl    %d2,%d1
-        blt.s   2f
-        movel   %d1,%d0
-        subl    %a1@(12),%d0
-        addql   #1,%d0                  | below it: it ends there
-2:      movel   %d0,%a1@
-        movel   %d1,%a1@(8)
-        subl    %d0,%d1
-        movel   %d1,%a1@(4)
-        movel   %sp@+,%d2
-        rts
-5:      movel   TMODE,%d0
+        bsr.s   tm_st
+        beq.s   9f                      | not a mode this table knows
         moveq   #0,%d1
         moveb   UI_TRACK,%d1
         lea     TM_NV,%a1
         moveb   %d0,%a1@(0,%d1:l)
 9:      rts
 
-| tm_pt: d0 = a mode -> Z set when it is CHROMATIC / SLOTS / SLICES.
-tm_pt:
-        subql   #1,%d0
-        cmpil   #2,%d0
-        bhi.s   1f
-        cmpl    %d0,%d0                 | Z
+| tm_st: d0 = a trig mode 0..5 -> d0 = its table value 1..6, or 0 (Z set).
+tm_st:
+        tstl    %d0
+        bne.s   1f
+        moveq   #4,%d0                  | TRACKS
         rts
-1:      moveq   #1,%d0                  | Z clear
+1:      cmpil   #3,%d0
+        bls.s   3f                      | CHROMATIC / SLOTS / SLICES: itself
+        cmpil   #5,%d0
+        bhi.s   2f
+        addql   #1,%d0                  | QUICK MUTE 5, DELAY CONTROL 6
+        rts
+2:      moveq   #0,%d0
+3:      tstl    %d0
         rts
 
-| tm_own: d1 = track -> d1 = its own mode 1..3, or 0 (Z set). Uses a1.
+| tm_own: d1 = track -> d1 = its table value 1..6, or 0 (Z set). Uses a1.
 tm_own:
         lea     TM_NV,%a1
         moveb   %a1@(0,%d1:l),%d1
         andil   #0xff,%d1
-        cmpil   #3,%d1
+        cmpil   #6,%d1
         bls.s   1f
         moveq   #0,%d1                  | not a mode: battery RAM never written
 1:      tstl    %d1
         rts
+
+| tm_fw: d1 = a table value 1..6 -> d1 = the trig mode 0..5.
+tm_fw:
+        cmpil   #3,%d1
+        bls.s   1f
+        subql   #1,%d1                  | 5, 6 -> QUICK MUTE 4, DELAY CONTROL 5
+        cmpil   #3,%d1
+        bne.s   1f
+        moveq   #0,%d1                  | 4 -> TRACKS
+1:      rts
 
 | ---- 0x40083c3a: audio track select, d2 = the new track ---------------------
 | Displaced: jsr 0x40097460.
@@ -146,17 +142,11 @@ tm_trk:
         jsr     TRK_PREP
         tstl    MIDI_MODE
         bne.s   9f
-        movel   TMODE,%d0
-        moveq   #1,%d1
-        cmpl    %d1,%d0
-        blt.s   9f
-        moveq   #3,%d1
-        cmpl    %d1,%d0
-        bgt.s   9f
         movel   %d2,%d1
         bsr     tm_own
         beq.s   9f                      | not set: keep what is showing
-        cmpl    %d1,%d0
+        bsr     tm_fw
+        cmpl    TMODE,%d1
         beq.s   9f
         movel   %d1,TMODE
         jsr     DRAW_MODE
@@ -183,6 +173,7 @@ tm_ev_bank_loaded:
         moveb   UI_TRACK,%d1
         bsr     tm_own
         beq.s   9f
+        bsr     tm_fw
         movel   %d1,TMODE
 9:      moveq   #0,%d0
         rts
@@ -252,7 +243,7 @@ tm_line:
 2:      moveq   #0,%d0
         moveb   %a0@+,%d0
         subil   #'0',%d0
-        cmpil   #3,%d0
+        cmpil   #6,%d0
         bhi.s   7f                      | short or bad line: keep what was read
         moveb   %d0,%a1@+
         subql   #1,%d1

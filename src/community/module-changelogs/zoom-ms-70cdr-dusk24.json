@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.10.0",
+    "date": "2026-12-29",
+    "changes": [
+      "Sixteen stereo tap patterns feed a pair of reverb programs or a repeating echo.",
+      "Sixteen patterns range from tight combs to spaced repeats.",
+      "Start with RTN at 24 and FDBK at 53. Leave headroom for the return. There is no output limiter.",
+      "Find Dusk24 in Delay. It uses one slot and 80 DSP units."
+    ]
+  }
+]

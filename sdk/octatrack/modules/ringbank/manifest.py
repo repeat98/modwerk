@@ -79,7 +79,7 @@ MODULE = Module(
     ),
     dsp=DspSection(
         asm="modules/ringbank/ringbank.asm",
-        subst={pl: peak_limiter_source("rspk", 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, knob=0xe, min_ceiling=0.10, smooth_bypass=True) for pl in ("A", "B")},
+        subst={pl: peak_limiter_source("rspk", 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, knob=0xe, min_ceiling=0.10, smooth_bypass=True, collect=False) for pl in ("A", "B")},
         ptable=F_TAB + DAMP_TAB + SCAL_TAB,
         priority=32,
         bus_role=BusRole.NONE,

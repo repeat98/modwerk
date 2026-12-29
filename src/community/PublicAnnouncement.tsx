@@ -8,6 +8,7 @@ import { useReconnectRetry } from './useReconnectRetry'
 import { useCommunity } from './context'
 import { COMMUNITY_MODULES } from './modules'
 import { DEVICES_BY_ID } from '../devices/registry'
+import { ZOOM_EFFECTS, zoomEffectThumbnail } from '../devices/zoom-effects'
 import { claimDiscordInvite, discordInviteHandledHere } from './discord-invite'
 import discordInvitation from '../../docs/news/development-discord-announcement.json'
 import audioPreviewAnnouncement from '../../docs/announcements/audio-previews-2026-10-13.draft.json'
@@ -29,8 +30,10 @@ export function PublicAnnouncementCard({ line: given, signup, onDismiss, onOpen 
   const action = <a className="public-announcement-action" href={line.href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})} onClick={() => { if (supportLink) { trackUsage('support_link_opened'); countSupportPrompt('announcement-kofi'); answerSupportPrompt('kofi') } onOpen() }}>{supportLink && <Icon name="heart" size={15} />}{discordLink && <img src={assetUrl('auth/discord.svg')} width={20} height={15} alt="" />}{supportLink ? 'Support on Ko-fi' : discordLink ? 'Join Discord' : betaInvite ? 'Join the beta' : previewGuide ? 'Show me how' : moduleLink ? 'Explore module' : 'Take a look'}<Icon name="arrow" size={16} />{external && <span className="sr-only"> (opens in a new tab)</span>}</a>
   // A module's news prints its sleeve and its own summary instead of the stock sentence.
   const mod = moduleLink && !previewGuide ? COMMUNITY_MODULES.find(item => item.href === line.href.split('?')[0]) : undefined
+  // Zoom effects have no sleeve; they show their own thumbnail.
+  const effect = mod && ZOOM_EFFECTS.find(item => item.machine + '-' + item.id === mod.id)
   if (mod) return <section className="public-announcement-card is-module" aria-labelledby={titleId} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onDismiss() } }}>
-    <a className="public-announcement-sleeve" href={line.href} tabIndex={-1} aria-hidden="true" onClick={() => onOpen()}><img src={assetUrl('module-sleeves/' + mod.id + '.svg')} alt="" onError={event => { event.currentTarget.parentElement!.hidden = true }} /></a>
+    <a className={'public-announcement-sleeve' + (effect ? ' is-thumbnail' : '')} href={line.href} tabIndex={-1} aria-hidden="true" onClick={() => onOpen()}><img src={effect ? zoomEffectThumbnail(effect) : assetUrl('module-sleeves/' + mod.id + '.svg')} alt="" onError={event => { event.currentTarget.parentElement!.hidden = true }} /></a>
     <button type="button" className="icon-button" aria-label="Dismiss announcement" onClick={onDismiss}><Icon name="close" size={17} /></button>
     <div className="public-announcement-body">
       <span className="public-announcement-new">{line.kind === 'module_update' ? 'Update' : 'New module'}{DEVICES_BY_ID[mod.machine] ? ' for ' + DEVICES_BY_ID[mod.machine].name : ''}</span>
