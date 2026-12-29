@@ -199,9 +199,10 @@ static void text(u8 *frame, unsigned x, const char *s) {
     }
 }
 
-static void number(u8 *frame, unsigned x, unsigned v) {
-    char digits[3] = {v>=10 ? '0'+v/10 : ' ', '0'+v%10, 0};
-    text(frame,x,digits);
+static unsigned number(u8 *frame, unsigned x, unsigned v) {
+    char digits[3] = {'0'+v/10, '0'+v%10, 0};
+    text(frame,x,v<10 ? digits+1 : digits);
+    return x + (v<10 ? 4 : 8);
 }
 
 static int height(int value) {
@@ -230,11 +231,12 @@ void beat_draw(u8 *frame) {
     number(frame,5,grid.track+1);
     text(frame,17,"G");
     unsigned magnitude = ui.gain<0 ? -ui.gain : ui.gain;
-    if (ui.gain) text(frame,magnitude<10 ? 25 : 21,ui.gain<0 ? "-" : "+");
-    number(frame,25,magnitude);
-    text(frame,33,"dB");
+    if (ui.gain) text(frame,25,ui.gain<0 ? "-" : "+");
+    unsigned unit = number(frame,ui.gain ? 29 : 25,magnitude);
+    text(frame,unit,"dB");
     text(frame,55,ui.offset<0 ? "B-" : "B+");
-    number(frame,63,ui.offset<0 ? -ui.offset : ui.offset);
+    unsigned offset = ui.offset<0 ? -ui.offset : ui.offset;
+    number(frame,offset<10 ? 67 : 63,offset);
     text(frame,85,labels[rate]);
     if (ui.main_mix) text(frame,111,"MAIN");
     else text(frame,107,"TRACK");

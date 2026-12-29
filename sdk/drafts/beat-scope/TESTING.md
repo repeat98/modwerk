@@ -95,4 +95,15 @@ Host checks passed for all 73 levels, unity default, both endpoints,
 positive and negative symmetry, and the amplitude reference within a
 pixel. Rendered the longest header with both gain signs and both source
 labels. Generated assembly check, draft doctor and software procedure
-passed. The signed build has not yet been verified on hardware.
+passed. The signed build completed a three-second USB smoke test and
+a 120-second manual trial on 369c74e1. All 11 modules returned. No crash,
+stall, freeze or skipped track logged. The developer requested tighter
+track and consistent gain spacing.
+
+## Header spacing
+
+Build 5457ad660f761970e4e4c5f12ce25ab16d2d6b709506370dd7eb23159fb3f173.
+Host assertions checked adjacent track digits and one blank character
+between G and its value across all 73 settings. Inspected local renders at
+0, −6, +12 and −36 dB. Software procedure passed. This last display
+change has not run on the unit.

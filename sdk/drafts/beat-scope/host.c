@@ -18,6 +18,13 @@ int main(void) {
     for (int i=0;i<37;i++) beat_enc(0,-3);
     for (int db=-36;db<=36;db++) {
         assert(ui.gain==db);
+        u8 header[1024];
+        beat_draw(header);
+        assert(header[6*8+7] && !header[10*8+7]);
+        for (int x=20; x<25; x++) assert(!header[x*8+7]);
+        assert(header[25*8+7]);
+        int unit=25+4*(1+(db!=0)+(abs(db)>=10));
+        assert(header[unit*8+7] && header[(unit+4)*8+7]);
         for (int v=-32768;v<=32767;v+=257) {
             int y=clamp(36-(int)round(v*26.0*pow(10.0,db/20.0)/32768.0),10,62);
             assert(abs(height(v)-y)<=1);
