@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "pe-womp",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-29T22:42:00Z",
+  "imageSha256": "1a0f411dad256ec0689b778986791a5da507278d28984c0b8ccd3f07acb08542",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk base's voices development variant f88f4a32 + the pinned package sdk/imports/packages/pe-womp/pe-womp-0.1.0-experimental-os1.74.elemod alone, on stock OS 1.74, --version PW01",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "method": "RAM-booted over the development base's USB link (rytm_link.py ramboot, image crc 287a26d8); nothing written to the flash",
+    "screen": "rytm_link.py's 128x64 screen read at 3x, unmodified"
+  },
+  "conditions": "A scratch project's kit 1, PE WOMP on the LT track (set by the unit cases just before), sequencer stopped, GLOBAL > REMOTE CTRL on. Keys sent over the link (rytm_link.py steps).",
+  "captures": [
+    {
+      "path": "media/machine-list.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'w3000 +TRK LT -TRK w300 FUNC+SRC w700 png:machine-list.png' (the LT track; the list opens on the machine it plays)",
+      "sha256": "18a8d0a4a87ff4e876a11610f0c4baa1777725484589a084f7710cc3cdeafa84"
+    },
+    {
+      "path": "media/synth-page.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'NO w600 SRC w2800 png:synth-page.png' (right after the machine-list plan)",
+      "sha256": "fd0eb15b1ec19d68b2b3a74f923f7874194ecf8c586ae0ffcfe1babce00fc395"
+    }
+  ]
+}

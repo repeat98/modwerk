@@ -31,6 +31,12 @@
 
 Not tested: a soak. Nobody but the author has listened.
 
+## The pinned package on the unit (run by the agent, 29 December 2026)
+
+- `sdk/imports/packages/pe-womp/pe-womp-0.1.0-experimental-os1.74.elemod` (sha256 98041438…), built in the pinned toolchain (`scripts/build-elemod-isolated.sh` at 1b94c5f8c, then `scripts/package-elemod-recipe.mjs`). Linked alone on the voices development base f88f4a32 as PW01 (sha256 1a0f411d…). Its run section has the same crc as TB22's (b96b5acb), and the unit reported the same image crc (287a26d8). The package takes 11,888 bytes of the mod area (`ramSpare` 3,682,204 for the base alone, 3,670,316 with it).
+- `rytm_test.py unit cases/pe-womp --image PW01.syx`: all 12 cases pass.
+- The machine-list and SYNTH screenshots in `media/` were read from the unit running PW01 ([capture.json](media/capture.json)).
+
 ## Cost on the unit (measured by the agent, 29 December 2026)
 
 - TB21 RAM-booted on the same MKII, scratch project stopped. Every knob at its dearest (DEC, DEP, DLY, GLT, SNP and ATK 127). Hard notes every 250 ms for 20 s. The base's `mw_voice_meter` for slot 38 was read over the link (`mem`), and the whole unit's audio load with `rytm_link.py load`. The script is outside the repository.

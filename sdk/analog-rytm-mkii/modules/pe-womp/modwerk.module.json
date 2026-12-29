@@ -19,18 +19,19 @@
     "label": "PE WOMP",
     "family": "Machine",
     "summary": "PE WOMP: a bendy tom whose deep, round body swoops up and sags down on every hit, under a tom's attack of noise and a pitched tick, then the Rytm's own analog filter and AMP.",
-    "overview": "A digital tom built from nine decaying sines of a heavy drum skin, harmonic and struck soft, so the body is dark and round and closes like a wah as its overtones fade. On every hit its pitch swoops up and sags down (the womp): DEP sets how far (up 6 and down 10 semitones at 64, twice that at 127), GLT how fast (8 ms to 0.32 s up, always four times as long down). On top sits a tom's attack, a short band of noise and a pitched tick that drops an octave into place: ATK sets its level, SNP its tone. DLY holds the body back up to 200 ms after the attack. The voice then goes through the track's own analog filter, AMP and OVR.",
+    "overview": "A digital tom built from nine decaying sines of a heavy drum skin, harmonic and struck soft, so the body is dark and round and closes like a wah as its overtones fade. On every hit its pitch swoops up and sags down (the womp): DEP sets how far (up 6 and down 10 semitones at 64, twice that at 127), GLT how fast (8 ms to 0.32 s up, always four times as long down). On top sits a tom's attack, a short band of noise and a pitched tick that drops an octave into place: ATK sets its level, SNP its tone. DLY holds the body back up to 200 ms after the attack. The voice then goes through the track's own analog filter, AMP and OVR. About 5 % of the audio block per voice while it rings, measured on a MKII with every knob at its dearest.",
     "highlights": [
       "A deep, round tom body whose pitch swoops up and sags down on every hit.",
       "DEP and GLT: how far and how fast the womp bends.",
       "A tom's attack of noise and a pitched tick, its level and tone on ATK and SNP.",
-      "DLY: the body up to 200 ms after the attack."
+      "DLY: the body up to 200 ms after the attack.",
+      "About 5 % of the audio block per voice while it rings."
     ],
     "usage": [
-      "Select the LT track, press FUNC + SRC, choose PE WOMP and press YES. Play the pad: the default womp.",
-      "Turn DEP to 127 and GLT up to 100 for a long, deep swoop; DEP 0 for a plain tom.",
-      "Turn ATK up and SNP up for a sharper, brighter attack; ATK 0 leaves the body and a soft thud.",
-      "Set DLY to 60 for a flam between the attack and the body."
+      "Select the LT track, press FUNC + SRC, choose PE WOMP with the toms and press YES. Play the pad: the default womp.",
+      "Turn DEP to 127 and GLT to 100 for a long, deep swoop; DEP 0 for a plain tom.",
+      "Turn ATK and SNP up for a sharper, brighter attack; ATK 0 leaves the body and a soft thud.",
+      "Set DLY to 60: the attack, then the body a moment later, like a flam."
     ]
   },
   "access": {
@@ -40,7 +41,10 @@
       "Choose PE WOMP and press YES.",
       "On the SYNTH page: TUN, DEP, ATK, DEC, DLY, GLT, SNP and LEV."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/machine-list.png",
+      "media/synth-page.png"
+    ]
   },
   "controls": [],
   "compatibility": {
@@ -51,7 +55,9 @@
     "conflicts": [],
     "limitations": [
       "Built for OS 1.74 only, on the Modwerk base's digital voices.",
-      "Every knob is taken at the hit: turning one changes the next hit, not the one ringing."
+      "Every knob is taken at the hit: turning one changes the next hit, not the one ringing.",
+      "MT and HT share one voice, as on stock: PE WOMP on both plays one hit at a time.",
+      "A DLY longer than the time between two hits restarts the body's wait at each hit."
     ]
   },
   "platform": {
@@ -65,25 +71,54 @@
     ]
   },
   "resources": {
-    "memoryBytes": null,
+    "memoryBytes": 11888,
     "fastBytes": null,
     "load": {
-      "display": "Not measured on hardware yet",
-      "method": "unmeasured",
-      "conditions": "rytm-emu only (not hardware evidence): 8 voices with every knob at its dearest, 2.1 % of the audio block mean, 4.8 % at the dearest block (build TB21)."
+      "display": "About 5 % of the audio block per voice while it rings, 7 to 11 % at worst",
+      "method": "hardware",
+      "conditions": "The base's mw_voice_meter on one MKII, OS 1.74, build TB22 (the same run section as the pinned package's PW01, crc b96b5acb) RAM-booted, one voice on LT, every knob at its dearest, hard hits every 250 ms for 20 s: 4.78 % mean with DLY 127 (dearest block 7.27 %), 5.30 % with DLY 0 (dearest 10.83 %) (29 December 2026)."
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "sourceSha256": "1a0f411dad256ec0689b778986791a5da507278d28984c0b8ccd3f07acb08542",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-29",
+      "tester": "paulsso",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on paulsso's Analog Rytm MKII, OS 1.74, RAM-booted over the development link. PW01, whose sha256 this is, holds the pinned package (98041438) alone on a voices development base (f88f4a32): the 12 unit cases pass (select, tune, depth, glide, delay, decay, attack, snap, hold, level, velocity, retrigger); the machine-list and SYNTH screenshots. TB22, the same run section (crc b96b5acb): mw_voice_meter 4.78 % of the block mean with DLY 127 and 5.30 % with DLY 0, every knob at its dearest; the author's listening. TB21 (before two cost changes that keep the spectra): the author chose it from FUNC + SRC, saved a project, power-cycled and found it back after a fresh RAM boot.",
+      "limitations": [
+        "Ran from RAM on a development base with a USB test link, not the published base.",
+        "Not run: beside other digital voice machines in one set, a soak; the save and power cycle ran on TB21, not PW01."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: the fixed-point voice against the float model (tools/host_test.c, tools/compare.py). On the developer's MKII: played by ear from RAM (TB21). The test procedure has not been run yet."
+    "summary": "Host: the fixed-point voice against the float model (tools/host_test.c, tools/compare.py). On a MKII, the pinned package (PW01): the 12 unit cases pass; the developer's project save and power cycle bring it back (TB21); one voice costs about 5 % of a block (TB22, the same run section).",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Select the LT track, press FUNC + SRC, choose PE WOMP with the toms and press YES. Play the pad: the default womp.",
+          "Turn DEP to 127 and GLT to 100 for a long, deep swoop; DEP 0 for a plain tom.",
+          "Turn ATK and SNP up for a sharper, brighter attack; ATK 0 leaves the body and a soft thud.",
+          "Set DLY to 60: the attack, then the body a moment later, like a flam."
+        ]
+      },
+      "screenshots": [
+        "media/machine-list.png",
+        "media/synth-page.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -94,11 +129,43 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Pe Womp thumbnail",
-      "alt": "Placeholder thumbnail for Pe Womp",
+      "caption": "PE WOMP",
+      "alt": "The body's pitch over one hit: a short rise, then a four times longer sag below the note, for DEP 64 and DEP 127, and flat for DEP 0.",
       "credit": "paulsso",
       "license": "GPL-3.0-or-later",
-      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+      "source": "Original conceptual illustration in the shared signal-art style, drawn from the module's bend; not a device screenshot."
+    },
+    {
+      "path": "media/machine-list.png",
+      "kind": "screenshot",
+      "caption": "Select the LT track, press FUNC + SRC, choose PE WOMP with the toms and press YES.",
+      "alt": "The machine list over the SYNTH page: PE WOMP under the cursor in the tom section, above XT CLASSIC.",
+      "credit": "paulsso documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1a0f411dad256ec0689b778986791a5da507278d28984c0b8ccd3f07acb08542",
+        "setup": "A MKII running PW01: the Modwerk base's voices development variant f88f4a32 and the pinned pe-womp 0.1.0-experimental package (98041438), linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-page.png",
+      "kind": "screenshot",
+      "caption": "Play the pad for the default womp, then turn DEP and GLT for a deeper, slower swoop.",
+      "alt": "SYNTH page: TUN, DEP, ATK, DEC above, DLY, GLT, SNP, LEV below.",
+      "credit": "paulsso documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1a0f411dad256ec0689b778986791a5da507278d28984c0b8ccd3f07acb08542",
+        "setup": "A MKII running PW01: the Modwerk base's voices development variant f88f4a32 and the pinned pe-womp 0.1.0-experimental package (98041438), linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
     }
   ]
 }
