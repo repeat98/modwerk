@@ -8,7 +8,7 @@
 //   frame and DSP peak, and each figure's spread. --key-bus says whether the scene plays into the key bus a key-bus effect reads.
 //   --curve T1,T3,T6,T7 [--pick-pattern 2] [--measure-pattern 1] [--admission-pattern N] [--limit 125] [--write-costs]: what the longest frame gains with the module on
 //   1, 2, 3… of those empty tracks (machines) or their slots (effects), each picked on the empty pattern and read on the medium one
-//   (under MEDIUM_FLOOR with stock alone, it takes or grid-records one: mediumPattern),
+//   (under MEDIUM_FLOOR with stock alone, it takes or grid-records one, and clears the one it recorded at the end: mediumPattern),
 //   and the next-instance cost from it (curveFit: `first`, then `each`); it stops at the first skipped render or past --limit % (lower it
 //   for a run nobody watches: a frame interrupt past about 130 % can stop the DSP frames until a power cycle); --write saves it as the module's evidence/frame-cost.json, --write-costs into the base's own frame-costs-base.json;
 //   either regenerates frame-costs.json (as npm run modules:generate does), which admission charges.
@@ -164,7 +164,7 @@ export const trackMachineAt = (bank, part, track) => {
 }
 // The medium pattern --curve builds when the measure pattern reads under MEDIUM_FLOOR (owner, 7 December 2026; built by hand
 // that day it read 78.1 % of a frame with stock alone): a trig on steps 1, 5, 9 and 13 of T1 to T6, grid-recorded on an empty
-// pattern of the bank and left unsaved. A trig on a track with no sample loads the frame but makes no sound.
+// pattern of the bank, and cleared when the run ends (clearMedium), so that a later project save cannot keep it. A trig on a track with no sample loads the frame but makes no sound.
 export const MEDIUM_TRACKS = [1, 2, 3, 4, 5, 6], MEDIUM_STEPS = [1, 5, 9, 13]
 /** A pattern's eight trig masks (hex, as `mem` answers) -> how many trigs each track has. */
 export const trigCounts = masks => masks.map(hex => [...BigInt('0x' + (hex.replace(/[^0-9a-f]/gi, '') || '0')).toString(2)].filter(bit => bit === '1').length)
@@ -190,6 +190,19 @@ export async function mediumPattern({ send, masksOf, skip = [] }) {
   const counts = trigCounts(await masksOf(empty))
   if (!builtMedium(counts)) throw new Error(`pattern ${empty} took the wrong trigs (${counts.map((count, i) => `T${i + 1} ${count}`).join(', ')}; ${MEDIUM_STEPS.length} each on T1-T6 wanted). Look at the unit (REC may still be on), clear the pattern and run again`)
   return { pattern: empty, built: true }
+}
+/** Empties the pattern mediumPattern built: the same trigs toggled off. One that no longer holds exactly those is left alone,
+ *  since toggling would add trigs to it. Throws unless the pattern ends empty. */
+export async function clearMedium({ send, masksOf, pattern }) {
+  const counts = async () => trigCounts(await masksOf(pattern)), byHand = `clear pattern ${pattern} by hand, or reload the project without saving it`
+  if (!builtMedium(await counts())) throw new Error(`pattern ${pattern} no longer holds just the medium pattern's trigs, so they were left: ${byHand}`)
+  await send(`PATTERN+TRIG${pattern} w600`)
+  for (let tries = 0; (await counts())[0] !== MEDIUM_STEPS.length - 1; tries++) {
+    if (tries === 3) throw new Error(`grid recording did not take, so pattern ${pattern} still holds the medium pattern's trigs: ${byHand}`)
+    await send('REC w300 T1 w150 TRIG1 w150')
+  }
+  await send(MEDIUM_TRACKS.map(track => `T${track} w150 ` + MEDIUM_STEPS.filter(step => track > 1 || step > 1).map(step => 'TRIG' + step).join(' ')).join(' w150 ') + ' w150 REC w300')
+  if ((await counts()).some(count => count)) throw new Error(`pattern ${pattern} still holds trigs (REC may still be on): ${byHand}`)
 }
 /** Whether a machine pick took, from the track's machine (its type byte and signature, as hex) before and after it: it took
  *  when they changed and the type is FLEX or STATIC. Undefined when either could not be read. */
@@ -463,15 +476,31 @@ if (import.meta.filename === process.argv[1]) {
     if (!positionals.length) process.exit(0)
   }
   const results = []
+  // The medium pattern this run recorded is cleared however the run ends, except over a test that did not roll back
+  // (`testOpen`): the unit may show a dialog, and has to be recovered first.
+  const startPattern = args['measure-pattern']
+  let recorded, testOpen = false
+  const clearRecorded = async () => {
+    if (!recorded) return
+    try {
+      if (testOpen) throw new Error(`pattern ${recorded} keeps the medium pattern's trigs, as the test did not roll back: recover the unit, then clear the pattern by hand or reload the project without saving it`)
+      await send('STOP w500')
+      await clearMedium({ send, masksOf, pattern: recorded })
+      await send(`PATTERN+TRIG${startPattern} w600`)
+      console.log(`medium pattern: pattern ${recorded} cleared again`)
+    } catch (error) { console.error('not put back: ' + error.message); process.exitCode = 1 }
+  }
+  try {
   if (args.curve) await send(`PATTERN+TRIG${args['measure-pattern']} w600`) // the baseline on the pattern the curve is read on
   // A curve read under MEDIUM_FLOOR does not carry a release: on a lighter measure pattern, use or build the medium one.
   const stockAlone = args.curve ? (await measure()).frameMax : undefined
   if (stockAlone < MEDIUM_FLOOR) {
     const bank = 'ABCDEFGHIJKLMNOP'[parseInt((await send('mem:0x800065bd:1')).trim(), 16) & 15]
     const { pattern, built } = await mediumPattern({ send, masksOf, skip: [Number(args['pick-pattern'])] })
+    if (built) recorded = pattern
     await send(`PATTERN+TRIG${pattern} w600`)
     const now = (await measure()).frameMax, name = bank + String(pattern).padStart(2, '0')
-    const note = `${name} ${built ? 'grid-recorded as' : 'taken as'} the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), ${now} % with stock alone`
+    const note = `${name} ${built ? 'grid-recorded as' : 'taken as'} the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13), ${now} % with stock alone`
     console.log(`medium pattern: ${bank}${String(args['measure-pattern']).padStart(2, '0')} read ${stockAlone} % with stock alone, under ${MEDIUM_FLOOR} %; ${note}`)
     if (now < MEDIUM_FLOOR) throw new Error(`${name} reads ${now} % with stock alone, still under ${MEDIUM_FLOOR} %: give more of T1-T6 a sample, or pass --measure-pattern with a medium pattern (docs/TEST_PROCEDURE.md#a-test-bank)`)
     if (!args['admission-pattern']) admissionPattern = String(pattern)
@@ -488,6 +517,7 @@ if (import.meta.filename === process.argv[1]) {
     if (measuring) writeFileSync(costsFile, JSON.stringify(measuring))
     const device = (...rest) => spawn(process.execPath, [resolve(root, 'scripts/device.mjs'), ...rest, '--socket', args.share])
     const check = measuring ? device('test-set', packagePath, '--costs', costsFile, '--seconds', '600') : device('test', packagePath, '--seconds', '600')
+    testOpen = true
     let log = ''; check.stdout.on('data', chunk => { log += chunk }); check.stderr.on('data', chunk => { log += chunk })
     const ended = new Promise(done => check.on('exit', done))
     // A large package uploads for a minute: wait for the test or the test's own end, never cut an upload short
@@ -534,6 +564,7 @@ if (import.meta.filename === process.argv[1]) {
       await new Promise(done => recover.on('exit', done))
     }
     result.rolledBack = rolledBackIn(log) || Boolean(result.refused) // a refused module was never in
+    testOpen = !result.rolledBack
     // The measuring table outlives the rollback: offer the package once more with this checkout's table and roll it back a second later.
     if (measuring && /frame costs/.test(log)) {
       let back = ''; const again = device('test-set', packagePath, '--seconds', '1')
@@ -556,6 +587,7 @@ if (import.meta.filename === process.argv[1]) {
       (result.restore ? '; ' + result.restore : '') + (result.rolledBack ? '' : '; RESTORATION FAILED. Stop and check the unit.')))
     if (!result.rolledBack || result.restore || result.notPlayed) break // never go on over a unit left in a state nobody chose
   }
+  } finally { await clearRecorded() }
   if (args.out) writeFileSync(args.out, JSON.stringify({ base: args.base, scene: args.scene, inputs, seconds, readings, slot: args.slot, measuredAt, results }, null, 1) + '\n')
   if (args.curve) for (const problem of curveRunProblems(results, args.curve.split(',').length)) {
     console.error('curve FAILED: ' + problem)

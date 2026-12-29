@@ -1,5 +1,95 @@
 # TapeHead testing
 
+## 0.1.3-experimental: the same sound for fewer DSP cycles (26 Dec 2026)
+
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's
+cycle model. The older hardware reports below belong to 0.1.2 and 0.1.1.
+
+| | 0.1.2 | 0.1.3 |
+|---|---:|---:|
+| Executed instructions a sample, dearest block without a split | 274.1 | 100.5 |
+| The same with a trig split | 281.2 | 105.0 |
+| Cycles a sample in the chip model, dearest block with a split | 440.0 | 124.5 |
+| The same without a split | 425.5 | 116.2 |
+| Program words on each core | 422 | 153 |
+| State and scratch words an instance | 31 | 12 |
+
+The full record is [evidence/performance.json](evidence/performance.json). The
+model is `sdk/cycle-scan/interlock_scan.py`; the dearest blocks come from
+960 blocks of full-scale noise with fixed and moving knobs and splits at 0, 1,
+5, 8, 11 and 15. Without a split a block takes 100.1 to 100.5 instructions a
+sample, depending on COLOR. With one it takes 104.25 to 105.0 over all
+settings and split positions. For the package, 105 executed
+instructions are what to book:
+`npm run module:dev -- tapehead --build-only --cycles 105 --cycles-kind executed --state 12 --slots both --buffer 0`.
+Booked at 7/4 that is 184 cycles, and eight copies on a core 1,470 of 3,120.
+
+What changed:
+
+- One loop body renders the left channel's block, then the right one's. There
+  is no `bsr` and no branch inside it.
+- The parameters and constants are read with parallel moves, in order.
+- The min/max stages before the curves are gone. The accumulator's own limiter
+  clamps at the same bounds, so nothing after them changes.
+- The two knob polynomials run on registers instead of eleven staging words.
+
+`python3 verify.py`, all gates pass:
+
+```
+assembled 153 words; init P:2000 proc P:2006
+[PASS] the sample loop is straight-line, proc calls nothing
+[PASS] no mpysu anywhere []
+[PASS] COLOR 0: zero in, zero out
+[PASS] COLOR 1: zero in, zero out
+[PASS] COLOR 2: zero in, zero out
+[PASS] peak error vs the float JSFX <= 0.001 (JSFX units) worst 5.38e-04 at COLOR/DRIVE/TRIM/signal/level (0, 0, 0, 1000, 'hot')
+       meter: 100.5 instructions/sample (one instance, dsp_host)
+[PASS] COLOR 1 renders MEDIUM, not BRIGHT error vs MED 1.1e-05, vs BRGT 8.9e-02
+[PASS] stereo render == two mono renders, bit for bit
+[PASS] bit-identical to 0.1.2: 16 copies, 4000 frames each, splits 0..15, moving knobs, both cores
+[PASS] DRIVE 36 at AMP VOL 64 saturates like the JSFX at 0 dBFS THD module -11.0 dB, JSFX -11.1 dB
+all TAPEHEAD gates passed
+```
+
+- **Gate 1** named the two channel routines, which are gone. It now holds the
+  one sample loop to the same rule and `proc` to no call at all.
+- **Gate 8 is new.** It carries 0.1.2's arithmetic as an integer model and
+  compares sixteen copies in one run, eight on each core: split 0 to 15, full
+  scale, quarter scale, near silence, silence before the signal, knobs moving
+  every block to every 40th, junk in every r7 block. 0.1.2's own code passes
+  it, and a planted one-count error in a clamp constant fails it.
+- **Against 0.1.2's assembled code** in a composed image: `verify_ident.py`,
+  49 of 49 renders and the persistent state after every block identical, on
+  both payloads. Another 96 renders of 400 blocks with random signals, random
+  moving knobs and splits 0 to 15: identical.
+- **Eight copies on one core at once** render what each renders alone. Two
+  seconds of eight copies on each core in turn, every knob moving every block
+  and the write guard on: no stray write, no clobber.
+- **Instruction forms.** Every operation and every parallel move was looked up
+  in the OS's own DSP code and in the released modules' sources. All of them
+  are in one or the other. 24 whole pairs are new although both halves are
+  known. An emulator cannot prove those: a unit has to.
+
+`benchmark.py` (a composed image against SPRING REV) was not repeated.
+
+### Test procedure: tapehead 0.1.3-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `f73f948f7bceecde65ddd38ea1e0332dc5a4ea875d35fa6fba06a310e147839f`. `npm run test:procedure -- tapehead --package public/octatrack-modules/tapehead/0.1.3-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.3, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 33 % on T1-T4 and 42 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (grainbox and tapehead) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.2, two takes of each | closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame |
+| A Part set up with 0.1.2 and still in memory when 0.1.3 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.2; a power cycle with it installed; an MKI | not tested |
+
 ## 0.1.2-experimental: the input level (2 Oct 2026)
 
 Everything in this section is for 0.1.2. The sections after it are the 0.1.1
@@ -137,6 +227,8 @@ executed instructions, not hardware cycles):
 | init, per core | 24 | 24 | 380 |
 
 ### OT UI captures
+
+History: these were the pictures up to 0.1.2. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
 
 `scripts/capture-module-ui.py` with 0.1.1's plan (`media/capture.json`) on
 `ot_emu` SHA-256 `2360ffb2…5115` (built from `tools/emu/ot_emu`, pinned
@@ -401,6 +493,8 @@ Memory:
 
 ## OT UI capture evidence
 
+History: these were the pictures up to 0.1.2. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
+
 `scripts/capture-module-ui.py` on `ot_emu` (SHA-256 the exact hash in `media/capture.json`, built
 from `tools/emu/ot_emu` with the pinned `vendor/mc68k`), MKII panel, empty
 scratch card, transport stopped, the image above. Plan and hashes:
@@ -426,7 +520,7 @@ See [the actual report](evidence/hardware.md), [worst-case code-cycle model](evi
 [exact memory inventory](evidence/memory.md) and [reproduced full benchmark](evidence/benchmark.md).
 The static model prices eight inserts per core, including split/reselection
 overhead; it is not a chip wall-clock measurement or a hardware maximum-load pass.
-Fresh actual monochrome LCD captures were reviewed in the MKII emulator.
+Fresh actual monochrome LCD captures were reviewed in the MKII emulator (0.1.2).
 
 The algorithm is the **JClones VladG TapeHead clone**, pinned to JSFXClones
 `88a1503d668c378ced4c166e772378272f3b72ea`, [original JSFX](https://github.com/JClones/JSFXClones/blob/88a1503d668c378ced4c166e772378272f3b72ea/jsfx/JClones_TapeHead.jsfx).

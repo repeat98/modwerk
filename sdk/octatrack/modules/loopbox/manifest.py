@@ -8,7 +8,8 @@ many times a loop cycles in a chunk, MIX how far a loop replaces the track (dry 
 alone at 127). Timing follows the tempo word only: slices are free-running at the tempo, not locked to the
 pattern's steps or swing.
 
-verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. The test procedure passed on the author's MKII (TESTING.md).
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. The test procedure passed on the author's MKII
+with 0.1.1; 0.1.2 is not tested on a unit (TESTING.md).
 """
 import importlib.util
 import pathlib
@@ -30,7 +31,7 @@ MODULE = Module(
     doc="Micro-loop effect on FX2: LAYER, DUB, SLIDE loops of the track at the tempo.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="verify.py bit-exact against reference.py in dsp_host; test procedure steps 1-11 on the author's MKII (TESTING.md)",
+    proof_note="verify.py bit-exact against reference.py in dsp_host; 0.1.1's test procedure steps 1-11 on the author's MKII, 0.1.2 not on a unit (TESTING.md)",
 
     menu=MenuEntry(
         fx2_id=0x0a,

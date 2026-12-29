@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "gloaming",
+  "moduleVersion": "1.2.0",
+  "imageSha256": "e81f4287d57e73ef58fd2420965967dd08c0fcb7088f71dd2314f02b2e801225",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/gloaming-screen.png",
+      "sha256": "76b2630a48ec3d1c2311a658e170270d4447e9b30b87b810183cbe2fa488d649",
+      "plan": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and Gloaming alone in the patch at its defaults, page 1."
+    }
+  ]
+}

@@ -11,7 +11,7 @@ a message the Octatrack has nothing to do with) through scripts/octatrack-midi-b
   saved copy (device:test refuses otherwise);
 - with --pick-pattern, the unit is on that pattern or on one with room: device:test picks the module on the pattern the
   unit is on, and on a pattern with trigs on all eight tracks admission refused it (CPU FULL, 25 November 2026);
-- with --midi, the MIDI bridge the soak sends through answers and can send;
+- with --midi, the MIDI bridge the soak sends through answers and can send, and the project receives program changes;
 - with --soak-bank, the unit is on a bank a program change reaches (A to H), since the soak takes that bank's patterns.
 Prints one line a problem with its fix (`preflight: ...`) and exits 1, or `preflight: ready` and exits 0.
 npm run test:procedure runs it before step 1 and again when its unit turn starts (docs/TEST_PROCEDURE.md)."""
@@ -24,6 +24,7 @@ _spec.loader.exec_module(qualify)
 
 CURRENT = 0x800065bd  # the bank and pattern the unit is on, 0-based (octatrack-qualify.py, the soak's health)
 ARR_MODE = 0x460d1aec  # non-zero in arranger mode, which FUNC + PATTERN switches (smart_reload.c, songbook.c)
+PROG_CH_RECV = 0x8000002b  # 1 with PROJECT > MIDI > SYNC, PROG CH RECV on, else 0 (read while toggling it in ot_emu, 28 December 2026)
 PATTERN, TRACK = 0x8ed8, 0x91a  # a pattern of the current bank and a track's 8-byte trig mask in it (octatrack-price.mjs)
 ROOM = 6  # the medium pattern a release must be admitted on has trigs on six tracks (docs/TEST_PROCEDURE.md, step 9)
 TUNE_REQUEST = 'f6'
@@ -45,9 +46,10 @@ def pattern_problem(bank, pattern, tracks, pick):
             'at most %d tracks' % (pattern_name(bank, pattern), len(tracks), pick, ROOM))
 
 
-def unit_problems(pick=None, soak_bank=False):
+def unit_problems(pick=None, soak_bank=False, soak=False):
     """The session's state, arranger mode, Part and pattern -> problems. Only reads (state, mem). With soak_bank, the soak
-    sends program changes to patterns 1 to 4 of the bank the unit is on, and a program change reaches banks A to H only."""
+    sends program changes to patterns 1 to 4 of the bank the unit is on, and a program change reaches banks A to H only. With soak,
+    the project must receive program changes: one that does not ignores them without an error."""
     try:
         state = qualify.send('state')
     except OSError as e:
@@ -75,6 +77,9 @@ def unit_problems(pick=None, soak_bank=False):
         problems.append('Part %d of bank %s differs from its saved copy in %d byte(s), and device:test refuses such a Part: go to a bank '
                         'and Part whose working copy equals its saved one (docs/OCTATRACK_DRIVING.md, The rules), or `npm run device -- '
                         'do reload` if its changes may go.%s' % (part + 1, 'ABCDEFGHIJKLMNOP'[bank], len(differ), hint))
+    if soak and not qualify.mem(PROG_CH_RECV, 1)[0]:
+        problems.append('the project ignores program changes, so the soak (step 8) would never change the pattern: in PROJECT > MIDI > '
+                        'SYNC switch on RECV under PROG CH, and RECV under TRANSP for its START and STOP')
     if soak_bank and bank >= 8:
         problems.append('the unit is on bank %s, and the soak (step 8) selects patterns of the bank it starts on by program change, '
                         'which reaches banks A to H only (programs 0-127): go to a test bank from B to H, or pass --soak-programs '
@@ -114,7 +119,7 @@ def main():
     ap.add_argument('--soak-bank', action='store_true', help='the soak takes its programs from the bank the unit is on: refuse banks I to P')
     ap.add_argument('--midi', metavar='HOST:PORT', help='the MIDI bridge the soak sends through (octatrack-soak.mjs --midi)')
     args = ap.parse_args()
-    problems = unit_problems(args.pick_pattern, args.soak_bank)
+    problems = unit_problems(args.pick_pattern, args.soak_bank, bool(args.midi))
     if args.midi: problems += [p for p in [midi_problem(args.midi)] if p]
     for problem in problems: print('preflight: ' + problem, flush=True)
     if not problems: print('preflight: ready', flush=True)

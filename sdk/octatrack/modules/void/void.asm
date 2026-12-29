@@ -1,14 +1,14 @@
 ; ---------------------------------------------------------------------------
 ; VOID -- SCRAPE insert (FEED start: one-sample sat loop).
 ;
-; Insert: x:(r0)/x:(r0+n0) in place, knobs r6, state r7. No bus, no buffers.
+; Insert: x:(r0)/x:(r0+1) in place, knobs r6, state r7. No bus, no buffers.
 ; Stages: white → HPF/COLR → FDBK+DRV (noise only) → AM → WID → BAL vs dry
 ; Law: modules/void/void_ref.py
 ;
 ; BAL = this track ↔ noise always (TRCK never replaces the dry source).
-; SETUP SRC ($d companion): LFO, TRCK, AB, CD. TRCK follows this track.
-; AB/CD follow physical input pair peaks. EXT ($e knob) blends that pair
-; into the clean side before BAL. Quiet input closes the noise gate.
+; SETUP SRC ($d companion): LFO, TRCK. TRCK follows this track; quiet input
+; closes the noise gate. AB, CD, EXT and the physical input tap need a later
+; base feature: their code is in upstream/modules/void/void.asm.
 ; Law: noise' = FDBK+DRV(noise);  noise'' = noise'·uni  (AM depth always full)
 ;       WID stereoizes noise'';  wet = (1−BAL)·dry + BAL·noise''.
 ;       Dry never AM/DRV/FDBK'd — BAL=0 is always exact dry.
@@ -17,619 +17,404 @@
 ;   continuous at 0→1, balanced, mono sum keeps mid (LFO AM stays audible).
 ;   Mid keeps the FDBK loop.
 ;
-; P table (ptable literal): RATE +0, HPF +129, COLOR +258 (129 words each).
+; Every stage runs over the whole block (at most 16 frames) in three scratch
+; buffers of the instance block; only the FDBK loop goes sample by sample.
 ;
-; r7: $00 phase $01 noise LCG
-;     $02 HPF mid  $03 HPF side  $04 COLR mid  $05 COLR side
-;     $06 fbL   $07 fbR   (FDBK on mid only; both kept in step when mono)
-;     $0c dcL   $0d dcR   (feedback DC tracker — high FDBK+DRV otherwise rails)
-;     $10..$19 block knobs/flags ($16 = BAL)
-;     $1b source (0=LFO, 1=TRCK, 2=AB, 3=CD)
-;     $1e key uni (smoothed peak)  $1f env one-pole state
-;     $2a host track (abs 0..7)  $2b host-mute one-pole (TRCK only)
-;     $2d input pair pointer  $2f EXT weight  $30..$31 input scratch
-;     $20 nL after AM/width  $21 nR after AM/width  $22 dryL  $23 dryR
-;     $24 scratch (u / pre-HP / m)
-;     $25 noise sample / sqr osc (reused after src)
-;     $26 uni / sin  $27 saw / u park  $28 driven mid
-;     $2e LCG2 (side)  $37 WID (Q23)
-;     $40..$4f RESERVED for FEED delay (kept zero)
+; P table (ptable literal): RATE +0, HPF +$81, COLOR +$102, ATTACK +$183,
+;   RELEASE +$204 (129 words each).
+;
+; r7: $00 phase  $01 noise LCG  $02 HPF mid  $03 COLR mid
+;     $04 LCG2 (side)  $05 HPF side  $06 COLR side
+;     $07 dc (feedback DC tracker — high FDBK+DRV otherwise rails)
+;     $08 its coefficient  $09 FDBK  $0a last − dc (what FDBK multiplies)
+;     $0b env one-pole state  $0c g = WID/2
+;     $0d, $1e, $2f slack a loop's first store lands in ($0d: 0.5 for the sine)
+;     $0e..$1d mid  $1f..$2e side  $30..$3f AM gain
+;     $40 HPF coefficient  $41 COLR coefficient  $43 table base
 ;
 ; CYCLES_FORWARD_BRANCHES
 ; ---------------------------------------------------------------------------
 
 init:
+        move    #>$ffffff,m5            ; the clear steps linearly, whatever ran before
         move    r7,r5
         clr     a
-        do      #$50,>norep_vd_zi
+        do      #$c,>vdi_z
         move    a,x:(r5)+
-norep_vd_zi:
+vdi_z:
         move    #>$2a5f31,x0
         move    x0,x:(r7+$01)
-        move    #>$5f1a2b,x0            ; side LCG (≠ mid)
-        move    x0,x:(r7+$2e)
+        move    #>$5f1a2b,x0            ; side LCG (not mid's)
+        move    x0,x:(r7+$04)
         rts
 
 proc:
-        move    #>$ffffff,m5
-        move    #>$fab1e0,r4
-; BAL: kn<<16; kn=127 → exact 1.0 (pure noise, no dry floor)
-        move    x:(r6+$0),a
-        and     #>$7f0000,a
-        move    #$7f,x0                  ; (short immediate: bits 23-16)
-        cmp     x0,a
-        move    #>$7fffff,x0
-        teq     x0,a
-        move    a,x:(r7+$16)            ; BAL: 0 = full input, 127 = full noise
-        move    r4,r5
-        move    x:(r6+$1),a
-        and     #>$7f0000,a             ; LFO-word trap: ignore low bits
+        move    #>$ffffff,x0            ; r1..r5 step linearly, whatever ran before
+        move    x0,m1
+        move    x0,m2
+        move    x0,m3
+        move    x0,m4
+        move    x0,m5
+        move    #>$fab1e0,x1
+        move    x1,x:(r7+$43)
+        move    x:(r6+$3),a             ; HPF page1 $3; table +$81 (the shifts drop the LFO's low bits)
         asr     #$10,a,a
-        move    a1,x:(r7+$39)           ; RATE is REL when SRC=TRCK
-        move    a1,n5
-        move    (r5)+n5
-        move    p:(r5),x0
-        move    x0,x:(r7+$10)            ; RATE step
-        move    r4,r5
-        move    x:(r7+$39),a
-        add     #>$000204,a
-        move    a1,n5
-        move    (r5)+n5
-        move    p:(r5),x0
-        move    x0,x:(r7+$39)           ; release coefficient
-; COLR page1 $2: kn; 127 → open flag; table +258
-        move    x:(r6+$2),a
-        and     #>$7f0000,a
-        asr     #$10,a,a
-        move    #0,b
-        move    #>$00007f,x0
-        cmp     x0,a
-        move    #>$000001,y0
-        teq     y0,b
-        move    b,x:(r7+$18)
-        move    r4,r5
-        move    #>$000102,n5
-        move    (r5)+n5
-        move    a1,n5
-        move    (r5)+n5
-        move    p:(r5),x0
-        move    x0,x:(r7+$15)
-; HPF page1 $3: 0 = bypass; table +129
-        move    x:(r6+$3),a
-        and     #>$7f0000,a
-        asr     #$10,a,a
-        move    #0,b
-        tst     a
-        move    #>$000001,y0
-        tne     y0,b
-        move    b,x:(r7+$19)
-        move    r4,r5
-        move    #>$000081,n5
-        move    (r5)+n5
-        move    a1,n5
-        move    (r5)+n5
-        move    p:(r5),x0
-        move    x0,x:(r7+$14)
-        move    x:(r6+$4),a
-        and     #>$7f0000,a
-        move    a,x:(r7+$13)            ; DRV
-        move    x:(r6+$5),a
-        and     #>$7f0000,a
-        move    a,x:(r7+$12)            ; FDBK
-; MODE = $c knob (SETUP); AM depth always full ($11 = 1.0)
-        move    x:(r6+$c),a
-        and     #>$7f0000,a
-        asr     #$10,a,a
-        move    #>$000002,x0
-        cmp     x0,a
-        move    #0,y0
-        tgt     y0,a
-        move    a,x:(r7+$17)            ; MODE
-; SETUP companion knob: ATK at $c.
-        move    x:(r6+$c),a
-        and     #>$007f00,a
-        asr     #$8,a,a
-        move    r4,r5
-        add     #>$000183,a
-        move    a1,n5
-        move    (r5)+n5
-        move    p:(r5),x0
-        move    x0,x:(r7+$38)
-        move    #>$7fffff,a
-        move    a,x:(r7+$11)
-; WID = $d knob; SRC = $d companion
-        move    x:(r6+$d),a
-        and     #>$7f0000,a
-        move    #$7f,x0                  ; (short immediate: bits 23-16)
-        cmp     x0,a
-        move    #>$7fffff,x0
-        teq     x0,a
-        move    a,x:(r7+$37)            ; WID
-        move    x:(r6+$d),a
-        and     #>$007f00,a             ; SRC companion
-        asr     #$8,a,a
-        move    a,x:(r7+$1b)            ; use_trck (0=LFO, 1=TRCK)
-; host absolute track for TRCK gate (x:$420, or harness FX2 slot when $420 is 0)
-        move    #0,a
-        move    r7,b
-        move    #>$6500,x0
-        cmp     x0,b
-        move    #>$000001,y0
-        teq     y0,a
-        move    #>$6800,x0
-        cmp     x0,b
-        move    #>$000002,y0
-        teq     y0,a
-        move    #>$6b00,x0
-        cmp     x0,b
-        move    #>$000003,y0
-        teq     y0,a
-        move    x:>$420,b
-        tst     b
-        bne     vd_hst_set
-        move    a,b
-        tst     b
-        bne     vd_hst_set
-        clr     b
-vd_hst_set:
-        move    b,x:(r7+$2a)
-; EXT blends the track with AB/CD before BAL blends in noise.
-        move    x:(r6+$e),a
-        and     #>$7f0000,a
-        move    #>$7f0000,x0
-        cmp     x0,a
-        move    #>$7fffff,x0
-        teq     x0,a
-        move    a,x:(r7+$2f)
-        move    x:(r7+$1b),a
-        move    #>$000002,x0
-        cmp     x0,a
-        beq     vdi_pairptr
-        move    #>$000003,x0
-        cmp     x0,a
-        bne     vdi_noptr
-        move    #>$37e80,a
-        bra     vdi_ptrset
-vdi_pairptr:
-        move    #>$37e82,a
-vdi_ptrset:
-        move    a,x:(r7+$2d)
-vdi_noptr:
-        move    #$1,n0
-
-        do      n7,>vd_end
-        move    x:(r0),a
-        move    a,x:(r7+$22)
-        move    x:(r0+n0),a
-        move    a,x:(r7+$23)
-; For AB/CD, blend the track and selected input as BAL's dry source.
-        move    x:(r7+$1b),a
-        move    #>$000002,x0
-        cmp     x0,a
-        beq     vdi_drypair
-        move    #>$000003,x0
-        cmp     x0,a
-        bne     vdi_drydone
-vdi_drypair:
-        move    x:(r7+$2d),r5
-        move    x:(r5)+,a
-        move    a,x:(r7+$30)
-        move    x:(r5)+,a
-        move    a,x:(r7+$31)
-        lua     (r5+$2),r5
-        move    r5,x:(r7+$2d)
-        move    x:(r7+$2f),y1
-        move    x:(r7+$22),b
-        move    x:(r7+$30),a
-        sub     b,a
-        asr     a                       ; halve: pair − dry spans ±2
-        move    a,x0
-        mpy     x0,y1,a
-        asl     a
-        add     b,a
-        move    a,x:(r7+$22)
-        move    x:(r7+$23),b
-        move    x:(r7+$31),a
-        sub     b,a
-        asr     a                       ; halve: pair − dry spans ±2
-        move    a,x0
-        mpy     x0,y1,a
-        asl     a
-        add     b,a
-        move    a,x:(r7+$23)
-vdi_drydone:
-; Input AM: track peak when SRC≠LFO. AB/CD peak paths deferred (LFO|TRCK surface).
-        move    x:(r7+$1b),a
-        tst     a
-        beq     vd_have_in              ; LFO: no input envelope
-vdi_self:
-        move    x:(r7+$22),a
-        move    x:(r7+$23),b
-        add     a,b
-        asr     #$1,b,b
-        move    b,a
-        abs     a
-vdi_target:
-        move    x:(r7+$1f),b            ; env one-pole
-        sub     b,a
-        move    a,x0
-        move    x:(r7+$38),y1           ; attack when target rises
-        tst     a
-        bge     vd_env_coef
-        move    x:(r7+$39),y1           ; release when target falls
-vd_env_coef:
-        mpy     x0,y1,a
-        add     b,a
-        move    a,x:(r7+$1f)
-        move    a,x:(r7+$1e)
-vd_have_in:
-; white LCG -> $25 at -6 dB (shape with COLR/HPF only)
-        move    x:(r7+$01),x0
-        move    #>$19660d,y1
-        mpy     x0,y1,b
-        asr     b
-        move    b0,x0
-        move    x0,b
-        add     #>$6ef35f,b
-        move    b1,x:(r7+$01)
-        move    b1,a
-        asr     #$1,a,a                 ; × 1/2
-        move    a,x0
-        move    x0,x:(r7+$25)
-; HPF + COLR on mid ($02/$04); side uses $03/$05 under WID.
-        move    x0,x1                   ; the word just stored, from its register
-        move    x1,x:(r7+$24)
-        move    x:(r7+$14),y0
-        move    x:(r7+$02),b
-        move    x1,a
-        sub     b,a
-        move    a,x0
-        mpy     y0,x0,a
-        add     b,a
-        move    a,x:(r7+$02)
-        move    x1,b
-        sub     a,b
-        move    b,a
-        move    x:(r7+$19),b
-        tst     b
-        move    x:(r7+$24),x0
-        teq     x0,a
-        move    a,x:(r7+$25)
-; LP (forward skip when COLOR open)
-        move    x:(r7+$18),a
-        tst     a
-        bne     vd_nz_open
-        move    x:(r7+$15),y0
-        move    x:(r7+$25),x1
-        move    x:(r7+$04),b
-        move    x1,a
-        sub     b,a
-        move    a,x0
-        mpy     y0,x0,a
-        add     b,a
-        move    a,x:(r7+$04)
-        move    a,x:(r7+$25)
-vd_nz_open:
-        move    x:(r7+$18),a
-        tst     a
-        beq     vd_nz_drv               ; closed → LP already wrote $04
-        move    x:(r7+$25),x0
-        move    x0,x:(r7+$04)
-vd_nz_drv:
-; FDBK + DRV on mono noise only (dry stays clean through BAL)
-        move    x:(r7+$12),y0           ; FDBK
-        move    x:(r7+$06),a
-        move    x:(r7+$0c),x1
-        sub     x1,a
-        move    a,x1
-        mpy     x1,y0,a
-        move    x:(r7+$25),b
-        add     b,a                     ; noise + FDBK·(last−dc)
-        move    a,x:(r7+$24)            ; pre-DRV noise
-        move    x:(r7+$13),x0           ; DRV
-        move    a,x1
-        mpy     x1,x0,a
-        move    a,y1
-        asl     #$1,a,a
-        add     y1,a
-        add     x1,a                    ; u
-        move    #>$7fffff,x0
-        cmp     x0,a
-        tgt     x0,a
-        move    #$80,x0                  ; (short immediate: bits 23-16)
-        cmp     x0,a
-        tlt     x0,a
-        move    a,x:(r7+$27)            ; park u
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,y1
-        move    #>$2aaaaa,x0
-        mpy     x0,y1,a                 ; u^3/3
-        move    x:(r7+$27),b
-        sub     a,b                     ; soft
-        move    b,a
-        move    x:(r7+$24),b
-        sub     b,a                     ; soft − noise
-        move    a,x0
-        move    x:(r7+$13),y1
-        mpy     x0,y1,a
-        add     b,a                     ; noise + d·(soft−noise)
-        move    a,x:(r7+$25)
-        move    a,x:(r7+$06)
-        move    a,x:(r7+$07)            ; keep R fb in step (mono noise)
-        move    x:(r7+$0c),b
-        sub     b,a
-        move    a,x0
-        move    #>$028f5c,y1
-        mpy     x0,y1,a
-        add     b,a
-        move    a,x:(r7+$0c)
-        move    a,x:(r7+$0d)
-        move    x:(r7+$25),x0
-        move    x0,x:(r7+$28)            ; park driven mid
-; AM modulator → apply to noise only (dry never gated). Forward skips only.
-; Input sources use the envelope; LFO skips this block.
-        move    x:(r7+$1b),a
-        tst     a
-        beq     vd_am_lfo               ; LFO skips input envelope
-        move    x:(r7+$1e),a
-        move    x:(r7+$17),b
-        tst     b
-        beq     vd_key_shape_done
-; MODEFORK_BEGIN -- KEY shape: SOFT vs HARD (mutually exclusive)
-        move    #>$000001,x0
-        cmp     x0,b
-        bne     vd_key_hard
-; MODEFORK_MID -- alternative 1: SOFT
-        move    a,x0
-        move    #>$7fffff,b
-        sub     a,b                     ; 1 − level
-        move    b,y1
-        mpy     x0,y1,b                 ; level · (1 − level)
-        add     b,a                     ; SOFT: 2u − u²
-        bra     vd_key_shape_done
-; MODEFORK_MID -- alternative 2: HARD
-vd_key_hard:
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,a                 ; HARD: u²
-; MODEFORK_END
-vd_key_shape_done:
-        move    a,x:(r7+$26)            ; park uni'
-vd_am_lfo:
-        move    x:(r7+$1b),a
-        tst     a
-        bne     vd_am_apply             ; nbr → skip LFO osc
-        move    x:(r7+$00),a
-        move    x:(r7+$10),x0
-        add     x0,a
-        move    a1,x:(r7+$00)
-        move    a1,x0
-        move    x0,x:(r7+$27)           ; SAW
-        move    x0,a
-        tst     a
-        move    #>$7fffff,a
-        move    #$80,b                   ; (short immediate: bits 23-16)
-        tlt     b,a
-        move    a,x:(r7+$25)            ; SQR scratch
-        move    x0,a
-        abs     a
-        move    #$80,b                   ; (short immediate: bits 23-16)
-        add     b,a
-        neg     a
-        move    a,y1
-        mpy     x0,y1,a
-        asl     #$2,a,a
-        move    a,x:(r7+$26)            ; SIN → will become uni park
-        move    x:(r7+$27),a
-        move    x:(r7+$17),b
-        tst     b
-        move    x:(r7+$26),x0
-        teq     x0,a
-        move    #>$000001,x1
-        cmp     x1,b
-        move    x:(r7+$25),x0
-        teq     x0,a
-        asr     #$1,a,a
-        add     #>$400000,a
-        move    a,x:(r7+$26)            ; uni
-vd_am_apply:
-; noise'' mid = noise' · ((1−DPTH)+DPTH·uni)  — dry untouched
-        move    x:(r7+$26),b            ; uni
-        move    x:(r7+$11),x0           ; DPTH
-        move    #>$7fffff,a
-        sub     x0,a
-        move    b,y0
-        mpy     y0,x0,b
-        add     b,a
-        move    a,y0                    ; AM gain (also used for ch2)
-        move    x:(r7+$28),x1           ; driven mid
-        mpy     x1,y0,a
-        move    a,x:(r7+$20)            ; nL
-        move    y0,x:(r7+$26)           ; park gain
-        move    x:(r7+$37),a            ; WID
-        tst     a
-        beq     vd_wid0                 ; 0 → exact mono (nR := nL)
-; side: white → HPF($03) → COLR($05) → DRV (no FDBK) → same AM
-        move    x:(r7+$2e),x0
-        move    #>$19660d,y1
-        mpy     x0,y1,b
-        asr     b
-        move    b0,x0
-        move    x0,b
-        add     #>$6ef35f,b
-        move    b1,x:(r7+$2e)
-        move    b1,a
-        asr     #$1,a,a                 ; white2 @ -6 dB
-        move    a,x1
-        move    x1,x:(r7+$24)
-        move    x:(r7+$14),y0
-        move    x:(r7+$03),b
-        move    x1,a
-        sub     b,a
-        move    a,x0
-        mpy     y0,x0,a
-        add     b,a
-        move    a,x:(r7+$03)
-        move    x1,b
-        sub     a,b
-        move    b,a
-        move    x:(r7+$19),b
-        tst     b
-        move    x:(r7+$24),x0
-        teq     x0,a
-        move    a,x:(r7+$25)
-        move    x:(r7+$18),a
-        tst     a
-        bne     vd_side_open
-        move    x:(r7+$15),y0
-        move    x:(r7+$25),x1
-        move    x:(r7+$05),b
-        move    x1,a
-        sub     b,a
-        move    a,x0
-        mpy     y0,x0,a
-        add     b,a
-        move    a,x:(r7+$05)
-        move    a,x:(r7+$25)
-vd_side_open:
-        move    x:(r7+$18),a
-        tst     a
-        beq     vd_side_drv
-        move    x:(r7+$25),x0
-        move    x0,x:(r7+$05)
-vd_side_drv:
-        move    x:(r7+$25),a
-        move    a,x:(r7+$24)            ; pre-DRV side (no FDBK)
-        move    x:(r7+$13),x0
-        move    a,x1
-        mpy     x1,x0,a
-        move    a,y1
-        asl     #$1,a,a
-        add     y1,a
+        add     #>$000081,a
+        move    x:(r6+$2),b             ; COLR page1 $2; table +$102
         add     x1,a
+        asr     #$10,b,b
+        move    a1,r2
+        add     #>$000102,b
+        add     x1,b
+        lua     (r7+$0e),r3
+        move    b1,r5
+        move    p:(r2),x0
+        move    x0,x:(r7+$40)
+        lua     (r7+$01),r2
+        move    p:(r5),x0
+        move    x0,x:(r7+$41)
+        bsr     vd_noise                ; mid
+; WID = $d knob: 0 = mono; kn=127 → exact 1.0; g = w/2
+        move    x:(r6+$d),a
+        move    #$7f,x0
+        and     x0,a
+        cmp     x0,a
         move    #>$7fffff,x0
-        cmp     x0,a
-        tgt     x0,a
-        move    #$80,x0                  ; (short immediate: bits 23-16)
-        cmp     x0,a
-        tlt     x0,a
-        move    a,x:(r7+$27)
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,a
+        teq     x0,a
+        asr     a
+        move    x:(r6+$4),b
+        move    a,x:(r7+$0c)
+        move    #$7f,x0
+        and     x0,b
+        tst     a
+        move    b,y0                    ; DRV, kept in y0 to the end of the mid loop
+        beq     vd_mid                  ; g = 0: the side buffer's content does not matter
+        move    b,x:(r7+$2f)            ; DRV parked in the AM buffer's slack
+        lua     (r7+$04),r2
+        lua     (r7+$1f),r3
+        bsr     vd_noise                ; side
+; side: DRV, no FDBK.  u = p + 3pd clipped, soft = u − u^3/3, driven = p + d·(soft − p)
+        move    x:(r7+$2f),y0
+        lua     (r3-$1),r4
+        move    #>$2aaaaa,x1
+        move    x:(r3)+,x0
+        do      n7,>vd_sdz
+        mpy     y0,x0,a
+        tfr     x0,b        b,x:(r4)+
+        mac     y0,x0,a     a,y1
+        add     b,a
+        add     y1,a
+        move    a,x0                    ; the limiter clips u
+        mpy     x0,x0,a
         move    a,y1
         mpy     x0,y1,a
-        move    a,y1
-        move    #>$2aaaaa,x0
-        mpy     x0,y1,a
-        move    x:(r7+$27),b
-        sub     a,b
-        move    b,a
-        move    x:(r7+$24),b
+        tfr     x0,a        a,y1
+        mac     -y1,x1,a
         sub     b,a
         move    a,x0
-        move    x:(r7+$13),y1
-        mpy     x0,y1,a
-        add     b,a                     ; driven side
-        move    a,x1
-        move    x:(r7+$26),y0           ; AM gain
-        mpy     x1,y0,a                 ; side after AM
-; L=mid+(w/2)·side, R=mid−(w/2)·side  (mono keeps mid+LFO; w=0 → L=R=mid)
-        move    x:(r7+$37),b            ; w
-        asr     #$1,b,b                 ; g = w/2
-        move    b,y1
-        move    a,x0                    ; side
-        mpy     x0,y1,a                 ; g·side
-        move    a,y1
-        move    x:(r7+$20),b            ; mid
-        move    b,a
+        mac     y0,x0,b     x:(r3)+,x0
+vd_sdz:
+        move    b,x:(r4)
+vd_mid:
+; mid: FDBK + DRV on mono noise only (dry stays clean through BAL), one sample at a time:
+; p = noise + FDBK·(last − dc), the same DRV, then dc follows the driven sample
+        move    x:(r6+$5),a
+        move    #$7f,x0
+        and     x0,a
+        move    #>$028f5c,x1
+        move    x1,x:(r7+$08)
+        move    a,x:(r7+$09)
+        move    a,x0                    ; FDBK
+        lua     (r7+$07),r3
+        lua     (r7+$0e),r4
+        move    #$2,n3
+        lua     (r7+$0f),r5
+        move    #>$2aaaaa,x1
+        move    x:(r7+$0a),y1
+        move    x:(r4),b
+        do      n7,>vd_mdz
+        mac     x0,y1,b
+        move    b,x0                    ; pre-DRV noise
+        mpy     y0,x0,a
+        tfr     x0,b
+        mac     y0,x0,a     a,y1
+        add     b,a
         add     y1,a
-        move    a,x:(r7+$20)            ; outL
-        move    b,a
-        sub     y1,a
-        move    a,x:(r7+$21)            ; outR
-        move    x:(r7+$37),a
+        move    a,x0
+        mpy     x0,x0,a
+        move    a,y1
+        mpy     x0,y1,a
+        tfr     x0,a        a,y1
+        mac     -y1,x1,a
+        sub     b,a
+        move    a,x0
+        mac     y0,x0,b     x:(r3)+,a   ; DC
+        move    b,x0
+        sub     a,b         x0,x:(r4)+
+        move    b,y1
+        tfr     x0,b        x:(r3)-,x0
+        mac     x0,y1,a
+        move    a,x0
+        sub     x0,b        x0,x:(r3)+n3
+        move    x:(r3)-n3,x0            ; FDBK
+        move    x:(r5)+,b   b,y1        ; next noise; last - DC
+vd_mdz:
+        move    y1,x:(r7+$0a)
+; AM gain → $30..$3f, applied to noise only (dry never gated). SRC = $d companion:
+; LFO = oscillator, TRCK = this track's level. MODE = $c knob
+        lua     (r7+$2f),r4
+        move    x:(r6+$c),a
+        asr     #$10,a,a
+        move    a1,y1                   ; MODE 0..2
+        move    x:(r6+$1),b
+        asr     #$10,b,b                ; RATE; REL when SRC=TRCK
+        move    x:(r7+$43),x1
+        add     x1,b
+        move    x:(r6+$d),a
+        and     #>$007f00,a
+        bne     vd_trck
+        move    b1,r5
+        move    x:(r7+$00),b            ; phase
+        move    #$1,x0
+        move    y1,a
+        move    p:(r5),x1               ; step
+        cmp     #$1,a
+        beq     vd_sqr
+        cmp     #$2,a
+        beq     vd_saw
+        move    #$40,y0
+        lua     (r7+$0d),r3
+        move    y0,x:(r7+$0d)
+        move    #$80,y0
+        do      n7,>vd_siz              ; SIN of the saw p: 4p(1−|p|)/2 + 1/2
+        add     x1,b
+        move    a,x:(r4)+
+        move    b1,x0
+        tfr     x0,a
+        abs     a
+        add     y0,a
+        move    a,y1
+        mpy     -x0,y1,a    x:(r3),x0
+        asl     a
+        add     x0,a
+vd_siz:
+        bra     vd_lfoz
+vd_sqr:                                 ; SQR: 1 or 0 by the phase's sign
+        move    #>$7fffff,y0
+        move    #0,x0
+        do      n7,>vd_sqz
+        add     x1,b
+        move    a,x:(r4)+
+        move    b1,a
         tst     a
-        bne     vd_bal
-vd_wid0:
-        move    x:(r7+$20),x0
-        move    x0,x:(r7+$21)
-vd_bal:
-; BAL: wet = (1−BAL)·dry + BAL·noise''  (per channel)
-        move    x:(r7+$16),y1
-        move    x:(r7+$22),a
-        move    x:(r7+$20),b
-        sub     a,b
-        asr     b                       ; halve: noise − dry spans ±2 (#2610)
+        tfr     y0,a
+        tlt     x0,a
+vd_sqz:
+        bra     vd_lfoz
+vd_saw:
+        move    #$40,y0
+        do      n7,>vd_saz
+        add     x1,b
+        move    a,x:(r4)+
+        move    b1,a
+        asr     a
+        add     y0,a
+vd_saz:
+vd_lfoz:
+        move    b1,x:(r7+$00)
+        bra     vd_amz
+; TRCK: |(L+R)/2| through an env one-pole, attack when the target rises, release when it falls
+vd_trck:
+        add     #>$000204,b             ; RELEASE +$204
+        move    x:(r6+$c),a
+        move    b1,r5
+        and     #>$007f00,a             ; ATK at $c companion; ATTACK +$183
+        asr     #$8,a,a
+        add     #>$000183,a
+        add     x1,a
+        move    y1,n4                   ; MODE
+        move    p:(r5),y1               ; release
+        move    a1,r5
+        move    r0,r1
+        move    x:(r7+$0b),b
+        move    p:(r5),y0               ; attack
+        move    x:(r1)+,a
+        move    x:(r1)+,x0
+        do      n7,>vd_enz
+        add     x0,a        b,x1
+        asr     a           x1,x:(r4)+
+        tfr     x1,b
+        move    a,x0
+        tfr     x0,a
+        abs     a
+        sub     b,a
+        tfr     y1,a        a,x0        ; falling: release
+        tge     y0,a                    ; rising: attack
+        move    a,x1
+        mac     x1,x0,b     x:(r1)+,a
+        move    x:(r1)+,x0
+vd_enz:
+        move    b,x1
+        move    x1,x:(r7+$0b)
+        tfr     x1,a
+        lua     (r7+$30),r5
+        move    n4,b
+        cmp     #$1,b
+        beq     vd_soft
+        cmp     #$2,b
+        bne     vd_amz
+        move    a,x:(r4)
+        lua     (r7+$30),r4
+        move    x:(r5)+,x0
+        do      n7,>vd_haz              ; HARD: u²
+        mpy     x0,x0,a     x:(r5)+,x0
+        move    a,x:(r4)+
+vd_haz:
+        bra     vd_am2
+vd_soft:
+        move    a,x:(r4)
+        lua     (r7+$2f),r4
+        move    #>$7fffff,y0
+        move    x:(r5)+,x0
+        do      n7,>vd_soz              ; SOFT: u + u(1−u) = 2u − u²
+        tfr     y0,b
+        sub     x0,b        a,x:(r4)+
+        tfr     x0,a
+        move    b,y1
+        mac     x0,y1,a     x:(r5)+,x0
+vd_soz:
+vd_amz:
+        move    a,x:(r4)
+vd_am2:
+; noise'' = noise'·gain on mid and side, then L = mid + g·side, R = mid − g·side
+; (mono keeps mid+LFO; w=0 → L=R=mid)
+        lua     (r7+$0c),r3
+        lua     (r7+$30),r2
+        lua     (r7+$0e),r4
+        lua     (r7+$1e),r5
+        move    #>$7fffff,y0
+        move    x:(r2)+,x0
+        do      n7,>vd_wiz
+        mpy     y0,x0,a     x:(r4),x1
+        move    b,x:(r5)+
+        move    x:(r5),x0   a,y1
+        mpy     y1,x1,a
+        mpy     x0,y1,b     x:(r3),y1
+        move    a,x1
         move    b,x0
-        mpy     x0,y1,a
-        asl     a
-        move    x:(r7+$22),b
-        add     b,a
-        move    a,x:(r0)
-        move    x:(r7+$23),a
-        move    x:(r7+$21),b
-        sub     a,b
-        asr     b                       ; halve: noise − dry spans ±2 (#2610)
-        move    b,x0
-        mpy     x0,y1,a
-        asl     a
-        move    x:(r7+$23),b
-        add     b,a
-        move    a,x:(r0+n0)
-        lua     (r0+$2),r0              ; the frame advance: one stereo frame, n0 stays 1
-vd_end:
+        mpy     x0,y1,b
+        tfr     x1,a
+        move    b,y1
+        add     y1,a
+        tfr     x1,b        x:(r2)+,x0
+        sub     y1,b        a,x:(r4)+
+vd_wiz:
+        move    b,x:(r5)
+; BAL: wet = (1−BAL)·dry + BAL·noise''  (per channel), as dry + 2·BAL·((noise − dry)/2):
+; noise − dry spans ±2 (#2610). kn=127 → exact 1.0 (pure noise, no dry floor)
+        move    x:(r6),a
+        move    #$7f,x0
+        and     x0,a
+        cmp     x0,a
+        move    #>$7fffff,x0
+        teq     x0,a
+        lua     (r7+$0e),r4
+        move    a,y1
+        lua     (r7+$1f),r5
+        move    r0,r1
+        move    x:(r4)+,a
+        move    x:(r1)+,x1
+        move    x:(r1)+,y0
+        move    x:(r5)+,b
+        do      n7,>vd_baz
+        sub     x1,a
+        sub     y0,b
+        asr     a
+        asr     b
+        move    a,x0
+        tfr     x1,a        x:(r1)+,x1
+        mac     x0,y1,a
+        mac     x0,y1,a     b,x0
+        tfr     y0,b        x:(r1)+,y0
+        mac     x0,y1,b     a,x:(r0)+
+        mac     x0,y1,b     x:(r4)+,a
+        move    b,x:(r0)+
+        move    x:(r5)+,b
+vd_baz:
         rts
 
-; Core A, after stock mixdown. Read the same 16-frame RX block as mixdown;
-; four interleaved words per frame are C, D, A, B. Publish pair peaks in
-; core A's shared X window. Core B reads these words one block later at most.
-vdi_tap:
-        move    x:>$202,b
-        move    x:>$437,a
+; white LCG at −6 dB → HPF → COLR into x:(r3).., n7 frames; r3 kept.
+; State at r2: LCG, HPF, COLR ($01 mid, $04 side)
+vd_noise:
+        clr     a
+        move    r3,r4
+        move    #>$dde6be,a0            ; 2C
+        move    #>$19660d,y1
+        move    x:(r2),x0
+        tfr     a,b
+        do      n7,>vd_lcz              ; s = A*s + C
+        mac     x0,y1,b
+        asr     b
+        move    b0,x0
+        tfr     a,b         x0,x:(r4)+
+vd_lcz:
+        move    x0,x:(r2)+
+        move    r3,r5
+        move    x:(r7+$40),y0
+        lua     (r3-$1),r4
+        move    x:(r2),x1
+        move    x:(r5)+,b
+        move    x:(r6+$3),a
+        asr     #$10,a,a
+        move    a1,a
         tst     a
-        beq     vdi_ring
-        move    #>$140,x0
-        sub     x0,b
-vdi_ring:
-        move    #>$8100,x0
-        cmp     x0,b
-        bge     vdi_valid
-        move    #>$240,x0
-        add     x0,b
-vdi_valid:
-        move    b,r2
-        move    #>$37e80,r1
-        clr     b                       ; CD peak
-        move    #0,y0                   ; AB peak
-        do      #<$10,>vdi_done
-        move    x:(r2)+,x0              ; C
-        move    x0,x:(r1)+
-        move    x:(r2)+,x1              ; D
-        move    x1,x:(r1)+
-        move    x0,a
-        add     x1,a
-        asr     a
-        abs     a
-        max     a,b
-        move    x:(r2)+,x0              ; A
-        move    x0,x:(r1)+
-        move    x:(r2)+,x1              ; B
-        move    x1,x:(r1)+
-        move    x0,a
-        add     x1,a
-        asr     a
-        abs     a
-        move    y0,x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a,y0
-vdi_done:
-        move    b,x:>$37f70
-        move    y0,x:>$37f71
-        move    x:>$206,r0              ; displaced stock instruction
+        beq     vd_hp0
+        do      n7,>vd_hpz
+        asr     b
+        sub     x1,b
+        tfr     x1,a        a,x:(r4)+
+        move    b,x0
+        mac     y0,x0,a
+        tfr     x0,b
+        mac     -y0,x0,b    a,x1
+        tfr     b,a         x:(r5)+,b
+vd_hpz:
+        move    a,y1
+        move    y1,x:(r4)
+        bra     vd_colr
+vd_hp0:
+        move    r3,r4                   ; HPF 0: the noise itself, the filter keeps tracking
+        tfr     x1,a
+        do      n7,>vd_h0z
+        asr     b           a,x1
+        tfr     x1,a
+        move    b,y1
+        sub     x1,b        y1,x:(r4)+
+        move    b,x0
+        mac     y0,x0,a     x:(r5)+,b
+vd_h0z:
+        move    a,x1
+vd_colr:
+        move    x1,x:(r2)+
+        move    x:(r6+$2),a
+        asr     #$10,a,a
+        cmp     #>$7f,a
+        blt     vd_col1
+        move    y1,x:(r2)               ; COLR 127: open, the filter follows
+        rts
+vd_col1:
+        move    x:(r7+$41),y0
+        move    r3,r5
+        lua     (r3-$1),r4
+        move    x:(r2),x1
+        move    x:(r5)+,b
+        do      n7,>vd_coz
+        sub     x1,b        x1,x:(r4)+
+        tfr     x1,a
+        move    b,x0
+        mac     y0,x0,a     x:(r5)+,b
+        move    a,x1
+vd_coz:
+        move    x1,x:(r4)
+        move    x1,x:(r2)
         rts

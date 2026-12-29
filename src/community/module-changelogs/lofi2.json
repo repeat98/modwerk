@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "LOFI2 needs about half the DSP work it did, so more copies fit beside other effects.",
+      "It sounds the same as 0.1.1 in RING, DOWN and UP. Knobs, defaults and saved projects are unchanged."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-10-21",
     "changes": [

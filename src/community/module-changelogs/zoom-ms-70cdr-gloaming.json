@@ -1,0 +1,19 @@
+[
+  {
+    "version": "1.2.0",
+    "date": "2026-12-29",
+    "changes": [
+      "Gloaming now reserves 79 DSP units per slot, down from 80.",
+      "Saved patches keep the same controls and settings."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-28",
+    "changes": [
+      "First release: a 1970s-style reverb for the MS-70CDR with hall, plate, room and space, and up to 30 seconds of decay.",
+      "SYNC sets the pre-delay to a note value at the tapped tempo.",
+      "Add it to your set, sync the set from the pedal page over USB, then switch the pedal off and on."
+    ]
+  }
+]

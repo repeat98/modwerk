@@ -1,0 +1,19 @@
+[
+  {
+    "version": "1.2.0",
+    "date": "2026-12-29",
+    "changes": [
+      "SweepFlt now reserves 86 DSP units per slot, down from 90.",
+      "Saved patches keep the same controls and settings."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-28",
+    "changes": [
+      "First release: an auto filter for the MS-70CDR with 34 filter types, envelope follower, LFO and drive.",
+      "RATE also has note values that follow the tapped tempo.",
+      "Add it to your set, sync the set from the pedal page over USB, then switch the pedal off and on."
+    ]
+  }
+]

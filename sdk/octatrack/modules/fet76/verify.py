@@ -3,7 +3,7 @@
 limiter's published specifications.
 
 Ported from sambanks/octabam tools/verify/verify_fet76.py at ad1523f2 (MIT; the original is in
-upstream/tools/verify/). The gates are upstream's unchanged. Modwerk renders fet76.asm straight
+upstream/tools/verify/). The gates are upstream's unchanged, plus the ones marked as Modwerk's. Modwerk renders fet76.asm straight
 through dsp_asm and dsp_host (no octabam audition image, so no effect id is needed), and drops the
 generate_asm.py check: fet76.asm is committed as generated, and the bit-exact gate holds it to the
 manifest's constants through fet76_ref.fixed().
@@ -18,13 +18,17 @@ Gates:
                    THD < 0.5 % at 1 kHz with limiting at the slowest release; the release after held
                    limiting near the knob's time and much faster after a short peak (program-dependent)
   silence       -> silence in, exact zeros out
+  sixteen copies -> eight on each core at once, each with its own knobs (moving), split 0..15, signal and
+                   junk in its r7 block, against fixed(), which is the arithmetic of 0.1.0 (Modwerk's)
+  no mpysu      -> no instruction decodes as mpysu (Modwerk's)
 
-    python3 -B sdk/drafts/fet76/verify.py
+    python3 -B sdk/octatrack/modules/fet76/verify.py
 """
 import importlib.util
 import math
 import os
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -193,39 +197,52 @@ def rec(sp, addr, words):
     return struct.pack("<BII", sp, addr, len(words)) + struct.pack(f"<{len(words)}I", *words)
 
 
-def dsp_host_render():
-    dsp_asm, host = _tool("dsp_asm", "dsp_host/dsp_asm"), _tool("dsp_host", "dsp_host/dsp_host")
-    K = MOD.knob_map()
-    work = pathlib.Path(tempfile.mkdtemp(prefix="fet76gate_"))
-    asm, blob, sym = work / "f.asm", work / "f.bin", work / "f.sym"
-    asm.write_text((HERE / "fet76.asm").read_text().replace("$fab1e0", f"${TABLE_AT:x}"))
-    r = subprocess.run([str(dsp_asm), "-in", str(asm), "-org", f"{ORG:x}", "-out", str(blob), "-sym", str(sym)],
-                       capture_output=True, text=True)
+def junk_words(v, n):
+    out = []
+    for _ in range(n):
+        v ^= (v << 13) & 0xffffff
+        v ^= v >> 17
+        v ^= (v << 5) & 0xffffff
+        out.append(v & 0xffffff)
+    return out
+
+
+def build(work, org=ORG, table_at=TABLE_AT):
+    """Assemble at org with the table at table_at -> (memory image without its end mark, symbols, code words, file)."""
+    tag = f"f{org:x}"
+    asm, blob, sym = work / f"{tag}.asm", work / f"{tag}.bin", work / f"{tag}.sym"
+    asm.write_text((HERE / "fet76.asm").read_text().replace("$fab1e0", f"${table_at:x}"))
+    r = subprocess.run([str(_tool("dsp_asm", "dsp_host/dsp_asm")), "-in", str(asm), "-org", f"{org:x}",
+                        "-out", str(blob), "-sym", str(sym)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"[FAIL] dsp_asm: {r.stdout}{r.stderr}")
     syms = {k: int(v, 16) for k, v in (l.split() for l in sym.read_text().splitlines() if l.strip())}
     code = blob.read_bytes()
     words = [int.from_bytes(code[i:i + 3], "little") for i in range(0, len(code), 3)]
-    assert ORG + len(words) <= TABLE_AT, "code runs into the table"
-    body = rec(0, ORG, words) + rec(0, TABLE_AT, list(MOD.dsp.ptable))
+    assert org + len(words) <= table_at, "code runs into the table"
+    body = rec(0, org, words) + rec(0, table_at, list(MOD.dsp.ptable))
     x = {0x415: 0x700, 0x416: 0x700, 0x419: 0, 0x208: 0x500, 0x20a: 0x6000,
          0x20c: 0, 0x20d: 16, 0x20e: 0, 0x213: 0x256}
     x.update({0x256 + i: 0x4000 for i in range(16)})
     for a, v in x.items():
         body += rec(1, a, [v])
+    return body, syms, words, blob
+
+
+END = struct.pack("<BII", 0xff, 0, 0)
+
+
+def dsp_host_render():
+    host = _tool("dsp_host", "dsp_host/dsp_host")
+    K = MOD.knob_map()
+    work = pathlib.Path(tempfile.mkdtemp(prefix="fet76gate_"))
+    body, syms, words, _ = build(work)
     mems = {}
     for seed in (None, 0x5a17c3, 0x93e04b):
-        junk = b""
-        if seed is not None:  # pre-init garbage in the r7 block (X:1): init must clear what proc reads first
-            v, words_ = seed, []
-            for _ in range(0x40):
-                v ^= (v << 13) & 0xffffff
-                v ^= v >> 17
-                v ^= (v << 5) & 0xffffff
-                words_.append(v & 0xffffff)
-            junk = rec(1, 1, words_)
+        # pre-init garbage in the r7 block (X:$6100): init must clear what proc reads first
+        junk = b"" if seed is None else rec(1, 0x6100, junk_words(seed, 0x84))
         mems[seed] = work / f"f{seed or 0:x}.mem"
-        mems[seed].write_bytes(body + junk + struct.pack("<BII", 0xff, 0, 0))
+        mems[seed].write_bytes(body + junk + END)
     print(f"assembled {len(words)} words, table {len(MOD.dsp.ptable)}; "
           f"init P:{syms['init']:04x} proc P:{syms['proc']:04x}")
 
@@ -258,6 +275,69 @@ def dsp_host_render():
     return render
 
 
+def sixteen_copies(blocks=160):
+    """Eight copies on each core in one run; copy k is split at frame k and has its own signal and knob moves."""
+    work = pathlib.Path(tempfile.mkdtemp(prefix="fet76copies_"))
+    K, n, rng = MOD.knob_map(), blocks * FRAMES, np.random.default_rng(76)
+    top = {"INPT": 127, "OUTP": 127, "ATK": 127, "REL": 127, "RATI": 4, "MIX": 127, "REV": 1}
+    mems, syms = [], []
+    for core, (org, table_at) in enumerate(((ORG, TABLE_AT), (0x2345, 0x3456))):
+        body, sy, _, _ = build(work, org, table_at)
+        junk = b"".join(rec(1, 0x6100 + 0x100 * i, junk_words((0x5a17c3, 0x93e04b)[i % 2] + 16 * core + i, 0x84))
+                        for i in range(8))
+        mems.append(work / f"core{core}.mem"); mems[core].write_bytes(body + junk + END); syms.append(sy)
+    sig, rows = [], []
+    for k in range(16):
+        x = {0: rng.uniform(-1, 1, (2, n)), 1: np.where(rng.random((2, n)) < 0.5, -1.0, 1.0),
+             2: np.array([bursts(n, k), np.zeros(n)]), 3: 1e-3 * rng.uniform(-1, 1, (2, n))}[k % 4]
+        if k % 5 == 4:
+            x[:, : n // 3] = 0                              # silence, then the signal
+        sig.append([q23(x[0]), q23(x[1])])
+        now, mine = {kk: int(rng.integers(0, v + 1)) for kk, v in top.items()}, []
+        for b in range(blocks):
+            if b % (1, 1, 7, 40)[k // 4] == 0:              # every block .. every 40th
+                for kk, v in top.items():
+                    now[kk] = int(rng.choice([0, v, rng.integers(0, v + 1), now[kk]]))
+            mine.append(dict(now))
+        rows.append(mine)
+    cmd = [str(_tool("dsp_host", "dsp_host/dsp_host")), "-mem", str(mems[0]), "-memB", str(mems[1]),
+           "-ctx", "40,41,42", "-ctxB", "40,41,42", "-inst", "16", "-stereo", "-frames", str(FRAMES), "-blocks", str(blocks),
+           "-core", ",".join(["0"] * 8 + ["1"] * 8), "-r7", ",".join(str(1 + k % 8) for k in range(16)),
+           "-alloc", ",".join(str(1 + k % 8) for k in range(16)),
+           "-audioidx", ",".join("01234578"[k % 8] for k in range(16)),       # 6 would sit on the control words
+           "-init", ",".join(f"{syms[k // 8]['init']:x}" for k in range(16)),
+           "-proc", ",".join(f"{syms[k // 8]['proc']:x}" for k in range(16)),
+           "-split", ",".join(str(k) for k in range(16)), "-out", str(work / "out")]
+    ins = []
+    for k in range(16):
+        (work / f"in{k}").write_bytes(np.array(sig[k], dtype="<i4").T.tobytes()); ins.append(str(work / f"in{k}"))
+        lines = []
+        for b, kn in enumerate(rows[k]):
+            pv = [0] * 12
+            for name, v in kn.items():
+                pv[K[name]] = v
+            lines.append(",".join(map(str, [b, *pv])))
+        (work / f"p{k}").write_text("\n".join(lines) + "\n")
+        cmd += ["-params", lines[0].split(",", 1)[1], "-paramfile", str(work / f"p{k}")]
+    r = subprocess.run(cmd + ["-in", ",".join(ins)], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"dsp_host failed for sixteen copies:\n{r.stdout[-2000:]}\n{r.stderr}")
+    print("sixteen copies, eight a core, splits 0..15, moving knobs:")
+    for k in range(16):
+        got = np.frombuffer((work / ("out" if k == 0 else f"out.i{k}")).read_bytes(), dtype="<i4").reshape(-1, 2).T
+        fL, fR, _ = REF.fixed(*sig[k], [words(kn) for kn in rows[k]])
+        d = int(np.abs(got - np.array([fL, fR])).max())
+        check(f"copy {k}: core {k // 8}, split {k}", d == 0 and got.any(), f"max |dsp - model| = {d} LSB")
+
+
+def no_mpysu():
+    work = pathlib.Path(tempfile.mkdtemp(prefix="fet76dis_"))
+    dis = _tool("dsp_disasm", "disassemble/dsp56kDisassemble")
+    text = subprocess.run([str(dis), "-in", str(build(work)[3]), "-pc", f"{ORG:x}", "-le"],
+                          capture_output=True, text=True).stdout
+    check("no mpysu anywhere", len(re.findall(r"\bmac\b|\bmpy\b", text)) > 20 and "mpysu" not in text and "macsu" not in text)
+
+
 class Gate:
     """The state check module:doctor looks for: the same render from two pre-filled r7 blocks."""
 
@@ -277,6 +357,8 @@ def main():
     x = q23(bursts(4096))
     for kn in (knobs(), knobs(INPT=127, ATK=127, REL=127, RATI=4, REV=1)):
         gate.two_seeds(x, kn)
+    no_mpysu()
+    sixteen_copies()
     fails = run_gates(render)
     if fails:
         sys.exit(f"[FAIL] fet76 verify: {len(fails)} gate(s) failed")

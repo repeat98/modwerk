@@ -1,21 +1,25 @@
 # E-Verb
 
-Version: 0.1.2-experimental · author: [@user1303836](https://github.com/user1303836)
+Version: 0.1.3-experimental · author: [@user1303836](https://github.com/user1303836)
 
 A modulated feedback delay network reverb for the Octatrack's FX2 slot, modelled after Tom Erbe's
 Erbe-Verb: a space you can shrink to a two-millisecond box or stretch to a hall, decay past 100 % into a
 saturating drone, absorb or diffuse, swirl with a chorus, smear with random grains or lift with octave
 shimmer, reverse, and tilt dark or bright. Original code, written from Erbe's published paper.
 
-**Status: experimental release** (`sdk/octabam/modules/everb/`). 0.1.2 stops E-Verb's delay ring at
+**Status: experimental release** (`sdk/octabam/modules/everb/`). 0.1.3 is a
+faster DSP engine for the same sound: in the DSP emulator its output equals 0.1.2's sample for sample, and its
+worst case executes 250 instructions a sample instead of 382. On 28 December 2026 it ran on the owner's MKII
+(a development build of base 0.8.13, started from RAM): every knob turned while playing, and all eight FX2
+slots at once at the settings it starts with, with FILTER on every FX1, without a stop or a skipped frame.
+Nobody has listened to 0.1.3 on a unit ([TESTING.md](TESTING.md)). 0.1.2 stops E-Verb's delay ring at
 15,870 words, so on T3 and T7 it no longer overlaps Sidechain Compressor's cross-core key window in the
 last 514 words of the FX2 buffer ([#696](https://github.com/repeat98/modwerk/issues/696)). The words come
 off the top of the pre-delay: PRE 124 to 127 now all give 227 ms instead of rising to 250 ms. Below PRE
 124 nothing changes. 0.1.1 gave SIZE, DCY, ABSB and SPD the FUNC + turn stops at 0, 64 and 127
 ([#438](https://github.com/repeat98/modwerk/issues/438)). The owner reports a positive functional
 audition of 0.1.0 on MKII using the exact private EVRB01T01 build; see
-[evidence/owner-hardware.md](evidence/owner-hardware.md) for actual statements and coverage limits. 0.1.1
-and 0.1.2 have been measured on the emulator only.
+[evidence/owner-hardware.md](evidence/owner-hardware.md) for actual statements and coverage limits.
 
 ## Overview
 
@@ -107,17 +111,18 @@ holds the chord for that step.
   core). FX2 only: the effect needs the 16K-word delay buffer that the OS gives FX2 instances. It uses
   the first 15,870 words and never writes or reads the last 514 (+$3DFE..+$3FFF), where Sidechain
   Compressor keeps its cross-core key window on T3 and T7 ([#696](https://github.com/repeat98/modwerk/issues/696)).
-  Effect ID 0x1b (27).
+  With Sidechain Compressor installed, 0.1.3 needs base 0.8.13 for all eight tracks. Effect ID 0x1b (27).
 - **Projects saved with 0.1.1** store the same knob values, so they should sound the same unless PRE
   is 124 or higher: those settings now play 227 ms (they gave 230 to 250 ms). Reloading a 0.1.1
   project into 0.1.2 is not tested.
 - **Hardware report:** the owner reports a positive MKII functional audition of 0.1.0 on EVRB01T01.
   Detailed coverage and unreported tests remain explicit in [the hardware report](evidence/owner-hardware.md).
-  0.1.1 and 0.1.2 have not run on hardware. 0.1.1 changed four editor words in E-Verb's FX2 page
-  descriptor; 0.1.2 changes the ring length and the top of the pre-delay range on the DSP. MKI,
-  full-load chip timing and broader hardware acceptance are not established.
+  0.1.3 also ran on all eight FX2 slots beside Sidechain Compressor on FX1 of T1 and T5; listening, a saved project and
+  a power cycle are open for it ([TESTING.md](TESTING.md)). 0.1.1 changed four editor words in E-Verb's FX2 page
+  descriptor; 0.1.2 changes the ring length and the top of the pre-delay range on the DSP; 0.1.3 replaces the DSP engine. MKI,
+  chip timing at the dearest settings and broader hardware acceptance are not established.
 - **What a build with E-Verb gives up.** The site builds stock DSP code in, so a module's code takes the
-  space of stock effects listed on neither menu. E-Verb's 1,602 words take the space of two of the
+  space of stock effects listed on neither menu. E-Verb's 1,593 words take the space of two of the
   FX2-only stock reverbs. On its own it gives up **SPRING REV and DARK REV**: they are missing from the FX2
   chooser, and a saved project that uses either on FX2 plays that slot dry, as NONE. PLATE REV, DELAY and
   every other stock effect stay. Other modules in the same build can change which reverbs are given up;
@@ -136,13 +141,14 @@ holds the chord for that step.
   the space, the modulation pair and MIX. The SETUP knobs still glide without zipper noise when turned.
   Scenes on the SETUP page are not tested.
 - **Analog BD** refuses every module with an effect ID, E-Verb included.
-- **Cost.** E-Verb is dearer than any stock effect. In the stock benchmark's own method it peaks at 376
-  executed instructions per sample without trig splits, against 258 for SPRING REV (the cost target for
-  new FX) and 293 for DJ EQ, the dearest stock effect. With trig splits at every position, for E-Verb and
-  for stock alike, the figures are 382, 314 and 331. The full-call software bound for four per core is
-  47,680 of 49,920 modeled cycles per 16-frame block, including trigger splits; see the
-  [release bounds](evidence/release-bounds.md). Whether four E-Verbs beside four heavy FX1 effects on one core keep up
-  on a real unit is not measured; a core that overruns stops the sequencer on step 1 (see octabam's
+- **Cost.** In the stock benchmark's own method E-Verb peaks at 242 executed instructions per sample
+  without trig splits, against 258 for SPRING REV (the cost target for new FX) and 293 for DJ EQ, the
+  dearest stock effect. With trig splits at every position, for E-Verb and for stock alike, the figures
+  are 250, 314 and 331 (0.1.2: 376 and 382). The full-call software bound for four per core is
+  33,184 of 49,920 modeled cycles per 16-frame block, including trigger splits; see the
+  [release bounds](evidence/release-bounds.md). Four E-Verbs beside four FILTERs on each core
+  kept up on an MKII at the settings E-Verb starts with. Whether four keep up beside four heavy FX1 effects
+  is not measured; a core that overruns stops the sequencer on step 1 (see octabam's
   FAILURE_MODES.md).
 - **Loud sustained tones.** A full-scale steady sine on a room resonance can push the wet plus dry over
   full scale at high MIX, where the DSP's store limiter clips it; DARK REV and SPRING REV clip more often
@@ -166,27 +172,28 @@ holds the chord for that step.
 
 [TESTING.md](TESTING.md) has every command and result. In short:
 
-- **Render gates** (`python3 modules/everb/verify.py` from the native SDK, all 28
+- **Render gates** (`python3 modules/everb/verify.py` from the native SDK, all 34
   passing): the source and init rules; static cycles; placement in a real native image; every knob's
   FUNC editor in the built descriptor; exact dry at MIX 0 with knobs moving and trig splits; the
   pre-delay, decay and stereo laws; settling after the input stops. Also eight instances isolated
   under `dsp_host -guard 0x4000 -guard-shared -dirty`, garbage
   start, no zipper on any continuous knob, trig splits, REV switching without clicks, DPTH locked between
   shimmer and chorus every 70 ms, EDCY unable to hold a loud tail, and on T3 and T7 no write or read of
-  Sidechain Compressor's key window (#696). The zipper and DPTH-lock gates each read one alignment or noise
+  Sidechain Compressor's key window (#696), and the output of 0.1.2 sample for sample over six sets of
+  renders. The zipper and DPTH-lock gates each read one alignment or noise
   seed; TESTING.md shows where they would flag 0.1.1 too.
-- **Performance** ([evidence/performance.json](evidence/performance.json)): 468 cycles/sample static per
-  instance; 381.7 instructions/sample measured at the dearest settings with trig splits, against the
-  stock effects run through the same cases, unchanged in 0.1.2. The stress run had eight instances behind
+- **Performance** ([evidence/performance.json](evidence/performance.json)): 311 cycles/sample static per
+  instance; 250.1 instructions/sample measured at the dearest settings with trig splits, against the
+  stock effects run through the same cases (0.1.2: 468 and 381.7). The stress run had eight instances behind
   DJ EQ on every FX1, three LFOs and 16 slots changing every step on every track, and trig splits: no
-  clobber, no hang (32 s on 0.1.0, 2 s on 0.1.2).
+  clobber, no hang (32 s on 0.1.0, 2 s on 0.1.2 and 0.1.3).
 - **Sound** (`npm run fx:audit`): every −12 dBFS tone is clean at the defaults; the tables, the loud-tone
   limits and the same audit of the stock reverbs are in TESTING.md.
 - **FUNC stops** (`python3 modules/everb/func_stops.py`): the firmware's own panel code on the ColdFire
   emulator, FUNC held, quick turns on each main-page knob: every knob steps 0, 64 and 127. On 0.1.0 the
   same run fails on SIZE, DCY, ABSB and SPD (0 and 127 only), which reproduces #438.
 - **Hardware**: owner-reported MKII functional audition of 0.1.0; see the exact-build report and its
-  limits. 0.1.1 and 0.1.2 are not tested on hardware.
+  limits. 0.1.3 ran on the owner's MKII on 28 December 2026, up to all eight FX2 slots; nobody has listened to it there.
 
 ## Authorship and licences
 
@@ -203,9 +210,7 @@ Banks). Octatrack is a trademark of Elektron Music Machines; no Elektron firmwar
 
 ## Screens and audio
 
-Captured from the real 128×64 LCD in the headless ColdFire emulator, running a private build that carries
-E-Verb ([media/capture.json](media/capture.json) has the panel sequence and hashes). Emulator captures show
-the interface only, not sound or hardware behaviour.
+Real LCD pictures of 0.1.3, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ![FX2 SETUP: E-Verb chosen at the end of the effect list; the SETUP knobs TILT, PRE and REV above EDCY and ESIZ.](media/ot-setup.png)
 

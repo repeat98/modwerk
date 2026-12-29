@@ -1,115 +1,61 @@
 {
   "firmware": "1.40C",
-  "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-  "emulatorSha256": "2360ffb244833bc015cdc84ecc36394758bf93952034a8b08a63e1955af85115",
-  "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6.",
+  "moduleVersion": "0.1.3-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "f73f948f7bceecde65ddd38ea1e0332dc5a4ea875d35fa6fba06a310e147839f",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
   "palette": {
     "on": [
-      240,
-      240,
-      240
-    ],
-    "off": [
       24,
       24,
       24
+    ],
+    "off": [
+      255,
+      255,
+      255
     ]
   },
-  "keyMs": 150,
-  "plan": [
+  "images": [
     {
-      "wait": 3000
+      "path": "ot-location.png",
+      "sha256": "9c2f23eae796b99fad07ea7f4c669605b64fb50457b884dcbb42b6ef1dc290a0",
+      "scale": 2,
+      "page": "FX2 SETUP"
     },
     {
-      "press": [
-        "YES"
-      ]
+      "path": "ot-controls.png",
+      "sha256": "713f7ce21f1ba200949732cb80c249a6d13388374c056545c40b6b08e28e586e",
+      "scale": 2,
+      "page": "FX2 main"
     },
     {
-      "wait": 2000
-    },
-    {
-      "press": [
-        "NO"
-      ]
-    },
-    {
-      "press": [
-        "FUNC",
-        "FX2"
-      ]
-    },
-    {
-      "encoder": {
-        "name": "LEVEL",
-        "delta": -20
-      }
-    },
-    {
-      "encoder": {
-        "name": "LEVEL",
-        "delta": 13
-      }
-    },
-    {
-      "capture": "chooser.png"
-    },
-    {
-      "press": [
-        "YES"
-      ]
-    },
-    {
-      "capture": "location.png"
-    },
-    {
-      "press": [
-        "FX2"
-      ]
-    },
-    {
-      "capture": "controls.png"
-    },
-    {
-      "encoder": {
-        "name": "C",
-        "delta": 1
-      }
-    },
-    {
-      "capture": "color-med.png"
-    },
-    {
-      "encoder": {
-        "name": "C",
-        "delta": 1
-      }
-    },
-    {
-      "capture": "color-brgt.png"
+      "path": "ot-color.png",
+      "sha256": "3dc1c32cd9a2503e7b16ea44a3e279ea0d1e3cf576b418b236f23b0d95d26f91",
+      "scale": 2,
+      "page": "FX2 main, COLOR = MED"
     }
   ],
   "screenshots": [
     {
       "path": "media/ot-location.png",
-      "sha256": "1ce79afcc79eee6bd9473bafc0c0e7a6c84f7c1555fa0874255f11cbd3b09d61"
+      "sha256": "9c2f23eae796b99fad07ea7f4c669605b64fb50457b884dcbb42b6ef1dc290a0"
     },
     {
       "path": "media/ot-controls.png",
-      "sha256": "21a1f1b3f276edcfe7e16836d63743e759c5a9f6cae58dd7f2d38ca6cc23fef3"
+      "sha256": "713f7ce21f1ba200949732cb80c249a6d13388374c056545c40b6b08e28e586e"
     },
     {
       "path": "media/ot-color.png",
-      "sha256": "3a332ec2af2420d9a914f6be081efb040880017fe52f1f0d064907089279eb23"
+      "sha256": "3dc1c32cd9a2503e7b16ea44a3e279ea0d1e3cf576b418b236f23b0d95d26f91"
     }
   ],
-  "moduleVersion": "0.1.2-experimental",
-  "sourceRevision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
-  "reviewedOn": "2026-10-02",
-  "rejectedScreenshots": {
-    "chooser.png": "Previous DELAY selection still shown before YES; not documentation evidence (same frame as the 0.1.1 run).",
-    "color-brgt.png": "Not needed: COLOR MED shows the select; BRGT draws the same way."
-  },
-  "manifestSha256": "16c234de1d2ac45a3a4d229769e4708a1af428ac5a47ac5da53848a85dbbebd3",
-  "note": "Re-captured for 0.1.2 with the 0.1.1 plan on the 0.1.2 BUILD=7 image, outside a container (ot_emu built from tools/emu/ot_emu with the pinned vendor/mc68k). location, controls and color-med are byte-identical to the 0.1.1 captures."
+  "manifestSha256": "16c234de1d2ac45a3a4d229769e4708a1af428ac5a47ac5da53848a85dbbebd3"
 }
