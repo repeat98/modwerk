@@ -45,6 +45,31 @@ static void check_removal_extent(void)
     put32(package + 32, 1);
     CHECK(!runtime_set_removes(package, sizeof package));
 }
+/* A refusal names the package it is about, by its place in the set, until the next one is prepared. */
+static void refused_places(const struct runtime_module *old0,const struct runtime_module *old1)
+{
+    const struct mu_backend *s=&modwerk_runtime_set_backend,*b=&modwerk_runtime_backend;
+    #define REFUSED(why,place) (modwerk_runtime_refusal()==(why) && modwerk_runtime_refused_place()==(place))
+    set_start();set_offer[7]=2;id=117;begin(64,0,0,0,0,1,0x77);site(STOCK+192,6);set_append();
+    id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);set_append(); /* the second meets live 112's site */
+    CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes) && REFUSED(RUNTIME_CONFLICT,2u));
+    CHECK(s->discard(0) && s->leave(0) && REFUSED(RUNTIME_CONFLICT,2u)); /* the host reads it after its cancel */
+    /* The next prepare clears it: a set that passes, one refused as a whole, a package on its own. */
+    set_make();CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && REFUSED(RUNTIME_OK,0u) && s->discard(0));
+    modwerk_runtime_refused(RUNTIME_FULL,9u);CHECK(REFUSED(RUNTIME_FULL,9u)); /* the machine's own check, before the loader's */
+    set_offer[48]^=1;CHECK(!s->prepare(0,set_offer,set_bytes) && REFUSED(RUNTIME_STOCK,0u) && s->discard(0) && s->leave(0));
+    modwerk_runtime_refused(RUNTIME_FULL,9u);id=118;begin(64,0,0,0,0,1,0x78);site(STOCK+64,6);
+    CHECK(b->enter(0) && !b->prepare(0,p,n) && REFUSED(RUNTIME_CONFLICT,0u) && b->discard(0) && b->leave(0));
+    /* A row that cannot switch says which and why. The machine's reason stands; without one it is busy. */
+    set_make();CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && s->publish(0)==MU_PUBLISHING_MORE && REFUSED(RUNTIME_OK,0u));
+    dsp_why=RUNTIME_CYCLES;CHECK(s->publish(0)==MU_PUBLISHING_MORE && change_set.published==1 && REFUSED(RUNTIME_CYCLES,2u));
+    CHECK(modwerk_runtime_refused_check()==RUNTIME_CHECK_DSP);
+    dsp_why=0;stopped=0;CHECK(s->publish(0)==MU_PUBLISHING_MORE && change_set.published==1 && REFUSED(RUNTIME_BUSY,2u));
+    CHECK(modwerk_runtime_refused_check()==RUNTIME_CHECK_NONE);
+    stopped=1;CHECK(s->publish(0)==MU_PUBLISHING_MORE && change_set.published==2 && REFUSED(RUNTIME_OK,0u));
+    CHECK(!s->restore(0) && s->restore(0) && s->leave(0) && live[0]==old0 && live[1]==old1);
+    #undef REFUSED
+}
 static void set_checks(void)
 {
     check_removal_extent();
@@ -81,7 +106,7 @@ static void set_checks(void)
     id=117;begin(64,0,0,0,0,1,0x77);site(STOCK+192,6);set_append();
     base_features=0;
     CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes));
-    CHECK(modwerk_runtime_refusal()==RUNTIME_CONFLICT && s->discard(0));
+    CHECK(modwerk_runtime_refusal()==RUNTIME_CONFLICT && modwerk_runtime_refused_place()==1u && s->discard(0));
     CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1);
     base_features=8;
     CHECK(s->prepare(0,set_offer,set_bytes) && change_set.row[0].after->dsp.requires==8);
@@ -97,6 +122,7 @@ static void set_checks(void)
     id=112;begin(0,0,RUNTIME_NONE,0,0,0,0);set_append();
     CHECK(s->enter(0) && !s->prepare(0,set_offer,set_bytes) && modwerk_runtime_refusal()==RUNTIME_CONFLICT && s->discard(0) && s->leave(0));
     CHECK(modwerk_runtime_free(0)==free_before && live[0]==old0 && live[1]==old1 && !memcmp(stock,before,sizeof stock));
+    refused_places(old0,old1);
     /* Bad framing, a repeated module and a stale baseline allocate nothing. */
     set_make();CHECK(s->enter(0));set_offer[48]^=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));
     set_make();set_offer[set_bytes-1]=1;CHECK(!s->prepare(0,set_offer,set_bytes));CHECK(s->discard(0));
@@ -145,6 +171,41 @@ static void set_checks(void)
         CHECK(live[0]==old0 && live[1]==old1 && !modwerk_runtime_set_busy());
         CHECK(modwerk_runtime_free(0)==free_before && !memcmp(stock,before,sizeof stock));
     }
+    /* A project moves an installed FX before replacement, then again in
+     * trial. Only a matching live generation may move the Undo image. */
+    id=118;begin5(0,26,5,0);dsp_words(5,0,0);
+    CHECK(b->enter(0) && b->prepare(0,p,n) && b->publish(0)==MU_APPLIED && b->retire(0) && b->leave(0));
+    struct runtime_module *original=live[2];
+    struct runtime_owner owner;
+    CHECK(original && modwerk_runtime_owner_snapshot(original->dsp.image,&owner));
+    modwerk_runtime_effect_moved(id,owner.generation,26,27);
+    CHECK(original->dsp.id==27);
+    set_start();set_offer[7]=1;begin5(0,26,6,0);dsp_words(6,0,0);set_append();
+    dsp_handle=27;
+    CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes) && s->publish(0)==MU_APPLIED && s->leave(0));
+    struct runtime_module *trial=live[2];
+    CHECK(trial!=original && trial->dsp.count==6);
+    modwerk_runtime_effect_moved(id,owner.generation,27,30); /* stale generation */
+    CHECK(modwerk_runtime_owner_snapshot(trial->dsp.image,&owner));
+    modwerk_runtime_effect_moved(id,owner.generation,26,30); /* wrong source */
+    CHECK(original->dsp.id==27 && trial->dsp.id==27);
+    dsp_handle=30;
+    CHECK(s->enter(0) && !s->restore(0) && live[2]==trial && change_set.published==1);
+    modwerk_runtime_effect_moved(id,owner.generation,27,30);
+    CHECK(original->dsp.id==30 && trial->dsp.id==30);
+    CHECK(s->restore(0) && s->leave(0) && !modwerk_runtime_set_busy());
+    CHECK(live[2]==original && dsp_to.words==original->dsp.words && dsp_to.count==5 && dsp_to.id==30);
+    /* The single-package path retains its predecessor separately. */
+    begin5(0,26,6,0);dsp_words(6,0,0);
+    CHECK(b->enter(0) && b->prepare(0,p,n) && b->publish(0)==MU_APPLIED && b->leave(0));
+    CHECK(modwerk_runtime_owner_snapshot(live[2]->dsp.image,&owner));
+    modwerk_runtime_effect_moved(id,owner.generation,30,26);
+    dsp_handle=26;
+    CHECK(b->enter(0) && b->restore(0) && b->leave(0));
+    CHECK(live[2]==original && dsp_to.words==original->dsp.words && dsp_to.id==26);
+    dsp_handle=-1;begin(0,0,RUNTIME_NONE,0,0,0,0);
+    CHECK(b->enter(0) && b->prepare(0,p,n) && b->publish(0)==MU_APPLIED && b->retire(0) && b->leave(0));
+    CHECK(modwerk_runtime_free(0)==free_before);
     /* Keep ends one complete transaction, and no row remains rollback-owned. */
     set_make();CHECK(s->enter(0) && s->prepare(0,set_offer,set_bytes));
     CHECK(s->publish(0)==MU_PUBLISHING_MORE && s->publish(0)==MU_PUBLISHING_MORE && s->publish(0)==MU_APPLIED);

@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "subscribe": [{"event":"ev_play_increment","fn":"hc_increment","order":72}],
+  "contribute": [
+    {"to":"ot_machines","data":"hc_machine","order":72},
+    {"to":"ot_machine_starts","data":"hc_start_record","order":72}
+  ]
+}

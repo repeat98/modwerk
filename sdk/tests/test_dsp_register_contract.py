@@ -40,7 +40,8 @@ class Decoding(unittest.TestCase):
                            ('tge r4,r3', {'r3'}), ('teq x0,a r0,r1', {'a', 'r1'}), ('move ssh,x0', {'ssh', 'x0'}),
                            ('ori #$37,eom', {'omr'}), ('andi #$fe,ccr', set()), ('cmp x0,a x:(r0)+,x1', {'r0', 'x1'}),
                            ('move a1,y:>$c06', set()), ('move l:(r2)+,ab', {'a', 'b', 'r2'}), ('mpy x0,y0,a', {'a'}),
-                           ('do #<$3c,>$4107', set()), ('movep x:<<$ffffc4,a', {'a'}), ('norm r0,a', {'r0', 'a'})):
+                           ('do #<$3c,>$4107', set()), ('movep x:<<$ffffc4,a', {'a'}), ('norm r0,a', {'r0', 'a'}),
+                           ('dmac ss x0,y1,a', {'a'}), ('dmac su y0,x0,b', {'b'}), ('dmac uu x1,y0,a', {'a'})):
             mnemonic, _, operands = line.partition(' ')
             self.assertEqual(contract.semantics(mnemonic, operands)[0], regs, line)
 
@@ -74,20 +75,22 @@ class PublishedPackages(unittest.TestCase):
         self.assertGreaterEqual(compared, 5)
 
     def test_a_package_whose_detours_rest_reads_as_the_loader_reads_it(self):
-        # Tape Echo 0.1.7 on marks both its detours "rests": bit 7 of each site's length byte, which loader.c masks.
-        row = next(r for r in json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages']
-                   if r['id'] == 'tapeecho')
-        data = bytearray((ROOT / 'public' / row['path']).read_bytes())
-        expected = contract.package_entries(bytes(data))
-        image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
-        at = contract.ABI9.HEADERS[struct.unpack_from('>H', data, 4)[0]] + 4 * hooks + image + 4 * count
-        self.assertEqual(sites, 2)
-        for _ in range(sites):
-            n, r = data[at + 4] & ~contract.REST_FLAG & 0xff, data[at + 7]
-            data[at + 4] = n | contract.REST_FLAG
-            at += 8 + 32 + n + 2 * r
-        self.assertIsNotNone(expected)
-        self.assertEqual(contract.package_entries(bytes(data)), expected)
+        # A package may mark its detours "rests": bit 7 of each site's length byte, which loader.c masks.
+        checked = 0
+        for row in json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages']:
+            data = bytearray((ROOT / 'public' / row['path']).read_bytes())
+            expected = contract.package_entries(bytes(data))
+            image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
+            if not (count and sites and expected):
+                continue
+            checked += 1
+            at = contract.ABI9.HEADERS[struct.unpack_from('>H', data, 4)[0]] + 4 * hooks + image + 4 * count
+            for _ in range(sites):
+                n, r = data[at + 4] & ~contract.REST_FLAG & 0xff, data[at + 7]
+                data[at + 4] = n | contract.REST_FLAG
+                at += 8 + 32 + n + 2 * r
+            self.assertEqual(contract.package_entries(bytes(data)), expected, row['id'])
+        self.assertGreater(checked, 0)
 
     def test_an_engine_enters_from_its_site_and_leaves_by_a_long_branch(self):
         engines = [(m, w, e) for m, _, w, _, e, label in contract.published() if e[0][0] == 'hook' and label.endswith('.mwrm')]
@@ -138,6 +141,10 @@ class Routines(unittest.TestCase):
         self.assertEqual(row['writes'], ['a', 'b', 'n1'])
         self.assertIn('writes n1 on a path back', row['findings'][0])
         self.assertEqual(self.entry(text, 'proc', 'proc')['findings'], [])
+
+    def test_a_dmac_reads_as_the_disassembler_prints_it(self):
+        row = self.entry('proc:\n        dmac    ss x0,y1,a\n        dmac    uu x0,y0,b\n        rts\n', 'proc', 'proc')
+        self.assertEqual((row['writes'], row['findings']), (['a', 'b'], []))
 
     def test_data_beside_the_code_is_never_decoded_and_reached_data_fails_closed(self):
         clean = self.entry('init:\n        clr     a\n        rts\n', 'init', 'init', data=[0x000040, 0x000700])

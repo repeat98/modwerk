@@ -42,7 +42,7 @@ In the library, categories describe the instrument function a musician wants to 
 - *Leave your declared bytes as installed.* The base checks every byte a poke or a symbol ref wrote before it installs, replaces or removes a module; a byte changed at run time (text written into a poked string) makes it refuse every later change as busy until a power cycle. Keep what changes in your own memory and point the stock reference at it with a `SymbolRef`. Before you poke a stock string, check that no other reference points inside it: compilers share string tails, and a poked `"... %d"` emptied every number drawn with the shared `"%d"` (Songbook, 23 November 2026).
 - *Appear everywhere from the manifest.* The `sdk/catalog.json` entry (`id`, `version`, `addedAt`) puts the module in the library, the configurator and its module page. Add `presentation/thumbnail.svg` (320×192), its [sleeve](../MODULE_SLEEVES.md) and `resources.impact`.
 - *Survive saved work.* Every update loads and plays what an earlier version saved. A change that cannot ships as a new module ([updates keep saved work](../MODULE_AUTHOR_UPDATES.md#updates-keep-saved-work)).
-- *Read a project's own file once it is the project in use.* Loading another project (PROJECT > CHANGE), stock's project directory still names the last project at `ev_banks_load` and at `ev_banks_loaded`; the new name is only in the load job's record until the load is over. Read the file once the project name in use is the new one, or in a card job of your own after the load. Write none of your files before then, and compare the names only while a load runs: outside one the job's record can be empty (Songbook, 24 November 2026; Pattern Mute).
+- *Read a project's own file once it is the project in use.* On PROJECT > CHANGE, stock's project directory still names the last project at `ev_banks_load` and `ev_banks_loaded`. Read at `ev_bank_load` with caller `0x400853de`, where stock has just switched it, and write none of your files before. After a power-up read at `ev_modules_ready`, for RELOAD PROJECT at `ev_project_reloaded`. Don't compare with the name at `0x460bdec1`: it can still be the last project's, whose data then lands in the new one (Pattern Mute, #3240).
 - *Use the same documentation contract.* README sections, a tutorial of at least three steps, TESTING.md, real black-and-white screenshots. See [MODULE_QUALIFICATION.md](../MODULE_QUALIFICATION.md).
 - *Ship by the same CI.* Every PR gets the quick check. Only code changes get the Docker compile, the Windows check and a version bump; documentation and media edits need none.
 
@@ -94,7 +94,7 @@ Every Octatrack module must install beside every other active module and the Mod
 - **One owner per byte.** No two modules, and no module and the base, may patch overlapping stock bytes or relocate the same stock table (Elekloader's rule 5).
 - **Share behaviour through hooks.** When two modules need to act at the same stock site, the base owns that site as a [hook](#hooks), and each module subscribes to it or contributes to its table. Never patch a site the base owns (Elekloader's rule 4).
 - **Copy stock bytes only from bytes nobody patches.** A copy taken from bytes that another module or the base patches depends on install order. Take the identical bytes from an unpatched location instead. For example, a Tape Echo runtime port copied 13 bytes from 0x4000230e, under the machine group's Part-validator hook at 0x40002318; its fix takes the same instruction bytes from 0x4003886a.
-- **An effect ID is only preferred.** The base gives each effect its own at install, so two modules may prefer one. Only a pinned ID (its ColdFire code names it: Tape Echo, Euclid, BBD) and the stock ID a replacement takes are exclusive.
+- **An effect ID is only preferred.** The base gives each effect its own at install, so two modules may prefer one. ColdFire code reads the ID it got (Midiverb's `mv_id`). Only pinned IDs (Euclid, BBD) and the stock ID a replacement takes are exclusive.
 
 The only exceptions are the reviewed entries in `sdk/machines/octatrack/compatibility.json`. Each names both modules, the exact addresses and a reason:
 
@@ -227,7 +227,7 @@ Heavy, and refused at the plan:
 
 - **Audio work on the ColdFire:** synthesis, filtering or any per-sample processing. It belongs on the DSP. An effect never renders on the ColdFire (`module:doctor` refuses it); a new machine makes its sound with a DSP voice wherever it can.
 - **Work every frame or every tick that could run less often:** polling, scanning, recomputing what has not changed.
-- **A ColdFire render dearer than a stock track:** one stock FLEX track takes about 7 % of a frame. Grain (33 % for its first instance) and POLY8 (51 %) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like them.
+- **A ColdFire render dearer than a stock track:** a sample track that trigs takes about 5 % of a frame. POLY8 (51 % for its first instance) cannot be admitted beside a medium pattern and shipped only on an owner waiver. A new module is not designed like it.
 
 The light places, which the plan uses instead:
 
@@ -241,7 +241,7 @@ The plan the developer agrees to says, for each piece of work, which of these it
 While you build:
 
 - **Nothing in use, nothing spent.** Answer `ev_in_use` and mark your frame detours `"rests"` ([HOOKS.md](../../sdk/machines/octatrack/HOOKS.md)). Other hooks, a tick hook among them, are not rested by that: do their work only when something changed, never a scan, checksum or derivation on every tick.
-- **Module code runs uncached.** A loop over a pattern record or a 64-step table costs many times what it would in the base. On a knob turn, write only the bytes that change, in place, and never call a stock routine that rescans every track.
+- **Edits run on the UI task.** Module code runs cached on the Octatrack, but a loop over a pattern record or 64-step table adds up. On a knob turn, write only the changed bytes, in place, and never call a stock routine that rescans all tracks.
 - **Bound the render.** Time it with DTCN3 and cap the work as POLY8's voice governor does ([machines](machines.md)). Take a write lease only where a call writes, at most once a frame.
 - **Measure the first prototype, not only the release.** As soon as a draft runs on the unit, `npm run device:price -- <draft .mwrm>` (a machine or an effect: add `--curve T1,T3,T6,T7`) shows its cost at rest and in use, and the curve shows whether it is admitted on the medium pattern. A prototype heavier than the plan changes its design now. A release must stay at or under 0.2 points of the frame interrupt at rest (unless it rests) and 2 points of the CPU meter. Past either, or past its curve, `modules:check` refuses it ([performance](../MODULE_PERFORMANCE.md#measure-a-module)). The emulator measures no load: only a unit shows this.
 

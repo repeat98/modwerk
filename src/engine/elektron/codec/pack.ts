@@ -116,7 +116,7 @@ function section(stream: Uint8Array): Uint8Array {
   return out
 }
 
-// Octatrack's linked run only. The boot decoder uses no repeat-offset codes,
+// Octatrack's linked run and base image only. The boot decoder uses no repeat-offset codes,
 // so a suffix's cost is independent of how we got there. Compare a literal
 // with each short prefix of a match and its full length. Newest first, as in
 // firmware_codec/aplib.py. Keep the existing choice on equal bit costs.

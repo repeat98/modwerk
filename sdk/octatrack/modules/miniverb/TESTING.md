@@ -1,168 +1,199 @@
-# Mini Verb 0.2.3-experimental testing
+# Mini Verb 0.3.1-experimental testing
 
-This update keeps Mini Verb out of Sidechain Compressor's key window. Its delay
-ring was modulo 16,384 (`m4 = m5 = $3fff`), so the write head passed over every
-word of its FX2 slot although its lines end at ring position 13,749. On T3 and
-T7 the last 514 words of that slot (+$3DFE..+$3FFF) are Sidechain's cross-core
-key window, so a card build with both corrupted each other. The ring now wraps
-at 15,870 words (`m4 = m5 = $3dfd`); FX2 slot bases are 16K-aligned, which the
-16K ring already relied on. Start-up keeps 0.2.2's 128 dry calls: the first four
-clear nothing, the last 124 clear 128 words each under the ring's modulus (the
-first of them wraps two words to the ring start), and `m4` goes back to linear
-before that path returns. `manifest.py` declares `buffer_words=15870`.
+22 December 2026. This update changes how the reverb is computed, not what it
+computes: same controls, same sound, about 40 % less DSP time on the unit
+(price runs on T1: 567 cycles a sample for 0.3.0, 335 now). The
+[0.3.0 record](evidence/testing-0.3.0.md) holds the LCD, send, audio-audit and
+earlier unit results; the [published 0.3.0 source](upstream/miniverb-0.3.0.asm)
+is the reference here.
 
-Six program words are added, all outside the sample loop (a compare and a
-branch for the empty calls, and the restored `m4`). No line, tap, delay,
-control, default, FX ID or X state changes. The exact published 0.2.2 source is
-preserved as [upstream/miniverb-0.2.2.asm](upstream/miniverb-0.2.2.asm).
+**Not done:** nobody has listened to it. Not tested on an MKI, across a power
+cycle or with a saved project loaded back. The test procedure ran
+without the unit; its unit steps were run one by one, below.
 
-No physical device was flashed, played or rebooted for this source. Earlier
-records keep their versions: [0.2.2](evidence/testing-0.2.2.md) (two redundant
-coefficient reloads removed), [0.2.1](evidence/testing-0.2.1.md) (the mixer fix,
-#428 and its owner approval) and [0.2.0](evidence/testing-0.2.0.md).
+## What changed
 
-## Three cost measures, kept apart
+0.3.0 ran the whole reverb once for every sample. 0.3.1 runs each stage over
+the whole block of up to 16 samples before the next one starts: control glides,
+input diffusers, modulation, four branches, feedback, tone and output. That is
+safe because the shortest delay in the reverb is 113 samples, so no stage reads
+a value that a later stage of the same block still has to write. The registers
+stay loaded between samples, which removes most reloads and pipeline stalls.
 
-| Measure | 0.2.0 | 0.2.1 | 0.2.2 | 0.2.3 | Source |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Modeled cycles/sample: static sample-loop word span (`tools/build/cycle_count.py`) | 411 | 415 | 411 | **411** | verify.py |
-| Executed instructions/sample, worst matched single instance, both cores | 360.75 | 364.75 | 362.75 | **362.75** (loop unchanged, not re-run) | benchmark.py |
-| Chip cycles/sample on hardware | 665 (core 1) | not measured | not measured | **not measured** | owner's MKII, 11 Oct 2026 |
-
-The modeled figure counts words: a two-word instruction (a long immediate, an
-absolute address) counts two, and memory contention and pipeline stalls are not
-modeled. The Octatrack USB loader charges a modeled or executed claim at 7/4
-until a hardware figure exists: 411 is charged 720 chip cycles, within the
-smaller core's 726 left for one module beside seven stock slots of 342; 415
-would be 727 and refused.
-
-The hardware figure is the 0.2.0 row of "Measured on the owner's MKII
-(11 October 2026)" in
-[OCTATRACK_ELEKLOADER_MIGRATION.md](../../../../docs/OCTATRACK_ELEKLOADER_MIGRATION.md):
-idle-pass meters, FX2 on T1 against NONE, the dearest of three knob settings.
-It is 1.62 times 0.2.0's modeled 411 and 1.84 times its executed 360.75, so an
-executed-instruction claim for Mini Verb would be undercharged by the 7/4 rule;
-keep the modeled claim. It is not a measurement of 0.2.1, 0.2.2 or 0.2.3.
-
-## Matched comparison with worst-case SPRING REV
-
-[benchmark.py](benchmark.py) follows Air Chorus's matched protocol: one instance
-on each core (positions 0 and 4), audio at X:0, 4,096 blocks of 16 frames,
-identical tone/transient input, the null stub's peak subtracted per split and
-core, trigger splits 0 to 15. SPRING REV runs fixed at defaults, at each TYPE,
-and with the moving schedule (minima, maxima, ramps, endpoint jumps, every
-TYPE); Mini Verb fixed at defaults, TONE 0 and TONE 127, and moving. Statistics
-are in [evidence/stock-comparison-0.2.2.json](evidence/stock-comparison-0.2.2.json). It was not
-re-run for 0.2.3: the sample loop is the same, and the eight-instance renders below
-execute exactly 0.2.2's instructions per block.
-
-| Effect | Unsplit worst | Worst over splits | Worst case | Ratio to SPRING |
-| --- | ---: | ---: | --- | ---: |
-| SPRING REV | 257.5 | **314.0** | TYPE 0, split 4 | 1.000 |
-| Mini Verb 0.2.0 | 357.375 | 360.75 | TONE 0, split 1 | 1.149 |
-| Mini Verb 0.2.1 | 361.375 | 364.75 | TONE 0, split 1 | 1.162 |
-| Mini Verb 0.2.2 | 359.375 | **362.75** | TONE 0, split 1 | **1.155** |
-
-Executed instructions/sample, identical on both cores. Splits cost SPRING up to
-56.5 instructions/sample and Mini Verb 3.4. Its dark Tone path (TONE below 64)
-is the dearest; TONE 64 skips the tone pole. On the owner's MKII the dearest
-stock SPRING REV measured 299 / 288 chip cycles/sample (core 1 / core 0), so the
-0.2.0 hardware ratio was about 2.2, not the emulator's 1.15: stock code runs
-near one cycle per instruction and Mini Verb did not. That gap is unexplained
-by these runs.
-
-## Bit-identity with 0.2.2, the window and native DSP regression — 20 October 2026
-
-All **76 checks passed** in [verify.py](verify.py); exact source hashes and
-verdicts are in [evidence/dsp-regression-0.2.3.json](evidence/dsp-regression-0.2.3.json).
-The identity gates compare 0.2.3 with the assembled published 0.2.2 program,
-from the first block, start-up included:
-
-- eight instances, four per core, moving controls, mixed splits 1/3/7/15:
-  bit-identical;
-- one instance per core with moving controls, every split 0 to 15: bit-identical;
-- 0.9 FS 733 Hz input, MIX 32, TONE 0, 64 and 127, split 7, both cores:
-  bit-identical.
-
-The window: `dsp_host -guard 15870 -guard-shared` allows each instance to write
-only the first 15,870 words of its allocation, in core-private Y and in the
-shared window where T3's and T7's slots lie. Eight moving instances, the
-dirty-memory start and the 30-second moving render write nothing past it (0
-stray write regions on every instance). The same guard on published 0.2.2
-reports 770 stray write regions on every instance, so the gate catches the
-fault it is for. Over dirty memory, all eight instances stay silent after init,
-so nothing reads the unused tail. Until this version the guard gates counted
-the text `0 stray write regions`, which `770 stray write regions` also contains;
-they now match the whole number.
-
-Every earlier gate still passes with the same values as 0.2.2: exact dry at
-MIX 0, neutral voice within 4 LSB of 0.2.0, the raw-wet mixer regression, Tone
-endpoint spectra, eight-instance isolation and dirty X/Y state. Sound quality
-(`npm run fx:audit`) was not tested; output is bit-identical to 0.2.2, which was
-not audited either.
-
-| Measurement | 0.2.3 | 0.2.2 |
+| | 0.3.0 | 0.3.1 |
 | --- | ---: | ---: |
-| Assembled program | 538 words | 532 |
-| Eight moving instances, four per core, mixed splits | 23,488 instructions/core/block | 23,488 |
-| Eight neutral instances | 21,220 instructions/core/block | 21,220 |
-| 30-second moving eight-instance guarded render | 82,688 blocks, 23,488 peak; zero clipping or guard violations | 82,688 blocks, 23,488 peak |
+| Program words | 541 | 902 |
+| Modeled cycles/sample, defaults | 565.13 | 284.56 |
+| Modeled cycles/sample, dearest setting | 622.75 | 325.88 |
+| Of those, stalls | 92.31 | 54.88 |
+| Executed instructions/sample, highest observed | 358.125 | 265.25 |
+| Program words run per sample (loops) | 397 | 223 |
+| Executed instructions/core/block, four moving instances | 23,192 | 17,248 |
+| X words per track | 32 | 96 |
+| Ring words per track | 15,870 | 15,870 |
 
-Reproduce with the developer's private original MAIN OS, a disposable Octabam
-tree (this checkout's `sdk/octabam` with the patched `vendor/` and
-`out/raw/section_3_MAIN_OS.bin`) and a `dsp_host` built from this checkout's
-`tools/harness/dsp_host/dsp_host.cpp` (SHA-256
-`27257a3ee152d812629dc9880eb9abbb1d05b6df1dfb558f73d0d251bbf2d921`):
+The new X words, `r7+$40` to `$7f`, hold this block's control values. Five
+short arrays sit in the part of the ring no delay line uses. The last 514 words
+of the FX2 slot stay untouched, as before.
+
+The model is `node scripts/cycle-scan.mjs record miniverb`, from the chip
+manual. It is not a hardware measurement. `cycle_count.py` takes the stages for
+exclusive modes and reports only the dearest loop, so verify.py adds them up.
+
+## On an Octatrack MKII, 22 December 2026
+
+The owner's MKII on OS 1.40C, development twin `3351c9f0` of base 0.8.10. Every
+run was a timed trial in RAM and rolled back; the installed module set was the
+same afterwards.
+
+Package SHA-256 `80a9524f474f7712e3a6fdab645cde3f104918058594006de0657550d26dbc04`
+unless a paragraph says otherwise.
+
+**Instances.** Picked on FX2 of all eight tracks: T1 to T3 and T5 to T7 run,
+**T4 and T8 are refused with NO ROOM**. 0.3.0 ran on five. Three on each core
+is the most the base allows: it keeps the fourth FX2 delay buffer for stock,
+which has live data at its head. All six playing: CPU 38.4 %, DSP peaks 63.6 %
+on T1–T4 and 67.9 % on T5–T8. 12 of 12 Part switches ran their own effects. No
+crash, stall, freeze or skipped track was logged.
+
+**CPU cost.** 0 % of a frame, installed or in use, on C01 with the DELAY send
+open on all eight tracks (without it the bank reads under the 75 % the price
+run asks for). On T1, T3, T6 and T7 in turn the longest frame moved by +1.5,
+−0.7, −0.9 and −1.7 points: no trend. No dropped render, no stall.
+
+**DSP cost.** Read with `scripts/octatrack-measure.py`'s method on T1 (core 1)
+and T5 (core 0), on a development package of this same code (`cfc1f59a…`; the
+release package differs in its declared cost). Cycles a sample above NONE:
+
+| | Core 1 | Core 0 |
+| --- | ---: | ---: |
+| As it starts | 335.9 | 322.2 |
+| Dearest of start, all knobs down, all knobs up | 379.2 | 366.7 |
+| Highest single frame | 435.6 | 415.7 |
+| Stock SPRING REV, dearest, same scene | 382.6 | 370.0 |
+
+The package declares 380 cycles, a hardware figure. It covers three settings,
+not every position of every knob, and the highest single frame is above it.
+The model is 11 to 15 % under these averages and dearest readings,
+so the table in `sdk/cycle-scan/README.md` marks it an outlier. The unit figure is
+the one to trust.
+
+**Soak.** 60 s with the effect on T1 and T5, 1,200 operations (starts, stops,
+knobs, mutes, scenes, crossfader): passed, CPU meter at most 50.5 %. No pattern
+change happened in it.
+
+## Same samples as 0.3.0
+
+Every comparison is on the DSP emulator, sample for sample. None found a
+difference.
+
+- `verify_ident.py`, reference stamped from the 0.3.0 source on main: 56 of 56
+  settings, on both slots and both DSP payloads, blocks of 15 and 16 samples,
+  2-second renders, ramps, stereo input and split calls.
+- `verify.py`: all seven controls moving, MIX and SEND included, at every
+  trigger split 0 to 15 on both cores; eight instances with all twelve
+  parameter slots changing for 2 seconds; and the original gates against 0.2.3,
+  0.9 full-scale input among them.
+
+`verify_ident.py` also compares each track's X words after every block. All
+that carry over to the next block are the same. The rest are named with
+`--scratch`, because each is written again in every call before it is read:
+
+| Word | 0.3.0 | 0.3.1 |
+| --- | --- | --- |
+| `$2c` | diffused input of the last sample | the caller's `r0` |
+| `$34`, `$35` | mean, feedback × mean | the caller's `r1`, `n1` |
+| `$38` to `$3b` | four branch taps | the caller's `m1`, `r6`, `n6`, `m6` |
+| `$3e` | mix weight | RATE step |
+| `$40` to `$7f` | not used | 16 records of send weight, mix weight, feed or feedback, damping |
+
+## Native DSP regressions
+
+All 110 gates of verify.py passed, 0 failed, and so did the 20 of
+`--send-only` and the three host tests. Besides the comparisons above: exact dry at
+MIX 0 and SEND 0, half the send level at 64, the ring guard with its 0.2.2
+control, silence from dirty memory, eight tracks against the same tracks
+rendered alone, tone endpoints, and a 30-second render of eight moving
+instances with no write outside the ring and no clipping.
+
+Its raw-wet reference removes the mixer by matching the source text, so the
+pattern now names the four mixer copies of the block version (left and right,
+with and without tone). The limits are unchanged. At 0.9 full scale the mix
+stays within 468.25 LSB of the exact blend; the limit is 512.
+
+benchmark.py peaks at 265.25 executed instructions a sample on both cores, at
+TONE 0 with split 1. SPRING REV reaches 314, so Mini Verb now executes fewer.
 
 ```sh
-DSP_HOST=/abs/dsp_host python3 -B sdk/octabam/modules/miniverb/verify.py \
-  --sdk /abs/disposable/octabam --stock /abs/private/section_3_MAIN_OS.bin \
-  --output /abs/private/miniverb-0.2.3-results
-DSP_HOST=/abs/dsp_host python3 -B sdk/octabam/modules/miniverb/benchmark.py \
-  --sdk /abs/disposable/octabam --output /abs/private/miniverb-0.2.3-bench \
-  --asm 'MINIVERB 0.2.0=/abs/upstream/miniverb-0.2.0.asm' \
-  --asm 'MINIVERB 0.2.1=/abs/upstream/miniverb-0.2.1.asm' \
-  --asm 'MINIVERB 0.2.2=/abs/upstream/miniverb-0.2.2.asm' \
-  --asm 'MINIVERB 0.2.3=/abs/miniverb.asm'
+M=sdk/octatrack/modules/miniverb
+python3 -B "$M/test_controls.py"
+python3 -B "$M/verify.py" --sdk "$OCTABAM_ROOT" --stock "$STOCK" --output "$WORK/verify"
+python3 -B "$M/verify.py" --sdk "$OCTABAM_ROOT" --stock "$STOCK" --output "$WORK/routing" --send-only
+python3 -B "$M/benchmark.py" --sdk "$OCTABAM_ROOT" --output "$WORK/benchmark" --asm "MINIVERB=$PWD/$M/miniverb.asm"
+OCTABAM_ROOT="$TRUSTED" python3 sdk/cycle-scan/verify_ident.py miniverb ref   # then copy the reference across
+python3 sdk/cycle-scan/verify_ident.py miniverb check \
+  --scratch "2c,34,35,38,39,3a,3b,3e,$(python3 -c 'print(",".join("%x" % i for i in range(0x40, 0x80)))')"
+node scripts/cycle-scan.mjs record miniverb
 ```
 
-The stock MAIN OS SHA-256 is
-`164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e`. Raw dumps,
-inputs, meters and WAVs stay private; only statistics are committed.
+The identity gate and the scan build an image with every module's effect id in
+stock's 32-entry table. Three modules now use an id past it and one shares Mini
+Verb's, which breaks that image, so `ringbank`, `verberation`, `void` and
+`flanger` were left out of the two private trees. That also explains the scan
+note in the 0.3.0 record.
 
-## Software resource bounds
+## Sound quality
 
-The audited loop is 411 modeled cycles/sample. Two split process calls per
-16-sample block cost 6,576 loop cycles, plus twice all 127 outside-loop words,
-twice 128 ring-clear stores, 32 initialization stores and a 256-cycle setup,
-branch and return allowance: **7,374 modeled cycles**, rounded up to **8,192
-modeled cycles/instance/block** as before. Four instances per core with the
-inherited 1,415 cycles/sample stock reserve total 55,408 of the arithmetic
-72,560/core/block. This conditional model excludes chip memory contention.
+I did not run the audio audit again. The samples are the same as 0.3.0's, so
+its result carries over, its one failure included: a sustained 2,701 Hz tone at
+−1 dBFS misses the −60 dBc aliasing limit (MIX −30.4 dBc, SEND −49.0 dBc). At
+−12 dBFS all four tones pass. Keep some headroom, above all with SEND. The THRU
+noise in #428 is still unverified.
 
-Per instance: 49,920 logical bytes (full inherited X block and the 16K Y
-allocation, of which the ring uses 15,870 words). Shared: both programs 1,076
-words (3,228 bytes) and the 384-byte hardware stack capacity. Eight instances:
-**402,972 logical bytes**. No new ColdFire code,
-table, CPU RAM or allocation.
+## Package
 
-## Not yet done for this source
+`scripts/build-modules-isolated.sh` on commit `c3e4df4c1`, then
+`npm run modules:import -- DIR --development`. Every compiled package came out
+as committed; only the build record's source hashes changed, because verify.py
+and the 0.3.0 reference count as module source. The release package is still
+`80a9524f…`, the one the unit ran.
 
-- Native/browser composition parity (`npm run module:verify -- miniverb --os …`),
-  the isolated Docker package build and its import, the USB package and the
-  regenerated Analog BD companion proof.
-- Owner approval of this exact source. Hardware, chip timing, played
-  automation, Part/project persistence, physical reboot, maximum load and the
-  original #428 noise remain unverified.
-- Over USB the base still keeps Mini Verb off T3 and T7 while Sidechain
-  Compressor is installed: it has no reviewed buffer size for any custom FX2
-  effect, so it assumes the whole slot.
+## Emulator LCD
 
-## Hardware steps for a private 0.2.3 build
+The controls did not change. I repeated the 0.3.0 capture sequence with the
+0.3.1 release package on the MKII panel, OS 1.40C: the RATE sweep, the MIX and
+SEND switch and the way back. All four published screens came out byte for byte
+the same ([capture record](media/capture.json)). As with 0.3.0, the emulator
+trial logged no fault and then refused the rollback with `needs-recovery`; on
+the unit every rollback worked.
 
-1. Card build with Mini Verb and Sidechain Compressor. Put Mini Verb on T7's
-   FX2 with T7 empty, play a loud sample on T5, and listen to T7 and MAIN: 0.2.2
-   played a ghost of T5 there, 0.2.3 must not. Repeat with T3 and T1. Then set
-   a COMPRESSOR keyed from another core and check the key still follows it.
-2. Then follow the 0.2.1 steps in [evidence/testing-0.2.1.md](evidence/testing-0.2.1.md)
-   with the 0.2.3 image. Report failures and untested steps.
+### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Split calls and short blocks | Stages now run per block, so a block cut in two must join without a seam | Every split 0 to 15 on both cores with moving controls, against 0.3.0 | pass |
+| Memory left dirty | The new X words are not cleared at the start | X filled with two values and the buffers from two seeds, eight outputs compared with a clean start | pass |
+| Registers handed back | The stages use registers the caller owns | `dsp registers` in module:doctor, and eight tracks against the same tracks alone | pass |
+| Switch MIX and SEND while playing | The send ramp now runs ahead of the reverb | MODE moving with the other controls, against 0.3.0 | pass |
+| Three on a core | Room for the third is the point of the release | All eight tracks picked on the MKII | pass: six run, T4 and T8 refused |
+| Part, project, reboot, locks and scenes by ear | Needs a unit and a listener | 12 Part switches only | not run |
+
+## Test procedure: miniverb 0.3.1-experimental, 22 December 2026
+
+`npm run test:procedure -- miniverb --published --no-unit --no-emulator`
+
+Package `80a9524f…`, 11 s. Steps 1 to 4 ran in this command; the unit steps were
+run one by one with the same tools, on the unit named above.
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Software checks (`module:doctor`) | passed |
+| 2 | Beside every other module (`modules:compat`) | passed |
+| 3 | Name the build | passed: `80a9524f` |
+| 4 | DSP cost model (`cycle-scan.mjs check`) | passed |
+| 5 | Emulator rehearsal | not run: left out with `--no-emulator` |
+| 6, 7, 10 | Read the unit, scripted pass, put back (`device:test`) | passed: T1-T3 and T5-T7 admitted, T4 and T8 refused for memory; 12 of 12 Part switches |
+| 8 | Soak | passed, but shortened to 60 s by the owner and without pattern changes |
+| 9 | Cost on the unit (`device:price`) | passed: +1.5 points on the longest frame, 0 dropped renders, 0 stalls |
+| 11 | Agent by hand | not run: Keep, a power cycle and recall of saved projects |
+| 12 | Submitter's own stage | not run: the owner approved the release without listening |

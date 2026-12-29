@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/sample-rate",
+  "version": "0.7.1-experimental",
+  "date": "2026-12-08",
+  "changes": [
+    "SMPL WAVEFORM keeps stock's top row in place (TUN, RATE and BR as values, SMP as stock) and draws LOP's and LEV's values over the taller waveform in their stock lower spots, each on a cleared box as narrow as its widest text, inverted when locked; the S label steps above a box it would sit under. Screen code only, the audio path is unchanged. Unit: SSU3 from RAM, six rig cases passed twice."
+  ],
+  "runtimeSourceSha256": "305b1e18b2a289e82eafd4e4389b78938155df542ca9442ce9e9c85755714ebc",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/sample-rate/sample-rate-0.7.1-experimental-os1.74.elemod",
+      "sha256": "50908be999a7aae9f6ff9cabf3c30ac0af5f2f971c6d9d79e5594e55d9a8bf84"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/sample-rate/TESTING.md",
+  "requires": []
+}

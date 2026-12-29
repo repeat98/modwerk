@@ -313,7 +313,7 @@ static __attribute__((unused)) struct runtime_module *header_of(uint32_t module)
 static __attribute__((unused)) int in_use_of(uint32_t module)
 { struct runtime_module *m = header_of(module); return m && modwerk_controller_in_use(&m->dsp); }
 /* A ledger or position change: the epoch moved on and is even again; the next pair decides anew, the one after
- * checks only the owner's header in Begin and in End. */
+ * checks only the owner's header, once, in Begin (End trusts it for the same render). */
 static __attribute__((unused)) void decided_anew(uint32_t *epoch)
 {
     uint32_t now = modwerk_runtime_owner_epoch();
@@ -322,7 +322,7 @@ static __attribute__((unused)) void decided_anew(uint32_t *epoch)
     unsigned long before = uncached_calls;
     assert(lease(0x95cff696u, 1) && uncached_calls - before > 2u);
     before = uncached_calls;
-    assert(lease(0x95cff696u, 1) && uncached_calls - before == 2u);
+    assert(lease(0x95cff696u, 1) && uncached_calls - before == 1u);
 }
 #define SC 0x95cff696u
 #define MATRIX 0xcaf158b5u
@@ -550,10 +550,11 @@ int main(int argc, char **argv)
         assert(lease(SC, 1));
     } else if (mode == 11) {
         /* The lease keeps Begin's decision while nothing it read changed (controller_write_lease.c): a repeated
-         * pair checks only the owner's own header, once in Begin and once in End, and walks no owner list. */
+         * pair checks only the owner's own header, once, in Begin (End trusts it for the same render), and walks no
+         * owner list. */
         unsigned long before = uncached_calls;
         for (unsigned k = 0; k < 16; ++k) assert(lease(SC, 1));
-        assert(uncached_calls - before == 32u);
+        assert(uncached_calls - before == 16u);
         /* Refused by the slot or the backend's per-call facts: no owner check at all, and nothing changes. */
         static struct mw_controller_registry snapshot;
         memcpy(&snapshot, &modwerk_controller_registry, sizeof snapshot);
@@ -561,14 +562,19 @@ int main(int argc, char **argv)
         for (unsigned k = 0; k < 16; ++k) assert(!lease(SC, 1));
         assert(uncached_calls == before && !memcmp(&snapshot, &modwerk_controller_registry, sizeof snapshot));
         saved_busy = 0;
-        /* The owner's header is checked on every call: a changed digest, size or id refuses at once, the ledger unchanged. */
+        /* The owner's header is checked on every Begin: a changed digest, size or id refuses at once, the ledger
+         * unchanged, and cancels the binding (Sidechain's slot quarantined; each case puts the registry back). */
         struct runtime_module *m = header_of(SC);
         uintptr_t exec = exec_of(SC);
         uint32_t epoch = modwerk_runtime_owner_epoch();
-        m->dsp.package_sha256[31] ^= 1u; assert(!lease_at(exec, 1)); m->dsp.package_sha256[31] ^= 1u;
-        m->dsp.package_sha256[0] ^= 0x80u; assert(!lease_at(exec, 1)); m->dsp.package_sha256[0] ^= 0x80u;
-        m->size += 16u; assert(!lease_at(exec, 1)); m->size -= 16u;
-        m->id ^= 1u; assert(!lease_at(exec, 1)); m->id ^= 1u;
+        memcpy(&snapshot, &modwerk_controller_registry, sizeof snapshot);
+#define REFUSED_AND_CANCELLED() do { assert(!lease_at(exec, 1) && slot_for(SC, MW_CTL_QUARANTINED)); \
+        memcpy(&modwerk_controller_registry, &snapshot, sizeof snapshot); } while (0)
+        m->dsp.package_sha256[31] ^= 1u; REFUSED_AND_CANCELLED(); m->dsp.package_sha256[31] ^= 1u;
+        m->dsp.package_sha256[0] ^= 0x80u; REFUSED_AND_CANCELLED(); m->dsp.package_sha256[0] ^= 0x80u;
+        m->size += 16u; REFUSED_AND_CANCELLED(); m->size -= 16u;
+        m->id ^= 1u; REFUSED_AND_CANCELLED(); m->id ^= 1u;
+#undef REFUSED_AND_CANCELLED
         assert(modwerk_runtime_owner_epoch() == epoch && lease(SC, 1) && writing.hint == 1u);
         /* Removing another module: reclaim moves Sidechain's owner entry into the freed one. */
         assert(install(removal(0x11111100u), 32) == MU_APPLIED);
@@ -602,7 +608,7 @@ int main(int argc, char **argv)
         assert(lease(SC, 1) && uncached_calls - before > 2u); /* decided anew */
         assert(lease(MATRIX, 2) && lease(SC, 1) && lease(MATRIX, 2)); /* two call sites, one line each */
         before = uncached_calls;
-        assert(lease(SC, 1) && lease(MATRIX, 2) && uncached_calls - before == 4u);
+        assert(lease(SC, 1) && lease(MATRIX, 2) && uncached_calls - before == 2u);
         /* A pair the frame interrupt runs inside a task's Begin decides on its own and leaves the lines alone. */
         static struct decided lines[DECIDED];
         memcpy(lines, decided, sizeof lines);
@@ -610,12 +616,15 @@ int main(int argc, char **argv)
         assert(lease(SC, 1) && lease(MATRIX, 2) && uncached_calls - before > 4u && deciding == 1);
         assert(!memcmp(lines, decided, sizeof lines));
         deciding = 0;
-        /* A header changed while the lease is held: End refuses, quarantines, and the wrapper falls back to stock. */
+        /* A header changed while the lease is held: End trusts Begin's owner check for that render (nothing it read
+         * changed), so the pair completes and the lock is restored; the next Begin refuses it and cancels the binding,
+         * and the wrapper falls back to stock. Put back, the header does not undo the quarantine. */
         uintptr_t sp = (uintptr_t)task_stack + 64;
         struct mw_controller_write_lease *l = (void *)(task_stack + 256);
         assert(begin_impl(exec + 8, 1, l, exec + 16, sp) == 1 && sr == 0x400u);
         m->dsp.package_sha256[7] ^= 1u;
-        assert(!end_impl(l, exec + 24, sp) && sr == 0 && !writing.active && slot_for(SC, MW_CTL_QUARANTINED));
+        assert(end_impl(l, exec + 24, sp) == 1 && sr == 0 && !writing.active && slot_for(SC, MW_CTL_ACTIVE));
+        assert(!begin_impl(exec + 8, 1, l, exec + 16, sp) && sr == 0 && !writing.active && slot_for(SC, MW_CTL_QUARANTINED));
         m->dsp.package_sha256[7] ^= 1u;
         assert(!lease(SC, 1) && lease(MATRIX, 2));
     } else if (mode == 12) {

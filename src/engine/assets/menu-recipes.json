@@ -21,7 +21,7 @@
         "2.69"
       ],
       "renames": {},
-      "wideMaximum": null,
+      "wideMaximum": 7,
       "proofs": [
         {
           "namesAddress": 1074621238,
@@ -32,6 +32,40 @@
           "namesAddress": 1074623350,
           "bytes": 96,
           "sha256": "ba5c19ddb5e6040a4dbdfa2cb60edc5e8a7176a0002c77115a2ad5f4a83ce422"
+        }
+      ]
+    },
+    {
+      "id": "miniverb",
+      "key": "MINIVERB",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "MIX",
+        "SEND"
+      ],
+      "renames": {
+        "0": {
+          "5": "MIX",
+          "6": "MIX"
+        },
+        "1": {
+          "5": "SEND",
+          "6": "SEND"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 156,
+          "sha256": "698a6b63948c25f50d2d9f448898ce5085b632ec689d8786cb9a6513aa0879db"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 156,
+          "sha256": "82140e50a1d80b4ef91bc3c64f7927b12c5c2121226a5012ba647ccb2b4e7257"
         }
       ]
     },

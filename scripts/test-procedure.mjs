@@ -185,7 +185,7 @@ export function packageStreams(bytes) {
 }
 /** A stream module on a base without the channel: the base refuses every pick without a word (Scat Johnson, 7 December 2026). */
 export const NO_STREAM = 'this module streams, but the base under test was built without the stream channel, so it refuses every pick: ' +
-  'rebuild the twin with build_core.py --stream-channel (with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes)'
+  'rebuild the twin with build_core.py --stream-channel'
 
 const RYTM = 'sdk/machines/analog-rytm-mkii/tools/'
 const py = (...args) => ['python3', '-B', ...args]

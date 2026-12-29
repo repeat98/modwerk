@@ -2,6 +2,7 @@
  * Host check of the Octatrack trampolines (cc -DMODWERK_HOST): hooks point at
  * host functions; the loader itself is checked in sdk/runtime/loader/tests. */
 #define MODWERK_RUNTIME_REFERENCE_EXTERNAL /* runtime.c defines the Octatrack's modwerk_machine_reference */
+#define MODWERK_RUNTIME_RETURN_EXTERNAL    /* and its modwerk_machine_return_address */
 #ifndef RUNTIME_MODULES
 #define RUNTIME_MODULES 128u /* build_core.py's Octatrack size */
 #endif
@@ -156,6 +157,17 @@ int main(void)
     CHECK(!modwerk_machine_patchable(0x400de1dcu, 6) && !modwerk_machine_patchable(0x400e21dcu, 6) && !modwerk_machine_patchable(0x400e21e0u, 6));
     CHECK(modwerk_machine_patchable(0x400de1d8u, 8) && !modwerk_machine_patchable(0x400f0000u, 6)); /* the bank's RAM after load */
     CHECK(!modwerk_machine_patchable(0xfffffffcu, 8));
+    /* The six bytes before a return address: each form of a call at its own length only (the loader's stack scans). */
+    { static const struct { uint8_t code[6]; int call; } after[] = {
+          {{0x4e, 0xb9, 0x40, 0xaa, 0xe6, 0x98}, 1}, {{0x61, 0xff, 0x00, 0x01, 0x00, 0x00}, 1}, /* JSR abs.l, BSR.L */
+          {{0x20, 0x40, 0x4e, 0xa8, 0x00, 0x10}, 1}, {{0x20, 0x40, 0x4e, 0xba, 0x01, 0x00}, 1}, /* JSR d16(An), d16(PC) */
+          {{0x20, 0x40, 0x61, 0x00, 0x01, 0x00}, 1},                                            /* BSR.W */
+          {{0x20, 0x40, 0x20, 0x40, 0x4e, 0x91}, 1}, {{0x20, 0x40, 0x20, 0x40, 0x61, 0x10}, 1}, /* JSR (A1), BSR.B */
+          {{0x20, 0x40, 0x4e, 0xb9, 0x40, 0xaa}, 0}, {{0x20, 0x40, 0x20, 0x40, 0x4e, 0xb9}, 0}, /* inside a JSR abs.l */
+          {{0x20, 0x40, 0x20, 0x40, 0x61, 0x00}, 0}, {{0x20, 0x40, 0x20, 0x40, 0x61, 0xff}, 0}, /* inside a longer BSR */
+          {{0x4e, 0xf9, 0x40, 0xaa, 0xe6, 0x98}, 0}, {{0x20, 0x40, 0x20, 0x40, 0x4e, 0xd1}, 0}, /* JMP pushes nothing */
+      };
+      for (unsigned i = 0; i < sizeof after / sizeof after[0]; ++i) CHECK(modwerk_machine_after_call(after[i].code) == after[i].call); }
     /* ev_project_new's skip (events.json): while USB DISK MODE is open, and until 120 UI ticks after the tick that last saw it. */
     CHECK(!modwerk_machine_usb_disk_recent());
     modwerk_test_usb_disk = 1; CHECK(modwerk_machine_usb_disk_recent());

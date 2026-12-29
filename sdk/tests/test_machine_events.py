@@ -72,6 +72,20 @@ class MachineEventTests(unittest.TestCase):
         result = host(self, OT / 'elekloader/test_part_menu.c')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_level_scroll_on_the_host(self):
+        # level_scroll.c: LEVEL in stock's pop-up menus and on AED > FILE.
+        result = host(self, OT / 'elekloader/test_level_scroll.c')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_level_scroll_takes_only_a_turn_nobody_else_took(self):
+        # The core runs ev_enc in ascending order and the first nonzero answer ends it (core/bus.s take_two).
+        source = (OT / 'elekloader/build_core.py').read_text(encoding='utf-8')
+        orders = dict(re.findall(r"dict\(event='ev_enc', fn='(\w+)', order=(\d+)\)", source))
+        modules = re.search(r"dict\(event='ev_' \+ e, fn='modwerk_runtime_' \+ e, order=(\d+)\)", source)
+        mine = int(orders.pop('mw_level_scroll_enc'))
+        self.assertEqual(set(orders), {'mw_sample_ui_enc', 'mw_part_menu_enc', 'modwerk_status_enc'})
+        self.assertGreater(mine, max(int(modules[1]), *map(int, orders.values())))
+
     def test_sample_memory_on_the_host(self):
         # ot_sample_memory (sample_memory.c): pages borrowed from stock's sample pool survive a cold init and come back.
         result = host(self, OT / 'elekloader/test_sample_memory.c')
@@ -157,6 +171,11 @@ class MachineEventTests(unittest.TestCase):
                             source, '-o', temp + '/' + source.stem + '.o'], check=True, capture_output=True)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/machine_registry.s', '-o', temp + '/s.o'],
                            check=True, capture_output=True)
+            # The registry's C needs its assembly half: that takes the direct FLEX render and a dropped start's render, and
+            # clears a finished event's sample offset where stock's instruction (the placeholder) kept it.
+            names = subprocess.run(['m68k-elf-nm', temp + '/s.o'], check=True, capture_output=True, text=True).stdout.split()
+            self.assertLessEqual({'mw_frame_plain', 'mw_owed_render', 'mw_stock_fn'}, set(names))
+            self.assertNotIn('modwerk_stock_4000d52e_4', names)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/lfo_pmtr_dest.s', '-o', temp + '/ls.o'],
                            check=True, capture_output=True)
 
