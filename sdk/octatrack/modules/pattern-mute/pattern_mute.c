@@ -33,10 +33,10 @@
 #define SEQ_PATTERN 0x800065beu      /* the playing pattern 0..15 (playmodes adapter.c) */
 #define MIDI_MODE 0x80000012u        /* nonzero: the track keys are the MIDI tracks (track_solo.c, quantizer.s) */
 #define HELD_ROWS 0x46100b18u        /* one bit per held key, row = code >> 3 (screen_off.c) */
-#define CUR_NAME 0x100f8378u         /* the project projdir() names (songbook.c) */
-#define JOB_NAME 0x460bdec1u         /* the project a load job reads (songbook.c) */
+#define PROJECT_BANKS 0x400853deu    /* ev_bank_load's caller in stock's load of a whole project (HOOKS.md) */
 
 enum { GLOBAL = 0, PATTERN = 1 };
+enum { LOAD = 1, RELOAD = 2 };
 
 struct pm {
     uint32_t ticks;                  /* UI ticks since install */
@@ -46,8 +46,8 @@ struct pm {
     uint8_t func_down, func_tap;     /* FUNC held; one tap counted, no other key since */
     uint8_t taken;                   /* track keys whose press was taken: their release is ours too */
     uint8_t loaded;                  /* the table holds the current project's (or a new, empty one) */
-    uint8_t pending;                 /* patmute.work still to be read, once projdir() names the loaded project */
-    uint8_t loading;                 /* a load or reload began: its ev_project_new keeps the table */
+    uint8_t pending;                 /* patmute.work still to be read */
+    uint8_t loading;                 /* LOAD: projdir() may still name the last project. RELOAD: it names the right one */
     uint8_t nowrite;                 /* the file could not be read: never write over it */
     uint8_t dirty;                   /* edited since the last write */
     uint8_t has_file;                /* patmute.work exists for this project */
@@ -169,24 +169,15 @@ static void file_path(char *out, const char *ext)
     *t = 0;
 }
 
-static int loading_other(void)
-{
-    if (!rd8(JOB_NAME)) return 0;                           /* no load job has named a project yet */
-    for (uint32_t i = 0; i < 256u; ++i) {
-        uint8_t a = rd8(CUR_NAME + i), b = rd8(JOB_NAME + i);
-        if (a != b) return 1;
-        if (!a) return 0;
-    }
-    return 0;
-}
+/* Within a load's or reload's own steps; one that never ends (a card error) is given up after LOAD_TICKS. */
+static int in_step(const struct pm *s, unsigned step) { return s->loading == step && s->ticks - s->loading_at < LOAD_TICKS; }
 
-/* patmute.work into the table, once projdir() names the project being loaded. A file that is there but does not read
- * is never written over: that project then has no pattern mutes until the file is fixed or removed. The names are
- * compared only while a load runs: outside one the job's record can be empty (a RAM boot, no load since) or stale,
- * and projdir() already names the project in use. */
+/* patmute.work into the table. Not during a LOAD: until its bank load the folder is still the last project's, whose
+ * mutes would land in the new one (#3240). A file that is there but does not read is never written over: that project
+ * then has no pattern mutes until the file is fixed or removed. */
 static void try_read(struct pm *s)
 {
-    if (!s->pending || (s->loading && loading_other())) return;
+    if (!s->pending || in_step(s, LOAD)) return;
     s->pending = 0;
     s->loaded = 1;
     s->nowrite = 0;
@@ -215,7 +206,8 @@ static void write_if_dirty(struct pm *s)
 unsigned pm_ev_banks_load(void)
 {
     struct pm *s = st_at;
-    s->loading = 1;
+    if (in_step(s, RELOAD)) return 0;                       /* the same project: its table is read already */
+    s->loading = LOAD;
     s->loading_at = s->ticks;
     s->pending = 1;
     s->loaded = 0;
@@ -223,19 +215,30 @@ unsigned pm_ev_banks_load(void)
     return 0;
 }
 
-unsigned pm_ev_banks_loaded(void) { try_read(st_at); return 0; }
-
+/* A LOAD raises it before stock switches the folder, a RELOAD after its files are back. */
 void pm_ev_project_new(void)
 {
     struct pm *s = st_at;
-    int load = s->loading && s->ticks - s->loading_at < LOAD_TICKS;   /* LOAD and RELOAD raise it too */
-    if (load) { try_read(s); s->loading = 0; return; }
+    if (in_step(s, LOAD)) { s->loading_at = s->ticks; return; }
+    int reload = in_step(s, RELOAD);
     s->loading = 0;
+    if (reload) { try_read(s); return; }
     clear(s);
     s->pending = 0;
     s->loaded = 1;
     s->nowrite = 0;
     s->has_file = 0;
+}
+
+/* Stock has just switched the folder to the project it loads: read that project's file, whatever came before. */
+void pm_ev_bank_load(unsigned banks, uint32_t caller)
+{
+    (void)banks;
+    if (caller != PROJECT_BANKS) return;
+    struct pm *s = st_at;
+    s->loading = 0;
+    s->pending = 1;
+    try_read(s);
 }
 
 unsigned pm_ev_bank_written(void)
@@ -270,12 +273,12 @@ unsigned pm_ev_project_reloaded(void)
     file_path(path, "work");
     file_path(path2, "strd");
     int rc = copy_file(path, path2);
-    s->loading = 1;
+    s->loading = RELOAD;
     s->loading_at = s->ticks;
     if (rc < 0) return 0;                                   /* the card failed: keep what is in memory */
     s->pending = 1;
     try_read(s);
-    if (rc == 0 && s->has_file && !s->nowrite) { s->dirty = 1; write_if_dirty(s); }  /* no saved one: empty */
+    if (rc == 0 && s->has_file && !s->nowrite) { clear(s); s->dirty = 1; write_if_dirty(s); }  /* no saved one: empty */
     return 0;
 }
 
