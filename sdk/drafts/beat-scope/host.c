@@ -14,6 +14,16 @@ int main(void) {
     assert(!beat_key(LEFT,1) && beat_key(TEMPO,1));
     assert(beat_key(TEMPO,0) && !beat_key(LEFT,0));
     assert(ui.open && ui.rate==3 && !beat_enc(6,1));
+    for (int offset=-64; offset<=63; ++offset) {
+        beat_enc(1,offset-ui.offset);
+        u8 header[1024];
+        beat_draw(header);
+        for (int x=58;x<63;x++) assert(!header[x*8+7]);
+        assert(header[63*8+7]);
+        int digit=offset ? 67 : 63;
+        assert(header[(digit+1)*8+7]);
+    }
+    beat_enc(1,-63);
     assert(ui.gain==0);
     for (int i=0;i<37;i++) beat_enc(0,-3);
     for (int db=-36;db<=36;db++) {

@@ -205,6 +205,16 @@ static unsigned number(u8 *frame, unsigned x, unsigned v) {
     return x + (v<10 ? 4 : 8);
 }
 
+static unsigned signed_field(u8 *frame, unsigned x, const char *label, int value) {
+    text(frame,x,label);
+    x += 8;
+    if (value) {
+        text(frame,x,value<0 ? "-" : "+");
+        x += 4;
+    }
+    return number(frame,x,value<0 ? -value : value);
+}
+
 static int height(int value) {
     // 26 pixels at 0 dB. Q5 keeps the full-scale product inside int32_t.
     static const uint16_t scale[] = {
@@ -229,14 +239,9 @@ void beat_draw(u8 *frame) {
     for (unsigned i=0; i<1024; ++i) frame[i]=0;
     text(frame,1,"T");
     number(frame,5,grid.track+1);
-    text(frame,17,"G");
-    unsigned magnitude = ui.gain<0 ? -ui.gain : ui.gain;
-    if (ui.gain) text(frame,25,ui.gain<0 ? "-" : "+");
-    unsigned unit = number(frame,ui.gain ? 29 : 25,magnitude);
+    unsigned unit = signed_field(frame,17,"G",ui.gain);
     text(frame,unit,"dB");
-    text(frame,55,ui.offset<0 ? "B-" : "B+");
-    unsigned offset = ui.offset<0 ? -ui.offset : ui.offset;
-    number(frame,offset<10 ? 67 : 63,offset);
+    signed_field(frame,55,"B",ui.offset);
     text(frame,85,labels[rate]);
     if (ui.main_mix) text(frame,111,"MAIN");
     else text(frame,107,"TRACK");

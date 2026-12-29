@@ -280,6 +280,54 @@ number:
 	moveq #8,%d0
 	jra .L58
 	.size	number, .-number
+	.section	.rodata.str1.1,"aMS",@progbits,1
+.LC0:
+	.string	"-"
+.LC1:
+	.string	"+"
+	.text
+	.align	2
+	.type	signed_field, @function
+signed_field:
+	lea (-16,%sp),%sp
+	movem.l #1052,(%sp)
+	move.l 24(%sp),%d4
+	move.l 20(%sp),%d3
+	move.l 32(%sp),%d2
+	move.l 28(%sp),-(%sp)
+	move.l %d4,-(%sp)
+	move.l %d3,-(%sp)
+	lea text,%a2
+	jsr (%a2)
+	lea (12,%sp),%sp
+	move.l %d4,%d1
+	addq.l #8,%d1
+	tst.l %d2
+	jeq .L64
+	jge .L65
+	move.l #.LC0,%d0
+.L63:
+	move.l %d0,-(%sp)
+	move.l %d1,-(%sp)
+	move.l %d3,-(%sp)
+	jsr (%a2)
+	lea (12,%sp),%sp
+	move.l %d4,%d1
+	add.l #12,%d1
+	tst.l %d2
+	jge .L64
+	neg.l %d2
+.L64:
+	move.l %d2,28(%sp)
+	move.l %d3,20(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,24(%sp)
+	lea (16,%sp),%sp
+	jra number
+.L65:
+	move.l #.LC1,%d0
+	jra .L63
+	.size	signed_field, .-signed_field
 	.align	2
 	.type	height, @function
 height:
@@ -298,18 +346,18 @@ height:
 	asr.l %d0,%d1
 	moveq #26,%d0
 	cmp.l %d1,%d0
-	jlt .L64
+	jlt .L71
 	moveq #36,%d0
 	sub.l %d1,%d0
 	moveq #62,%d1
 	cmp.l %d0,%d1
-	jge .L61
+	jge .L68
 	moveq #62,%d0
-.L61:
+.L68:
 	rts
-.L64:
+.L71:
 	moveq #10,%d0
-	jra .L61
+	jra .L68
 	.size	height, .-height
 	.align	2
 	.globl	beat_key
@@ -320,31 +368,31 @@ beat_key:
 	move.l 8(%sp),%d1
 	move.l 12(%sp),%d0
 	cmp.l %d1,%d2
-	jne .L66
+	jne .L73
 	move.b %d0,ui+4
-.L67:
+.L74:
 	clr.l %d0
-.L80:
+.L87:
 	move.l (%sp)+,%d2
 	rts
-.L66:
+.L73:
 	moveq #24,%d2
 	cmp.l %d1,%d2
-	jne .L68
+	jne .L75
 	tst.l %d0
-	jne .L69
+	jne .L76
 	tst.b ui+5.l
-	jeq .L80
+	jeq .L87
 	clr.b %d2
 	move.b %d2,ui+5
-	jra .L73
-.L69:
+	jra .L80
+.L76:
 	lea ui,%a0
 	tst.b ui+4.l
-	jne .L72
+	jne .L79
 	tst.b (%a0)
-	jeq .L67
-.L72:
+	jeq .L74
+.L79:
 	moveq #1,%d0
 	moveq #1,%d1
 	clr.l ui+16
@@ -356,28 +404,28 @@ beat_key:
 	move.b (%a0),%d0
 	eor.l %d1,%d0
 	move.b %d0,(%a0)
-.L73:
+.L80:
 	moveq #1,%d0
-	jra .L80
-.L68:
+	jra .L87
+.L75:
 	moveq #50,%d2
 	cmp.l %d1,%d2
-	jne .L67
+	jne .L74
 	tst.l %d0
-	jeq .L74
+	jeq .L81
 	tst.b ui.l
-	jeq .L67
+	jeq .L74
 	moveq #1,%d0
 	clr.b %d1
 	move.b %d0,ui+6
 	move.b %d1,ui
-	jra .L73
-.L74:
+	jra .L80
+.L81:
 	tst.b ui+6.l
-	jeq .L80
+	jeq .L87
 	clr.b %d0
 	move.b %d0,ui+6
-	jra .L73
+	jra .L80
 	.size	beat_key, .-beat_key
 	.align	2
 	.globl	beat_enc
@@ -387,18 +435,18 @@ beat_enc:
 	move.l 8(%sp),%d0
 	move.l 12(%sp),%d1
 	tst.b ui.l
-	jne .L82
-.L84:
+	jne .L89
+.L91:
 	clr.l %d0
-.L83:
+.L90:
 	move.l (%sp)+,%d2
 	rts
-.L82:
+.L89:
 	moveq #5,%d2
 	cmp.l %d0,%d2
-	jcs .L84
+	jcs .L91
 	tst.l %d0
-	jne .L85
+	jne .L92
 	move.l %d1,-(%sp)
 	mvs.b ui+7,%d2
 	pea ui+12
@@ -407,42 +455,42 @@ beat_enc:
 	moveq #36,%d1
 	add.l %d2,%d0
 	cmp.l %d0,%d1
-	jge .L86
+	jge .L93
 	moveq #36,%d0
-.L87:
+.L94:
 	move.b %d0,ui+7
-.L88:
+.L95:
 	moveq #1,%d0
-	jra .L83
-.L86:
+	jra .L90
+.L93:
 	moveq #-36,%d2
 	cmp.l %d0,%d2
-	jle .L87
+	jle .L94
 	moveq #-36,%d0
-	jra .L87
-.L85:
+	jra .L94
+.L92:
 	moveq #1,%d2
 	cmp.l %d0,%d2
-	jne .L89
+	jne .L96
 	add.l %d1,ui+8
 	move.l ui+8,%d1
 	moveq #63,%d2
 	cmp.l %d1,%d2
-	jge .L90
+	jge .L97
 	moveq #63,%d1
-.L91:
+.L98:
 	move.l %d1,ui+8
-	jra .L83
-.L90:
+	jra .L90
+.L97:
 	moveq #-64,%d2
 	cmp.l %d1,%d2
-	jle .L91
+	jle .L98
 	moveq #-64,%d1
-	jra .L91
-.L89:
+	jra .L98
+.L96:
 	moveq #2,%d2
 	cmp.l %d0,%d2
-	jne .L92
+	jne .L99
 	move.b ui+1,%d2
 	move.l %d1,-(%sp)
 	pea ui+16
@@ -452,38 +500,38 @@ beat_enc:
 	add.l %d1,%d0
 	moveq #-1,%d1
 	cmp.l %d0,%d1
-	jeq .L96
+	jeq .L103
 	moveq #7,%d2
 	cmp.l %d0,%d2
-	jge .L93
+	jge .L100
 	moveq #7,%d0
-.L93:
+.L100:
 	mvz.b ui+1,%d1
 	cmp.l %d1,%d0
-	jeq .L88
+	jeq .L95
 	move.b %d0,ui+1
-.L100:
+.L107:
 	move.b ui+2,%d0
 	addq.l #1,%d0
 	move.b %d0,ui+2
-	jra .L88
-.L96:
+	jra .L95
+.L103:
 	clr.l %d0
-	jra .L93
-.L92:
+	jra .L100
+.L99:
 	subq.l #3,%d0
 	tst.l %d0
-	jne .L88
+	jne .L95
 	tst.l %d1
-	jeq .L88
+	jeq .L95
 	sgt %d1
 	mvz.b ui+3,%d2
 	neg.l %d1
 	mvz.b %d1,%d0
 	cmp.l %d2,%d0
-	jeq .L88
+	jeq .L95
 	move.b %d1,ui+3
-	jra .L100
+	jra .L107
 	.size	beat_enc, .-beat_enc
 	.align	2
 	.globl	beat_frame
@@ -492,7 +540,7 @@ beat_frame:
 	lea (-36,%sp),%sp
 	movem.l #7420,(%sp)
 	tst.b ui.l
-	jeq .L101
+	jeq .L108
 	move.b -2147483648,%d1
 	move.b -2147457603,%d0
 	move.b -2147457602,%d4
@@ -504,14 +552,14 @@ beat_frame:
 	move.l -2147483420,%d2
 	move.l %d3,%d1
 	tst.b ui+3.l
-	jne .L126
+	jne .L133
 	moveq #1,%d5
 	and.l %d5,%d2
 	lsl.l #3,%d2
 	add.l %d3,%d2
 	lsl.l #7,%d2
 	add.l #-2147470960,%d2
-.L103:
+.L110:
 	move.l #635712,%d6
 	moveq #1,%d5
 	move.l #36568,%d7
@@ -527,13 +575,13 @@ beat_frame:
 	add.l #1074668000,%a0
 	move.w %d0,%a4
 	cmp.l -2147457608.l,%d5
-	jne .L127
+	jne .L134
 	tst.b 48(%a1)
 	sne %d0
 	lea (48,%a1),%a1
 	mvs.b %d0,%d0
 	neg.l %d0
-.L104:
+.L111:
 	mvz.b grid+44,%d7
 	move.l 1175473392,%d6
 	mvz.b ui+1,%d5
@@ -541,13 +589,13 @@ beat_frame:
 	move.l %d7,%a3
 	mvz.b ui+2,%d7
 	cmp.l %a3,%d7
-	jne .L105
+	jne .L112
 	mvz.b grid+43,%d7
 	cmp.l %d1,%d7
-	jne .L105
+	jne .L112
 	cmp.l grid+24.l,%a0
-	jeq .L106
-.L105:
+	jeq .L113
+.L112:
 	clr.b %d1
 	move.b %d3,grid+43
 	lea ui+2,%a2
@@ -556,9 +604,9 @@ beat_frame:
 	clr.l valid
 	clr.l grid+32
 	move.b %d1,grid+41
-.L106:
+.L113:
 	tst.l %d5
-	jne .L107
+	jne .L114
 	move.l grid+32,%d0
 	move.l %d0,%d3
 	lsr.l #1,%d0
@@ -568,49 +616,49 @@ beat_frame:
 	move.l %d3,grid+32
 	and.l %d0,%d5
 	move.l %d5,-(%sp)
-.L148:
+.L155:
 	jsr capture
 	addq.l #8,%sp
-	jra .L101
-.L126:
+	jra .L108
+.L133:
 	move.l #-2147459488,%d2
-	jra .L103
-.L127:
+	jra .L110
+.L134:
 	clr.l %d0
-	jra .L104
-.L107:
+	jra .L111
+.L114:
 	tst.l %d0
-	jne .L108
+	jne .L115
 	clr.b %d6
 	move.b %d6,grid+41
-.L101:
+.L108:
 	movem.l (%sp),#7420
 	lea (36,%sp),%sp
 	rts
-.L108:
+.L115:
 	move.l %d6,%d1
 	sub.l (%a1),%d1
 	tst.b grid+41.l
-	jeq .L109
+	jeq .L116
 	cmp.l #-3000000,%d1
-	jlt .L109
+	jlt .L116
 	cmp.l #3000000,%d1
-	jle .L110
-.L109:
+	jle .L117
+.L116:
 	clr.b %d7
 	move.w #256,%a2
 	clr.l valid
 	move.b %d7,grid+40
 	move.w %a2,grid+41
-.L110:
+.L117:
 	mvz.b %d4,%d3
 	move.l %d6,(%a1)
 	moveq #1,%d6
 	cmp.l %d3,%d6
-	jne .L111
+	jne .L118
 	mvz.b grid+40,%d3
 	cmp.l %d3,%d6
-	jeq .L111
+	jeq .L118
 	move.w %a4,%d1
 	move.l #36437,%a1
 	mvz.b %d1,%d7
@@ -618,42 +666,42 @@ beat_frame:
 	muls.w #2330,%d1
 	lea (%a0,%d1.l),%a2
 	tst.b (%a0,%a1.l)
-	jeq .L112
+	jeq .L119
 	lea (80,%a2),%a0
-.L113:
+.L120:
 	mvz.b (%a0),%d1
 	tst.l %d1
-	jeq .L114
+	jeq .L121
 	move.l %d1,%d0
 	moveq #64,%d3
 	cmp.l %d1,%d3
-	jge .L114
+	jge .L121
 	moveq #64,%d0
-.L114:
+.L121:
 	mvz.b 1(%a0),%d1
 	moveq #6,%d6
 	cmp.l %d1,%d6
-	jcs .L128
+	jcs .L135
 	lea (speeds.4),%a0
 	mvz.b (%a0,%d1.l),%d1
 	move.l %d1,%a3
-.L116:
+.L123:
 	tst.l %d7
-	jeq .L117
+	jeq .L124
 	cmp.l %d7,%d0
-	jcs .L117
+	jcs .L124
 	move.l %d7,%a0
 	subq.l #1,%a0
 	cmp.l %d7,%d0
-	jne .L118
-.L147:
+	jne .L125
+.L154:
 	clr.l %d7
-.L118:
+.L125:
 	move.b grid+42,%d6
-	jeq .L129
+	jeq .L136
 	move.l grid+28,%d0
 	addq.l #1,%d0
-.L119:
+.L126:
 	move.l %a3,-(%sp)
 	move.l %a0,-(%sp)
 	move.l %a2,-(%sp)
@@ -674,9 +722,9 @@ beat_frame:
 	sub.l %d3,%d0
 	move.l %d0,grid+12
 	tst.b %d6
-	jeq .L130
+	jeq .L137
 	move.l grid+16,%d1
-.L120:
+.L127:
 	move.l %d1,grid+20
 	moveq #10,%d1
 	lsr.l %d1,%d0
@@ -686,7 +734,7 @@ beat_frame:
 	moveq #1,%d3
 	move.l %d1,grid+16
 	move.b %d3,grid+42
-.L121:
+.L128:
 	subq.l #1,%d5
 	move.l #128,%d3
 	lsr.l %d5,%d3
@@ -696,10 +744,10 @@ beat_frame:
 	move.b %d4,grid+40
 	muls.l %d3,%d5
 	cmp.l %d1,%d0
-	jls .L123
+	jls .L130
 	move.l grid+20,%d4
 	tst.l %d4
-	jeq .L101
+	jeq .L108
 	move.l %d5,%a0
 	sub.l %d1,%d0
 	moveq #10,%d5
@@ -712,77 +760,71 @@ beat_frame:
 	mulu.w %d3,%d0
 	lsr.l #7,%d0
 	sub.l %d0,%d1
-.L124:
+.L131:
 	move.l %d2,-(%sp)
 	moveq #127,%d2
 	and.l %d1,%d2
 	move.l %d2,-(%sp)
-	jra .L148
-.L112:
+	jra .L155
+.L119:
 	add.l #36435,%a0
-	jra .L113
-.L128:
+	jra .L120
+.L135:
 	move.w #6,%a3
-	jra .L116
-.L117:
+	jra .L123
+.L124:
 	move.l %d0,%a0
 	subq.l #1,%a0
-	jra .L147
-.L129:
+	jra .L154
+.L136:
 	move.l %a0,%d0
-	jra .L119
-.L130:
+	jra .L126
+.L137:
 	clr.l %d1
-	jra .L120
-.L111:
+	jra .L127
+.L118:
 	tst.b grid+42.l
-	jne .L122
+	jne .L129
 	move.b %d4,grid+40
-	jra .L101
-.L122:
+	jra .L108
+.L129:
 	tst.l %d1
-	jle .L121
+	jle .L128
 	add.l %d1,grid+4
-	jra .L121
-.L123:
+	jra .L128
+.L130:
 	sub.l %d0,%d1
 	move.l grid+12,%d0
 	and.l #-1024,%d0
 	cmp.l %d1,%d0
-	jls .L131
+	jls .L138
 	moveq #10,%d7
 	moveq #25,%d0
 	lsr.l %d7,%d1
 	lea grid+16,%a0
 	muls.l (%a0),%d1
 	lsr.l %d0,%d1
-.L125:
+.L132:
 	mulu.w %d3,%d1
 	lsr.l #7,%d1
 	add.l %d5,%d1
-	jra .L124
-.L131:
+	jra .L131
+.L138:
 	moveq #127,%d1
-	jra .L125
+	jra .L132
 	.size	beat_frame, .-beat_frame
-	.section	.rodata.str1.1,"aMS",@progbits,1
-.LC0:
-	.string	"-"
-.LC1:
-	.string	"+"
+	.section	.rodata.str1.1
 .LC2:
-	.string	"B-"
-.LC3:
-	.string	"B+"
-.LC4:
 	.string	"T"
-.LC5:
+.LC3:
 	.string	"G"
-.LC6:
+.LC4:
 	.string	"dB"
-.LC7:
+.LC5:
+	.string	"B"
+.LC6:
 	.string	"MAIN"
-.LC8:
+.LC7:
 	.string	"TRACK"
 	.text
 	.align	2
@@ -790,228 +832,174 @@ beat_frame:
 	.type	beat_draw, @function
 beat_draw:
 	lea (-48,%sp),%sp
-	movem.l #31868,(%sp)
+	movem.l #15612,(%sp)
 	move.l 52(%sp),%a2
 	tst.b ui.l
-	jeq .L149
-	mvz.b ui+1,%d4
+	jeq .L156
+	mvz.b ui+1,%d5
 	clr.l %d0
-.L151:
+.L158:
 	clr.b %d1
 	move.b %d1,(%a2,%d0.l)
 	addq.l #1,%d0
 	cmp.l #1024,%d0
-	jne .L151
-	pea .LC4
+	jne .L158
+	pea .LC2
 	pea 1.w
 	move.l %a2,-(%sp)
 	lea text,%a3
 	jsr (%a3)
-	lea number,%a4
+	lea signed_field,%a4
 	mvz.b grid+43,%d0
 	move.l %d0,%a0
 	pea 1(%a0)
 	pea 5.w
 	move.l %a2,-(%sp)
-	jsr (%a4)
-	pea .LC5
+	jsr number
+	mvs.b ui+7,%d0
+	move.l %d0,-(%sp)
+	pea .LC3
 	pea 17.w
 	move.l %a2,-(%sp)
-	jsr (%a3)
-	move.b ui+7,%d0
-	move.b %d0,%d2
-	jpl .L152
-	move.l %d0,%d2
-	neg.l %d2
-.L152:
-	mvz.b %d2,%d2
-	lea (36,%sp),%sp
-	tst.b %d0
-	jeq .L173
-	jge .L174
-	move.l #.LC0,%d0
-.L154:
-	move.l %d0,-(%sp)
-	pea 25.w
-	move.l %a2,-(%sp)
-	jsr (%a3)
-	lea (12,%sp),%sp
-	moveq #29,%d0
-	tst.b ui+7.l
-	jne .L153
-.L173:
-	moveq #25,%d0
-.L153:
-	move.l %d2,-(%sp)
-	move.l %d0,-(%sp)
-	move.l %a2,-(%sp)
 	jsr (%a4)
-	pea .LC6
+	lea (36,%sp),%sp
+	move.l #.LC4,(%sp)
 	move.l %d0,-(%sp)
 	move.l %a2,-(%sp)
 	jsr (%a3)
-	lea (24,%sp),%sp
-	tst.l ui+8
-	jge .L176
-	move.l #.LC2,%d0
-.L155:
-	move.l %d0,-(%sp)
+	move.l ui+8,-(%sp)
+	pea .LC5
 	pea 55.w
-	move.l %a2,-(%sp)
-	jsr (%a3)
-	move.l ui+8,%d0
-	tst.l %d0
-	jge .L156
-	neg.l %d0
-.L156:
-	lea (12,%sp),%sp
-	moveq #9,%d1
-	cmp.l %d0,%d1
-	jlt .L177
-	moveq #67,%d1
-.L157:
-	move.l %d0,-(%sp)
-	move.l %d1,-(%sp)
 	move.l %a2,-(%sp)
 	jsr (%a4)
 	lea (labels.3),%a0
-	move.l (%a0,%d4.l*4),-(%sp)
+	move.l (%a0,%d5.l*4),-(%sp)
 	pea 85.w
 	move.l %a2,-(%sp)
 	jsr (%a3)
-	lea (24,%sp),%sp
+	lea (40,%sp),%sp
 	tst.b ui+3.l
-	jeq .L158
-	pea .LC7
+	jeq .L159
+	pea .LC6
 	pea 111.w
-.L192:
+.L188:
 	move.l %a2,-(%sp)
 	jsr (%a3)
 	lea (12,%sp),%sp
-	moveq #5,%d0
-	cmp.l %d4,%d0
-	jcc .L178
+	moveq #5,%d1
+	cmp.l %d5,%d1
+	jcc .L174
 	moveq #16,%d0
-.L160:
-	move.l valid,%d1
+.L161:
+	move.l valid,%a0
 	subq.l #1,%d0
-	sub.l %a3,%a3
-	moveq #-1,%d6
-	move.l %d1,40(%sp)
+	clr.l %d2
+	moveq #-1,%d7
+	move.l %a0,40(%sp)
 	move.l %d0,44(%sp)
-	lea dot,%a4
-	lea trace,%a6
-	lea height,%a5
-.L172:
-	move.l %a3,%d3
+	lea dot,%a3
+	lea trace,%a5
+	lea height,%a4
+.L173:
+	move.l %d2,%d4
 	moveq #127,%d0
-	sub.l ui+8,%d3
-	and.l %d0,%d3
-	tst.l %d4
-	jeq .L161
+	sub.l ui+8,%d4
+	and.l %d0,%d4
+	tst.l %d5
+	jeq .L162
 	move.l 44(%sp),%d0
-	and.l %d3,%d0
+	and.l %d4,%d0
 	tst.l %d0
-	jne .L161
-	moveq #11,%d2
-.L162:
+	jne .L162
+	moveq #11,%d3
+.L163:
+	move.l %d3,-(%sp)
 	move.l %d2,-(%sp)
-	move.l %a3,-(%sp)
 	move.l %a2,-(%sp)
-	jsr (%a4)
-	addq.l #4,%d2
+	jsr (%a3)
+	addq.l #4,%d3
 	lea (12,%sp),%sp
 	moveq #63,%d1
-	cmp.l %d2,%d1
-	jne .L162
-.L161:
-	move.l %a3,%d0
-	moveq #7,%d1
-	and.l %d1,%d0
-	tst.l %d0
+	cmp.l %d3,%d1
 	jne .L163
+.L162:
+	moveq #7,%d0
+	and.l %d2,%d0
+	tst.l %d0
+	jne .L164
 	pea 36.w
-	move.l %a3,-(%sp)
+	move.l %d2,-(%sp)
 	move.l %a2,-(%sp)
-	jsr (%a4)
+	jsr (%a3)
 	lea (12,%sp),%sp
-.L163:
-	cmp.l 40(%sp),%d3
-	jcc .L179
-	move.l (%a6,%d3.l*4),%d0
-	move.l %d0,%d5
-	swap %d5
-	ext.l %d5
+.L164:
+	cmp.l 40(%sp),%d4
+	jcc .L175
+	move.l (%a5,%d4.l*4),%d0
+	move.l %d0,%d6
+	swap %d6
+	ext.l %d6
 	mvs.w %d0,%d0
 	move.l %d0,-(%sp)
-	jsr (%a5)
-	move.l %d5,(%sp)
-	move.l %d0,%d2
-	jsr (%a5)
+	jsr (%a4)
+	move.l %d6,(%sp)
+	move.l %d0,%d3
+	jsr (%a4)
 	addq.l #4,%sp
-	move.l %d0,%d5
+	move.l %d0,%d6
 	moveq #-1,%d0
-	cmp.l %d6,%d0
-	jne .L165
-.L167:
-	move.l %d5,%d3
-.L170:
-	cmp.l %d3,%d2
-	jle .L171
-	move.l %d5,%d6
-.L164:
-	addq.l #1,%a3
-	cmp.l #128,%a3
-	jne .L172
-.L149:
-	movem.l (%sp),#31868
+	cmp.l %d7,%d0
+	jne .L166
+.L168:
+	move.l %d6,%d4
+.L171:
+	cmp.l %d4,%d3
+	jle .L172
+	move.l %d6,%d7
+.L165:
+	addq.l #1,%d2
+	cmp.l #128,%d2
+	jne .L173
+.L156:
+	movem.l (%sp),#15612
 	lea (48,%sp),%sp
 	rts
-.L174:
-	move.l #.LC1,%d0
-	jra .L154
-.L176:
-	move.l #.LC3,%d0
-	jra .L155
-.L177:
-	moveq #63,%d1
-	jra .L157
-.L158:
-	pea .LC8
+.L159:
+	pea .LC7
 	pea 107.w
-	jra .L192
-.L178:
+	jra .L188
+.L174:
 	moveq #32,%d0
-	jra .L160
-.L165:
-	tst.l %d3
-	jeq .L167
+	jra .L161
+.L166:
+	tst.l %d4
+	jeq .L168
 	move.l grid+36,%d0
 	moveq #127,%d1
 	addq.l #1,%d0
 	and.l %d1,%d0
-	cmp.l %d0,%d3
-	jeq .L167
-	cmp.l %d2,%d6
-	jge .L168
-	move.l %d6,%d2
-.L168:
-	move.l %d5,%d3
-	cmp.l %d5,%d6
-	jle .L170
-	move.l %d6,%d3
-	jra .L170
-.L171:
+	cmp.l %d0,%d4
+	jeq .L168
+	cmp.l %d3,%d7
+	jge .L169
+	move.l %d7,%d3
+.L169:
+	move.l %d6,%d4
+	cmp.l %d6,%d7
+	jle .L171
+	move.l %d7,%d4
+	jra .L171
+.L172:
+	move.l %d3,-(%sp)
 	move.l %d2,-(%sp)
-	move.l %a3,-(%sp)
 	move.l %a2,-(%sp)
-	jsr (%a4)
-	addq.l #1,%d2
+	jsr (%a3)
+	addq.l #1,%d3
 	lea (12,%sp),%sp
-	jra .L170
-.L179:
-	moveq #-1,%d6
-	jra .L164
+	jra .L171
+.L175:
+	moveq #-1,%d7
+	jra .L165
 	.size	beat_draw, .-beat_draw
 	.section	.rodata
 	.align	2
@@ -1127,27 +1115,28 @@ glyph.1:
 keys.2:
 	.string	"0123456789TGBX+-/FREMAINCKd"
 	.section	.rodata.str1.1
-.LC9:
+.LC8:
 	.string	"FREE"
-.LC10:
+.LC9:
 	.string	"1/16"
-.LC11:
+.LC10:
 	.string	"1/8"
-.LC12:
+.LC11:
 	.string	"1/4"
-.LC13:
+.LC12:
 	.string	"1/2"
-.LC14:
+.LC13:
 	.string	"1B"
-.LC15:
+.LC14:
 	.string	"2B"
-.LC16:
+.LC15:
 	.string	"4B"
 	.section	.rodata
 	.align	2
 	.type	labels.3, @object
 	.size	labels.3, 32
 labels.3:
+	.long	.LC8
 	.long	.LC9
 	.long	.LC10
 	.long	.LC11
@@ -1155,7 +1144,6 @@ labels.3:
 	.long	.LC13
 	.long	.LC14
 	.long	.LC15
-	.long	.LC16
 	.type	speeds.4, @object
 	.size	speeds.4, 7
 speeds.4:

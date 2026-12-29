@@ -107,3 +107,8 @@ Host assertions checked adjacent track digits and one blank character
 between G and its value across all 73 settings. Inspected local renders at
 0, −6, +12 and −36 dB. Software procedure passed. This last display
 change has not run on the unit.
+
+Final header build eafcf7d1af090b2bdf3408a7e22b3e14e39e7ec626871fbde8e9ce684ef8895b.
+The same formatter now handles B and G. Tested spacing for all 128
+offsets and 73 gain levels. Inspected four host renders. Software
+procedure and assembly verification passed. No device run for this build.
