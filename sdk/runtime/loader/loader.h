@@ -176,6 +176,8 @@ int modwerk_runtime_set_busy(void);
 #ifdef MODWERK_RUNTIME_SETS
 extern const struct mu_backend modwerk_runtime_set_backend;
 int modwerk_runtime_handle_reserved(uint32_t module, unsigned handle);
+/* Engine task, after the machine has moved a live effect to a free handle. */
+void modwerk_runtime_effect_moved(uint32_t module, uint32_t generation, unsigned from, unsigned to);
 unsigned modwerk_runtime_set_identity(uint8_t *out);
 void modwerk_runtime_set_refresh(void);
 #endif

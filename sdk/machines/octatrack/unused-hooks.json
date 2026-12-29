@@ -9,6 +9,22 @@
   "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_knob_turned": "added for LFO Learn (#2690), which remembers each track's last-turned parameter; it subscribes once a base ships this hook",
   "ev_frame_deadline": "Tape Echo subscribed it up to 0.1.9; 0.2.0 renders on the DSP and no longer needs it. Kept so installed older versions still load",
-  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook"
+  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook",
+  "ot_reserved_93": "placeholder table keeping index 93 for the CTRL hooks of #2896 (board claim octatrack/93-96), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_94": "placeholder table keeping index 94 for the CTRL hooks of #2896 (board claim octatrack/93-96), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_95": "placeholder table keeping index 95 for the CTRL hooks of #2896 (board claim octatrack/93-96), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_96": "placeholder table keeping index 96 for the CTRL hooks of #2896 (board claim octatrack/93-96), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_97": "placeholder table keeping index 97 for the CTRL hooks of #2896 (board claim octatrack/97-99), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_98": "placeholder table keeping index 98 for the CTRL hooks of #2896 (board claim octatrack/97-99), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_99": "placeholder table keeping index 99 for the CTRL hooks of #2896 (board claim octatrack/97-99), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_100": "placeholder table keeping index 100 for ev_track_key (#3034) (board claim octatrack/100-101), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_101": "placeholder table keeping index 101 for ev_trig_key (#3034) (board claim octatrack/100-101), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_102": "placeholder table keeping index 102 for the step clock for DSP effects (#2491) (board claim octatrack/102), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_103": "placeholder table keeping index 103 for the MIDI sequencer slot route (board claim octatrack/103), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_104": "placeholder table keeping index 104 for the audio editor FILE page rows of #3166 (left free for it by the octatrack/105 claim), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ev_midi_knob_label": "added for Rename MIDI Parameters (#3200), which names the knobs of MIDI CONTROL 1 and 2; it subscribes once a base ships this hook",
+  "ot_reserved_106": "placeholder table keeping index 106 for the MIDI sequence admission hook (board claim octatrack/106), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_reserved_107": "placeholder table keeping index 107 for the shared project and Part settings storage (board claim octatrack/107), so ot_envelope_tempo can take 108; its holder replaces it in place",
+  "ot_envelope_tempo": "added for Improved Readouts (#3182, not released), which gives the AMP and FILTER envelopes finer short times; it can only work once a base ships this table"
  }
 }
