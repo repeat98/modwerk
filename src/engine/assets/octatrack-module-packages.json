@@ -1401,6 +1401,50 @@
       "sha256": "2764785034f36788fed86c6f8b24063522ef6b6877fcf31fd1bf2ffce7b894b9"
     },
     {
+      "id": "push-pull",
+      "slots": "both",
+      "cycles": 366,
+      "cyclesKind": "executed",
+      "state": 92,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/push-pull/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Push Pull",
+      "module": "934bee98",
+      "bytes": 6954,
+      "sha256": "9fb521dd0dc2032c3165288d564598efa20cc401be498ed925215041e900e857"
+    },
+    {
+      "id": "bus-comp",
+      "slots": "both",
+      "cycles": 250,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "requiresFeatures": [
+        "programs"
+      ],
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/bus-comp/0.1.0-experimental.mwrm",
+      "abi": 9,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "requires": 256,
+      "claims": 0,
+      "name": "Bus Comp",
+      "module": "08ed27eb",
+      "bytes": 8030,
+      "sha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
@@ -1436,8 +1480,8 @@
       "id": "track-trig-mode",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/track-trig-mode/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/track-trig-mode/0.1.1-experimental.mwrm",
       "abi": 8,
       "features": 129,
       "sites": 3,
@@ -1445,8 +1489,8 @@
       "fills": 0,
       "name": "Track Trig Mode",
       "module": "9a85f431",
-      "bytes": 980,
-      "sha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982"
+      "bytes": 916,
+      "sha256": "b8c4ec691e6ce5fbe63a35724109bc613c324bb2f70d70e58e4203a26365fbd0"
     },
     {
       "id": "rlen-plen",

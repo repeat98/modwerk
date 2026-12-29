@@ -40,7 +40,7 @@ Add Ferric to your set and sync the set from the pedal page over USB, or install
 - The echo is mono: it takes the sum of left and right and plays the same on both sides. The dry signal stays stereo.
 - Switching the effect off does not stop repeats that build up by themselves. Turn F.B or MIX down.
 - Tested on an MS-70CDR with MIDISTOMP 2.0.5. Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP.
-- DSP 70 of the patch's 225 (300 with MIDISTOMP 2).
+- DSP 66 of the patch's 225 (300 with MIDISTOMP 2).
 
 ## Tests and measurements
 
@@ -48,7 +48,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Ferric is by Jannik Aßfalg, MIT. Its sound was tuned by measuring the audio output of UA's Galaxy Tape Echo, with none of its code or data; UA has no part in it. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/ferric](https://github.com/repeat98/ZoomMultistompZDL/tree/6e2a17b14d3a9a2cbe6381249071f24401b94a04/src/custom/ferric); release: [ferric-1.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/ferric-1.00).
+Ferric is by Jannik Aßfalg, MIT. Its sound was tuned by measuring the audio output of UA's Galaxy Tape Echo, with none of its code or data; UA has no part in it. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/ferric](https://github.com/repeat98/ZoomMultistompZDL/tree/40c6eae543ebca0694fa8c7fac1a2c842236e7d0/src/custom/ferric); release: [ferric-1.02](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/ferric-1.02).
 
 ## Screens and audio
 

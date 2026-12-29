@@ -173,6 +173,16 @@
       "addedAt": "2026-12-20T16:42:01Z"
     },
     {
+      "id": "push-pull",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-14T14:07:53Z"
+    },
+    {
+      "id": "bus-comp",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-28T16:49:34Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -414,7 +424,7 @@
     },
     {
       "id": "track-trig-mode",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "addedAt": "2026-12-08T10:03:35Z"
     },
     {

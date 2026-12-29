@@ -41,7 +41,8 @@ Add T-Res to your set and sync the set from the pedal page over USB, or install 
 - Turning TIME quickly over MIDI makes some audio blocks late; Ferric does the same. Whether you hear it is not tested.
 - Its sound and loudness on the pedal were not measured, only its load.
 - Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP.
-- DSP 160 of the patch's 225 (300 with MIDISTOMP 2). Average on a real MS-70CDR with MIDISTOMP 2.0.5: 9.1 % at the defaults, up to 15.6 % alone in a patch and 16.5 % behind another effect, measured on this file.
+- DSP 145 of the patch's 225 (300 with MIDISTOMP 2).
+- Start with one T-Res. Two fit the MIDISTOMP budget but a test with the same processing code recorded two late audio blocks. Check your patch before playing live.
 
 ## Tests and measurements
 
@@ -49,7 +50,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-T-Res is by Jannik Aßfalg, MIT. The idea of two coupled filters inside a delay's feedback path is the Jomox T-Resonator's, taken from its public manual only; Jomox has no part in this. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/tres](https://github.com/repeat98/ZoomMultistompZDL/tree/f6cd80a9edfa80a69275b62b4780d704f0620c96/src/custom/tres); release: [tres-1.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/tres-1.00).
+T-Res is by Jannik Aßfalg, MIT. The idea of two coupled filters inside a delay's feedback path is the Jomox T-Resonator's, taken from its public manual only; Jomox has no part in this. The file also holds the runtime of [Ziddle](https://berbasoft.com/ziddle/)'s C effect SDK (0BSD). Every licence is in [LICENSE](LICENSE). Source: [src/custom/tres](https://github.com/repeat98/ZoomMultistompZDL/tree/15e66541b53e043b4abfa6ce4b7ebf0cfbca9a5c/src/custom/tres); release: [tres-1.02](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/tres-1.02).
 
 ## Screens and audio
 
