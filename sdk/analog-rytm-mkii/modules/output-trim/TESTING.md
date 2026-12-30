@@ -103,4 +103,27 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 - Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
 - Project save and reload, and changing projects.
-- Beside other modules.
+- Playing beside other modules: they only link (below).
+
+## Package, 30 December 2026
+
+`sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod`, SHA-256 `562488ef…`, from commit a711b7d7c. Built with `scripts/build-elemod-packages.mjs` and the author's own GCC 16.2.0 and binutils 2.47, not in the pinned Docker toolchain; the same compiler rebuilds the committed TURING, Wavefolder and Voice DAC packages byte for byte. Linked on the base it gives XX02 byte for byte, the build of the unit results above.
+
+## Test procedure, 0.1.0-experimental, 30 December 2026
+
+`npm run test:procedure -- output-trim --package XX02.syx --no-unit`, on the image the package links (`4771414d…`). Step 1 needs a record here before it can pass, so it ran with a placeholder line that this entry replaces.
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run: the tool covers the Octatrack only. By hand: linked with each of the 43 other OS 1.74 modules in the catalog, one at a time. 40 link. Voice DAC and Sidechain Shaper are refused, as declared. Audio In FX 0.3.2 does not fit this base, with or without Output Trim |
+| 3 | Name the build | passed: `4771414d…` |
+| 4 | DSP cost model | not run: Octatrack only |
+| 5 | Emulator rehearsal | not run: scripted cases need a development base. The emulator checks above ran on this image |
+| 6, 7, 10 | Read the unit, scripted pass, put back | not run: no development link in this build |
+| 8 | Soak | not run: none for the Rytm yet |
+| 9 | Cost on the unit | no tool for the Rytm; read by hand, see Audio load above |
+| 11 | Agent by hand | in the emulator only: the page, its limits and its keys match the README |
+| 12 | The author's own stage | reported by ear, see above; the other seven outputs, the sends, a power cycle and other modules are open |
+
+Tested on a unit: image 4771414d (package 562488ef), Analog Rytm MKII OS 1.74: audio load, and by ear with all eight trims down, as reported by hervemoussalli-ui.
