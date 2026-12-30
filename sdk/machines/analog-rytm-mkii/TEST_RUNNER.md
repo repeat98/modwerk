@@ -132,6 +132,11 @@ a pass. A case with no `expect` passes when every request was answered, marked `
 - A comparison with stock needs numbers measured on a link image without the module (the same core and storage
   layout), RAM-booted in the same session with the same case; an ordering alone often passes on stock too.
 - Find a gesture on the emulator first and look at the screen it gives.
+- Stock remembers where you were. Coming from another page, a page key reopens the page it showed last, a mod's
+  page behind it included, and a list opens on the row it was left on. Reach a mod's page from a known page (press
+  another page key first, and end the case back on the key's first page), count presses for the set under test
+  (with LFO RND, the LFO key steps LFO, LFO RND, then a mod's page), and pick a list row from its top (`UP x40`,
+  then `DOWN`). Otherwise a case passes once and fails on the second run (seen on a unit).
 - Have the cases reviewed independently (the cases, the module's README and code, and this file; not your
   conclusions) before the unit run. Reviews found real faults each time: a STOP racing the last trig, a count the
   take could not reach, a header claiming a path the case never exercised.
