@@ -49,8 +49,8 @@ static struct ot_state audio;
 void output_trim_sends(int *delay_send, int *reverb_send)
 {
     struct ot_io io;
-    io.rx = (volatile int32_t *)RX_AT;
-    io.pre = (volatile int32_t *)(TX_RING_AT + (*(volatile int32_t *)TX_SLOT_AT & 3) * TX_SLOT_BYTES) + TX_PRE;
+    io.rx = (int32_t *)RX_AT;
+    io.pre = (int32_t *)(TX_RING_AT + (*(volatile int32_t *)TX_SLOT_AT & 3) * TX_SLOT_BYTES) + TX_PRE;
     io.left = (volatile uint16_t *)LEVEL_L_AT;
     io.right = (volatile uint16_t *)LEVEL_R_AT;
     io.off = (volatile uint8_t *)MAIN_OFF_AT;

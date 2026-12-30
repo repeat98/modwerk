@@ -30,8 +30,8 @@
 #define OT_PAN 11300                    // a voice's gain into PRE, both sides together, Q15
 
 struct ot_io {
-    volatile int32_t *rx;               // this block's receive frames
-    volatile int32_t *pre;              // the PRE pair in the output slot being written
+    int32_t *rx;                        // this block's receive frames
+    int32_t *pre;                       // the PRE pair in the output slot being written
     volatile uint16_t *left, *right;    // the level words, a physical voice each
     volatile uint8_t *off;              // the main-disable mask
     const volatile int32_t *slot;       // physical voice -> receive slot
@@ -71,59 +71,62 @@ static inline int32_t ot_up(int pos)    // Q29
     return f ? ot_up_tab[i] + ((ot_up_tab[i + 1] - ot_up_tab[i]) >> 8) * f : ot_up_tab[i];
 }
 
-// One converter word into two or four sums, and two sums read out, Q31. On the ColdFire the sums are ACC0 to ACC3: the
-// base hands them over clear and clears them after the hook (elekloader/base/fxsends.s).
+// The three loops over a block's 32 frames, saturating: mix.s on the ColdFire, the same arithmetic in C on a computer.
 #ifdef MW_DSP_HOST
-static int64_t ot_acc[4];
-static inline void ot_mac2(int32_t y, int32_t l, int32_t r) { ot_acc[0] += (int64_t)y * l; ot_acc[1] += (int64_t)y * r; }
-static inline void ot_mac4(int32_t y, const int32_t *g)
+static inline int32_t ot_sat(int64_t x) { return x > MW_QMAX ? MW_QMAX : x < MW_QMIN ? MW_QMIN : (int32_t)x; }
+static inline int64_t ot_mul(int32_t a, int32_t b) { return ((int64_t)a * b) >> 23; }  // 8 bits below Q31, as the EMAC
+
+static void ot_restore(int32_t *q, int32_t r)
 {
-    int i;
-    for (i = 0; i < 4; i++) ot_acc[i] += (int64_t)y * g[i];
+    int n;
+    for (n = 0; n < OT_FRAMES; n++, q += OT_RX_WORDS)
+        *q = ot_sat(((int64_t)*q * 256 + 3 * ot_mul(*q, r)) >> 8);
 }
-static inline void ot_read(int i, int32_t *l, int32_t *r)
+
+static void ot_feed(const int32_t *rx, const int32_t *gain, int *delay, int *reverb)
 {
-    *l = (int32_t)(ot_acc[i] >> 31);
-    *r = (int32_t)(ot_acc[i + 1] >> 31);
-    ot_acc[i] = ot_acc[i + 1] = 0;
+    int n, p, i;
+    for (n = 0; n < OT_FRAMES; n++, rx += OT_RX_WORDS)
+        for (i = 0; i < 4; i++) {
+            int *to = (i < 2 ? delay : reverb) + n * 2 + (i & 1);
+            int64_t sum = (int64_t)*to * 256;
+            for (p = 0; p < OT_VOICES; p++)
+                sum += ot_mul(rx[p], gain[p * 4 + i]);
+            *to = ot_sat(sum >> 8);
+        }
 }
-static inline void ot_sums(int32_t *l, int32_t *r) { ot_read(0, l, r); }
-static inline void ot_sums23(int32_t *l, int32_t *r) { ot_read(2, l, r); }
+
+static void ot_main(const int32_t *rx, const int32_t *gain, int32_t *pre)
+{
+    int n, p, i;
+    for (n = 0; n < OT_FRAMES; n++, rx += OT_RX_WORDS, pre += OT_TX_WORDS)
+        for (i = 0; i < 2; i++) {
+            int64_t sum = (int64_t)(int32_t)((uint32_t)pre[i] << 8) * 256;
+            for (p = 0; p < OT_VOICES; p++)
+                sum += ot_mul(rx[p], gain[p * 2 + i]);
+            pre[i] = (int32_t)((uint32_t)ot_sat(sum >> 8) >> 8);
+        }
+}
+#define OT_SATURATE(old) ((void)(old))
+#define OT_AS_BEFORE(old) ((void)(old))
 #else
-static inline __attribute__((always_inline)) void ot_mac2(int32_t y, int32_t l, int32_t r)
-{
-    __asm__ volatile ("mac.l %0,%1,%%acc0\n\tmac.l %0,%2,%%acc1" : : "r"(y), "r"(l), "r"(r));
-}
-static inline __attribute__((always_inline)) void ot_sums(int32_t *l, int32_t *r)
-{
-    int32_t a, b;
-    __asm__ volatile ("movclr.l %%acc0,%0\n\tmovclr.l %%acc1,%1" : "=r"(a), "=r"(b));
-    *l = a;
-    *r = b;
-}
-static inline __attribute__((always_inline)) void ot_mac4(int32_t y, const int32_t *g)
-{
-    int32_t a = g[0], b = g[1], c = g[2], d = g[3];
-    __asm__ volatile ("mac.l %0,%1,%%acc0\n\tmac.l %0,%2,%%acc1\n\tmac.l %0,%3,%%acc2\n\tmac.l %0,%4,%%acc3"
-                      : : "r"(y), "r"(a), "r"(b), "r"(c), "r"(d));
-}
-static inline __attribute__((always_inline)) void ot_sums23(int32_t *l, int32_t *r)
-{
-    int32_t a, b;
-    __asm__ volatile ("movclr.l %%acc2,%0\n\tmovclr.l %%acc3,%1" : "=r"(a), "=r"(b));
-    *l = a;
-    *r = b;
-}
+void ot_restore(int32_t *q, int32_t r);
+void ot_feed(const int32_t *rx, const int32_t *gain, int *delay, int *reverb);
+void ot_main(const int32_t *rx, const int32_t *gain, int32_t *pre);
+#define OT_SATURATE(old) __asm__ volatile ("move.l %%macsr,%0\n\tmove.l #0xa0,%%macsr" : "=d"(old))
+#define OT_AS_BEFORE(old) __asm__ volatile ("move.l %0,%%macsr" : : "d"(old))
 #endif
 
 // want: each physical voice's trim in steps, 0 to OT_STEPS.
 static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile uint8_t *want, int *delay, int *reverb)
 {
     static const uint8_t off_bit[OT_VOICES] = { 3, 2, 1, 0, 4, 5, 6, 7 };
-    static int32_t mix[OT_VOICES * 2] __attribute__((aligned(16)));     // by receive slot: into PRE, left and right
-    static struct { int32_t g[4]; int word; } send[OT_VOICES] __attribute__((aligned(16)));    // delay L R, reverb L R
-    int p, n, busy = 0, sends = 0;
-    unsigned mask;
+    // By receive slot, with the two words the loops read past the end: into PRE (L R), and into the sends (delay L R,
+    // reverb L R).
+    static int32_t mix[OT_VOICES * 2 + 2] __attribute__((aligned(16))), send[OT_VOICES * 4 + 2] __attribute__((aligned(16)));
+    int p, n, busy = 0;
+    int32_t sends = 0;
+    unsigned mask, macsr = 0;
 
     for (p = 0; p < OT_VOICES; p++) {
         busy |= want[p] | s->pos[p];
@@ -151,6 +154,7 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
     s->routed = 1;
 
     mask = s->off;
+    OT_SATURATE(macsr);
     *io->off = 0xff;
     for (p = 0; p < OT_VOICES; p++) {
         unsigned wl = s->left[p], wr = s->right[p];
@@ -164,23 +168,20 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
             io->right[p] = (uint16_t)((wr * cut) >> 15);
         }
         if (then) {
-            int32_t up = ot_up(then), lost = (32768 - ot_cut(then)) << 16, any = 0;
-            volatile int32_t *q = io->rx + OT_RX_VOICE + slot;
-            for (n = 0; n < OT_FRAMES; n++, q += OT_RX_WORDS)
-                *q = sshl(qmul(*q, up), 2);
-            for (n = 0; n < 4; n++) {   // the part of the restored voice the sends missed, an eighth of it: eight fit
-                int32_t g = io->gain[(n & 2) * 8 + slot * 2 + (n & 1)];
-                any |= g;
-                send[sends].g[n] = qmul(g, lost) >> 3;
-            }
-            send[sends].word = OT_RX_VOICE + slot;
-            sends += any != 0;
-        }
+            // The restored voice is up times the word: once, and three times a third of up - 1. The sends missed the
+            // part of it that the trim took off.
+            int32_t lost = (32768 - ot_cut(then)) << 16;
+            ot_restore(io->rx + OT_RX_VOICE + slot, (int32_t)((uint32_t)(ot_up(then) - (1 << 29)) / 3 * 4));
+            for (n = 0; n < 4; n++)
+                sends |= send[slot * 4 + n] = qmul(io->gain[(n & 2) * 8 + slot * 2 + (n & 1)], lost);
+        } else
+            for (n = 0; n < 4; n++)
+                send[slot * 4 + n] = 0;
         if (!(mask >> off_bit[p] & 1) && (wl | wr)) {   // on the main bus in stock's routing
             // Slots 5 and 6 read 0.85 dB hot against their share of MAIN (rytm-mods-src, compressor-hardware.md).
             int g = slot == 5 || slot == 6 ? 10246 : OT_PAN, l = (int)((unsigned)g * wl / (wl + wr));
-            mix[slot * 2] = l << 13;    // an eighth of the Q31 gain: eight full voices still fit
-            mix[slot * 2 + 1] = (g - l) << 13;
+            mix[slot * 2] = -(l << 16);    // PRE is inverted against the analog bus
+            mix[slot * 2 + 1] = -((g - l) << 16);
         } else
             mix[slot * 2] = mix[slot * 2 + 1] = 0;
         if (pos < target)
@@ -191,39 +192,9 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
     s->at = (s->at + 1) & (OT_LAG - 1);
 
     if (sends)
-        for (n = 0; n < OT_FRAMES; n++) {
-            const volatile int32_t *rx = io->rx + n * OT_RX_WORDS;
-            int32_t dl, dr, rl, rr;
-            for (p = 0; p < sends; p++)
-                ot_mac4(rx[send[p].word], send[p].g);
-            ot_sums(&dl, &dr);
-            ot_sums23(&rl, &rr);
-            delay[n * 2] = sadd(delay[n * 2], sshl(dl, 3));
-            delay[n * 2 + 1] = sadd(delay[n * 2 + 1], sshl(dr, 3));
-            reverb[n * 2] = sadd(reverb[n * 2], sshl(rl, 3));
-            reverb[n * 2 + 1] = sadd(reverb[n * 2 + 1], sshl(rr, 3));
-        }
-
-    for (n = 0; n < OT_FRAMES; n++) {
-        const volatile int32_t *rx = io->rx + n * OT_RX_WORDS + OT_RX_VOICE;
-        volatile int32_t *pre = io->pre + n * OT_TX_WORDS;
-        const int32_t *g = mix;
-        int32_t l, r;
-        ot_mac2(*rx++, g[0], g[1]);
-        ot_mac2(*rx++, g[2], g[3]);
-        ot_mac2(*rx++, g[4], g[5]);
-        ot_mac2(*rx++, g[6], g[7]);
-        ot_mac2(*rx++, g[8], g[9]);
-        ot_mac2(*rx++, g[10], g[11]);
-        ot_mac2(*rx++, g[12], g[13]);
-        ot_mac2(*rx, g[14], g[15]);
-        ot_sums(&l, &r);
-        // PRE holds 24-bit words, inverted against the analog bus.
-        l = (int32_t)((uint32_t)pre[0] << 8) / 256 - l / 32;
-        r = (int32_t)((uint32_t)pre[1] << 8) / 256 - r / 32;
-        pre[0] = (l > 0x7fffff ? 0x7fffff : l < -0x800000 ? -0x800000 : l) & 0xffffff;
-        pre[1] = (r > 0x7fffff ? 0x7fffff : r < -0x800000 ? -0x800000 : r) & 0xffffff;
-    }
+        ot_feed(io->rx + OT_RX_VOICE, send, delay, reverb);
+    ot_main(io->rx + OT_RX_VOICE, mix, io->pre);
+    OT_AS_BEFORE(macsr);
 }
 
 #endif

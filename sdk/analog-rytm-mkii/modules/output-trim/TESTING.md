@@ -1,6 +1,8 @@
 # Output Trim testing
 
-Version 0.1.0-experimental. It ran in an emulator and, as reported by the author, on their unit. No sound was measured.
+Version 0.1.0-experimental. Two builds: XX01, which the author flashed, and XX02, this source, whose audio loops are lighter (`src/mix.s`). XX02 has not run on a unit.
+
+It ran in an emulator and, as reported by the author, on their unit. No sound was measured.
 
 ## On a computer (30 December 2026)
 
@@ -27,19 +29,19 @@ This shows the arithmetic, not that the board behaves like the model.
 
 - Compiles without warnings; two builds are identical.
 - The project's late-combine check passes.
-- Audio interrupt stack: 88 bytes of the 512 allowed.
+- Audio interrupt stack: 116 bytes of the 512 allowed; the three assembly loops add 24 bytes at most, counted by hand.
 
 ## Linked with OS 1.74 (30 December 2026)
 
-`scripts/link-image.mjs`, stock `cb0f99d6…`, base 0.7.1 (`644850ab`, send-bus). Image XX01, `cd64a0a1…`, set CRC `abeadcd8`; two links are identical. Private to the author's computer.
+`scripts/link-image.mjs`, stock `cb0f99d6…`, base 0.7.1 (`644850ab`, send-bus). Image XX02, `4771414d…`, set CRC `73d541a2`; two links are identical. Private to the author's computer. XX01 was `cd64a0a1…`, set CRC `abeadcd8`, with the same storage layout.
 
-- Against the base alone: 4,576 bytes of shared RAM and 2,672 bytes of flash. 3,666,884 and 1,162,512 bytes stay free.
+- Against the base alone: 4,152 bytes of shared RAM and 2,128 bytes of flash. 3,667,308 and 1,163,056 bytes stay free.
 - Read in the author's own OS image: in the normal audio path the level words and the mask are written before `ev_fx_sends`, and the two later calls that take the converter buffer come after it.
 - The same reading found the audio hold (`0x8000e578`). The first version trimmed its own trimmed levels there; the host test now covers it. Which user actions start a hold was not established.
 
 ## In the emulator (30 December 2026)
 
-Image XX01 above in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh card. Its analog voices are stubs: this shows the page and the words the OS sends to the board, not sound.
+Images XX01 and XX02 in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh card. Its analog voices are stubs: this shows the page and the words the OS sends to the board, not sound. Every captured screen and level word is the same in both.
 
 | Check | Result |
 | --- | --- |
@@ -52,7 +54,12 @@ Image XX01 above in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh
 | BD -6.0 and MT/HT -12.0 come back after a power-off and a cold boot on the same card | pass |
 | Faults in any run | none |
 
-Load, from the emulator's idle count with nothing playing: idle time falls 4.1 % with one trim and 12.3 % with all eight at -12 dB. That is a share of the idle time, not of the audio block; drums playing into the sends cost more and were not measured.
+## The assembly against the C (30 December 2026)
+
+`trim.h` compiled with `mix.s` for the ColdFire ran on rytm-emu's processor, and `trim.h` alone on the computer, over the same random blocks: 60 cases of 48 blocks, with overloaded words, trims moving, a hold and no sends among them.
+
+- Every word written is identical, 1,892,160 in all. MACSR, the accumulators and the saved registers come back as they were.
+- The dearest block takes 7,606 instructions, against 13,828 for XX01's code. The emulator counts instructions, not the unit's waits.
 
 ## On a unit (reported)
 
@@ -61,6 +68,18 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, OS 1.74, image XX01
 Their report: it works as they wanted; the sound is exactly the same; no clicks, no noise, no distortion.
 
 They did not report separately on the other seven outputs, the delay and reverb, or a power cycle.
+
+## Audio load on a unit: XX01 only (30 December 2026)
+
+The same unit and image XX01, read over USB with the base's `load` request, 30 s a reading in half-second windows. One busy pattern playing throughout; the author set the trims.
+
+| Trims | Mean | Dearest window | Dearest block |
+| --- | --- | --- | --- |
+| all at 0.0 | 73.1 % | 75.1 % | 87.1 % |
+| all at -12.0 | 84.5 % | 86.9 % | 98.8 % |
+| all at 0.0 again | 72.9 % | 75.0 % | 85.5 % |
+
+So XX01 added 11.5 points with all eight trims on, and left almost nothing in the dearest block. XX02 was written for that and is not measured.
 
 ## On a unit, stock OS (reported)
 
@@ -79,4 +98,4 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 - Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
 - Project save and reload, and changing projects.
-- Audio load on the unit's clock, and beside other modules.
+- XX02 on a unit, its audio load above all, and beside other modules.

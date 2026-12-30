@@ -60,7 +60,7 @@
       "While any trim is on, all drums reach the main output about 2.6 ms later than on stock.",
       "A trimmed drum brings more converter noise into the main mix, up to 12 dB more of its own at -12 dB.",
       "Turning the first trim off 0 dB, or the last one back, switches the routing at once; the author heard no click, but other sounds may.",
-      "Tried by ear on one unit; levels and audio load are not measured."
+      "Tried by ear on one unit in an earlier build. That build added 11.5 points of audio load with all eight trims on; this lighter one is not measured yet."
     ]
   },
   "platform": {
@@ -82,7 +82,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 4576,
+    "memoryBytes": 4152,
     "fastBytes": null,
     "load": {
       "display": "Not measured yet",
@@ -100,7 +100,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Reported by the author on their Rytm MKII, OS 1.74, build XX01, by ear: it works as intended, the sound is the same, no clicks, noise or distortion. Emulator: the page, its limits and keys, BD's level word at -6 dB, stock's words back at 0 dB, and the trims after a power cycle. Host test of the audio arithmetic. Audio load not measured.",
+    "summary": "Reported by the author on their Rytm MKII, OS 1.74, build XX01, by ear: it works as intended, the sound is the same, no clicks, noise or distortion. XX01 added 11.5 points of audio load with all eight trims on. This source, XX02, has lighter audio loops: checked against the C on an emulated ColdFire and in the emulator, not on a unit.",
     "documentation": {
       "tutorial": {
         "title": "Usage",
@@ -145,8 +145,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "cd64a0a17ec3b293734e770e6d6f34ab4354e054997f2d90932928dc53f94301",
-        "setup": "Cold boot of build XX01 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
+        "imageSha256": "4771414d45d8023bb0389a2ff0551c188a7a663bb4e1c3b56262cc63fb0e2044",
+        "setup": "Cold boot of build XX02 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
       }
     },
     {
@@ -161,8 +161,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "cd64a0a17ec3b293734e770e6d6f34ab4354e054997f2d90932928dc53f94301",
-        "setup": "Cold boot of build XX01 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
+        "imageSha256": "4771414d45d8023bb0389a2ff0551c188a7a663bb4e1c3b56262cc63fb0e2044",
+        "setup": "Cold boot of build XX02 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
       }
     }
   ]

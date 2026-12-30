@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "sources": [
     "src/main.c",
+    "src/mix.s",
     "src/label.s"
   ],
   "defsym": {},
