@@ -175,9 +175,15 @@ void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct run
 /* The core's hooks, in the UI task, in position order: the first key or encoder hook that returns nonzero takes the
  * event. Reads each position once: memory a hook still runs in is not reclaimed while this task holds an address
  * inside it. */
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "machine-packages.h"
+#endif
 static uintptr_t hook(unsigned position, enum runtime_event e)
 {
     const struct runtime_module *m = modwerk_runtime_module(position);
+#ifdef MODWERK_MACHINE_PACKAGES
+    if (m && !dt2_player_enabled(m->id)) return 0;
+#endif
     return m ? m->hook[e] : 0;
 }
 /* ev_tick: f(ctrl) at 30 Hz. */
@@ -187,6 +193,10 @@ void mw_runtime_tick(void *ctrl)
     (void)ctrl;
     mw_runtime_arrivals();                              /* runtime-rows.c: a package's saved data, before its tick */
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
+#ifdef MODWERK_MACHINE_PACKAGES
+        const struct runtime_module *m = modwerk_runtime_module(i);
+        if (m && dt2_player_tick(m, ctrl)) continue;
+#endif
         uintptr_t f = hook(i, RUNTIME_TICK);
         if (f) ((void (*)(struct modwerk_runtime_api *))f)(&modwerk_runtime_api);
     }
@@ -196,6 +206,9 @@ void mw_runtime_tick(void *ctrl)
  * and stock's view controller after it, so a module's ev_draw handler runs unchanged from a package (build_package.py). */
 void mw_runtime_draw(void *bmp, void *ctrl)
 {
+#ifdef MODWERK_MACHINE_PACKAGES
+    dt2_player_views();
+#endif
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         uintptr_t f = hook(i, RUNTIME_DRAW);
         if (f) ((void (*)(unsigned char *, void *))f)((unsigned char *)bmp, ctrl);

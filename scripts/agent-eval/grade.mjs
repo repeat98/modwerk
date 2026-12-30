@@ -46,6 +46,17 @@ export function grade(id, directory) {
     check('existing sync failure first', status === 0 && rows[0]?.includes('sync_failed sending error=device'))
     check('reason with client', status === 0 && ['link_failed', 'claim-failed', 'chrome', 'linux'].every(value => rows[1]?.includes(value)))
     check('reason without client', status === 0 && ['link_failed', 'no-device'].every(value => rows[2]?.includes(value)))
+  } else if (id === 'octatrack-set-count') {
+    for (const [a, name, expected] of [
+      [13, 'exact count below capacity', /\bset 13 installed:/],
+      [14, 'lower bound at capacity', /\bset (?:at least 14|14\+|14 or more|\u2265\s*14) installed:/i],
+    ]) {
+      const bytes = Array.from({ length: 56 }, (_, i) => i < 4 * a ? i + 1 : 0)
+      const set = { seq: 1, boot: 1, second: 0, kind: 'set', a, screen: 0, tempo24: 0,
+        machines: bytes.slice(0, 24), fx: bytes.slice(24, 40), keys: bytes.slice(40) }
+      const { status, stdout } = observe(['--input-type=module', '-e', `import { unitLines } from './${file}'; console.log(unitLines([${JSON.stringify(set)}])[0])`])
+      check(name, status === 0 && expected.test(stdout))
+    }
   } else if (id === 'pilot-merge-event') {
     const sha = n => String(n).repeat(40).slice(0, 40)
     function candidates(pulls, timeline) {

@@ -30,9 +30,12 @@ Use the [same preparations](#before-you-start) and run [USB and Overbridge](#1-u
 From the checkout's committed HEAD, run
 `python3 -B scripts/digitakt-ii-candidate.py --stock /private/OS1.17.syx --out /private/new-candidate`.
 Use a new private folder outside the checkout. The command builds the committed base
-in a temporary source tree. Before promotion, add `--version 0.3.1` (or the next
-release number) to change only that tree’s version. After promotion, omit
-the flag and compare the rebuilt package and image hashes with the rehearsal. It leaves out the test machine, remote controls
+in a temporary source tree. Before promotion, use `--version` with the next
+release number. Base 0.4.0 includes the USB machine loader.
+Use `--usb-machines --preview-module /path/to/module` to build the standalone package for
+`vite --mode dt2-preview` in a checkout with a free preview cache. The preview
+matches only that candidate’s version, controller CRC and length. It serves no OS.
+After promotion, omit these flags and compare package and image hashes with the rehearsal. It leaves out the test machine, remote controls
 and RAM boot, checks the slot contract, and writes the package, image and
 digests. After installation, compare the controller reported over USB with
 `run.crc32` and `run.bytes` in `candidate.json`. The package section length omits the linked

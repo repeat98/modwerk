@@ -37,7 +37,8 @@ void modwerk_machine_unmask(uint32_t s) { (void)s; }
 int modwerk_machine_usb_disk(void) { return 0; }
 int modwerk_machine_stopped(void) { return 1; }
 static uintptr_t volatile row[] = {0};
-uintptr_t volatile *const modwerk_runtime_event_row[RUNTIME_SITE_EVENTS] = {[0] = row};
+uintptr_t volatile *const modwerk_runtime_event_row[RUNTIME_SITE_EVENTS] = {
+    [MODWERK_EV_USB_BUS_END - RUNTIME_EVENTS] = row};
 
 int main(void) {
 #ifdef _WIN32
@@ -55,6 +56,16 @@ int main(void) {
     for (;;) {
         int present = getchar();
         if (present == EOF) return 0;
+        if (present == 2) {
+            UF_REG(UF_OTGSC) = UF_SESSION_VALID;
+            modwerk_usb_function_ms_os();
+            modwerk_usb_function_bus_end();
+            modwerk_usb_function_tick(1);
+        }
+        if (present == 3) {
+            UF_REG(UF_OTGSC) = 0;
+            modwerk_usb_function_tick(1);
+        }
         for (unsigned k = 0; present && k < 4; ++k) {
             b[k].interfaces = getchar();
             b[k].length = getchar();
@@ -74,6 +85,50 @@ int main(void) {
 
 
 class AudioOrder(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('cc'), 'host C compiler unavailable')
+    def test_ms_os_request_keeps_interface_order_until_unplug(self):
+        speeds = [(high, other) for other in (False, True) for high in (False, True)]
+        native = [usb.functions.configuration(usb.base, usb.duplex_descriptors, *s) for s in speeds]
+        size = len(native[0])
+        data = bytearray(b''.join(native))
+        expected = []
+
+        def append(command, layout, inputs=None, midi_first=True):
+            data.append(command)
+            for speed in speeds:
+                cfg = usb.usb_audio_configurable.adaptive_input(
+                    usb.functions.configuration(usb.base, usb.duplex_descriptors, *speed, layout, audio_input=inputs))
+                data.extend((cfg[4] - 4, len(cfg) - size))
+                data.extend(cfg[size:])
+                expected.append(cfg if midi_first else cfg[:41] + cfg[size:] + cfg[41:size])
+
+        layout = next(iter(usb.functions.AUDIO_LAYOUTS))
+        append(1, layout, midi_first=False)  # a previous audio-first configuration
+        append(2, layout)  # Microsoft OS 2.0 request before the next composition
+        for variant in usb.functions.AUDIO_LAYOUTS:
+            for inputs in (None, *usb.duplex_descriptors.IN_LAYOUT):
+                append(1, variant, inputs)
+            data.append(0)  # Undo to MIDI only
+            expected.extend(native)
+        append(3, layout, midi_first=False)  # a new cable session uses the default again
+        result = self.compose(size, data)
+        pos = 0
+        for cfg in expected:
+            self.assertEqual(result[pos:pos + len(cfg)], cfg)
+            pos += len(cfg)
+        self.assertEqual(pos, len(result))
+
+    @staticmethod
+    def compose(size, data):
+        with tempfile.TemporaryDirectory() as work:
+            exe = Path(work) / 'compose'
+            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', *usb.SANITIZE,
+                            '-DMODWERK_RUNTIME_EVENTS', '-DRUNTIME_MODULES=128u', f'-DNATIVE={size}',
+                            '-I', usb.OT / 'module-adapters', '-I', usb.OT / 'elekloader', '-I', usb.OT / 'include',
+                            '-I', usb.ROOT / 'sdk/runtime/loader', '-I', usb.ROOT / 'sdk/runtime/upload',
+                            '-x', 'c', '-', '-o', exe], input=HOST.encode(), check=True)
+            return subprocess.run([exe], input=data, stdout=subprocess.PIPE, check=True).stdout
+
     def assert_audio_first(self, cfg):
         first, current = None, None
         terminals, clocks, streams = {}, set(), set()
@@ -121,14 +176,7 @@ class AudioOrder(unittest.TestCase):
                     expected.append((layout, cfg))
             data.append(0)
             expected.extend((None, cfg) for cfg in native)
-        with tempfile.TemporaryDirectory() as work:
-            exe = Path(work) / 'compose'
-            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', *usb.SANITIZE,
-                            '-DMODWERK_RUNTIME_EVENTS', '-DRUNTIME_MODULES=128u', f'-DNATIVE={size}',
-                            '-I', usb.OT / 'module-adapters', '-I', usb.OT / 'elekloader', '-I', usb.OT / 'include',
-                            '-I', usb.ROOT / 'sdk/runtime/loader', '-I', usb.ROOT / 'sdk/runtime/upload',
-                            '-x', 'c', '-', '-o', exe], input=HOST.encode(), check=True)
-            result = subprocess.run([exe], input=data, stdout=subprocess.PIPE, check=True).stdout
+        result = self.compose(size, data)
         pos = 0
         for layout, original in expected:
             cfg = result[pos:pos + len(original)]

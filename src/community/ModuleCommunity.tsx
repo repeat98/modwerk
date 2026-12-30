@@ -1,6 +1,6 @@
 import { MemberPrompt } from './MemberPrompt'
 import { useEffect, useState } from 'react'
-import { api, apiFetch } from './api'
+import { apiFetch } from './api'
 import { apiUrl, assetUrl } from '../hosting'
 import { moduleMediaDocument } from './module-media'
 import { moduleMediaGuide } from '../catalog/module-media-guides'
@@ -13,12 +13,10 @@ import { DeviceText } from '../components/DeviceText'
 import { ModulePopularity } from './ModulePopularity'
 import { moduleThreadId } from './modules'
 import { ForumThreadView } from './ForumThreadView'
-import { MODULE_STATISTICS_CHANGED } from './module-statistics'
+import { useModuleCommunity } from './use-module-community'
 import { useBookmarkToggle } from '../components/use-bookmark-toggle'
 import { SubmittedAudioPreviews } from '../components/SubmittedAudioPreviews'
 import { useModuleAudioPreviews } from '../components/audio-preview-context'
-// `likes` and `liked` are the module's bookmark count and whether this member had bookmarked it when it loaded.
-type Data = {likes:number;liked:boolean;downloads?:number;downloadsStarted?:string|null;discussionCount?:number;sharedConfigurations?:number;worksReports?:number;media:PublicMedia[]}
 function MediaPreview({item,privatePreview}:{item:PublicMedia;privatePreview:boolean}) {
   const [preview,setPreview]=useState<{id:string;url:string}|null>(null),[error,setError]=useState('')
   useEffect(()=>{
@@ -48,29 +46,27 @@ function ModuleMediaGallery({id,version,media}:{id:string;version:string;media:r
     </figure>
   })}</div>
 }
-export function ModuleCommunity({id,mode='all',onDiscuss,onReportIssue,onDiscussionCount}:{id:string;mode?:'all'|'media'|'discussion'|'overview'|'likes';onDiscuss?:()=>void;onReportIssue?:()=>void;onDiscussionCount?:(count:number)=>void}) {
+type CommunityProps = {
+  id: string; mode?: 'all' | 'media' | 'discussion' | 'overview' | 'likes'
+  onDiscuss?: () => void; onReportIssue?: () => void; onDiscussionCount?: (count: number) => void
+}
+
+export function ModuleCommunity(props: CommunityProps) {
+  const community = useModuleCommunity(props.id)
+  return <ModuleCommunityContent {...props} community={community}/>
+}
+
+export function ModuleCommunityContent({id,mode='all',onDiscuss,onReportIssue,onDiscussionCount,community}: CommunityProps & { community: ReturnType<typeof useModuleCommunity> }) {
   const {session} = useCommunity()
   const {onAdd:onAddPreview} = useModuleAudioPreviews(id)
   const document=moduleMediaDocument(id),sourceMedia=document?.media??[]
   // Declared recordings already play in the main preview; the gallery contains screenshots only.
   const screenshots=sourceMedia.filter(item=>item.captureType!=='audio')
   const mediaGuide=moduleMediaGuide<ModuleMedia>(id,document?.version??'',screenshots)
-  const [data,setData] = useState<Data | null>(null), [error,setError] = useState('')
+  const { data, error, retry, syncing } = community
   const bookmark=useBookmarkToggle(id)
   // The ribbon answers at once; the count follows it until the server's count is read again.
   const bookmarks=data?data.likes-Number(data.liked)+Number(bookmark.on):undefined
-  useEffect(() => {
-    let cancelled=false, latest=0
-    // Also refresh when a feedback report is posted elsewhere on this page.
-    function load() {
-      if (!session.available) return
-      const request=++latest
-      void api<Data>('/modules/' + id).then(value => {if (!cancelled&&request===latest) {setData(value);setError('')}}).catch(error => {if(!cancelled&&request===latest)setError(error.message)})
-    }
-    load()
-    window.addEventListener(MODULE_STATISTICS_CHANGED,load)
-    return () => {cancelled=true;window.removeEventListener(MODULE_STATISTICS_CHANGED,load)}
-  },[id,session.available,session.user?.id])
   const discussionCount=data?.discussionCount
   useEffect(()=>{if(discussionCount!==undefined)onDiscussionCount?.(discussionCount)},[discussionCount,onDiscussionCount])
   const mediaSection = <section className="detail-section">
@@ -94,9 +90,10 @@ export function ModuleCommunity({id,mode='all',onDiscuss,onReportIssue,onDiscuss
     <ModulePopularity statistics={data??undefined} id={id} secondary/>
     {overview&&<button className="button button-quiet" onClick={onDiscuss}>Join the discussion <Icon name="arrow" size={14}/></button>}
     {(unavailable||mode==='likes')&&<p className="service-note">{unavailable?'Community figures unavailable.':'Bookmarks come from registered members.'}</p>}
-    {!data&&error&&<button className="text-button" onClick={()=>{setError('');void api<Data>('/modules/'+id).then(value=>setData(value)).catch(error=>setError(error.message))}}>Try again</button>}
+    {!data&&error&&<button className="text-button" onClick={retry}>Try again</button>}
     {!overview&&<MemberPrompt/>}
   </section>
+  if (syncing) return mediaSection
   if(mode==='overview')return <>
     <div className="module-showcase">
       {mediaSection}

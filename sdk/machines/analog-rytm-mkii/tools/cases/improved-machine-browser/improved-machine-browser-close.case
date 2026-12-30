@@ -1,0 +1,107 @@
+# Improved Machine Browser (0.2.0-experimental): FLTR, SMPL, SRC and selecting another track close the list and keep
+# what FUNC + YES loaded, and a knob moved over MIDI (CC 17) after it. 0.1.0 and stock put the knob back.
+# BD's machine is read as the engine has it (one byte a track, 0x8000ea00): BD HARD 0, BD CLASSIC 1, BD FM 13, the
+# first three of BD's list on stock's machines.
+# BD's SRC knobs are the engine's targets, eight words from 0x8000e5c2.
+# The list is open while its left edge and icon are on the screen (x 56 to 74).
+# Changes BD in the active kit, unsaved, and does not put it back: reload the kit after.
+name: improved-machine-browser-close
+state: changes
+
+hold TRK
+key BD
+release TRK
+wait 300
+cc 15 0
+wait 600
+cc 17 90
+wait 400
+key SRC
+wait 1000
+screen page
+key FUNC+SRC
+wait 600
+screen open
+key DOWN
+wait 500
+key FUNC+YES
+wait 400
+cc 17 21
+wait 600
+mem a 0x8000ea00 1
+mem k1 0x8000e5c2 16
+key FLTR
+wait 1000
+screen fltr
+mem b 0x8000ea00 1
+mem k2 0x8000e5c2 16
+key SRC
+wait 1000
+key FUNC+SRC
+wait 600
+key DOWN
+wait 500
+key FUNC+YES
+wait 400
+cc 17 99
+wait 600
+screen kept
+mem c 0x8000ea00 1
+mem k3 0x8000e5c2 16
+hold TRK
+key SD
+release TRK
+wait 1000
+screen sd
+mem d 0x8000ea00 1
+mem k4 0x8000e5c2 16
+hold TRK
+key BD
+release TRK
+wait 600
+key SRC
+wait 1000
+key FUNC+SRC
+wait 600
+key UP
+wait 500
+key FUNC+YES
+wait 400
+mem k5 0x8000e5c2 16
+key SMPL
+wait 1000
+screen smpl
+mem e 0x8000ea00 1
+mem k6 0x8000e5c2 16
+key SRC
+wait 1000
+key FUNC+SRC
+wait 600
+key DOWN
+wait 500
+key FUNC+YES
+wait 400
+screen kept2
+mem k7 0x8000e5c2 16
+key SRC
+wait 1000
+screen src
+mem f 0x8000ea00 1
+mem k8 0x8000e5c2 16
+expect a == 01
+expect k1 != k3
+expect fltr != open region 56 9 19 46
+expect b == 01
+expect k2 == k1
+expect kept == open region 56 9 19 46
+expect c == 0d
+expect sd != open region 56 9 19 46
+expect d == 0d
+expect k4 == k3
+expect smpl != open region 56 9 19 46
+expect e == 01
+expect k6 == k5
+expect kept2 == open region 56 9 19 46
+expect src != open region 56 9 19 46
+expect f == 0d
+expect k8 == k7

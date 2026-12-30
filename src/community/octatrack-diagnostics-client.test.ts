@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { validateDiagnostic } from '../../server/octatrack-diagnostics'
 import { OctatrackLink, RECONNECT_WAIT_MS, type LinkDiagnostic } from '../engine/elekloader/octatrack-link'
 import { fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
 import { dt2Reporter, collectOctatrackDiagnostics, changeDiagnosticSharing, diagnosticPreference } from './octatrack-diagnostics'
@@ -92,10 +93,13 @@ describe('beta diagnostic collection',()=>{
       expect(vi.mocked(countOctatrackAction).mock.calls).toEqual([['usb_sync_started'], terminal])
       const failures = () => vi.mocked(apiFetch).mock.calls.map(([, options]) => JSON.parse(String(options?.body)).data)
         .filter(event => event.event === 'sync_failed')
-      if (reconnect) await vi.waitFor(() => expect(failures()).toEqual([expect.objectContaining({
-        phase: 'finishing', error: 'disconnected', step: 'trial', reconnect, base: unit.base,
-      })]))
-      else expect(failures()).toEqual([])
+      if (reconnect) {
+        await vi.waitFor(() => expect(failures()).toEqual([expect.objectContaining({
+          phase: 'finishing', error: 'disconnected', step: 'trial', reconnect, base: unit.base,
+        })]))
+        // Check the actual POST body against the Worker, including the link phase at disconnect.
+        expect(validateDiagnostic(failures()[0]).reconnect).toBe(reconnect)
+      } else expect(failures()).toEqual([])
     } finally { stop() }
   })
   it('collects numeric status after consent and stops on remote revocation',async()=>{

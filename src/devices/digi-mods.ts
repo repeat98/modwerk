@@ -70,8 +70,9 @@ const overridden = new Set(previewModules.map(mod => mod.id))
 const registered = MACHINE_MODULES.modules.filter(mod => mod.machine !== 'digitakt-ii' || !overridden.has(mod.id))
 const documents = [...registered, ...previewModules] as (ModwerkModule & Pick<DigiMod, 'patchSites'>)[]
 export const DIGI_MODS: DigiMod[] = documents.filter((module): module is ElemodModule => module.platform.kind === 'elemod').map(module => {
-  const allocation = module.machine === 'digitakt-ii' && !overridden.has(module.id)
-    ? dt2Packages.packages.find(row => row.id === module.id && row.version === module.version)?.runtimeBytes : undefined
+  const packages = overridden.has(module.id) ? dt2Preview?.packages : dt2Packages.packages
+  const allocation = module.machine === 'digitakt-ii'
+    ? packages?.find(row => row.id === module.id && row.version === module.version)?.runtimeBytes : undefined
   const original = PORT_AUTHORS[module.machine + '-' + module.id]
   const { github, name } = original ?? module.author
   const [libraryCategory, type] = libraryClassification(module.machine, module)
@@ -83,7 +84,9 @@ export const DIGI_MODS: DigiMod[] = documents.filter((module): module is ElemodM
     author: displayName(github, name), authorLogin: github,
     repository: !original && module.source ? module.source.repository : 'https://github.com/' + github,
     contributors: module.author.contributors?.filter(person => person.github.toLowerCase() !== github.toLowerCase()),
-    license: module.license.spdx, category: type, sourceFamily: module.presentation.family, libraryCategory, summary: module.presentation.summary,
+    license: module.license.spdx, category: type, sourceFamily: module.presentation.family, libraryCategory,
+    // An owner-waived release (sdk/approvals/digi-release-waivers.json) publishes emulator evidence: say so, as the Zoom cards do.
+    summary: module.presentation.summary + (module.evidence.tier === 'emulator' ? ' Hardware untested.' : ''),
     ramBytes: allocation ?? module.resources.memoryBytes ?? 0, claims: module.platform.claims, conflicts: module.compatibility.conflicts, requires: module.compatibility.requires, exclusive: module.exclusive,
     releases: module.compatibility.releases, patchSites: module.patchSites,
     hardware: module.evidence.hardware ? module.evidence.hardware.summary : undefined,

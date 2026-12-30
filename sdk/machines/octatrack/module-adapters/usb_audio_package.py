@@ -438,7 +438,9 @@ def capture_release(loader, image, protected, sources, stock, upstream):
     return source_runtime.bounded_capture(recipe, image, main, device.main_load, base, loader.site_events())
 
 
-def build(layout, cross='m68k-elf-', *, release=False, capture=None, stock=None, upstream=None, usb_input=False):
+def build(layout, cross='m68k-elf-', *, release=False, capture=None, stock=None, upstream=None, usb_input=False, fast_pre=False):
+    if fast_pre and (release or capture or layout is not None):
+        raise ValueError('Fast PRE needs a configurable trial build.')
     if usb_input and layout is not None:
         raise ValueError('USB audio input requires the configurable audio package.')
     input_port = load('modwerk_usb_input', HERE / 'usb_audio_input.py') if usb_input else None
@@ -453,7 +455,7 @@ def build(layout, cross='m68k-elf-', *, release=False, capture=None, stock=None,
         descriptors, block_length = configurable.records(ROOT, MODULE, SUPPORTED, functions, usb, function_block, _records,
                                                          usb_input=input_port)
         text = configurable.source(ROOT, MODULE, SUPPORTED[0], functions, load, sine_curve, package_hooks,
-                                   usb_input=input_port) + descriptors
+                                   usb_input=input_port, fast_pre=fast_pre) + descriptors
     else:
         descriptors = load('modwerk_authored_usb_descriptors', usb.audio_paths(layout)[1])
         blocks = [function_block(functions, usb, descriptors, layout, hs, other)
@@ -574,12 +576,13 @@ def main():
     parser.add_argument('--cross', default='m68k-elf-')
     parser.add_argument('--stock', type=Path, help='check the three sites\' guards against this OS file')
     parser.add_argument('--upstream', type=Path, help='the Elekloader checkout --stock is read with')
+    parser.add_argument('--fast-pre', action='store_true', help='trial only: batch the high-speed PRE stores')
     parser.add_argument('--usb-input', action='store_true', help='duplex trial package for an input-enabled base')
     parser.add_argument('--release', action='store_true', help='build from the reviewed stock reconstruction recipe')
     parser.add_argument('--capture-recipe', type=Path, help='record hash-only reconstruction data for review')
     args = parser.parse_args()
     data, facts = build(args.layout, args.cross, release=args.release, capture=args.capture_recipe, stock=args.stock, upstream=args.upstream,
-                        usb_input=args.usb_input)
+                        usb_input=args.usb_input, fast_pre=args.fast_pre)
     if args.stock:
         if not args.upstream:
             parser.error('--stock needs --upstream')

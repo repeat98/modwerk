@@ -445,7 +445,11 @@ def installed(port):
             return state, modules
 
 
-def wait_ready(port, activating=False):
+def wait_ready(port, activating=False, machine=False):
+    """Wait for the sound chip, including the two development machine slots.
+    Word 21 returns from D to E on the last acknowledgement. Word 22 is
+    just a send cursor, even when it reports the complete byte count.
+    """
     end = time.monotonic() + 5
     while time.monotonic() < end:
         ident = ok('ident', port=port)
@@ -453,6 +457,15 @@ def wait_ready(port, activating=False):
             sys.exit('this base cannot confirm +Drive saves')
         state = get32(ident, 90)
         fx = get32(ident, 100) if len(ident) >= 105 else 0
+        if fx >> 28 == 0xd:
+            if fx & 0x0ffffffc:
+                sys.exit('the sound chip could not load a machine')
+            if not (fx & 3):
+                sys.exit('missing machine acknowledgement')
+            time.sleep(0.1)
+            continue
+        if machine and fx >> 28 != 0xe:
+            sys.exit('missing machine acknowledgement')
         bits = 15 if fx >> 30 == 2 else 14 if fx >> 28 == 14 else 0
         mask = (1 << bits) - 1
         if fx >> bits & mask:
@@ -460,7 +473,7 @@ def wait_ready(port, activating=False):
         if not (fx & mask) and (activating or (state & 255) not in (0, 7)):
             return state
         time.sleep(0.1)
-    sys.exit('the +Drive or effects are still busy, check the installed modules')
+    sys.exit('the +Drive or sound chip is still busy, check the installed modules')
 
 
 MODULE_COMMANDS = ('install', 'uninstall', 'test')
@@ -469,10 +482,12 @@ MODULE_COMMANDS = ('install', 'uninstall', 'test')
 def change_module(command, package, port, seconds=0):
     if command not in MODULE_COMMANDS:
         raise ValueError('Expected install, uninstall or test')
+    # Preserve the ABI 9 feature before uninstall replaces the package with its removal record.
+    machine = package[:6] == b'MWRM\x00\x09' and package[76:78] == b'\x40\x00'
     before = hello(port)
     if command != 'test':
         empty = removal(package)  # validate the id before any write
-        state = wait_ready(port)
+        state = wait_ready(port, machine=machine)
         if state & 255 not in (1, 2, 6):
             sys.exit('check the +Drive before changing modules: ' + stored(state))
         read, expected = installed(port)
@@ -491,8 +506,9 @@ def change_module(command, package, port, seconds=0):
     tx, session = load(package, port, before)
     save = False
     try:
+        if machine or command != 'test':
+            wait_ready(port, activating=True, machine=machine)
         if command != 'test':
-            wait_ready(port, activating=True)
             save = True
         else:
             end = time.monotonic() + seconds
@@ -513,9 +529,11 @@ def change_module(command, package, port, seconds=0):
         if after['phase'] != 0 or after['active'] != (now if save else before)['active']:
             sys.exit('could not confirm the active set')
     if command == 'test':
+        if machine:
+            wait_ready(port, activating=True, machine=True)
         print('starting set restored')
         return
-    saved = wait_ready(port)
+    saved = wait_ready(port, machine=machine)
     if saved & 255 != 6 or installed(port) != (saved, expected):
         sys.exit('could not confirm the requested +Drive set: ' + stored(saved))
     print('installed set verified on the +Drive')

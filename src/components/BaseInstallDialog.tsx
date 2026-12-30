@@ -369,7 +369,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
         <Icon name="warn" size={18}/>
         <div>
           <RiskNotice id="base-recovery-title">
-            <p>Keep the original .bin and .syx, and a CompactFlash card reader or MIDI interface in case USB stops working. <a href="#faq/recover" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p>
+            <p>Keep the original .bin and .syx. If USB stops working, a CompactFlash card reader puts the original OS back while the Octatrack still starts; one that doesn’t start needs a MIDI interface. <a href="#faq/recover" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p>
           </RiskNotice>
         </div>
       </div>
@@ -396,7 +396,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
         <li>Keep the power on and the USB cable in until startup finishes.</li>
         <li>Switch it off and on only if the Octatrack asks you to.</li>
       </ol>
-      <details className="base-install-recovery"><summary>If the Octatrack doesn’t start or connect</summary><p>The original OS can be installed again: from the card with a CompactFlash card reader, or as the .syx through a MIDI interface and the startup menu. Follow <a href="#faq/recover" target="_blank" rel="noreferrer">recovery in the FAQ</a>. {REPORT_PROBLEMS}</p></details>
+      <details className="base-install-recovery"><summary>If the Octatrack doesn’t start or connect</summary><p>The original OS can be installed again: from the card while the Octatrack still starts, with a CompactFlash card reader if USB doesn’t work, or, if it doesn’t start, as the .syx through a MIDI interface and the startup menu. Follow <a href="#faq/recover" target="_blank" rel="noreferrer">recovery in the FAQ</a>. {REPORT_PROBLEMS}</p></details>
     </>}
     {stage === 'connect' && <>
       <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{state.status === 'unsupported' ? 'Now load your modules from the card' : 'Waiting for your Octatrack'}</h3>

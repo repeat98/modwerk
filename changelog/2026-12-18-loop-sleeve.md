@@ -1,0 +1,1 @@
+LOOP’s new cover and guide show which time-stretching mode to try for sharp drum hits, smooth vocals or a grainy buzz. The page now uses `/digitakt-ii/module/loop/`. Existing Elastic links still work.

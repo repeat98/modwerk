@@ -39,7 +39,10 @@
   /* A selection tint that stays distinct from --surface-hover. */
   --accent-soft: color-mix(in srgb, var(--accent) 20%, var(--sidebar));
   --accent-line: #737373;
-  /* Cautions and conflicts: an ochre mark or word on a plain surface, never a tinted box with a coloured outline. */
+  --cpu-amber: #f2bf6a;
+  --cpu-coral: #f49c8e;
+  --cpu-amber-bg: #342d22;
+  --cpu-coral-bg: #382828;
   --warn: #e3a428;
   --warn-soft: var(--surface);
   --warn-line: var(--line);
@@ -318,10 +321,12 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card-heading > a { max-width: 100%; font-size: var(--text-md); font-weight: 600; letter-spacing: -.01em; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
 .module-card-heading:has(.module-beta-badge, .module-update-badge) > a { flex-basis: 100%; }
 .module-card-heading .card-release { display: contents; }
-/* Labels are plain small words beside a name, or a dot and a word for a state: never an outlined box. */
+/* Keep stage and CPU load distinct when they appear together. */
 .module-beta-badge { color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.5; }
 .module-caution { --caution-ink: var(--issue-confirmed); }
-.module-caution[data-tier="high"] { --caution-ink: var(--text-secondary); }
+.module-cpu { display: inline-block; padding: 2px 6px; border-radius: var(--radius-xs); background: color-mix(in srgb, currentColor 12%, transparent); color: var(--cpu-amber); font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
+.module-cpu[data-tier="heavy"] { color: var(--cpu-coral); }
+.firmware-feedback-choice-copy .module-cpu { display: block; width: fit-content; margin-top: 4px; }
 .module-stage-badge { --caution-ink: #e3a428; }
 .module-stage-badge[data-stage="live"] { --caution-ink: #6fae86; }
 .module-stage-badge[data-stage="early"] { --caution-ink: var(--muted); }
@@ -1489,33 +1494,8 @@ h1 { font-size: var(--text-xl); }
 .starter-prompt { border: 1px solid var(--line); border-radius: var(--radius-md); background: #121212; overflow: hidden; }
 .starter-prompt pre { padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow-y: auto; }
 
-/* The corner the selection meter and the sync pill share, stacked so neither covers the other. */
-.octatrack-float { position: fixed; right: 20px; bottom: 48px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.octatrack-float { position: fixed; right: 20px; bottom: 48px; z-index: 20; pointer-events: none; }
 .octatrack-float > * { pointer-events: auto; }
-/* The live load in the status bar beside the connection: label, meter, value. The selection card on library pages shares the meters. */
-.load-widget { display: flex; align-items: center; gap: 12px; border-radius: var(--radius-sm); color: var(--muted); font-size: 12px; text-decoration: none; }
-.status-bar a.load-widget { gap: 12px; }
-.load-widget:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.load-widget-item { display: inline-flex; align-items: center; gap: 6px; }
-.load-widget-label { color: var(--muted); }
-.load-widget:hover .load-widget-label { color: var(--text-secondary); }
-.load-widget-item strong { min-width: 3.5ch; color: var(--text-secondary); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
-.load-widget-bar { width: 28px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--line); }
-.load-widget-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s ease-out; }
-.load-widget-item.is-near strong { color: var(--issue-confirmed); }
-.load-widget-item.is-near .load-widget-bar span { background: var(--issue-confirmed); }
-.load-widget-item.is-over strong, .load-widget.is-stopped :is(span, svg) { color: var(--danger); }
-.load-widget-item.is-over .load-widget-bar span { background: var(--danger); }
-.status-bar a.load-widget.is-stopped { gap: 6px; }
-/* A laptop-width status bar keeps to one line: the numbers stay, the meters go. */
-@media (max-width: 1400px) { .status-bar .load-widget-bar { display: none; } }
-/* The selection card floats in the corner of library pages, so it alone keeps the card look. */
-.selection-widget { padding: 8px 12px 8px 14px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); }
-.selection-widget:hover { border-color: var(--line-hover); background: var(--surface-hover); }
-.selection-widget > svg { color: var(--muted); }
-.selection-widget .load-widget-bar { width: 56px; }
-@media (prefers-reduced-motion: reduce) { .load-widget-bar span { transition: none; } }
-@media (max-width: 600px) { .load-widget { display: none; } }
 .library-selection { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); font-size: .8125rem; line-height: 1.45; }
 .library-selection :is(h2, summary) { margin: 0; padding: 8px 10px; color: var(--text); font-size: .875rem; font-weight: 600; }
 .library-selection-list { max-height: min(32dvh, 280px); overflow-y: auto; scrollbar-width: thin; }
@@ -2181,7 +2161,8 @@ h1 { font-size: var(--text-xl); }
 
   /* Bottom sheets: the menu and the machine chooser. */
   .mobile-menu-scrim, .sheet-scrim { position: fixed; inset: 0; z-index: 60; background: #0009; touch-action: none; }
-  .mobile-menu-panel, .library-machine-menu, .library-filter-sheet { position: fixed; z-index: 61; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(80dvh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--control-border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface-raised); box-shadow: var(--shadow-popover); animation: sheet-in .22s ease-out; }
+  /* .machine-menu.library-machine-menu: devices.css loads later with the lazy workspace, and its equally specific dropdown rule would win. */
+  .mobile-menu-panel, .machine-menu.library-machine-menu, .library-filter-sheet { position: fixed; z-index: 61; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(80dvh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--control-border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface-raised); box-shadow: var(--shadow-popover); animation: sheet-in .22s ease-out; }
   .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; margin-bottom: 4px; padding: 20px 4px 4px 14px; background: var(--surface-raised); }
   .sheet-head strong { flex: 1; font-size: 15px; font-weight: 600; color: var(--text); }
   .sheet-handle { position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--control-border); }
@@ -2337,6 +2318,9 @@ h1 { font-size: var(--text-xl); }
 .module-caution { display: flex; gap: 10px; padding: 12px 14px; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
 .module-caution svg { flex-shrink: 0; margin-top: 3px; color: var(--caution-ink); }
 .module-caution strong { color: var(--text); }
+.detail-notice .module-caution[data-tier] { --caution-ink: var(--cpu-amber); background: var(--cpu-amber-bg); border-inline-start: 3px solid var(--caution-ink); }
+.detail-notice .module-caution[data-tier="heavy"] { --caution-ink: var(--cpu-coral); background: var(--cpu-coral-bg); }
+.detail-notice .module-caution .module-cpu { margin-inline: 3px; }
 .detail-works-summary { grid-area: works; display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: var(--grade-in-use); }
 .detail-works-summary > span { min-width: 0; }
 .detail-works-summary strong { display: block; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }

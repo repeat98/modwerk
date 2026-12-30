@@ -1,6 +1,6 @@
 # TZ Flanger
 
-Version 0.1.0-experimental · by repeat98 · a draft, run on the owner's MKII (test procedure steps 6 to 11, 8 December 2026), not yet listened to.
+Version 0.1.1-experimental · by repeat98 · rendered and measured in dsp_host, not yet run on a unit. 0.1.0, whose sound it repeats bit for bit, ran on the owner's MKII (test procedure steps 6 to 11, 8 December 2026); nobody has listened to either there.
 
 ## Overview
 
@@ -45,7 +45,7 @@ Select an audio track, hold FUNC and press FX1 or FX2 for SETUP, turn LEVEL to *
 
 ## Tests and measurements
 
-On the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). See [TESTING.md](TESTING.md). In short: `verify.py` holds `engine.asm` to `reference.py` bit for bit in dsp_host; it costs at most 183.8 executed DSP instructions a sample (1.40x stock FLANGER, 0.58x stock SPRING REV's worst).
+0.1.1 ran on the owner's MKII in unsaved trials (25 December 2026): its recording matches 0.1.0's, and one instance takes 2.4 points of four tracks' DSP instead of 6.9. For 0.1.0, on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 8 December 2026, and step 11 by hand on 8 December: picked by keys on track 2 FX1 and FX2, its pages captured, played with no crash or stall. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). See [TESTING.md](TESTING.md). In short: `verify.py` holds `engine.asm` to `reference.py` bit for bit in dsp_host; it costs at most 113.8 executed DSP instructions a sample (0.87x stock FLANGER, 0.36x stock SPRING REV's worst; 0.1.0 took 183.8).
 
 ## How it works
 

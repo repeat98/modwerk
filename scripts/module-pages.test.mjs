@@ -129,6 +129,9 @@ describe('the generated module catalog', () => {
     expect(canonical).toContain('<link rel="canonical" href="https://modwerk.app/module/fm-synth/" />')
     expect(canonical).toContain('<meta property="og:url" content="https://modwerk.app/module/fm-synth/" />')
     expect(legacy).toBe(canonical)
+    const loop = assets.get('digitakt-ii/module/loop/index.html')
+    expect(loop).toContain('<link rel="canonical" href="https://modwerk.app/digitakt-ii/module/loop/" />')
+    expect(assets.get('digitakt-ii/module/elastic/index.html')).toBe(loop)
     for (const mod of DIGI_MODS) {
       const page = assets.get(`${mod.device}/module/${mod.id}/index.html`)
       expect(page).toContain(`<h1>${escapeHtml(mod.title)} for Elektron ${escapeHtml(DEVICES_BY_ID[mod.device].name)}</h1>`)

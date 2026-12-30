@@ -39,10 +39,10 @@ beforeEach(async () => {
   link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, installModules: vi.fn(async () => { state = { ...state, notice: { tone: 'success', text: 'Done.' } } }), health: async () => undefined } as unknown as OctatrackLink
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); stop(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
-async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = [], unit: Inventory = inventory) {
+async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = [], unit: Inventory = inventory, leftOut: string[] = []) {
   const prepareUpdate = vi.fn(async () => ({ name: set.name, changes: [] }))
   await act(() => root.render(createElement(CommunityContext.Provider, { value: { session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} } },
-    createElement(LoadDialog, { link, set, inventory: unit, putBack, comesBackOn, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
+    createElement(LoadDialog, { link, set, inventory: unit, putBack, comesBackOn, leftOut, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
   return { prepareUpdate, onEdit }
 }
 
@@ -55,6 +55,13 @@ describe('putting modules back after a base update', () => {
     await act(() => root.unmount()); root = createRoot(container)
     await open(newConfiguration('From my Octatrack', ['everb']), emptySession, vi.fn(), true)
     expect(container.textContent).not.toContain('switched off')
+  })
+  it('names a paused module it leaves out, and says how to get back one the site does not list', async () => {
+    review.mockImplementation(target => ({ changes: { ...noChanges, add: target.moduleIds }, updates: [], needsSync: true, problem: undefined }))
+    await open(newConfiguration('From my Octatrack', ['everb']), emptySession, vi.fn(), true, [], inventory, ['poly8', '0000002a'])
+    expect(container.textContent).toContain('POLY8 is paused for now, so this sync leaves it out.')
+    expect(container.textContent).toContain('One module isn’t on the site. Install it again from your computer after the sync.')
+    expect(button('Sync to Octatrack')?.disabled).toBe(false)
   })
 })
 
@@ -121,6 +128,39 @@ describe('a beta module in a saved set', () => {
 })
 
 describe('a sync that removes or updates modules', () => {
+  it('offers the USB picker only when the automatic audio reconnect needs help', async () => {
+    const set = newConfiguration('Drums', [USB_AUDIO_MODULE])
+    const connect = vi.fn()
+    let state: LinkState = { ...link.getState(), status: 'finishing', reconnecting: true }
+    Object.assign(link, { getState: () => state, connect })
+    review.mockReturnValue({ changes: noChanges, updates: [], needsSync: true, problem: undefined })
+    await open(set)
+    expect(button('Select Octatrack')).toBeUndefined()
+    state = { ...state, offerPairing: true }
+    await open(set)
+    await act(() => button('Select Octatrack')!.click())
+    expect(connect).toHaveBeenCalledOnce()
+    expect(link.installModules).not.toHaveBeenCalled()
+  })
+  it('distinguishes a routing change from a new version while retaining the reconnect warning', async () => {
+    review.mockReturnValue({ changes: noChanges, updates: [USB_AUDIO_MODULE], needsSync: true, problem: undefined })
+    await open(newConfiguration('Outputs', [USB_AUDIO_MODULE]), emptySession, vi.fn(), false, [], {
+      moduleIds: [USB_AUDIO_MODULE], removedStockFx: [], usbAudioLayout: 'configurable',
+    })
+    expect(container.querySelector('.load-summary')?.textContent).toBe('Adds 0 · Removes 0 · Changes USB Audio routing')
+    expect(container.querySelector('.load-change')?.textContent).toContain('Routing')
+    expect(container.textContent).toContain('reconnects on USB')
+    expect(container.querySelector('.load-unchanged, .load-change.is-update')).toBeNull()
+  })
+  it('explains a refresh without claiming an update or counting the module as unchanged', async () => {
+    review.mockReturnValue({ changes: noChanges, updates: [], refreshes: ['everb'], needsSync: true, problem: undefined })
+    await open(newConfiguration('Same', ['everb']), emptySession, vi.fn(), false, [], { moduleIds: ['everb'], refresh: ['everb'], removedStockFx: [] })
+    expect(container.querySelector('.load-summary')?.textContent).toBe('Adds 0 · Removes 0 · Refreshes 1')
+    expect(container.querySelector('.load-change.is-refresh')?.textContent).toContain('E-VerbRefreshes')
+    expect(container.textContent).toContain('reinstalls the current versions')
+    expect(container.querySelector('.load-unchanged, .load-change.is-update')).toBeNull()
+    expect(button('Sync to Octatrack')?.disabled).toBe(false)
+  })
   it('says before the sync that a track must not use one it removes, the most common refusal', async () => {
     review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: ['everb'], needsSync: true, problem: undefined })
     await open(newConfiguration('Less', ['everb']))
@@ -185,6 +225,55 @@ describe('a sync that removes or updates modules', () => {
 })
 
 describe('after a sync with a Studio module', () => {
+  it('keeps the warning after unplugging a confirmed sync until the player acknowledges it', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!
+    const set = newConfiguration('After sync', [flagged])
+    review.mockReturnValue({ changes: { ...noChanges, add: [flagged] }, updates: [], needsSync: true, problem: undefined })
+    let update!: () => void
+    vi.spyOn(link, 'subscribe').mockImplementation(listener => { update = listener; return () => {} })
+    await open(set)
+    await act(async () => button('Sync to Octatrack')!.click())
+    vi.spyOn(link, 'getState').mockReturnValue({ status: 'idle' })
+    await act(async () => update())
+    expect(container.querySelector('#load-cpu-advice')?.textContent).toContain('PROJECT › MODWERK › MODULES')
+    expect(button('I understand')).toBeDefined()
+  })
+
+  it('warns about a machine already installed when adding USB Audio and requires acknowledgement after saving', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!
+    const name = MODULES.find(module => module.id === flagged)!.name
+    review.mockReturnValue({ changes: { ...noChanges, add: [USB_AUDIO_MODULE] }, updates: [], needsSync: true, problem: undefined })
+    const { onEdit } = await open(newConfiguration('Recording', [flagged, USB_AUDIO_MODULE]), tester, vi.fn(), false, [], { ...inventory, moduleIds: [flagged] })
+    const before = container.querySelector('.set-cpu')!
+    expect(before.textContent).toContain(name)
+    expect(before.textContent).toContain('may not run together')
+    expect(before.textContent).toContain('USB Audio')
+    expect(before.querySelector('.module-cpu')?.textContent).toMatch(/^(High|Heavy) CPU$/)
+    await act(async () => button('Edit set')!.click())
+    expect(onEdit).toHaveBeenCalledOnce()
+    expect(link.installModules).not.toHaveBeenCalled()
+    await act(async () => button('Sync anyway')!.click())
+    const dialog = container.querySelector('dialog')!
+    expect(document.activeElement).toBe(dialog.querySelector('h2'))
+    expect(document.activeElement?.getAttribute('aria-describedby')).toBe('load-cpu-advice')
+    expect(dialog.querySelector('#load-cpu-advice')?.textContent).toContain('Close the audio stream in your DAW')
+    expect(dialog.querySelector('.base-install-close')).toBeNull()
+    expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false)
+    expect(button('Done')).toBeUndefined()
+    expect(button('I understand')?.disabled).toBe(false)
+  })
+
+  it('keeps failure recovery available without a success acknowledgement', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!
+    review.mockReturnValue({ changes: { ...noChanges, add: [flagged] }, updates: [], needsSync: true, problem: undefined })
+    vi.mocked(link.installModules).mockRejectedValueOnce(new Error('refused'))
+    await open(newConfiguration('Heavy', [flagged]))
+    await act(async () => button('Sync to Octatrack')!.click())
+    expect(button('Try again')).toBeDefined()
+    expect(button('I understand')).toBeUndefined()
+    expect(container.querySelector('.set-cpu')).toBeNull()
+  })
+
   it('says the flagged modules are for the studio, not for live', async () => {
     const flagged = ids.find(id => moduleCaution(id))!, light = ids.find(id => !moduleCaution(id))!
     review.mockImplementation(target => ({ changes: { ...noChanges, add: target.moduleIds }, updates: [], needsSync: true, problem: undefined }))

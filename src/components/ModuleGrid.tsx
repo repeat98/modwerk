@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { MODULES } from '../catalog/modules'
-import { unitState, type Inventory, type UnitState } from '../config/inventory'
+import { staysOff, unitState, type Inventory, type UnitState } from '../config/inventory'
 import { atLimit, canAdd, LIMIT_REACHED, overLimitMessage } from '../catalog/set-limit'
 import { pausedNotice } from '../catalog/availability'
 import { Icon } from './Icon'
 import { ModulePreview } from './ModulePreview'
+import { studioModules } from '../catalog/module-cautions'
+import { SetCpuNotice } from './OctatrackCpu'
 
 
 /** A lit LED means it is on the Octatrack right now; an outlined one means it is only in the module set. */
@@ -30,17 +32,18 @@ export function ModuleGrid({ ids, inventory, describe, onOpen, onRemove, onKeep,
   if (!tiles.length) return <div className="module-grid-empty">
     <a className="button button-primary" href={add.href}><Icon name="plus" size={16} />{add.label}</a>
   </div>
-  // On the unit at an older release than the site publishes: the next sync replaces it.
-  const updating = (id: string, state?: UnitState) => state === 'on' && !!inventory?.outdated?.includes(id)
-  const changing = tiles.some(tile => tile.state === 'load' || tile.state === 'leaving' || updating(tile.id, tile.state))
-  const chip: Record<UnitState, string> = { on: changing ? 'Stays' : 'On it', load: 'Adds', leaving: 'Leaves', off: 'Off on it' }
+  const changing = tiles.some(({ state }) => state && state !== 'on' && state !== 'off')
+  const chip: Record<UnitState, string> = { on: changing ? 'Stays' : 'On it', load: 'Adds', leaving: 'Leaves', off: 'Off on it', update: 'Updates', refresh: 'Refreshes' }
   const tooMany = overLimitMessage(ids, 'sync', machine), full = atLimit(ids, machine)
+  const effects = ids.filter(id => MODULES.find(item => item.id === id)?.category === 'effects')
   return <>
     {tooMany && <p className="service-note module-grid-limit" role="note">{tooMany}</p>}
+    {machine === 'octatrack' && <SetCpuNotice ids={studioModules(ids)} off={staysOff(ids, inventory)} />}
+    {machine === 'octatrack' && effects.length > 3 && <p className="service-note" role="note">Three or four different module effects usually fit on tracks 1-4, and about three on tracks 5-8. Stock effects count too. The same effect on several tracks takes its memory only once. If there’s no room, the Octatrack shows MEMORY FULL.</p>}
     <ul className="module-tiles" aria-label="Modules">
       {tiles.map(({ id, state }) => { const module = find(id), name = module?.name ?? id
-        const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && (updating(id, state) ? <StateChip state="update">Updates</StateChip> : <StateChip state={state}>{chip[state]}</StateChip>)}{module ? describe(id) : 'Not in the library'}</small></>
-        return <li key={id} className={'module-tile' + (updating(id, state) ? ' is-update' : state ? ' is-' + state : '')}>
+        const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && <StateChip state={state}>{chip[state]}</StateChip>}{module ? describe(id) : 'Not in the library'}</small></>
+        return <li key={id} className={'module-tile' + (state ? ' is-' + state : '')}>
           {module?.href ? <a className="module-tile-open" href={module.href}>{face}</a> : <button type="button" className="module-tile-open" aria-haspopup="dialog" disabled={!module} onClick={() => onOpen?.(id)}>{face}</button>}
           <div className="module-tile-controls">
             {state === 'leaving' ? module && (machine === 'octatrack' && pausedNotice(id) ? <button type="button" className="module-tile-action text-button" disabled aria-label={'Keep ' + name + ': ' + pausedNotice(id)!.detail} title={pausedNotice(id)!.detail}>Keep</button>

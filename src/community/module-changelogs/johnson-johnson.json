@@ -1,0 +1,22 @@
+[
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "DICE softens crackles on decimated hits and keeps quieter slices from dropping out.",
+      "Your seeded pattern stays the same. Choose DECI directly for the full crush range.",
+      "Media only. Hear four bars of Loose Change, then hear the percussion on its own through vowels, DECI, SHFT, FM and DICE."
+    ]
+  },
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-20",
+    "changes": [
+      "Switch the same rhythm between vowels, decimation, frequency shifting and FM.",
+      "Use DICE for a repeatable mix of effects or GIBR for made-up words.",
+      "Turn ENV left for a pluck or right for a swell. GATE sets the length.",
+      "Turn MIX past 96 to fade the gaps. At 127 only the processed hits play.",
+      "Use FX1, FX2 or both with independent patterns up to 64 steps."
+    ]
+  }
+]

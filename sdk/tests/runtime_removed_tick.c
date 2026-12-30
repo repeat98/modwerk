@@ -4,6 +4,7 @@
  * module's tick no longer runs, the remaining one's does, and once the live set changes the word holds only what a
  * module live since the change wrote, 0 when none writes it (#1314). */
 #define MODWERK_RUNTIME_REFERENCE_EXTERNAL /* runtime.c defines the Octatrack's modwerk_machine_reference */
+#define MODWERK_RUNTIME_RETURN_EXTERNAL    /* and its modwerk_machine_return_address */
 #include "loader.c"
 #include "runtime.c"
 #include "sha256.c"

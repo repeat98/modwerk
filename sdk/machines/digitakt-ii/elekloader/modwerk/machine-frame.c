@@ -34,7 +34,10 @@
 #define SPEED_1X 2u
 #define SPEED_SLOWEST 6u
 #define DSP_QUEUE 0x400cd48cu              /* the transfer's halfword queue */
-#define SOUND_TYPE(track) (*(const volatile uint8_t *)(0x426532ecu + 0x450u * (track) + 0xa2u)) /* the kit's track sound */
+#define ACTIVE_KIT 0x80004704u            /* same live pointer as voices.c */
+#define KIT_HEADER 0x34u
+#define SOUND_STRIDE 0x450u
+#define TYPE_OFFSET 0xa2u
 #define FIRST_TAIL_HALF 0x402u
 #define KNOB_TARGETS ((const volatile uint16_t *)0x80003362u) /* track t's parameter j at [KNOB_VALUES * t + j] */
 #define KNOB_VALUES 71u
@@ -57,6 +60,29 @@ static __attribute__((noinline)) void put(volatile uint16_t *halves, unsigned in
      * halfwords stay as stock wrote them. */
     halves[4 * word] = (uint16_t)value;
     halves[4 * word + 2] = (uint16_t)(value >> 16);
+}
+
+/* A pattern switch can swap kit buffers. Snapshot the pointer once per
+ * transfer. Without a complete kit in RAM, send the stock SAMPLE type
+ * instead of dispatching a player from the previous kit. */
+static const volatile uint8_t *kit_sounds(uintptr_t kit)
+{
+    if ((kit & 1u) || kit < 0x40000000u || kit > 0x48000000u - KIT_HEADER - TRACKS * SOUND_STRIDE)
+        return 0;
+    return (const volatile uint8_t *)(kit + KIT_HEADER);
+}
+
+#ifdef MODWERK_MACHINE_PACKAGES
+#include "../base/machine-packages.h"
+#endif
+static unsigned int machine_type(const volatile uint8_t *sounds, unsigned int lead)
+{
+    unsigned type = sounds && lead < TRACKS ? sounds[lead * SOUND_STRIDE + TYPE_OFFSET] : 0;
+#ifdef MODWERK_MACHINE_PACKAGES
+    return dt2_player_wire_type(type);
+#else
+    return type;
+#endif
 }
 
 void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int frame_bytes, const void *reply)
@@ -95,8 +121,9 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int 
     /* Each track's machine type, from the kit (the type byte of track t's sound), for the sound chip's player
      * dispatcher: the sound chip's own copy of the types is not a table it keeps per track (MACHINES.md). A linked
      * voice track plays its lead's sound, so it takes its lead's type (voices.c). */
+    const volatile uint8_t *const sounds = kit_sounds(STOCK_WORD(ACTIVE_KIT));
     for (unsigned int track = 0; track < TRACKS; ++track) {
-        put(tail, DT2_MACHINE_WIRE + 19 + track, SOUND_TYPE(core_voice_lead(track)));
+        put(tail, DT2_MACHINE_WIRE + 19 + track, machine_type(sounds, core_voice_lead(track)));
     }
     /* Each track's machine knobs C and E at full resolution (value << 8), from the parameter targets the stock
      * smoother follows: the kit's value with the note's trig locks, and on a linked voice track its lead's

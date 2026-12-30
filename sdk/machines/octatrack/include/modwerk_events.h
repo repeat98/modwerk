@@ -95,7 +95,7 @@ typedef unsigned modwerk_ev_mute_keep(void);
 /* ev_project_write (0x400888aa, take: subscribe a struct modwerk_take): the project writer writes the settings lines. A task (UI, MIDI or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_PROJECT_WRITE 27
 
-/* ot_machines (table, contribute {"to": "ot_machines", "order", "data"}): the machine chooser, SRC SETUP, the page resolver, the Part validator, the UI tick, pool navigation and the FLEX renderer ask the contributed machines, in row order: chooser rows 5 on. The UI task and the audio render (render only): short, no firmware call that can block. Contribute one struct modwerk_machine (every field but abi, sig and label optional, 0). A Part keeps its signature when the machine is absent and reads as stock. Leaving a PROTECT machine that has no assign of its own puts stock's FLEX defaults back in both Part copies before the signature goes. A priced machine (source_kind) is charged on its track's core before the track becomes it, and every owned track at each UI tick; a track the core cannot carry renders stock's silent source. Removal is refused while a Part, a UI root or a paused task still holds the machine. A SETUP_PAGE machine contributes a struct modwerk_machine_setup (88 bytes): while SRC SETUP's cursor is on its row and the current track is its own, the drawer shows the page its page function returns and encoders A-F go to its knob function before stock edits the backing pool's setup; a base without the flag ignores it and reads 80 bytes, so the machine keeps stock's setup there. A NATIVE_FLEX machine must contribute START and its own render callback. It keeps its native FLEX voice active while the base clears its retrig count; refused STARTs, unpaid owners and missing machines still stop it. Translate and restore custom controls around native START and render calls. Use a matching base: older bases ignore this flag and stop the voice. A machine's module that does not subscribe ev_in_use rests while no track of any Part of the project, working or saved, is the machine (the base answers for it, HOOKS.md): its handlers leave the hooks that rest and its detours marked rests hold stock's bytes, its table records and setup stay. A RENDER_FLEX machine never rests. A track that names a resting machine renders stock's silent source until the module wakes, at the next UI tick or before a pick of it commits. */
+/* ot_machines (table, contribute {"to": "ot_machines", "order", "data"}): the machine chooser, SRC SETUP, the page resolver, the Part validator, the UI tick, pool navigation and the FLEX renderer ask the contributed machines, in row order: chooser rows 5 on. The UI task and the audio render (render only): short, no firmware call that can block. Contribute one struct modwerk_machine (every field but abi, sig and label optional, 0). A Part keeps its signature when the machine is absent and reads as stock. Leaving a PROTECT machine that has no assign of its own puts stock's FLEX defaults back in both Part copies before the signature goes. A priced machine (source_kind) is charged on its track's core before the track becomes it, and every owned track at each UI tick; a track the core cannot carry renders stock's silent source. Removal is refused while a Part, a UI root or a paused task still holds the machine. A SETUP_PAGE machine contributes a struct modwerk_machine_setup (88 bytes): while SRC SETUP's cursor is on its row and the current track is its own, the drawer shows the page its page function returns and encoders A-F go to its knob function before stock edits the backing pool's setup; a base without the flag ignores it and reads 80 bytes, so the machine keeps stock's setup there. A NATIVE_FLEX machine must contribute START and its own render callback. It keeps its native FLEX voice active while the base clears its retrig count, unless the machine has MODWERK_MACHINE_OWN_RETRIG: then the base leaves the count and interval to the machine and clears them only when the interval is 0; refused STARTs, unpaid owners and missing machines still stop it. Translate and restore custom controls around native START and render calls. Use a matching base: older bases ignore this flag and stop the voice. A machine's module that does not subscribe ev_in_use rests while no track of any Part of the project, working or saved, is the machine (the base answers for it, HOOKS.md): its handlers leave the hooks that rest and its detours marked rests hold stock's bytes, its table records and setup stay. A RENDER_FLEX machine never rests. A track that names a resting machine renders stock's silent source until the module wakes, at the next UI tick or before a pick of it commits. */
 #define MODWERK_OT_MACHINES 28
 struct modwerk_machine {
     uint32_t abi;                       /* MODWERK_MACHINE_ABI */
@@ -125,6 +125,9 @@ struct modwerk_machine {
 #define MODWERK_MACHINE_ABI 1u
 #define MODWERK_MACHINE_PROTECT 1u      /* stock's validator never sees its tracks' 12 FLEX bytes */
 #define MODWERK_MACHINE_POOL 2u         /* its row has a pool or engine list (the title's chevron) */
+/* A POOL and NATIVE_FLEX machine with no pool_open, chooser_type or assign has stock's FLEX sample list as its pool:
+ * opened on its track, the list's cursor is FLEX, a load or pick there goes to the chosen slot and keeps the machine;
+ * AED on its track opens that Flex slot, as on a FLEX track. */
 #define MODWERK_MACHINE_RENDER_FLEX 4u  /* its render is also offered FLEX tracks no machine owns */
 #define MODWERK_MACHINE_BACKING 8u      /* its page is STATIC's when its track's backing pool is STATIC */
 #define MODWERK_MACHINE_SETUP_ALL 16u   /* all six SRC SETUP encoders edit its slots; without it encoder E (slot 10) stays read-only, POLY8's hidden slot */
@@ -139,6 +142,7 @@ struct modwerk_machine_setup {
 };
 #define MODWERK_MACHINE_START 256u       /* requires its separate versioned START record */
 #define MODWERK_MACHINE_NATIVE_FLEX 512u /* render consumes the native FLEX voice; requires START and its own translating render */
+#define MODWERK_MACHINE_OWN_RETRIG 1024u /* with NATIVE_FLEX: the machine owns its tracks' RTRG count and interval (render state +4, +24); the base keeps them unless the interval is 0 */
 
 /* ot_sequencer_rows (table, contribute {"to": "ot_sequencer_rows", "order", "data"}): PROJECT > CONTROL > SEQUENCER lists stock's three rows, then one per contributed label. The UI task. Contribute one struct modwerk_sequencer_rows: its rows, in order. The window shows stock's three rows and up to eight more; a row with a label an earlier row has is not shown; the getter and setter follow stock's rows' convention (CHAIN AFTER's 0x400659ec). */
 #define MODWERK_OT_SEQUENCER_ROWS 29
@@ -195,15 +199,15 @@ struct modwerk_machine_start {
 };
 #define MODWERK_MACHINE_START_ABI 1u
 
-/* ev_banks_load (0x40090504): a project load is about to read every bank from the card. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification before stock's load: what a module keeps per project is about to be replaced, so it marks its own copy stale here and reads its file at ev_banks_loaded. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE raises it, then ev_banks_loaded, then ev_project_new; RELOAD PROJECT raised it once and once not at all. */
+/* ev_banks_load (0x40090504): a project load is about to read every bank from the card. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification before stock's load: what a module keeps per project is about to be replaced, so it marks its own copy stale here and reads its file once stock's project directory names the project being loaded (ev_bank_load with caller 0x400853de). d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE raises it, then ev_banks_loaded, then ev_project_new; RELOAD PROJECT raised it once and once not at all. */
 #define MODWERK_EV_BANKS_LOAD 38
 typedef void modwerk_ev_banks_load(void);
 
-/* ev_banks_loaded (raised by the base): stock has read every bank of the project; no stock site: the base raises it when the routine at 0x40090504 returns. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). The project's banks are in memory: a module reads its own file from the project directory now. The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): stock reads the arrangements (arr01-08) after this, and RELOAD PROJECT did not raise it; a module that must act after a whole load waits until stock's card jobs are done. */
+/* ev_banks_loaded (raised by the base): stock has read every bank of the project; no stock site: the base raises it when the routine at 0x40090504 returns. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). The project's banks are in memory. Loading another project, stock's project directory (0x40025230, built on the name at 0x100f8378) still names the last one here and at ev_banks_load (an MKI, 24 November 2026): a module reads its own file at ev_bank_load with caller 0x400853de instead, where the directory names the new project. Don't compare that name with the one at 0x460bdec1 to tell the projects apart: it belongs to the bank job (type 6) and can still name the last project, so a module that did carried its data into every project opened (an MKI, OS 1.40C, 22 December 2026). The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): stock reads the arrangements (arr01-08) after this, and RELOAD PROJECT did not raise it; a module that must act after a whole load waits until stock's card jobs are done. */
 #define MODWERK_EV_BANKS_LOADED 39
 typedef unsigned modwerk_ev_banks_loaded(void);
 
-/* ev_bank_load (0x400905d4): stock is about to load the banks in a mask (LOAD PROJECT, the power-up, a reload). The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification before stock's load. mask's low 16 bits name the banks; caller is the return address of stock's call, which tells the loads apart. A module that needs either at ev_bank_loaded keeps them here. d2-d7/a2-a6 must be kept, as C keeps them. */
+/* ev_bank_load (0x400905d4): stock is about to load the banks in a mask (LOAD PROJECT, the power-up, a reload). The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification before stock's load. mask's low 16 bits name the banks; caller is the return address of stock's call, which tells the loads apart: 0x400853de is the load of a whole project (job 4). Stock has just switched its project directory (0x40025230) to that project there, so it is the place to read a module's own file for it (an MKI, OS 1.40C, 22 December 2026). It is not the place for the other loads: for RELOAD PROJECT a module reads its file at ev_project_reloaded (seen on the same MKI), and after a power-up at ev_modules_ready, or in a card job of its own when that has not come yet (a module that does both had the right data there; which of the two read it was not recorded). The other two callers, 0x40084d66 (every bank but the current one, also the power-up's load) and 0x40085458 (the banks a job names), were only read in stock's code: whether a module sees them at a power-up, and what the directory names there, is not checked. A module that needs either at ev_bank_loaded keeps them here. d2-d7/a2-a6 must be kept, as C keeps them. */
 #define MODWERK_EV_BANK_LOAD 40
 typedef void modwerk_ev_bank_load(unsigned mask, uint32_t caller);
 
@@ -211,7 +215,7 @@ typedef void modwerk_ev_bank_load(unsigned mask, uint32_t caller);
 #define MODWERK_EV_BANK_LOADED 41
 typedef unsigned modwerk_ev_bank_loaded(void);
 
-/* ev_project_new (0x400909d8): stock makes a new, empty project, before it initialises it. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification: a module empties what it keeps per project, so nothing of the last project reaches the new one. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE and RELOAD PROJECT both raise it after their own hooks, as part of the load, not only for a new project. */
+/* ev_project_new (0x400909d8): stock makes a new, empty project, before it initialises it. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification: a module empties what it keeps per project, so nothing of the last project reaches the new one. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE and RELOAD PROJECT both raise it after their own hooks, as part of the load, not only for a new project. Not raised while USB DISK MODE is open or for two seconds after it closes: stock runs the step at the mode's end with the project still loaded, and modules emptied data the next save then wrote over their files (an MKI, 6 December 2026). */
 #define MODWERK_EV_PROJECT_NEW 42
 typedef void modwerk_ev_project_new(void);
 
@@ -235,7 +239,7 @@ typedef unsigned modwerk_ev_project_stored(void);
 #define MODWERK_EV_PROJECT_RELOAD 47
 typedef void modwerk_ev_project_reload(void);
 
-/* ev_project_reloaded (raised by the base): RELOAD PROJECT has copied the project's .strd files back to .work; no stock site: the base raises it when the routine at 0x4008f180 returns. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A module copies its own .strd file back to its .work file; stock's bank loads follow (ev_bank_load). The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): ev_project_new follows, and ev_banks_loaded did not. */
+/* ev_project_reloaded (raised by the base): RELOAD PROJECT has copied the project's .strd files back to .work; no stock site: the base raises it when the routine at 0x4008f180 returns. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A module copies its own .strd file back to its .work file and reads it here: the project stays the same, so stock's project directory is already right (an MKI, OS 1.40C, 22 December 2026). Stock's bank loads follow (ev_bank_load); which callers they come from is not checked. The result is ignored: return 0. The routine's own result and registers reach its caller unchanged. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): ev_project_new follows, and ev_banks_loaded did not. */
 #define MODWERK_EV_PROJECT_RELOADED 48
 typedef unsigned modwerk_ev_project_reloaded(void);
 
@@ -406,7 +410,7 @@ typedef void modwerk_ev_hook_reserved_68(void);
 /* ev_fm_lfo_depth (0x40003ca4, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): the LFO routine depth read for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_LFO_DEPTH 69
 
-/* ev_fm_lfo_depth_frame (0x4000d03e, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): the frame-builder copy of the LFO depth read. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_lfo_depth_frame (0x4000d03e, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): the frame-builder copy of the LFO depth read. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. A resting LFO is not delivered: depth 0, a destination below 30, a TRIG mode other than HOLD and one of the waves 0-5, 8, 9 or 11-18. Track 1's LFO 3 is delivered in every frame at any depth, so a per-frame clock may run there. */
 #define MODWERK_EV_FM_LFO_DEPTH_FRAME 70
 
 /* ev_fm_lfo_page (0x40031e62, take: subscribe a struct modwerk_take): the LFO page resolver branch for FLEX FM tracks. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
@@ -478,5 +482,71 @@ typedef void modwerk_ev_knob_turned(unsigned track, unsigned slot, unsigned valu
 
 /* ev_lfo_setup_store (0x4003932c, take: subscribe a struct modwerk_take): an encoder turn on LFO SETUP (FUNC+LFO) is about to store its new value into the Part. The UI task (LFO SETUP's input layer): short, no firmware call that can block. claims(encoder): 0 PMTR, 1 WAVE, 2 MULT, 3 TRIG, 4 SPD, 5 DEP. The taker's entry gets every register and the stack as at the site: d3 the new value (it may change d3 before the store), a4 the LFO for PMTR (0-2), fp the Part byte (still the old value) and a5 + a4 its battery-backed copy. It replays what the site held (the stock tail below), storing d3 into both, before it returns to stock with rts; it must not jump into the site's bytes. A PMTR value of 30 or more is ot_lfo_pmtr_dest's: a taker stores one only where that table's dial reaches. A taker decides in its claims, which runs at the site before the store with the UI's track (0x100b14cc), Part (0x100b14cf), bank (0x46c82456) and LFO SETUP's list (0x460d1a32: LFO 0-2, 3 DESIGN) current, so it can read the LFO's own bytes and return 0 for a turn it doesn't change; that turn goes to the next record, then to the base. A claims that accepts every turn of an encoder holds that encoder alone. */
 #define MODWERK_EV_LFO_SETUP_STORE 92
+
+/* ot_reserved_93 (table, contribute {"to": "ot_reserved_93", "order", "data"}): never: index 93 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 93 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_93 93
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_94 (table, contribute {"to": "ot_reserved_94", "order", "data"}): never: index 94 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 94 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_94 94
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_95 (table, contribute {"to": "ot_reserved_95", "order", "data"}): never: index 95 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 95 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_95 95
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_96 (table, contribute {"to": "ot_reserved_96", "order", "data"}): never: index 96 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 96 (board claim octatrack/93-96) */
+#define MODWERK_OT_RESERVED_96 96
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_97 (table, contribute {"to": "ot_reserved_97", "order", "data"}): never: index 97 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 97 (board claim octatrack/97-99) */
+#define MODWERK_OT_RESERVED_97 97
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_98 (table, contribute {"to": "ot_reserved_98", "order", "data"}): never: index 98 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 98 (board claim octatrack/97-99) */
+#define MODWERK_OT_RESERVED_98 98
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_99 (table, contribute {"to": "ot_reserved_99", "order", "data"}): never: index 99 is reserved for the CTRL hooks of #2896, which replace this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 99 (board claim octatrack/97-99) */
+#define MODWERK_OT_RESERVED_99 99
+/* reserved for the CTRL hooks of #2896: no record, no reader */
+
+/* ot_reserved_100 (table, contribute {"to": "ot_reserved_100", "order", "data"}): never: index 100 is reserved for ev_track_key (#3034), which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 100 (board claim octatrack/100-101) */
+#define MODWERK_OT_RESERVED_100 100
+/* reserved for ev_track_key (#3034): no record, no reader */
+
+/* ot_reserved_101 (table, contribute {"to": "ot_reserved_101", "order", "data"}): never: index 101 is reserved for ev_trig_key (#3034), which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 101 (board claim octatrack/100-101) */
+#define MODWERK_OT_RESERVED_101 101
+/* reserved for ev_trig_key (#3034): no record, no reader */
+
+/* ot_reserved_102 (table, contribute {"to": "ot_reserved_102", "order", "data"}): never: index 102 is reserved for the step clock for DSP effects (#2491), which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 102 (board claim octatrack/102) */
+#define MODWERK_OT_RESERVED_102 102
+/* reserved for the step clock for DSP effects (#2491): no record, no reader */
+
+/* ot_reserved_103 (table, contribute {"to": "ot_reserved_103", "order", "data"}): never: index 103 is reserved for the MIDI sequencer slot route, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 103 (board claim octatrack/103) */
+#define MODWERK_OT_RESERVED_103 103
+/* reserved for the MIDI sequencer slot route: no record, no reader */
+
+/* ot_reserved_104 (table, contribute {"to": "ot_reserved_104", "order", "data"}): never: index 104 is reserved for the audio editor FILE page rows of #3166, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 104 (left free for it by the octatrack/105 claim) */
+#define MODWERK_OT_RESERVED_104 104
+/* reserved for the audio editor FILE page rows of #3166: no record, no reader */
+
+/* ev_midi_knob_label (0x4004e474): the main screen draws a knob's label on a MIDI track's page. The UI task, in the middle of a page draw: short, no firmware call that can block. page is the descriptor of the page in front (MIDI CONTROL 1 0x400d42f4, MIDI CONTROL 2 0x400d4486), slot the knob 0-5 (A-F), *label stock's label; the current track is the byte 0x100b14cc. To name the knob, set *label and return nonzero: later handlers are not asked. Return 0 and leave *label alone to pass. Stock centres the text as four characters and uses *label as a printf format, so write % as %%; the text must stay valid until the handler's next call. SETUP pages don't come through here */
+#define MODWERK_EV_MIDI_KNOB_LABEL 105
+typedef int modwerk_ev_midi_knob_label(const char **label, uint32_t page, unsigned slot);
+
+/* ot_reserved_106 (table, contribute {"to": "ot_reserved_106", "order", "data"}): never: index 106 is reserved for the MIDI sequence admission hook, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 106 (board claim octatrack/106) */
+#define MODWERK_OT_RESERVED_106 106
+/* reserved for the MIDI sequence admission hook: no record, no reader */
+
+/* ot_reserved_107 (table, contribute {"to": "ot_reserved_107", "order", "data"}): never: index 107 is reserved for the shared project and Part settings storage, which replaces this placeholder in place. A reserved hook index; no base code reads it. Contribute nothing. Its holder replaces this placeholder in place and keeps index 107 (board claim octatrack/107) */
+#define MODWERK_OT_RESERVED_107 107
+/* reserved for the shared project and Part settings storage: no record, no reader */
+
+/* ot_envelope_tempo (table, contribute {"to": "ot_envelope_tempo", "order", "data"}): the DSP's AMP and FILTER envelopes read a tempo of their own, halfword 1 of the track record (dsp_loader.py ENVELOPE_READS). Once a frame, right before stock sends the eight records to the DSP, the base puts it there: the word a module gives for the track, or the project's tempo. HOLD, which lives in that halfword, is back once they are sent (envelope_tempo.s). The base reads the words in the eDMA interrupt, one frame after they were written. Contribute one struct modwerk_envelope_tempo whose words points at 16 zeroed halfwords, 4-aligned. In the frame interrupt, in every frame in which a track shall run at a tempo of its own, write words[half * 8 + track], half being the one 0x800000e0 names: 24 times the BPM the DSP's envelopes shall run at for that track, 1 to 32767. The base sends it with that record and clears it, so a frame without it is back at the project's tempo, also in the middle of an attack or a release. A track with 0 runs at the record's halfword 31, the project's tempo, so a module at rest writes nothing and leaves nothing behind. Both of the track's FILTERs share the word, and the AMP uses it only with AMP SYNC (record +43) on. Never write HOLD (+2) or the tempo (+62) for this: machines read HOLD until the frame's renders are over, and every tempo-synced effect reads +62. */
+#define MODWERK_OT_ENVELOPE_TEMPO 108
+struct modwerk_envelope_tempo {
+    uint16_t *words;                    /* [2][8]: a half of the track records (0x800000e0), a track; 0 the project's tempo */
+};
 
 #endif

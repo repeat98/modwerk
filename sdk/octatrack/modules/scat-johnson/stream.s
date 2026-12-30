@@ -17,7 +17,7 @@ sj_fill:
 1:      move.w  %d0,(%a0)
         rts
 
-| struct modwerk_dsp_effect (modwerk_events.h): no program areas, one halfword in, none out.
+| struct modwerk_dsp_effect (modwerk_events.h): no program areas, one halfword in, one out.
         .section .rodata
         .align  2
         .globl  sj_dsp_effect
@@ -27,7 +27,7 @@ sj_dsp_effect:
         .long   0               | program
         .long   0               | code
         .word   1               | stream_in
-        .word   0               | stream_out
+        .word   1               | stream_out
         .long   sj_fill         | fill
-        .long   0               | take
+        .long   sj_take         | take
         .long   0               | reserved

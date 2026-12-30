@@ -352,7 +352,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 
 Firmware for these machines is built by elekloader's builder, vendored unchanged and run in the browser ([vendor/elekloader](../vendor/elekloader/README.md)). It decides which mods combine, so there is no comparison with a native builder to run.
 
-Every new library version passes the publication gate: at least `author-hardware` evidence, measured `resources.memoryBytes` and load, and screenshots of where the mod appears ([SDK.md](SDK.md)). Modwerk imports released `.elemod` files; it does not package mods for elekloader.
+New library versions pass the [publication gate](SDK.md): `author-hardware` evidence, measured memory and load, and screenshots of where the mod appears, or [an owner waiver](MODULE_UI_CAPTURES.md#digitakt-and-digitone). Modwerk imports released `.elemod` files; it does not package mods for elekloader.
 
 **Porting an elekloader mod:**
 

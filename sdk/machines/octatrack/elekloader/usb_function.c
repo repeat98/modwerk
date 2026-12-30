@@ -304,6 +304,12 @@ static unsigned uf_in_packet(const uint8_t *d, unsigned length)
     return 0;
 }
 
+/* Keep 0.8.7's ascending interface order for a host that requested the Microsoft OS
+ * descriptor. A bus reset is part of the sync, so forget this only on VBUS loss.
+ * The interrupt never changes descriptors while the host may be reading them. */
+static volatile uint8_t ms_os;
+void modwerk_usb_function_ms_os(void) { ms_os = 1; }
+
 /* Older ALSA walks only the first AudioControl for terminal links. Put UAC2
  * ahead of MIDI's empty control interface, moving both whole associations.
  * Keep every interface number: packages still answer controls at 4/5/6.
@@ -315,7 +321,7 @@ static void uf_write_function(unsigned slot, volatile uint8_t *to, const uint8_t
     static uint16_t shift[4]; /* audio bytes before MIDI, independently at each speed */
     unsigned old = UF_MIDI_START + shift[slot];
     unsigned native = modwerk_cfg_native.bytes;
-    unsigned audio = length >= 17u && from[0] == 8u && from[1] == 11u &&
+    unsigned audio = !ms_os && length >= 17u && from[0] == 8u && from[1] == 11u &&
                      from[2] == MODWERK_USB_FUNCTION_INTERFACE && from[4] == 1u && from[6] == 0x20u &&
                      from[8] == 9u && from[9] == 4u && from[10] == from[2] &&
                      from[13] == 1u && from[14] == 1u && from[15] == 0x20u;
@@ -392,6 +398,7 @@ static void uf_attach(void)
 int modwerk_usb_function_tick(int quiet)
 {
     uint32_t lock;
+    if (ms_os && !(UF_REG(UF_OTGSC) & UF_SESSION_VALID)) ms_os = 0;
     switch (state) {
     case UF_SETTLED:
         if (!dirty && !row_record) break;

@@ -3,6 +3,7 @@
 | spin is the idle task (Octabam's KERNEL.md: the lowest priority, run when nothing else wants the CPU).
         .text
         .global mw_idle, mw_ts_gate, mw_delay_idle, mw_delay_read0, mw_delay_read, mw_rec_update, mw_boot_restore
+        .global mw_delay_done, mw_delay_late
 
 | 0x4001fb78, main's init: the power-up's battery restore of the current bank (diag.c modwerk_boot_restore, which
 | calls stock's 0x40025770 itself). Displaced: jsr 0x40025770; stock goes on to 0x4001fb7e (bra 0x4001fb9e) whatever
@@ -72,12 +73,25 @@ mw_ts_gate:
         .equ    DELAY_FLOOR, 2048
 | a0 = words, d2 = how many. Answers equal when every word lies within DELAY_FLOOR of zero. Uses d1, d2, a0.
 mw_delay_silent:
+| Both taps (32 words) and the filter (4) are whole groups. Zero is common.
+| For a nonzero group repeat from its first word with the inclusive floor.
+        move.l  (%a0)+,%d1
+        or.l    (%a0)+,%d1
+        or.l    (%a0)+,%d1
+        or.l    (%a0)+,%d1
+        bne.s   1f
+        subq.l  #4,%d2
+        bne.s   mw_delay_silent
+        rts
+1:      subq.l  #8,%a0
+        subq.l  #8,%a0
+mw_delay_floor:
         move.l  (%a0)+,%d1
         addi.l  #DELAY_FLOOR,%d1
         cmpi.l  #2*DELAY_FLOOR,%d1
         bhi.s   9f                              | above the floor: not-equal (bhi: carry and zero clear)
         subq.l  #1,%d2
-        bne.s   mw_delay_silent
+        bne.s   mw_delay_floor
 9:      rts
 | d1 = the track whose read is due. Marks it and answers not-equal when the read can be left out. Uses d0, a0.
 mw_delay_quiet:
@@ -210,6 +224,34 @@ modwerk_stock_4000362a_6:
         subq.l  #1,%d6
         bne.s   3b
         jmp     0x400037e0                      | past stock's ring write, to its loop's tail
+
+| 0x40004b1a, the frame chain right after the delay routine: state 5 started a transfer to core 0, set state 6 and
+| called the routine. Stock looks at that transfer once: over, it starts state 6 itself; else it leaves, and the
+| completion interrupt does nothing, because its state 6 (0x40004b36) wants 0x46104d3a above 2 and only state 6 sets
+| that. Stock's routine outlasts the transfer. The shorter one above can return first, and the chain then stuck at
+| state 6 for good (DSP STOPPED). So a transfer that is not over, or whose interrupt still waits, gets the 3 and its
+| interrupt starts state 6. mw_delay_late counts them. Interrupts are off here (0x40004b16).
+| Displaced: move.l 0x46104d3e,%d0. Stock restores d0 and d1 at 0x40004bc8 and sets both at 0x40004b44.
+mw_delay_done:
+        move.l  0x46104d3e,%d0                  | the state
+        moveq   #6,%d1
+        cmp.l   %d0,%d1
+        bne.s   2f
+        move.w  0xfc04501e,%d0                  | eDMA channel 0: DONE
+        tst.b   %d0
+        bpl.s   1f
+        move.w  0xfc044026,%d0                  | its interrupt request
+        btst    #0,%d0
+        beq.s   3f
+1:      moveq   #3,%d0
+        move.l  %d0,0x46104d3a
+        addq.l  #1,mw_delay_late
+2:      jmp     0x40004bc8
+3:      jmp     0x40004b44
+        .bss
+        .balign 4
+mw_delay_late:  .space 4
+        .text
 
 | 0x4000432c, the recorder's control-record update, called by the record write path about 1.5 times a recording
 | track a frame (and by the arm task with interrupts off). It keeps the clamped length in the track's 44-byte record,

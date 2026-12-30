@@ -63,6 +63,8 @@ export interface FakeUnit {
   refusal?: number
   /** With refusal 7, the effect slot that runs the module, as base 0.8.2 reports it (1-8 FX1 of T1-T8, 9-16 FX2). */
   inUseSlot?: number
+  /** With any other refusal, the change of the set it is about, as bases after 0.8.10 report it (from 1). */
+  refusedPlace?: number
   /** What its record says keeps a change from beginning (runtime.h MACHINE_BUSY_*, the track above), as base 0.8.2
    * reports it beside an `unsafe` (set `playing` too). */
   busy?: number
@@ -72,6 +74,11 @@ export interface FakeUnit {
   /** The last Keep's card write failed and is retried: the base rejects every change with no loader refusal, its
    * record's `saved` 8 (modset.c modwerk_modset_check_set). */
   saveFailed?: boolean
+  /** The restore ran while the set was on its way: the record's `saved` says how it went (1 all, 6 or 10 part of it), with
+   * modules live by the time it is read. */
+  restoredMeanwhile?: number
+  /** The last Keep's card save is still pending: MWVS status (request 36) answers with bit 4 set. */
+  saving?: boolean
   /** The loader refuses the next publications with this reason, after staging (a resident controller quiescing: 5);
    * the base then drops the staged package. */
   publishRefusal?: number
@@ -184,10 +191,11 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
           }
           return { status: 'ok', data: reply }
         }
-        if (setup.request === MWVS_STATUS_REQUEST && unit.status) { // the preview saves immediately unless the card write failed
+        if (setup.request === MWVS_STATUS_REQUEST && (unit.status || unit.saving)) { // the preview saves immediately unless the card write failed
           const status = new DataView(new ArrayBuffer(MWVS_STATUS_BYTES))
           status.setUint32(0, 0x4d575653); status.setUint8(4, 1)
           if (unit.saveFailed) status.setUint8(7, 16 | 32) // still pending after the failed write
+          else if (unit.saving) status.setUint8(7, 16)
           return { status: 'ok', data: status }
         }
         if (setup.request === 30 && unit.status) { // MWLD v1: CPU, tracks 5-8 and its peak, tracks 1-4 and its peak, per mille
@@ -205,8 +213,9 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
         }
         if (setup.request !== 21 || refusal === undefined) return { status: 'stall' }
         const record = new DataView(new ArrayBuffer(SELFTEST_BYTES)) // the base's record, idle, with its last refusal
-        record.setUint32(92, (refusal | (unit.inUseSlot ?? 0) << 16 | (unit.busy ?? 0) << 24) >>> 0)
+        record.setUint32(92, (refusal | (unit.inUseSlot ?? unit.refusedPlace ?? 0) << 16 | (unit.busy ?? 0) << 24) >>> 0)
         if (unit.saveFailed) record.setUint32(60, 8) // saved: the last write failed
+        if (unit.restoredMeanwhile) { record.setUint32(60, unit.restoredMeanwhile); record.setUint32(68, 40) } // saved, live
         return { status: 'ok', data: record }
       },
     }

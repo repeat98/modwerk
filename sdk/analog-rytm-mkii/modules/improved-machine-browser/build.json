@@ -26,7 +26,8 @@
     "ui:UP and DOWN in the machine list",
     "ui:FUNC + UP and FUNC + DOWN in the machine list",
     "ui:knobs A-H in the machine list",
-    "ui:YES in the machine list"
+    "ui:YES in the machine list",
+    "ui:FUNC + YES in the machine list"
   ],
   "requires": [],
   "derive": null,

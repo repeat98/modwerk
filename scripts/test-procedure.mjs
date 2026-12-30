@@ -185,7 +185,7 @@ export function packageStreams(bytes) {
 }
 /** A stream module on a base without the channel: the base refuses every pick without a word (Scat Johnson, 7 December 2026). */
 export const NO_STREAM = 'this module streams, but the base under test was built without the stream channel, so it refuses every pick: ' +
-  'rebuild the twin with build_core.py --stream-channel (with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes)'
+  'rebuild the twin with build_core.py --stream-channel'
 
 const RYTM = 'sdk/machines/analog-rytm-mkii/tools/'
 const py = (...args) => ['python3', '-B', ...args]
@@ -289,6 +289,9 @@ export function plan(step, ctx) {
     case 'cost-unit':
       if (ctx.target === 'emulator') return { skip: EMULATOR_FIGURES }
       if (module && ctx.baseBound) return { skip: 'a base-bound package: device:price leaves it out, since a development twin does not trust it' }
+      // A base changes no package's own code, so it reprices none (owner, 19 December 2026: pricing ~80 packages took two hours
+      // and measured nothing the release changed); --price-modules names those it does change.
+      if (!module && !ctx.priceModules) return { skip: 'a base reprices no package: pass --price-modules with any whose code this base changes' }
       // A module also reads its instance curve and runs the admission test (alone on the empty and the medium pattern: admitted,
       // nothing dropped), and device:price fails the step when either does not carry a release (owner, 23 November 2026).
       // --price-base names the base for the record: then the price and the curve land in the module's folder, a draft's too.

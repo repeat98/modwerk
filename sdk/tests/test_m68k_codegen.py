@@ -85,6 +85,35 @@ class M68kCodegen(unittest.TestCase):
         self.assertEqual(len(codegen.index_hits(text)), 3)
         self.assertEqual(codegen.hits(text), [])
 
+    def test_a_switch_table_is_not_read_as_instructions(self):
+        # dsp.c's modwerk_dsp_tick (GCC 16.2.0): objdump reads the table's words at 0x58 as an indexed btst.
+        switch = '''00000000 <tick>:
+      52:\t4efb 0802      \tjmp %pc@(56 <tick+0x56>,%d0:l)
+      56:\t03a6           \tbclr %d1,%fp@-
+      58:\t0334 01a4 00b0 \tbtst %d1,@(b0)@(0,%d0:w)
+      5e:\t0568 0070      \tbchg %d2,%a0@(112)
+      62:\t000e           \t.short 0x000e
+      64:\t4280           \tclrl %d0
+'''
+        self.assertEqual(codegen.index_hits(switch), [])
+        bad = '      66:\t2030 1000      \tmovel %a0@(0,%d1:w),%d0\n'
+        self.assertEqual(len(codegen.index_hits(switch + bad)), 1, 'code after the table is still checked')
+        self.assertEqual(len(codegen.index_hits(switch.replace('jmp %pc@(56', 'jmp %pc@(50'))), 1, 'another table')
+        self.assertEqual(len(codegen.index_hits(switch.replace('jmp', 'jsr'))), 1, 'not a switch')
+        self.assertEqual(len(codegen.index_hits(switch.replace('000e', '0006'))), 1, 'a line that runs past the table')
+        unbounded = switch.replace('03a6', '8fa6').replace('0334 01a4 00b0', '8334 81a4 80b0').replace('0568 0070', '8568 8070').replace('000e', '800e')
+        self.assertEqual(len(codegen.index_hits(unbounded)), 1, 'no case after the table: no known end')
+
+    @unittest.skipUnless(TOOLS, 'no ColdFire compiler')
+    def test_every_word_of_a_compiled_switch_table_is_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, obj = Path(tmp) / 'switch.c', Path(tmp) / 'switch.o'
+            source.write_text('void a(int);\nvoid f(unsigned n){switch(n){' + ''.join('case %d:a(%d);a(%d);break;' % (n, n * 7, n * 3) for n in range(9)) + '}}\n')
+            subprocess.run(['m68k-elf-gcc', '-mcpu=54455', '-O2', *codegen.FLAGS, '-c', str(source), '-o', str(obj)], check=True)
+            text = subprocess.run(['m68k-elf-objdump', '-d', str(obj)], check=True, capture_output=True, text=True).stdout
+        tables = codegen._switch_tables(text)
+        self.assertEqual([end - start for start, end in tables], [18])
+
     @unittest.skipUnless(TOOLS, 'no ColdFire compiler')
     def test_sdk_target_rejects_the_wrong_target_failure_class(self):
         with tempfile.TemporaryDirectory() as tmp:

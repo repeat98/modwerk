@@ -25,6 +25,7 @@ vi.mock('../hooks/useDigiFirmware', () => ({ useDigiFirmware: () => ({
 }) }))
 vi.mock('../hooks/useDigiBuild', () => ({ useDigiBuild: () => ({
   state: built.phase === 'built' ? { phase: 'built', key: 'k', enabled: [], moduleIds: [], device: {}, result: { ok: true, files: [{ name: 'base.syx', data: new Uint8Array(5000).buffer }] } }
+    : built.phase === 'preflight' ? { phase: 'failed', key: 'k', enabled: [], device: {}, error: 'The build did not pass the preflight check, so it is not offered.', problems: ['Unexpected section size', 'Unexpected section offset'] }
     : { phase: 'failed', key: 'k', enabled: [], device: {}, error: 'The OS file is not 1.17.' },
   check: built.check, build: built.build,
 }) }))
@@ -255,6 +256,19 @@ describe('the Digitakt II’s first base install guide', () => {
     expect(text()).toContain('runs Modwerk base 9.9.9, not the ' + DT2_BASE_VERSION + ' this page sent')
     expect(steps.at(-1)).toBe('other-base')
   })
+  it('shows all preflight findings in the local build step and keeps the rejected image out of Send', async () => {
+    built.phase = 'preflight'
+    const link = fakeLink({ status: 'stock' })
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true, onClose: () => {} })))
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    await click(button('Continue'))
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('did not pass the preflight')
+    const report = container.querySelector('details[open].build-report')
+    expect(report?.querySelector('summary')?.textContent).toBe('What the preflight found')
+    expect([...report!.querySelectorAll('li')].map(item => item.textContent)).toEqual(['Unexpected section size', 'Unexpected section offset'])
+    expect(button('Try again')).toBeTruthy()
+    expect(button('Continue')).toBeUndefined()
+  })
   it('says why a build failed, and offers it again', async () => {
     built.phase = 'failed'
     const link = fakeLink({ status: 'stock' }), steps: string[] = []
@@ -264,6 +278,7 @@ describe('the Digitakt II’s first base install guide', () => {
     await click(button('Continue'))
     expect(container.querySelector('[role="alert"]')?.textContent).toBe('The OS file is not 1.17.')
     expect(button('Try again')).toBeTruthy()
+    expect(container.querySelector('.build-report')).toBeNull()
     expect(steps).toContain('build-failed')
   })
 })

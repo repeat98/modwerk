@@ -22,8 +22,10 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       worker: ${{ steps.scope.outputs.worker }}
+      automatic: ${{ steps.owner.outputs.automatic }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,16 +41,48 @@ jobs:
           # Compare with the last successful run, not the previous push, so a cancelled or failed Worker deploy is never skipped.
           last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow worker.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [ "${{ github.event_name }}" != workflow_dispatch ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
+            echo "last=$last" >> "$GITHUB_OUTPUT"
             node scripts/change-scope.mjs --base "$last" --head HEAD >> "$GITHUB_OUTPUT"
           else
             echo 'worker=true' >> "$GITHUB_OUTPUT"
           fi
-  verify:
+      - name: Check every pending merge against GitHub's owner records
+        id: owner
+        if: >-
+          steps.scope.outputs.worker == 'true' && github.event_name == 'push' &&
+          github.actor_id == github.repository_owner_id && github.triggering_actor == github.repository_owner &&
+          github.repository_owner_id == vars.MODULE_APPROVER_GITHUB_ID && steps.scope.outputs.last != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LAST: ${{ steps.scope.outputs.last }}
+        run: node scripts/release-worker-approval.mjs
+  review:
     needs: scope
+    if: needs.scope.outputs.worker == 'true' && needs.scope.outputs.automatic != 'true'
+    environment: worker-independent-review
+    permissions:
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Referencing a deleted environment can recreate it without reviewers. Require the actual approval as well.
+      - name: Confirm independent approval for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and .user.id != null and
+              (.user.id | tostring) != env.GITHUB_ACTOR_ID and .user.login != env.GITHUB_TRIGGERING_ACTOR and
+              any(.environments[]; .name == "worker-independent-review"))'
+  verify:
+    needs: [scope, review]
     outputs:
       digest: ${{ steps.bundle.outputs.digest }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
-    if: needs.scope.outputs.worker == 'true'
+    if: >-
+      !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.worker == 'true' &&
+      ((needs.scope.outputs.automatic == 'true' && needs.review.result == 'skipped') || needs.review.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -80,7 +114,9 @@ jobs:
           if-no-files-found: error
   deploy:
     needs: verify
-    if: github.repository == 'repeat98/modwerk' && github.ref == 'refs/heads/main' && github.ref_protected && needs.verify.result == 'success'
+    if: >-
+      !cancelled() && github.repository == 'repeat98/modwerk' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && needs.verify.result == 'success'
     environment: worker-production
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -103,6 +139,10 @@ jobs:
           tar -xf worker.tar
           test "$(cat bundle/revision)" = "$GITHUB_SHA"
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Refuse to deploy an outdated revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       # Schema first, then code: a merged migration is part of the reviewed change. Wrangler applies only
       # migrations not yet recorded in the database, in order, and stops the job before deploying if one
       # fails. The previous Worker serves until the deploy step finishes (about 20 seconds), so prefer

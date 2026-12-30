@@ -81,6 +81,8 @@ def load(path=REGISTRY):
         name = e.get('event', '')
         if kind not in KINDS or e.get('index') != FIRST + i:
             raise ValueError('events.json: %s needs a kind (%s) and the next hook index' % (name, ', '.join(KINDS)))
+        if 'skip' in e and (kind != 'call' or e.get('site') is None or not re.fullmatch('modwerk_[a-z0-9_]+', str(e['skip']))):
+            raise ValueError('events.json: %s skip: a call event at a site names a base C function; nonzero skips every handler' % name)
         room = e.get('room', ROOM if kind != 'call' else None)
         if room is not None and (type(room) is not int or not 1 <= room <= 128):
             raise ValueError('events.json: %s room is 1-128 subscribers' % name)
@@ -196,8 +198,11 @@ def table(name, registry=None):
 
 def _call(out, name, e, k):
     loop, end = '.L%s_%s' % (name, e['event']), '.L%s_%s_end' % (name, e['event'])
-    out.append('| %s: %s\n        movea.l modwerk_runtime_event_row+%d,%%a2\n%s:\n'
-               '        move.l  (%%a2)+,%%d0\n        beq     %s\n' % (e['event'], e['prototype'], 4 * k, loop, end))
+    out.append('| %s: %s\n' % (e['event'], e['prototype']))
+    if e.get('skip'):  # a base predicate (C convention): nonzero, no handler runs
+        out.append('        jsr     %s\n        tst.l   %%d0\n        bne     %s\n' % (e['skip'], end))
+    out.append('        movea.l modwerk_runtime_event_row+%d,%%a2\n%s:\n'
+               '        move.l  (%%a2)+,%%d0\n        beq     %s\n' % (4 * k, loop, end))
     pushed = 0
     for a in reversed(e['args']):
         if a == '&scratch':

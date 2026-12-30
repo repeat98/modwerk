@@ -138,7 +138,7 @@ const inside = (r: { start: number; end: number }, from: number, to: number) => 
  * receiver goes to the base's (planDt2MachineParts). Every range is checked against its place in DT2_INSERT_SHARC: the
  * dispatcher's code and data, the effects' code and statics, their state in L1's free tail or in L2's state range, and
  * no two overlapping. */
-export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart): Promise<Dt2RenderPlan> {
+export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart, usbMachines = false): Promise<Dt2RenderPlan> {
   const S = DT2_INSERT_SHARC
   if (part.version === 3 || part.version === 4) {
     const extended = part.version === 4
@@ -147,7 +147,7 @@ export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart):
       return { c, init, state, stateBytes: sendOnly || i === FX_WIDE ? 0 : capacity }
     })
     const plan = await planDt2Inserts(sharc, S.dispatcher, S.dispatcherData, slots,
-      { stack: { ...S.stack }, sends: true, timing: true, packages: true })
+      { stack: { ...S.stack }, sends: true, timing: true, packages: true, usbMachines })
     if (plan.allocations[0].bytes.length > S.dispatcherData - S.dispatcher || plan.allocations[1].bytes.length > FX_START - S.dispatcherData)
       throw new Error('The FX package receiver outgrew its reserved range')
     return plan

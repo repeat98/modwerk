@@ -16,8 +16,11 @@ Overbridge stay as stock has them.
 | `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
 | `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |
 
-A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
-host that stops reading never holds the UI task.
+The link checks room for a whole reply and drops and counts it if more than 256 bytes are already pending.
+On the 0.4.0 USB machine base, a 23-word identity on an empty ring uses two smaller transfers inside one SysEx
+message. A send returning does not establish that USB completed it. Check the reply on the host as well as the
+device counters during USB audio capture. If the link stalls, stop playback on the panel and leave USB CONFIG
+alone until restart. A mode change during a stall has frozen the controls.
 
 ## Tools
 
@@ -32,12 +35,13 @@ host that stops reading never holds the UI task.
 ## Loading modules
 
 A module's own folder builds as a runtime package with
-[`tools/build_package.py`](tools/build_package.py): its `build.json` sources, defines and symbols for OS 1.17, and a
-one-line adapter for each `ev_tick`, `ev_draw`, `ev_key` or `ev_enc` subscription. The base hands a package handler
-stock's own arguments after its own (`runtime.c`), so the handler runs as it does when flashed. The base's tables
-([`events.json`](events.json); `events.py --write` regenerates the loader's header) take the rest as the flashed
-build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record for `core_project_archive` or
-`core_kitdata`. The base walks each table's linked records first, then the packages' (`base/runtime-rows.c`):
+[`tools/build_package.py`](tools/build_package.py) using its `build.json` sources, defines and symbols for OS 1.17.
+The base passes the stock arguments to `ev_draw`, `ev_key` and `ev_enc`. For `ev_tick` it passes only the loader API.
+The package adapter gets the view controller from `fw_brain() + 0x40` on each tick, including before the first draw.
+The [base's tables](events.json) take the same subscriptions as the flashed build, including
+`ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record for `core_project_archive` or
+`core_kitdata`. Run `events.py --write` to regenerate the loader's header.
+The base walks each table's linked records first, then the packages' (`base/runtime-rows.c`):
 
 - a package's kit-data block follows the flashed ones as tag, size byte and bytes, found by its tag, so the flashed
   layout and its id never change;
@@ -47,7 +51,10 @@ build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record fo
   through the raised entry `mw_additem`.
 
 Saved data of a package under test is dropped at the next save without it, as an uninstalled flashed module's is. A
-module that patches stock sites or reaches other collections is refused: it needs the flashed base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
+module that patches stock sites or needs another collection requires shared base support first.
+For SRC machines use the [private USB machine package](README.md#usb-machine-preview-for-developers).
+While it loads, word 21 starts with hex D. Wait for hex E with clear masks before testing or saving.
+The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
 neither clears nor uses; it binds an offer to the SHA-256 of the running set's CRC, as the Model:Cycles' and Rytm's.
 
 ```sh
@@ -188,7 +195,7 @@ btzz5w8w5d-star's work. Stock firmware stays private.
 
 ## Development FX packages
 
-Bases 0.3.0 and 0.3.1 and matching development builds support these packages.
+Bases 0.3.0, 0.3.1 and 0.4.0 support effects. USB audio machines require 0.4.0.
 The released 0.2.1 does not. Match the controller CRC, length and release flag for sync.
 Before an OS update, check the USB port pair, running base and saved module hashes and switches again.
 Only the exact installer target confirms the update. For a reinstall, compare ticks with the last
@@ -237,6 +244,8 @@ The player can switch it on in SETTINGS > MODWERK > MODULES to remove it. Updati
 other installed modules leaves it off.
 
 For an update, send the new package under the same runtime ID without a removal first.
+Reinstalling identical hashes and switches returns SAVED without rewriting the index.
+Check the active digest and SET readback. The saved generation can stay the same.
 Wait for the sound-chip acknowledgement, then Keep. A Keep reply can precede the +Drive
 write. Before sending the next package, read identity until saved, then check the hash
 prefixes and on/off flags with SET. If contact drops, re-read the installed list before

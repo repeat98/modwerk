@@ -11,15 +11,15 @@ changes have their own commits. The package links identify the exact files serve
   [1.1 work](core-dt2-source-0df8409.json). On [8 December 2026](https://github.com/repeat98/modwerk/commit/efd4814727ba5b0d065616d56e41b4b991c638f1)
   Modwerk replaced the frame, LED, PERSONALIZE, firmware, row and storage sources in
   [core-dt2](../machines/digitakt-ii/elekloader/core-dt2) and the SDK header, retaining
-  the event interface and saved formats. The [USB build](modwerk-base-digitakt-ii-2026-12-16-boot-animation.json)
-  is `7747115e`.
+  the event interface and saved formats. The [USB build](modwerk-base-digitakt-ii-2026-12-18-usb-machines.json)
+  is `1e3cabea`.
 - **Analog Rytm MKII** · irpina and Iced-Cream wrote [core-ar2 0.7](core-ar2-source-fb58292.json).
   The [page, machine and load headers](core-ar2-headers-fb58292.json) and
   [storage header](core-ar2-store-header-769d9aa.json) have separate records.
   On [28 November 2026](https://github.com/repeat98/modwerk/commit/80d98c2a8ec56ee05cdb6bae6020ef040651a472)
   Modwerk replaced [core-ar2](../machines/analog-rytm-mkii/elekloader/core-ar2) and
   the headers, keeping the interfaces and storage format. This history covers
-  [plain `1ff3ad57`, send-bus `9e3a63be` and voices `93c5cf27`](elekloader-modwerk-base-analog-rytm-mkii-2026-11-06.json).
+  [plain `8c2aecf9`, send-bus `644850ab` and voices `10094e43`](elekloader-modwerk-base-analog-rytm-mkii-2026-11-06.json).
 - **Model:Cycles** · drumkilla wrote [core-mc 0.3](core-mc-source-f20ffda.json) on
   irpina’s hook bus. On [28 November 2026](https://github.com/repeat98/modwerk/commit/871513319b948060c731023e8af9b228244e7681)
   Modwerk replaced the [boot hook, firmware symbols and recipe](../machines/model-cycles/elekloader/core-mc)

@@ -8,8 +8,8 @@ import { rememberInventory } from '../../config/inventory'
 import { dt2Inventory } from './dt2-module-set'
 import { sha } from './bytes'
 import { localInstall, localInstallProblem } from './dt2-local-install'
-import { dt2BaseHasFx, dt2Build, dt2CanSyncFx } from './dt2-base'
-import { DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, dt2SyncDisplay, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
+import { dt2BaseHasFx, dt2Build, dt2CanSyncFx, dt2CanSyncMachines } from './dt2-base'
+import { machineReadyLayout, DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, dt2SyncDisplay, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
 import { McRefused, McTransferChanged, mcFinish, mcPublish, mcUploadBase, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
@@ -47,7 +47,7 @@ const hidden = () => typeof document !== 'undefined' && document.visibilityState
 
 /** What changes in the identity when the set does: a module installed, removed or switched on or off on the unit
  * changes the loader's live count or refusal, the running set's identity, or the kept set's state and generation. */
-const setKey = (identity: Dt2Identity) => JSON.stringify([identity.baseVersion, identity.loader, identity.set, identity.stored, identity.fx?.pending, identity.fx?.failed])
+const setKey = (identity: Dt2Identity) => JSON.stringify([identity.baseVersion, identity.loader, identity.set, identity.stored, identity.fx?.machines, identity.fx?.pending, identity.fx?.failed])
 export function dt2RestoreState(identity: Pick<Dt2Identity, 'stored' | 'fx'>) {
   if (identity.fx?.failed) return 'incomplete' as const
   if (identity.stored?.result === 'waiting' || identity.fx?.pending) return 'waiting' as const
@@ -55,6 +55,7 @@ export function dt2RestoreState(identity: Pick<Dt2Identity, 'stored' | 'fx'>) {
 }
 // The live list can be empty, partial or newer than the +Drive after a failed restore or save.
 export function dt2RestoreMessage(identity: Pick<Dt2Identity, 'stored' | 'fx'>) {
+  if (identity.fx?.machines && identity.fx.failed) return 'The sound chip could not load a machine. Check the installed modules before syncing.'
   if (identity.fx?.failed) return 'The sound chip could not load every effect. Check the installed modules before syncing.'
   switch (identity.stored?.result) {
     case 'skipped (SETTINGS held)': return 'The Digitakt II skipped its saved modules. Restart without holding SETTINGS to load them.'
@@ -91,7 +92,7 @@ export type Dt2Reading = { identity: Dt2Identity; set: Dt2SetModule[] | null; mo
 
 // The sound chip acknowledges every block. A live controller module on its own
 // says nothing about whether the audio processor finished receiving the image.
-export async function awaitDt2Fx(call: McCall, signal?: AbortSignal, phase: 'transfer' | 'restore' = 'transfer') {
+export async function awaitDt2Fx(call: McCall, signal?: AbortSignal, phase: 'transfer' | 'restore' = 'transfer', machine = false) {
   // At startup the base streams every kept slot in turn. A full restore can
   // outlast an individual transfer.
   const end = Date.now() + (phase === 'restore' ? 16000 : 7000)
@@ -100,11 +101,19 @@ export async function awaitDt2Fx(call: McCall, signal?: AbortSignal, phase: 'tra
     const reply = await call(IDENT)
     const identity = reply && parseDt2Ident(reply)
     const fx = identity?.fx
+    if (fx?.machines) {
+      machine = true
+      if (fx.failed) throw new Error('The sound chip could not load a machine. Check the installed modules.')
+    }
+    // A send cursor can show every byte while the DSP is still loading.
+    if (machine && !fx?.machines && (!reply || !machineReadyLayout(reply)))
+      throw new Error('The sound chip did not confirm the machine transfer.')
     if (!fx) throw new Error('The Digitakt II stopped reporting its effects.')
     if (fx.failed) throw new Error('The sound chip could not load an effect. Check audio and restart your Digitakt II if it has stopped.')
     if (!fx.pending) return identity
     await new Promise(resolve => setTimeout(resolve, 70))
   } while (Date.now() < end)
+  if (machine) throw new Error('The sound chip did not finish loading the machine.')
   throw new Error('The sound chip did not finish loading the effect.')
 }
 
@@ -140,12 +149,21 @@ function afterChange(before: readonly Dt2SetModule[], { data, removes }: SetChan
 // ACCEPT acknowledges the running copy. setstore.c uses that same upload buffer
 // on a later tick to write to the +Drive. Verify it before reusing the buffer.
 export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModule[], base: Dt2Identity, save: boolean) {
+  // The controller can save its own modules without a sound loader. Once
+  // a machine receiver participates, never accept a missing final status.
+  let machine = !!base.fx && dt2CanSyncMachines(dt2Build(base))
   const end = Date.now() + 5000
   do {
     const raw = await call(IDENT), read = raw && parseDt2Ident(raw)
     if (!read?.stored || read.set?.crc !== base.set?.crc || read.set?.bytes !== base.set?.bytes ||
         dt2Build(read) !== dt2Build(base)) throw new Error('Lost contact with the Digitakt II during verification. Reconnect and check the installed modules.')
     const { result, modules } = read.stored
+    if (read.fx?.machines) {
+      machine = true
+      if (read.fx.failed) throw new Error(dt2RestoreMessage(read))
+    }
+    if (machine && !read.fx?.machines && (!raw || !machineReadyLayout(raw)))
+      throw new Error('The sound chip did not confirm the machine transfer.')
     if (read.fx?.failed) throw new Error('The sound chip could not restore the effects. Check the installed modules.')
     if (!read.fx?.pending && result !== 'waiting' && result !== 'not saved') {
       if (dt2RestoreState(read)) throw new Error(dt2RestoreMessage(read))
@@ -589,12 +607,15 @@ export class Dt2Link {
     const total = changes.length
     const sound = !!this.last?.identity.fx
     const base = this.last?.identity
+    const machines = dt2CanSyncMachines(identity.dt2Build)
     const effects = dt2CanSyncFx(identity.dt2Build)
     let saved = 0
     this.pending = undefined
     try {
       if (!base?.stored || !expected) throw new Error('This base cannot confirm a +Drive save. Update the Digitakt II base before syncing.')
       if (identity.dt2Build === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before syncing.')
+      if ((!sound || !machines) && changes.some(change => change.data.length >= 80 && (change.data[76] & 0x40)))
+        throw new Error('The selected machines require a matching Digitakt II base. Your set has not changed.')
       if (!sound && changes.some(change => change.data.length >= 80 && (change.data[76] & 0x80)))
         throw new Error('The selected effects require a base with a sound loader. Your set has not changed.')
       if (sound && !effects) throw new Error('This effect loader does not match the site.')
@@ -609,7 +630,7 @@ export class Dt2Link {
           const before = this.last?.identity
           // Wait for boot restore before uploading. Check the identity
           // from the final reply in case the device changed during the wait.
-          const read = sound ? await awaitDt2Fx(call, abort.signal, 'restore')
+          const read = sound ? await awaitDt2Fx(call, abort.signal, 'restore', machines)
             : await call(IDENT).then(raw => raw && parseDt2Ident(raw))
           abort.signal.throwIfAborted()
           if (!read || read.set?.crc !== before?.set?.crc || read.set?.bytes !== before?.set?.bytes ||
@@ -635,13 +656,13 @@ export class Dt2Link {
             if (progress - (this.state.progress ?? 0) >= 0.01) this.set({ ...this.state, progress })
           }, i === 0 ? reviewed : undefined, abort.signal)
           this.candidate = result ?? undefined
-          if (result && sound) await awaitDt2Fx(call, abort.signal)
+          if (result && sound) await awaitDt2Fx(call, abort.signal, 'transfer', machines)
           abort.signal.throwIfAborted()
           return result
         }, i === 0)
         if (!staged) throw new Error('The Digitakt II stopped answering.')
         this.set({ status: 'finishing', identity, module, syncItem, progress: (i + 0.5) / total })
-        await this.completeChange(true, sound)
+        await this.completeChange(true, sound, machines)
         expected = await this.verifyChange(true)
         saved++
       }
@@ -651,7 +672,7 @@ export class Dt2Link {
       const change = this.pending
       let recovery = cause instanceof UploadUnconfirmedError ? change : undefined
       if (this.candidate && !(error instanceof McTransferChanged) && !(error instanceof UploadUnconfirmedError)) {
-        try { await this.completeChange(false, sound); await this.verifyChange(false) }
+        try { await this.completeChange(false, sound, machines); await this.verifyChange(false) }
         catch (failure) {
           if (!(failure instanceof McTransferChanged)) recovery = change
           error = failure instanceof McTransferChanged || failure instanceof UploadUnconfirmedError ? failure : new Error(explain(cause) + ' Stop playback, wait ten seconds and check the installed modules.')
@@ -674,14 +695,14 @@ export class Dt2Link {
     await this.read({ recovery, skipDisplay: error instanceof McTransferChanged || error instanceof OtherTransfer, notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })
   }
   cancel() { this.abort?.abort() }
-  private async completeChange(save: boolean, sound: boolean) {
+  private async completeChange(save: boolean, sound: boolean, machines: boolean) {
     const candidate = this.candidate
     if (!candidate) throw new McTransferChanged()
     const result = await this.syncCall(async call => {
-      if (sound && save) await awaitDt2Fx(call)
+      if (sound && save) await awaitDt2Fx(call, undefined, 'transfer', machines)
       const finished = await mcFinish(call, save, candidate)
       if (finished) this.candidate = undefined
-      if (sound && !save && finished) await awaitDt2Fx(call)
+      if (sound && !save && finished) await awaitDt2Fx(call, undefined, 'transfer', machines)
       return finished
     })
     if (!result) throw new Error('The Digitakt II stopped answering. Check the set on the unit.')

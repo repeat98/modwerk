@@ -92,20 +92,54 @@ def check(objects, objdump='m68k-elf-objdump'):
     return _check_objects(objects, objdump)
 
 
+def _switch_tables(disassembly):
+    """[(start, end)] of the word tables GCC puts in .text right after `jmp %pc@(table,%dn:l)`, a switch.
+
+    objdump -d prints a table as instructions. Its words are offsets from its own start, and no case can start
+    inside it, so it ends at the latest where its nearest case starts. A table with no case after it has no known
+    end and is left in: a false alarm is safer than a missed instruction."""
+    code, jumps = {}, []
+    for line in disassembly.splitlines():
+        m = re.match(r'^\s*([0-9a-f]+):\s+((?:[0-9a-f]{4} )+)\s*(\S*)\s*(.*)$', line)
+        if not m:
+            continue
+        at, words = int(m.group(1), 16), m.group(2).split()
+        for i, word in enumerate(words):
+            code[at + 2 * i] = int(word, 16)
+        jump = re.match(r'%pc@\(([0-9a-f]+)\b[^)]*,%d[0-7]:l\)$', m.group(4).strip())
+        if m.group(3) == 'jmp' and jump and int(jump.group(1), 16) == at + 2 * len(words):
+            jumps.append(at + 2 * len(words))
+    tables = []
+    for start in jumps:
+        at, end = start, None
+        while at in code and (end is None or at < end):
+            if 0 < code[at] < 0x8000:
+                end = min(end or start + code[at], start + code[at])
+            at += 2
+        if end is not None and at == end:
+            tables.append((start, end))
+    return tables
+
+
 def index_hits(disassembly):
     """MCF54455 rejects word indexes and scale-eight indexed addresses (RM 3.3.4.2).
 
     The emulator's MCF5475 target accepts them; emulator execution is therefore
     not this check. Keep this explicit for shipping MCF54455 builds rather than
     silently changing the contract of older emulator-only research fixtures.
+    A line that lies wholly in a switch's jump table is data, not an instruction.
     """
-    found, function = [], '?'
+    found, function, tables = [], '?', _switch_tables(disassembly)
     for line in disassembly.splitlines():
         label = re.match(r'^[0-9a-f]+ <(.+)>:$', line)
         if label:
             function = label.group(1)
         m = _LINE.match(line)
         if m and re.search(r'%(?:[ad][0-7]|fp|sp):w|:[wl]:8', m.group(3)):
+            at = int(m.group(1), 16)
+            size = 2 * len(re.match(r'(?:[0-9a-f]{4} )+', line.split(':', 1)[1].lstrip()).group().split())
+            if any(start <= at and at + size <= end for start, end in tables):
+                continue
             found.append('%s+0x%s: %s %s' % (function, m.group(1), m.group(2), m.group(3).strip()))
     return found
 
