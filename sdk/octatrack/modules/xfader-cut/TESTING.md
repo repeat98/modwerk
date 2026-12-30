@@ -34,7 +34,15 @@ Four builds are named here:
 - **By ear**, by its owner: T1 with XLV MAX* on A and MIN* on B is cut only at the B end, T2 with XVOL MIN* on A and MAX* on B only at the A end ("both cut").
 - Bank B was put back afterwards; it differs from a copy made before in one flag byte at its end.
 
-Not repeated on 0.2.3: the recorders and CUE, opening a project without the module, and the owner's listening to Part changes, parameter locks and LFOs. The stored values are the same.
+**Later the same day**, the same package, MKII and twin, bank B again:
+
+- **Recorders and CUE:** all 13 takes under "Recorders and the CUE output" were taken again, read from the waveform in the audio editor, with the results in that table.
+- **Cost with stars, parameter locks and LFOs:** the eight-track bank with a star on every track in both scenes, and on each track two VOL locks and LFO 1 on XVOL at depth 127. `device:price`, three readings of 8 s a state, twice: 44.7 % to 46.8 %, **+2.1** both times, CPU meter +1.3. No render skipped. XVOL itself takes no parameter lock: on the AMP page encoder F does nothing without a scene held.
+- **An LFO on XVOL opens a PRE cut.** In that bank, playing, XVOL of tracks with MIN* at their end moved with the LFO (0 to 127 at the widest), while XLV of the tracks cut there by LEVEL read zero in every one of 60 samples at each end. Without the module, T1 with plain MIN on XVOL at its end moved the same way (61 to 127 in 80 samples): stock adds the LFO after the scenes.
+- **A change between two Parts that both hold a star:** B01 on Part 1 with XVOL MIN* on B, B02 on Part 2 with XVOL MIN* on A, T1 with two VOL locks and an LFO on its pitch. Switched while playing, four times: XVOL read 0 at the starred end only and 127 at the other end and in the middle, each time. By ear, by its owner: T1 is cut only at B on B01 and only at A on B02 ("both cut").
+- Bank B was put back; it differs from a copy made before in two flag bytes.
+
+Not repeated on 0.2.3: opening a project without the module. The stored values are the same.
 
 ## Emulator (29 December 2026, not hardware evidence)
 
@@ -149,7 +157,7 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 ## Recorders and the CUE output (30 December 2026)
 
-0.2.2 on the same MKII and twin, bank B: four trigs on T1, XVOL MIN* on A and XLV MIN* on B, T8's recorder taking one bar while playing. Read from the waveform in the audio editor, not heard. For CUE, T1 was cued and the recorder's source was CUE.
+0.2.2, and 0.2.3 with the same results, on the same MKII and twin, bank B: four trigs on T1, XVOL MIN* on A and XLV MIN* on B, T8's recorder taking one bar while playing. Read from the waveform in the audio editor, not heard. For CUE, T1 was cued and the recorder's source was CUE.
 
 | SRC3 | Between the ends | XVOL MIN* at its end | XLV MIN* at its end |
 |---|---|---|---|
@@ -205,8 +213,7 @@ Not run on the unit: the official OS.
 
 - On the unit: a project with stars opened on the official OS (emulator only).
 
-- The cost with stars under parameter locks or LFOs.
 - This module running on a flashed released base (the procedure and the soak ran on its development twin).
-- On the unit: a cut across a Part change, scene clear, and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
+- On the unit: scene clear and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
 - By ear: the CUE output and a recording played back.
 - A MKI.

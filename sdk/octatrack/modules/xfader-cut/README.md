@@ -51,6 +51,7 @@ Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box 
 - XVOL's MAX* is not 126 because stock leaves 126 there itself: one click down from no lock, shown as MAX. The module stores 127 instead for that click.
 - The track's own XVOL is never written. It must stay 127, or the unit refuses the bank.
 - A muted scene counts as no lock, as on stock.
+- An LFO aimed at XVOL (PMTR AMP, F) is added after the scenes, so it can open a PRE cut at the end of the fader. It does the same to plain MIN on stock. Cut with LEVEL instead, or aim the LFO elsewhere.
 - The unit reads the crossfader as 128 positions, 0 (B) to 127 (A). The A end starts at 127 and is left at 125. The B end starts at 2 and is left at 4: the fader of the MKII this was tried on rests at 1 or 2, never 0. The one position between start and leave keeps a wavering reading from reopening the track.
 - The inputs AB and CD keep stock's MIN and MAX.
 - Beside [DJ Xfade](https://github.com/repeat98/modwerk/pull/2908), a draft: that one fades groups of tracks picked on a settings page, this one works per scene and track. Their stock sites differ. They have not been run together.
@@ -64,7 +65,7 @@ Turning past MIN or MAX with a scene held does nothing on stock; here the fourth
 On one MKII with a development twin of base 0.8.13 loaded into RAM (except the opening without the module), and in `ot_emu`. The last two points were tested on 0.2.2 in full and in part again on 0.2.3, which differs only in how the audio frame computes the same levels. [TESTING.md](TESTING.md) has every run and what is still untested.
 
 - The test procedure passed on the unit, and so did a two-minute soak with a star on all eight tracks: 4,363 readings of the levels with the fader standing still, all as set.
-- Cost on the unit: nothing while no star is set; 2.0 points of the frame interrupt and 1.4 of the CPU meter with PRE and POST stars on all eight tracks.
+- Cost on the unit: nothing while no star is set; 2.0 points of the frame interrupt and 1.4 of the CPU meter with PRE and POST stars on all eight tracks. With parameter locks and an LFO on each of them as well it reads the same (2.1 and 1.3).
 - Worst case: at most 677 instructions in one audio frame, priced at 10,832 of the frame's 96,505 cycles; the dearest one measured in the emulator took 531.
 - Memory: 1,496 bytes of code and data. Nothing new in the project file.
 - Saved, power cycled and opened without the module on the unit's released base 0.8.13 (0.2.2): the stars came back unchanged and faded; with the module loaded again they cut.
