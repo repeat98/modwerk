@@ -48,11 +48,11 @@ The scene and Part checks were run again on 30 December 2026: 66 of 66 pass.
 
 ## The test procedure in the emulator (29 and 30 December 2026, not hardware evidence)
 
-`npm run test:procedure -- xfader-cut`, package `fc5676b8…`, development twin 9c07f49a (base 0.8.13 from main at 1addb0f056). Steps 1, 3 and 4 pass. The scripted unit pass (step 7) does not pass in the emulator, so steps 8 and 9 have not run anywhere yet:
+`npm run test:procedure -- xfader-cut`, package `fc5676b8…`, development twin 9c07f49a (base 0.8.13 from main at 1addb0f056). Steps 1, 3 and 4 pass. The scripted unit pass (step 7) does not pass in the emulator, so steps 8 and 9 did not run there; all of them passed on the unit (below):
 
 - On the runner's own session (no DSPs) Part 2 does not become active and a DSP stall is logged. Bar LED 0.1.0, a published module, fails the same way there.
 - On a session with the DSPs running, all 12 Part switches run their effects. Two complaints are left. "core1 peaked at 1000 per mille" is the emulator's meter (docs/TEST_PROCEDURE.md); Bar LED reads the same.
-- "The loader rolled back 1 transaction(s)" came in 9 of 10 runs with Xfader Cut and 4 of 9 with Bar LED. It is not Xfader Cut's alone, and the module touches no effect loading, but these runs do not rule out that it makes it more frequent. In 20 more runs on an overloaded computer neither module had it, so it depends on timing. The unit's own step 7 counts the same thing and has to decide it.
+- "The loader rolled back 1 transaction(s)" came in 9 of 10 runs with Xfader Cut and 4 of 9 with Bar LED. It is not Xfader Cut's alone, and the module touches no effect loading, but these runs do not rule out that it makes it more frequent. In 20 more runs on an overloaded computer neither module had it, so it depends on timing. On the unit, at full speed, the same counter stayed at 0 (below).
 
 ## On the unit (29 December 2026)
 
@@ -76,10 +76,21 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 0.2.0 was over the 0.2 limit at rest, which is why 0.2.1 rests: `ev_in_use` answers 0 while the bank's four Parts hold no star, and the base puts stock's bytes back at 0x4000cf40, the module's only site in the audio frame. On the unit the site held stock's bytes with no star and the module's jump as soon as a star was set.
 
+## The test procedure on the unit (30 December 2026)
+
+`npm run test:procedure -- xfader-cut --package … --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --scene "B01, Part 1, stopped"`, 311 s, on the same MKII. Package `fc5676b8…`, development twin 9c07f49a (base 0.8.13 from main at 1addb0f056), loaded into RAM; the released base itself takes no development requests. The bank was empty: no trigs, stock effects.
+
+- Steps 1, 3, 4 and 6 to 10 pass. Step 2 is left to the doctor for a draft; step 5 was run on its own (above).
+- Step 7: no crash, stall or skipped track; 12 of 12 Part switches ran their effects; with everything at once the DSPs peaked at 338 and 428 per mille.
+- Step 8: 2,400 operations in 122 s, 299 pattern changes, passed (seed 208180403).
+- Step 9, at rest: 0.0 points of the frame interrupt and 0.0 of the CPU meter (21.3 % and 34.7 % before and after), 0 skipped.
+- After it all the loader's counters read rollbacks 0, errors 0, rejected 0; the crash and stall records are the ones from before.
+- No star was set in that bank, so the module rested throughout: this shows it does no harm installed, not how it behaves under a soak while cutting.
+
 ## Not tested
 
 - Worst-case cycles, and the cost with stars on all eight tracks.
-- The test procedure (`npm run test:procedure`) and a released base on the unit.
+- A soak with stars set, and a flashed released base (the procedure ran on its development twin).
 - By ear: MAX* and MIN* together on one track's XVOL; PRE and POST stars on one track at once; POST on 0.2.1.
 - On the unit: a Part change, scene clear, copy and paste, Part Save and Reload (emulator only so far).
 - Anywhere: the CUE output, recorders, and parameter locks or LFOs on the same track.
