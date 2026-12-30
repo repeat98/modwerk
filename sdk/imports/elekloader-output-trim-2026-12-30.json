@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "output-trim-0.1.0-experimental-os1.74.elemod",
-      "sha256": "562488efc75e206cfdef3bd9c173755272ff98c8950dbc8d49dd59fc56172440",
+      "sha256": "d2c798889817df2d6fcba86157bb7f540d29df00d6b2fb74bda8e1604e4aea18",
       "id": "output-trim",
       "version": "0.1.0-experimental",
       "device": "analog-rytm-mk2",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "f618c8f51c35d3a4448586c6d6a11f625940cac5",
+        "commit": "a05dccb04b6576357064fe358e447c5594883e38",
         "path": "sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod"
       },
       "title": "Output Trim",
@@ -31,7 +31,7 @@
       "category": "System",
       "author": "hervemoussalli-ui",
       "needs_core": "0.7",
-      "on_unit": "Linked on the Modwerk base 0.7.1 (send bus), this package gives build XX02 byte for byte, which ran on the author's Analog Rytm MKII, OS 1.74, 30 December 2026: by ear with all eight trims down, the same sound and no problems, as reported; audio load read over USB."
+      "on_unit": "Linked on the Modwerk base 0.7.1 (send bus), this package gives build XX03 byte for byte, which ran on the author's Analog Rytm MKII, OS 1.74, 30 December 2026: the page looks good, as reported. Audio load, and the sound by ear, were checked on XX02, which has the same audio code."
     }
   ]
 }
