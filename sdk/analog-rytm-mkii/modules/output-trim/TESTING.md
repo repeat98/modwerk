@@ -1,6 +1,6 @@
 # Output Trim testing
 
-Version 0.1.0-experimental. Two builds: XX01, which the author flashed, and XX02, this source, whose audio loops are lighter (`src/mix.s`). The author flashed both. The manifest's `sourceSha256` names XX02's source: `cat label.s main.c mix.s trim.h | shasum -a 256` in `src/`.
+Version 0.1.0-experimental. Three builds, all flashed by the author: XX01; XX02, whose audio loops are lighter (`src/mix.s`); and XX03, this source, with a menu icon and level bars on the page. XX03's compiled audio code is XX02's, instruction for instruction, so XX02's load and sound results stand for it. The manifest's `sourceSha256` names XX03's source: `cat label.s main.c mix.s trim.h | shasum -a 256` in `src/`.
 
 It ran in an emulator and, as reported by the author, on their unit. No sound was measured.
 
@@ -33,15 +33,15 @@ This shows the arithmetic, not that the board behaves like the model.
 
 ## Linked with OS 1.74 (30 December 2026)
 
-`scripts/link-image.mjs`, stock `cb0f99d6…`, base 0.7.1 (`644850ab`, send-bus). Image XX02, `4771414d…`, set CRC `73d541a2`; two links are identical. Private to the author's computer. XX01 was `cd64a0a1…`, set CRC `abeadcd8`, with the same storage layout.
+`scripts/link-image.mjs`, stock `cb0f99d6…`, base 0.7.1 (`644850ab`, send-bus). Image XX03, `06cb0b46…`, set CRC `56e46f04`; two links are identical. Private to the author's computer. XX02 was `4771414d…` (`73d541a2`), XX01 `cd64a0a1…` (`abeadcd8`), all with the same storage layout.
 
-- Against the base alone: 4,152 bytes of shared RAM and 2,128 bytes of flash. 3,667,308 and 1,163,056 bytes stay free.
+- Against the base alone: 4,264 bytes of shared RAM and 2,320 bytes of flash. 3,667,196 and 1,162,864 bytes stay free.
 - Read in the author's own OS image: in the normal audio path the level words and the mask are written before `ev_fx_sends`, and the two later calls that take the converter buffer come after it.
 - The same reading found the audio hold (`0x8000e578`). The first version trimmed its own trimmed levels there; the host test now covers it. Which user actions start a hold was not established.
 
 ## In the emulator (30 December 2026)
 
-Images XX01 and XX02 in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh card. Its analog voices are stubs: this shows the page and the words the OS sends to the board, not sound. Every captured screen and level word is the same in both.
+Images XX01, XX02 and XX03 in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh card. Its analog voices are stubs: this shows the page and the words the OS sends to the board, not sound. Every logged level word is the same in all three; XX03 changes only the menu row and the page.
 
 | Check | Result |
 | --- | --- |
@@ -86,6 +86,8 @@ All eight trims together add 11.5 points in XX01 and 7.6 in XX02. The dearest bl
 
 XX02 by ear, reported by the author after these readings, asked how it sounded with the trims down: "Same, no problems". They did not say which rear outputs they listened to, or name the delay and reverb.
 
+XX03, reported by the author, asked how it looks and works on their unit: "Looks good". They did not report its sound or saved trims separately.
+
 ## On a unit, stock OS (reported)
 
 hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear output gets quieter when TRACK LEVEL is turned down. The unit runs OS 1.74 (reported). Nothing was measured.
@@ -107,17 +109,17 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 
 ## Package, 30 December 2026
 
-`sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod`, SHA-256 `562488ef…`, from commit a711b7d7c. Built with `scripts/build-elemod-packages.mjs` and the author's own GCC 16.2.0 and binutils 2.47, not in the pinned Docker toolchain; the same compiler rebuilds the committed TURING, Wavefolder and Voice DAC packages byte for byte. Linked on the base it gives XX02 byte for byte, the build of the unit results above.
+`sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod`, SHA-256 `d2c79888…`, from commit e1430086c. Built with `scripts/build-elemod-packages.mjs` and the author's own GCC 16.2.0 and binutils 2.47, not in the pinned Docker toolchain; the same compiler rebuilds the committed TURING, Wavefolder and Voice DAC packages byte for byte. Linked on the base it gives XX03 byte for byte.
 
 ## Test procedure, 0.1.0-experimental, 30 December 2026
 
-`npm run test:procedure -- output-trim --package XX02.syx --no-unit`, on the image the package links (`4771414d…`). Step 1 needs a record here before it can pass, so it ran with a placeholder line that this entry replaces.
+`npm run test:procedure -- output-trim --package XX03.syx --no-unit`, on the image the package links (`06cb0b46…`). Step 1 needs a record here before it can pass, so it ran with a placeholder line that this entry replaces.
 
 | # | Step | Result |
 | --- | --- | --- |
 | 1 | Software checks | passed |
-| 2 | Beside every other module | not run: the tool covers the Octatrack only. By hand: linked with each of the 43 other OS 1.74 modules in the catalog, one at a time. 40 link. Voice DAC and Sidechain Shaper are refused, as declared. Audio In FX 0.3.2 does not fit this base, with or without Output Trim |
-| 3 | Name the build | passed: `4771414d…` |
+| 2 | Beside every other module | not run: the tool covers the Octatrack only. By hand, with XX02's package (same sites, events and storage): linked with each of the 43 other OS 1.74 modules in the catalog, one at a time. 40 link. Voice DAC and Sidechain Shaper are refused, as declared. Audio In FX 0.3.2 does not fit this base, with or without Output Trim |
+| 3 | Name the build | passed: `06cb0b46…` |
 | 4 | DSP cost model | not run: Octatrack only |
 | 5 | Emulator rehearsal | not run: scripted cases need a development base. The emulator checks above ran on this image |
 | 6, 7, 10 | Read the unit, scripted pass, put back | not run: no development link in this build |
@@ -126,4 +128,4 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 | 11 | Agent by hand | in the emulator only: the page, its limits and its keys match the README |
 | 12 | The author's own stage | reported by ear, see above; the other seven outputs, the sends, a power cycle and other modules are open |
 
-Tested on a unit: image 4771414d (package 562488ef), Analog Rytm MKII OS 1.74: audio load, and by ear with all eight trims down, as reported by hervemoussalli-ui.
+Tested on a unit: image 06cb0b46 (package d2c79888), Analog Rytm MKII OS 1.74: the menu row and page, as reported by hervemoussalli-ui. Audio load and sound: image 4771414d, with the same audio code.
