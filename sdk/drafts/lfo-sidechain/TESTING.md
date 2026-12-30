@@ -1,6 +1,6 @@
 # LFO Sidechain testing
 
-Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) on 30 December 2026. **Nothing has run on an Octatrack.** Package 264 bytes of code and data, module `2b06a392`.
+Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) on 30 December 2026. **Nothing has run on an Octatrack.** Version 0.1.0-experimental, package 264 bytes of code and data, module `2b06a392`.
 
 ## The LFO, on the stock OS with this module's code in place (no DSP cores)
 
