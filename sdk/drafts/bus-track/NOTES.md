@@ -17,6 +17,10 @@ FX1 and FX2 process the mix. Sources keep playing as normal (a copy, not a move)
 - Sends are p-lockable, scene-lockable and LFO targets. The LFO list ideally reads T1-T6.
 - No T8 send (a T8 master already gets all of T7). No pitch.
 
+**Goal (the developer, 30 December 2026):** post-FX sends. Pre-FX is a first step only because the key bus exists. If the
+base can offer a post-FX feed, that may replace phase 1. An idea to raise with the owner: PRE/POST as a choice on BUS's
+SRC SETUP page (double-tap SRC, or FUNC+SRC), for the whole bus or for each send. Not designed or priced.
+
 **Phases**
 
 1. Proof of concept, pre-FX: a DSP voice at site 5 (`dsp_track_source`) reads the key bus, scales T1-T6 and sums them
