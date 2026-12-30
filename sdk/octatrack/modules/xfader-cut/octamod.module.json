@@ -51,20 +51,20 @@
     "recorded": "2026-12-30",
     "storage": {
       "label": "ColdFire code",
-      "display": "1,432 bytes of code and data",
+      "display": "1,496 bytes of code and data",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package 1af91b0d (ABI 8): 1,386 bytes of code, 44 of data, 2 of padding, no bss. No DSP code, no battery RAM, nothing new in the project file.",
+      "conditions": "The USB package a52241c2 (ABI 8): 1,450 bytes of code, 44 of data, 2 of padding, no bss. No DSP code, no battery RAM, nothing new in the project file.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "CPU load",
-      "display": "0 at rest, 3.7 points of the frame with stars on all eight tracks",
+      "display": "0 at rest, 2.0 points of the frame with stars on all eight tracks",
       "value": null,
       "unit": "see display",
       "method": "hardware",
-      "conditions": "Measured on an MKII: 0 points of the frame interrupt with no star in the bank, 3.7 with PRE and POST stars on all eight tracks. In the emulator the dearest frame took 996 instructions (static bound 1,198, 20 % of a frame at 16 cycles each).",
+      "conditions": "Measured on an MKII: 0 points of the frame interrupt with no star in the bank, 2.0 with PRE and POST stars on all eight tracks. In the emulator the dearest frame took 531 instructions (static bound 677, 11 % of a frame at 16 cycles each).",
       "source": "evidence/cpu-price-stars.json"
     },
     "impact": {
@@ -72,7 +72,7 @@
       "cpu": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "On the unit the frame interrupt read 42.7 % without the module and 46.4 % with PRE and POST stars on all eight tracks, the CPU meter 67.7 % and 69.6 %. With no star in the bank it adds 0.0.",
+        "rationale": "On the unit the frame interrupt read 42.7 % without the module and 44.7 % with PRE and POST stars on all eight tracks, the CPU meter 67.6 % and 69.0 %. With no star in the bank it adds 0.0.",
         "source": "evidence/cpu-price-stars.json"
       },
       "dsp": {
@@ -84,7 +84,7 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "1,432 bytes of code and data and at most 52 bytes of stack; nothing new in the project file.",
+        "rationale": "1,496 bytes of code and data and at most 48 bytes of stack; nothing new in the project file.",
         "source": "TESTING.md"
       }
     },
@@ -94,37 +94,37 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-30",
-      "conditions": "B01, Part 1, stopped; base development twin 9c07f49a of base 0.8.13 (main 1addb0f05), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 21.3 % before, 21.3 % installed and used nowhere; CPU meter 34.9 % before, 35 % at rest.",
+      "conditions": "B01, Part 1, stopped; base development twin 9c07f49a of base 0.8.13 (main 1addb0f05), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 22.2 % before, 22.2 % installed and used nowhere; CPU meter 36 % before, 35.9 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.2 on its owner's MKII (development twin 9c07f49a of base 0.8.13, from RAM), 30 December 2026: the test procedure passed, a two-minute soak with a star on all eight tracks cut at every sample taken at an end and at none in between, and by ear PRE and POST cut cleanly at both ends. In ot_emu: 147 checks of the gestures, the cut, scenes, Parts and saving pass; worst frame 996 instructions (bound 1,198).",
+    "summary": "0.2.3 on its owner's MKII (development twin 9c07f49a of base 0.8.13, from RAM), 30 December 2026: the test procedure passed, a two-minute soak with a star on all eight tracks passed with 4,363 readings of the levels as set, and by ear PRE and POST each cut at their own end only. In ot_emu: 147 checks of the gestures, the cut, scenes, Parts and saving pass; worst frame 531 instructions (bound 677).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "1edce9135941c9ad9c8dd6684ce45486de2e14e8",
+    "evidenceRevision": "8c83449e501475fb14d8dc5e918c228100d12f4e",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
     "qualification": {
-      "moduleVersion": "0.2.2-experimental",
-      "sourceSha256": "e0971b5f84d22b5790506a9e2ebe9b078cdb09bbf3eda34ce9fc96a6ebfbd817",
+      "moduleVersion": "0.2.3-experimental",
+      "sourceSha256": "302f65cdc0fd074838237d9445cef9324eb1b914302859349c07c047ff2e3ce0",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 19168,
-          "maxConfiguration": 19168,
+          "worstCase": 10832,
+          "maxConfiguration": 10832,
           "maxInstances": 1,
           "budget": 96505,
           "unit": "cycles/event",
           "method": "static",
           "conditions": {
-            "parameterExtremes": "Its only values are the locks: none, MIN, MAX, MIN* and MAX* on XLV (10 slots) and XVOL (8 tracks). All 25 pairs were run on every slot in ot_emu, with either, both and neither scene muted: dearest 996 instructions a frame (MIN on A, MAX* on B, fader between the ends). The bound, 1,198, is the longest path through the assembled code with its loops at their fixed counts, priced at 16 cycles an instruction.",
+            "parameterExtremes": "Its only values are the locks: none, MIN, MAX, MIN* and MAX* on XLV (10 slots) and XVOL (8 tracks). All 25 pairs were run on every slot in ot_emu, with either, both and neither scene muted: dearest 531 instructions a frame (MAX* on A, MAX on B, fader at the A end). The bound, 677, is the longest path through the assembled code with its loops at their fixed counts, priced at 16 cycles an instruction.",
             "parameterModulation": "It reads only the scenes' stored locks, which no LFO or parameter lock writes; what moves is the crossfader. All 256 raw positions were run both ways with the dearest pair, and in the flood it moved every 5 ms between both ends and the middle.",
             "modeSwitching": "It has no modes. It goes in and out of the frame when a star comes or goes: the check for that runs in the UI tick, at most 703 instructions. The flood held STOP and PLAY, Part 2, Part 1 and both scenes muted; on the unit the soak ran 238 pattern changes with stars set.",
-            "maxLoad": "One instance serves all eight tracks, and the loops always run over every slot, so eight tracks with a star on each side is the maximum. Under a flood of 1,000 MIDI messages a second and a 250 BPM clock, with a trig on every step of eight tracks, the longest frame was 51.8 % of a frame, 50.1 % without the module. On the unit, stars on all eight tracks: longest frame 94.0 %, 92.3 % without.",
+            "maxLoad": "One instance serves all eight tracks, and the loops always run over every slot, so eight tracks with a star on each side is the maximum. Under a flood of 1,000 MIDI messages a second and a 250 BPM clock, with a trig on every step of eight tracks, the longest frame was 51.4 % of a frame, 50.2 % without the module. On the unit, stars on all eight tracks: longest frame 93.7 %, 92.0 % without.",
             "inputConditions": "Audio does not reach it: it writes levels, 18 at most, once a frame. MIDI does not either, other than through stock's crossfader and scene values."
           },
           "report": "evidence/performance.json"
@@ -135,17 +135,17 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 1432,
+            "words": 1496,
             "wordBits": 8,
-            "bytes": 1432,
+            "bytes": 1496,
             "scope": "shared"
           },
           {
             "name": "Stack in the audio frame while it runs",
             "space": "cpu-ram",
-            "words": 52,
+            "words": 48,
             "wordBits": 8,
-            "bytes": 52,
+            "bytes": 48,
             "scope": "shared"
           },
           {
@@ -158,27 +158,27 @@
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 1566,
+        "sharedBytes": 1626,
         "maxInstances": 1,
-        "totalBytes": 1566,
-        "conditions": "From the header of the USB package 1af91b0d (ABI 8): 1,386 bytes of code, 44 of data, 2 of padding, no bss. The stack is counted in unit.s: 16 saved in xc_join, 24 in xc_mix and three return addresses. The nine guarded sites are listed in manifest.py. No DSP memory and no saved data of its own: a star is a value in the Part's own scene lock.",
+        "totalBytes": 1626,
+        "conditions": "From the header of the USB package a52241c2 (ABI 8): 1,450 bytes of code, 44 of data, 2 of padding, no bss. The stack is counted in unit.s: 44 saved in xc_join and one return address. The nine guarded sites are listed in manifest.py. No DSP memory and no saved data of its own: a star is a value in the Part's own scene lock.",
         "report": "TESTING.md"
       },
-      "imageSha256": "1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05",
+      "imageSha256": "a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
         "testedOn": "2026-12-30",
         "tester": "jonathanwardle1992-beep",
-        "sourceRevision": "1edce9135941c9ad9c8dd6684ce45486de2e14e8",
-        "imageSha256": "1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05",
-        "summary": "Its owner's MKII, OS 1.40C, development twin 9c07f49a of base 0.8.13 loaded into RAM, package 1af91b0d as timed tests, 30 December 2026. The test procedure passed (314 s; 2,400 soak operations with 238 pattern changes; no crash, stall or skipped track). The same soak passed with a star on all eight tracks: cut in 50 of 50 samples at an end, 0 of 70 in between. By ear: PRE and POST cut cleanly at both ends, PRE with the tails ringing out; the knob, a scene and its copy, Part changes, parameter locks and LFOs are fine. Recorders and CUE were read from recorded waveforms.",
+        "sourceRevision": "8c83449e501475fb14d8dc5e918c228100d12f4e",
+        "imageSha256": "a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d",
+        "summary": "Its owner's MKII, OS 1.40C, development twin 9c07f49a of base 0.8.13 loaded into RAM, package a52241c2 as timed tests, 30 December 2026. The test procedure passed (317 s; 2,400 soak operations with 258 pattern changes; no crash, stall or skipped track). The soak also passed with a star on all eight tracks: 4,363 readings of the track levels with the fader standing still, all as set. By ear: a PRE and a POST track each cut at their own end only. On 0.2.2, which stores the same values and gives the same levels: by ear PRE with the tails ringing out, the knob, a scene and its copy, Part changes, parameter locks and LFOs; recorders and CUE from recorded waveforms; a project with stars saved, power cycled and opened without the module on the released base.",
         "limitations": [
           "Not run on a released base: it takes no development requests, so everything ran on that base's development twin, from RAM.",
           "The procedure's own bank held no star, so the module rested through it; the soak and the price with stars were separate runs.",
-          "Not on the unit: Part Save, project save and a power cycle with stars, scene clear, and a change between two Parts that both cut. Part and project save and reload were checked in the emulator.",
-          "Not by ear: the CUE output, a recording played back, and MAX* with MIN* on one track's XVOL.",
+          "Not on the unit: Part Save with stars, scene clear, and a change between two Parts that both cut. Part and project save and reload were checked in the emulator.",
+          "Not by ear: the CUE output and a recording played back.",
           "Not beside other modules on the unit; module:doctor's compatibility check covers the listed ones.",
           "The cost with stars was not measured under parameter locks or LFOs.",
           "Not tried on a MKI."
@@ -225,9 +225,9 @@
         "page": "AMP page, SCENE B held, encoder F",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
+        "moduleVersion": "0.2.3-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 1af91b0d installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     },
     {
@@ -242,9 +242,9 @@
         "page": "AMP page, SCENE B held, encoder F",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
+        "moduleVersion": "0.2.3-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 1af91b0d installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     },
     {
@@ -259,9 +259,9 @@
         "page": "AMP page, SCENE A held, encoder F",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
+        "moduleVersion": "0.2.3-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 1af91b0d installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     },
     {
@@ -276,9 +276,9 @@
         "page": "AMP page, SCENE B held, LEVEL",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.2-experimental",
+        "moduleVersion": "0.2.3-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 1af91b0d installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     }
   ],

@@ -1,6 +1,6 @@
 # Xfader Cut
 
-Version 0.2.2-experimental · by @jonathanwardle1992-beep · tested in an emulator and on one MKII, where its owner listened to it; not tried on a MKI.
+Version 0.2.3-experimental · by @jonathanwardle1992-beep · tested in an emulator and on one MKII, where its owner listened to it; not tried on a MKI.
 
 ## Overview
 
@@ -44,7 +44,7 @@ Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box 
 
 - OS 1.40C, over USB on the Modwerk base only: the base takes the module out of the audio frame while it rests (`ev_in_use`). There is no card-image build of it.
 - Audio tracks only.
-- While no star is set in the bank's four Parts the module rests: its code is out of the audio frame. A star that arrives without the encoders (a paste, a load) takes effect at the next UI tick, some milliseconds later.
+- While no star is set in the bank's four Parts, nor in the scenes still playing from the last one, the module rests: its code is out of the audio frame. A star that arrives without the encoders (a paste, a load) takes effect at the next UI tick, some milliseconds later.
 - A star is stored in the Part's own scene lock, so it is saved with the project. MIN* is 1. MAX* is 126 in XLV and 119 in XVOL. A project with stars opens without the module, on the base and on the official OS, and they fade like MIN and MAX.
 - Without the module the ends are not quite MIN and MAX: MIN* leaves the track at 1 of 127, very quiet but not silent, and XVOL's MAX* at 119 of 127. One click down from MIN* gives MIN; turn MAX* up until it stays at MAX.
 - MIN* on both sides plays between the ends with the module. Without it the track is almost silent over the whole fader, as with MIN on both sides on stock.
@@ -61,13 +61,13 @@ Turning past MIN or MAX with a scene held does nothing on stock; here the fourth
 
 ## Tests and measurements
 
-All of it on 0.2.2, on one MKII with a development twin of base 0.8.13 loaded into RAM (except the opening without the module), and in `ot_emu`. [TESTING.md](TESTING.md) has every run and what is still untested.
+On one MKII with a development twin of base 0.8.13 loaded into RAM (except the opening without the module), and in `ot_emu`. The last two points were tested on 0.2.2 in full and in part again on 0.2.3, which differs only in how the audio frame computes the same levels. [TESTING.md](TESTING.md) has every run and what is still untested.
 
-- The test procedure passed on the unit, and so did a two-minute soak with a star on all eight tracks: every sample at an end was cut, none in between.
-- Cost on the unit: nothing while no star is set; 3.7 points of the frame interrupt with PRE and POST stars on all eight tracks.
-- Worst case: at most 1,198 instructions in one audio frame, priced at 19,168 of the frame's 96,505 cycles; the dearest one measured in the emulator took 996.
-- Memory: 1,432 bytes of code and data. Nothing new in the project file.
-- Saved, power cycled and opened without the module on the unit's released base 0.8.13: the stars came back unchanged and faded; with the module loaded again they cut.
+- The test procedure passed on the unit, and so did a two-minute soak with a star on all eight tracks: 4,363 readings of the levels with the fader standing still, all as set.
+- Cost on the unit: nothing while no star is set; 2.0 points of the frame interrupt and 1.4 of the CPU meter with PRE and POST stars on all eight tracks.
+- Worst case: at most 677 instructions in one audio frame, priced at 10,832 of the frame's 96,505 cycles; the dearest one measured in the emulator took 531.
+- Memory: 1,496 bytes of code and data. Nothing new in the project file.
+- Saved, power cycled and opened without the module on the unit's released base 0.8.13 (0.2.2): the stars came back unchanged and faded; with the module loaded again they cut.
 - Heard by its owner: clean cuts at both ends, PRE with tails ringing out, POST with tails cut.
 
 ## Authorship and licences

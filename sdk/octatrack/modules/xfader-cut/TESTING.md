@@ -2,15 +2,39 @@
 
 What ran, on which build, and what it showed. Emulator and hardware results are kept apart; "not tested" means exactly that.
 
-Three builds are named here:
+Four builds are named here:
 
 - 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes.
 - 0.2.1: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes. The cut's rules are the same, and it rests while no star is set.
-- 0.2.2, this folder: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars. On a unit it has passed the test procedure and had one listening test, of PRE and POST together (both below); the other results from a unit are from earlier versions.
+- 0.2.2: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars.
+- 0.2.3, this folder: SHA-256 `a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d`, 1,496 bytes. Only the code in the audio frame changed, to do the same for less; the gestures, the stored values, the text and the knob are 0.2.2's code. What was repeated on it is under "0.2.3 against 0.2.2". Results further down name the version they were taken on.
 
 ## Host
 
 `python3 -B verify.py` passes, `unit.s` assembled: the nine guarded stock sites, the one hook, the constants and the symbols. `npm run module:doctor -- xfader-cut`: the experimental lines are green, the compatibility check beside every other active module included.
+
+## 0.2.3 against 0.2.2 (30 December 2026)
+
+**Same results, host.** The audio frame's routine of both versions, assembled, was run in a small ColdFire interpreter on the same memory: 98,400 cases over all 25 pairs of lock values on every slot, random mixes of stars, plain values and values no version stores, all 128 fader positions, each of the three states the routine keeps, scenes muted or not, both frame halves. Every byte written, every register handed back and the kept state were the same. Eleven mistakes put into the new code on purpose were all found.
+
+**Same behaviour, emulator** (`ot_emu`, development twin 9c07f49a). Every check below was run again on 0.2.3 and passes: POST 26, PRE 25, resting 19, saving 5 and 6, scenes and Parts 66.
+
+**On the unit**, the same MKII and twin as below, timed RAM tests, nothing kept:
+
+- **The test procedure**, 317 s, bank B empty: steps 1 to 4 and 6 to 10 pass; step 5 was left out (`--no-emulator`). Step 7: no crash, stall or skipped track, 12 of 12 Part switches ran their effects, DSP peaks 416 and 503 per mille. Step 8: 2,400 operations in 122 s, 258 pattern changes, passed (seed 723495413). Step 9, no star: 0.0 points of the frame interrupt, -0.1 of the CPU meter.
+- **Cost with stars**, both versions one after the other on the bank described under "A stress test and the cost with stars set", three readings of 8 s a state, the fader between the ends. Each figure for 0.2.3 was read twice, with the same result:
+
+| Version | Frame interrupt | CPU meter |
+|---|---|---|
+| 0.2.2 | 42.7 % to 46.4 %, +3.7 | +2.0 |
+| 0.2.3 | 42.7 % to 44.7 %, **+2.0** | +1.4 |
+
+- **No star in the bank**, trigs on all eight tracks: 0.0 for both. One case is not at rest: play a pattern whose scenes have stars, then start one without a single trig in another bank. Stock goes on with the scenes that played before, so their stars play on and the module works: +1.3 with 0.2.2, +0.8 with 0.2.3.
+- **The soak with a star on every track** (seed 578402966, 238 pattern changes), twice with 0.2.3 and once with 0.2.2: passed, no crash, stall, loader error or skipped render. In the first run the levels were read about once a second, apart from the fader, and 3 of 119 did not match it; so the second run read them more strictly. There the eight track levels (XLV) were read 4,407 times together with the fader and the locks: of 4,363 readings in which the fader stood still, none was wrong (651 at the A end, 1,092 at the B end, 2,620 in between). In the run of 0.2.2 two of 4,436 did not match, each with the cut of the opposite end; the values are read one after the other, so a scene or fader move in between can do that.
+- **By ear**, by its owner: T1 with XLV MAX* on A and MIN* on B is cut only at the B end, T2 with XVOL MIN* on A and MAX* on B only at the A end ("both cut").
+- Bank B was put back afterwards; it differs from a copy made before in one flag byte at its end.
+
+Not repeated on 0.2.3: the recorders and CUE, opening a project without the module, and the owner's listening to Part changes, parameter locks and LFOs. The stored values are the same.
 
 ## Emulator (29 December 2026, not hardware evidence)
 
@@ -92,7 +116,7 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 ## The test procedure on the unit (30 December 2026)
 
-**0.2.2, this folder's package** (`1af91b0d…`), run the same way as 0.2.1 below, on the same MKII, twin and empty bank, 314 s:
+**0.2.2** (`1af91b0d…`), run the same way as 0.2.1 below, on the same MKII, twin and empty bank, 314 s:
 
 - Steps 1, 3, 4 and 6 to 10 pass. Steps 2 and 5 as below.
 - Step 7: no crash, stall or skipped track; 12 of 12 Part switches ran their effects; with everything at once the DSPs peaked at 418 and 504 per mille.
@@ -138,25 +162,25 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 ## Worst case, flood and memory (30 December 2026, emulator, not hardware evidence)
 
-0.2.2 (`1af91b0d…`) in `ot_emu` on development twin 9c07f49a. `npm run perf:audit -- check evidence/performance.json --stamp`:
+0.2.3 (`a52241c2…`) in `ot_emu` on development twin 9c07f49a. `npm run perf:audit -- check evidence/performance.json --stamp`:
 
 ```
-✓ record          coldfire record for xfader-cut@0.2.2-experimental
-✓ cycles          worst event 15936 of 96505 cycles (17%)
-✓ stock benchmark under the same flood the longest frame interrupt grows by 6.1 us (1.7% of the 362.8 us frame) and idle time falls by 1.5 points vs stock
+✓ record          coldfire record for xfader-cut@0.2.3-experimental
+✓ cycles          worst event 8496 of 96505 cycles (9%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by 4.4 us (1.2% of the 362.8 us frame) and idle time falls by 0.6 points vs stock
 ✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
 ```
 
-- **Bound:** 1,198 instructions in one audio frame, the longest path through the assembled `unit.s` with every loop at its fixed count (10 XLV slots, 8 XVOL slots, 8 passes looking for a star). At 16 cycles an instruction that is 19,168 of the 96,505 cycles in a frame. These are instructions priced by a rule of thumb, not chip time.
-- **Measured:** the instructions between the jump at 0x4000cf40 and the return to 0x4000cf4a, over 16,834 frames: all 25 pairs of lock values on every slot, scenes muted and not, 8 fader positions, then all 256 with the dearest pair. Dearest 996.
+- **Bound:** 677 instructions (1,198 on 0.2.2) in one audio frame, the longest path through the assembled `unit.s` with every loop at its fixed count (10 XLV slots, 8 XVOL slots, 8 passes looking for a star). At 16 cycles an instruction that is 10,832 of the 96,505 cycles in a frame. These are instructions priced by a rule of thumb, not chip time.
+- **Measured:** the instructions between the jump at 0x4000cf40 and the return to 0x4000cf4a, over 16,835 frames: all 25 pairs of lock values on every slot, scenes muted and not, 8 fader positions, then all 256 with the dearest pair. Dearest 531 (996 on 0.2.2): MAX* on A and MAX on B, the fader at the A end. With a star on every slot between the ends it takes 248.
 - **Outside the frame:** the check for stars in the UI tick, at most 703 instructions; one encoder click, at most 55.
-- **Flood:** 15 s without the module and with it, the same input: 15,002 three-byte messages, 1,500 clock bytes, eight tracks with a trig on every step, a star in every volume lock of the bank, the crossfader moving every 5 ms, STOP with a note held, PLAY, two Part changes, scenes muted. Longest frame 50.1 % and 51.8 %, mean 27.3 % and 28.7 % (the base's `guard`). No message lost, no frame skipped, no stall. evidence/performance.json has the method.
-- With the DSPs running, three interrupts of the system's own land between those two addresses in every frame (3,284 instructions); traced one by one, they are not the module's and are not counted above.
-- **Memory:** 1,432 bytes of code and data (1,386, 44 and 2 of padding), no bss, at most 52 bytes of stack in the frame, 82 bytes of stock code replaced at nine sites.
+- **Flood:** 15 s without the module and with it, the same input: 15,002 three-byte messages, 1,500 clock bytes, eight tracks with a trig on every step, a star in every volume lock of the bank, the crossfader moving every 5 ms, STOP with a note held, PLAY, two Part changes, scenes muted. Longest frame 50.2 % and 51.4 %, mean 27.3 % and 27.8 % (the base's `guard`). No message lost, no frame skipped, no stall. evidence/performance.json has the method.
+- On 0.2.2, with the DSPs running, three interrupts of the system's own land between those two addresses in every frame (3,284 instructions); traced one by one, they are not the module's and are not counted above.
+- **Memory:** 1,496 bytes of code and data (1,450, 44 and 2 of padding), no bss, at most 48 bytes of stack in the frame, 82 bytes of stock code replaced at nine sites.
 
 ## Screens (30 December 2026)
 
-Four captures from `ot_emu` with the package running, read from the LCD plane with the SCENE key held (media/capture.json): XVOL MIN, MIN* and MAX*, and XLV MIN*. The lock in memory was 0, 1, 119 and 1.
+Four captures from `ot_emu` with the package running, read from the LCD plane with the SCENE key held (media/capture.json): XVOL MIN, MIN* and MAX*, and XLV MIN*. The lock in memory was 0, 1, 119 and 1. Taken again with 0.2.3: the same four files, byte for byte.
 
 ## A project with stars, opened without the module (30 December 2026)
 

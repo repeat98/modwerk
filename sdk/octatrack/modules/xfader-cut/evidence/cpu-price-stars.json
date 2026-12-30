@@ -1,7 +1,7 @@
 {
   "about": "device:price's reading with the module in use: a star on every track in scenes A and B. evidence/cpu-price.json holds the reading at rest, which is what the tool's price means.",
   "module": "xfader-cut",
-  "version": "0.2.2-experimental",
+  "version": "0.2.3-experimental",
   "base": "development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C",
   "scene": "B01, Part 1, stopped, trigs on all 8 tracks, a star on every track in scenes A and B",
   "inputs": {
@@ -10,60 +10,60 @@
   "seconds": 8,
   "readings": 3,
   "slot": "T1",
-  "measuredAt": "2026-12-30T03:26:50.838Z",
+  "measuredAt": "2026-12-30T16:12:21.686Z",
   "result": {
     "id": "xfader-cut",
-    "version": "0.2.2-experimental",
-    "packageSha256": "1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05",
+    "version": "0.2.3-experimental",
+    "packageSha256": "a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d",
     "before": {
       "frame": 42.7,
-      "frameMax": 92.3,
-      "frames": 67751,
+      "frameMax": 92,
+      "frames": 67750,
       "skipped": 0,
-      "cpu": 67.7,
-      "dsp1to4": 41.4,
-      "dsp5to8": 47.9,
+      "cpu": 67.6,
+      "dsp1to4": 34.3,
+      "dsp5to8": 43.4,
       "dsp1to4Peak": 41.3,
-      "dsp5to8Peak": 50.3,
-      "readings": 3,
-      "spread": {
-        "frame": 0.1,
-        "cpu": 0.1,
-        "dsp1to4": 6,
-        "dsp5to8": 2.8,
-        "frameMax": 2.3,
-        "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.4
-      }
-    },
-    "atRest": {
-      "frame": 46.4,
-      "frameMax": 94,
-      "frames": 67697,
-      "skipped": 0,
-      "cpu": 69.6,
-      "dsp1to4": 39.5,
-      "dsp5to8": 49.1,
-      "dsp1to4Peak": 41.3,
-      "dsp5to8Peak": 49.3,
+      "dsp5to8Peak": 49.9,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.1,
-        "dsp1to4": 2.5,
-        "dsp5to8": 0,
-        "frameMax": 0.7,
-        "dsp1to4Peak": 0,
+        "cpu": 0.3,
+        "dsp1to4": 5.6,
+        "dsp5to8": 3.9,
+        "frameMax": 1.1,
+        "dsp1to4Peak": 0.6,
         "dsp5to8Peak": 0.1
       }
     },
+    "atRest": {
+      "frame": 44.7,
+      "frameMax": 93.7,
+      "frames": 67856,
+      "skipped": 0,
+      "cpu": 69,
+      "dsp1to4": 35.4,
+      "dsp5to8": 46.2,
+      "dsp1to4Peak": 41.3,
+      "dsp5to8Peak": 50.1,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.5,
+        "dsp1to4": 4.7,
+        "dsp5to8": 9.7,
+        "frameMax": 1.5,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.2
+      }
+    },
     "atRestAdds": {
-      "frame": 3.7,
-      "cpu": 1.9,
-      "dsp1to4": -1.9,
-      "dsp5to8": 1.2,
+      "frame": 2,
+      "cpu": 1.4,
+      "dsp1to4": 1.1,
+      "dsp5to8": 2.8,
       "dsp1to4Peak": 0,
-      "dsp5to8Peak": -1
+      "dsp5to8Peak": 0.2
     },
     "rolledBack": true
   }

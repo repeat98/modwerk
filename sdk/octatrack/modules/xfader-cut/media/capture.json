@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "captured": "2026-12-30",
   "moduleId": "xfader-cut",
-  "moduleVersion": "0.2.2-experimental",
+  "moduleVersion": "0.2.3-experimental",
   "firmware": "1.40C",
   "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-  "packageSha256": "1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05",
+  "packageSha256": "a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d",
   "emulatorSha256": "6920f2385726304a11a699d709d0565afcae8e0a8d5a5ef88546b805d28f1aa7",
   "cardSha256": "5a807e74754f7ef610fee2a7605d7cadec6f30cdf59338c8e180a54c3268af7c",
-  "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 1af91b0d installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited.",
+  "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited.",
   "palette": {
     "on": [
       240,
