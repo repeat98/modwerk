@@ -158,11 +158,31 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 Four captures from `ot_emu` with the package running, read from the LCD plane with the SCENE key held (media/capture.json): XVOL MIN, MIN* and MAX*, and XLV MIN*. The lock in memory was 0, 1, 119 and 1.
 
+## A project with stars, opened without the module (30 December 2026)
+
+**In the emulator** (`ot_emu`, DSPs running). Set by hand with 0.2.2 running: XLV on T1 and XVOL on T2, MAX* on A and MIN* on B. SAVE PROJECT, then the same card opened on two images without the module, development twin 9c07f49a and the official OS 1.40C. On both:
+
+- the project opens and the locks are the ones saved (126, 1, 119, 1); every track's own XVOL is 127;
+- both volumes fade over all 128 positions with no cut: XLV from 1 to 126, XVOL from 1 to 119. Plain MIN and MAX, set by hand on the same tracks, run from 0 to 127;
+- some readings of XVOL's word caught it while stock was writing it (127, the track's own value, in one of the two halves). It happens on both images, at no particular position.
+
+**On the MKII**, a project saved with 0.2.2 (`1af91b0d…`) running on development twin 9c07f49a: T1 XLV MAX* on A and MIN* on B, T2 XVOL MIN* on A and MAX* on B.
+
+- The saved bank on the card holds all four Parts as they were in memory, byte for byte.
+- After a power cycle, on the flashed released base 0.8.13 (`027aa40c…`) with 37 other modules and without this one, the project opens and both tracks fade, by ear.
+- Read again on the twin after that: all four Parts unchanged, 0 of 25,288 bytes differ.
+- With 0.2.2 loaded again, T1 is cut only at the B end and T2 only at the A end, by ear.
+
+This is the second run. In the first, both tracks faded too, but T2's MAX* in scene 2 was then found as MAX (119 had become 127), with two of T2's SRC setup values. The saved file was intact, so the change came after the save. With the unit's own base, module set and project in the emulator, opening, playing, the crossfader, the pages, holding the scenes and mutes left the star alone; turning encoder F up with SCENE B held changes it in the same way, and with this module running one click down does too. A turn of the encoder is the likely cause, not a proven one. The second run started from the same file (RELOAD PROJECT).
+
+Not run on the unit: the official OS.
+
 ## Not tested
 
+- On the unit: a project with stars opened on the official OS (emulator only).
+
 - The cost with stars under parameter locks or LFOs.
-- A flashed released base (the procedure and the soak ran on its development twin).
-- By ear: MAX* and MIN* together on one track's XVOL; POST on its own since 0.1.0.
+- This module running on a flashed released base (the procedure and the soak ran on its development twin).
 - On the unit: a cut across a Part change, scene clear, and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
 - By ear: the CUE output and a recording played back.
 - A MKI.

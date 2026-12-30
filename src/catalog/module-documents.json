@@ -29049,7 +29049,7 @@
         "limitations": [
           "USB only: it needs the Modwerk base, so there is no card-image build.",
           "The inputs AB and CD keep stock's MIN and MAX.",
-          "Without the module, MIN* and MAX* fade like MIN and MAX.",
+          "Without the module, MIN* and MAX* fade like MIN and MAX, but MIN* is then very quiet, not silent.",
           "The CUE output and a recorder set to the track take the sound before XLV, as on stock: only an XVOL star cuts there."
         ]
       },
