@@ -1,6 +1,6 @@
 # Output Trim testing
 
-Version 0.1.0-experimental. Two builds: XX01, which the author flashed, and XX02, this source, whose audio loops are lighter (`src/mix.s`). XX02 has not run on a unit.
+Version 0.1.0-experimental. Two builds: XX01, which the author flashed, and XX02, this source, whose audio loops are lighter (`src/mix.s`). The author flashed both. The manifest's `sourceSha256` names XX02's source: `cat label.s main.c mix.s trim.h | shasum -a 256` in `src/`.
 
 It ran in an emulator and, as reported by the author, on their unit. No sound was measured.
 
@@ -69,17 +69,20 @@ Their report: it works as they wanted; the sound is exactly the same; no clicks,
 
 They did not report separately on the other seven outputs, the delay and reverb, or a power cycle.
 
-## Audio load on a unit: XX01 only (30 December 2026)
+## Audio load on a unit (30 December 2026)
 
-The same unit and image XX01, read over USB with the base's `load` request, 30 s a reading in half-second windows. One busy pattern playing throughout; the author set the trims.
+The same unit, read over USB with the base's `load` request, 30 s a reading in half-second windows. One busy pattern playing throughout; the author set the trims.
 
-| Trims | Mean | Dearest window | Dearest block |
-| --- | --- | --- | --- |
-| all at 0.0 | 73.1 % | 75.1 % | 87.1 % |
-| all at -12.0 | 84.5 % | 86.9 % | 98.8 % |
-| all at 0.0 again | 72.9 % | 75.0 % | 85.5 % |
+| Image | Trims | Mean | Dearest window | Dearest block |
+| --- | --- | --- | --- | --- |
+| XX01 | all at 0.0 | 73.1 % | 75.1 % | 87.1 % |
+| XX01 | all at -12.0 | 84.5 % | 86.9 % | 98.8 % |
+| XX01 | all at 0.0 again | 72.9 % | 75.0 % | 85.5 % |
+| XX02 | all at 0.0 | 72.8 % | 75.0 % | 85.9 % |
+| XX02 | all at -12.0 | 80.4 % | 82.2 % | 93.3 % |
+| XX02 | all at 0.0 again | 72.8 % | 74.7 % | 87.5 % |
 
-So XX01 added 11.5 points with all eight trims on, and left almost nothing in the dearest block. XX02 was written for that and is not measured.
+All eight trims together add 11.5 points in XX01 and 7.6 in XX02. The dearest block since XX02's start, between readings included, was 93.7 %. One to seven trims were not measured.
 
 ## On a unit, stock OS (reported)
 
@@ -98,4 +101,5 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 - Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
 - Project save and reload, and changing projects.
-- XX02 on a unit, its audio load above all, and beside other modules.
+- XX02's sound, which was not reported separately from XX01's.
+- Beside other modules.
