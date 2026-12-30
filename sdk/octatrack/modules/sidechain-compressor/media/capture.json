@@ -1,15 +1,15 @@
 {
  "firmware": "1.40C",
- "moduleVersion": "0.2.3-experimental",
+ "moduleVersion": "0.2.4-experimental",
  "hardware": true,
  "model": "MKI",
- "capturedOn": "2026-12-18",
+ "capturedOn": "2026-12-29",
  "capturedBy": "Zac-Kyoti",
- "imageSha256": "f2d3315308520712032268bc6fc7d272867c3b8c3555035ef199cf7069e920d5",
- "baseIdentity": "e582376f6d4c9ad5c42370433bb35989c04f28eab81b58d236d0acec7024a480",
- "packageSha256": "7c61a3cf7127d15c336ab822e5e4ded4fa7a16ebb67604d65dce133f872274ad",
- "sourceRevision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
- "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin (MAIN f2d33153) of the Modwerk base built from this branch at 35c59521b, carrying its Sidechain controller row, without --sample-editor, RAM-booted beside the flashed release base 0.8.7; imageSha256 is that twin's MAIN image) with the development session's png step on 18 December 2026, with this version's package 7c61a3cf in a trial on the author's project (bank A, Part 1, stopped). The package's source is 9d3d5b2's code; 2fdce9c changes only manifest.py's link reference, and its rebuild gives the same package bytes. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Navigation over the development session: pick:T1:FX1:COMPRESSOR; T1, FUNC + FX1; encoder C to T2; NO, FX1. The selection and KEY pictures are byte-identical to the 12 December captures (untrimmed sc_cf); the main page differs only in one row of the LEV bar (T1's level in the project).",
+ "imageSha256": "bb38118fbcc94c47b14d85061e0ba3133d8e081782d68dfedd50ffb40edff6c9",
+ "baseIdentity": "c8d0cbed543b0d3e2eadb483f426185e6dfbf33ea7fc52944e22dd0c409e46c0",
+ "packageSha256": "f39d2adfe75c6a01d419d40568de278eb52632895dc30239d5508b38545b5f68",
+ "sourceRevision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
+ "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C) on 29 December 2026: a development twin (MAIN bb38118f) of the Modwerk base built from this branch at 5d44d11d3 with its Sidechain controller row (key_first_turn), RAM-booted beside the flashed base 369c74e1, this version's package f39d2adf in a trial (rolled back) on the author's project, bank A, Part 1. 256x128, the LCD at scale 2, not edited. Steps: pick:T1:FX1:COMPRESSOR (stock's page-2 values, KEY 127, drawn OFF); T1, FUNC + FX1; encoder C one detent (KEY's first turn: T1, KGN 64, KWID OFF); NO, FX1.",
  "palette": {
   "on": [
    255,
@@ -25,24 +25,24 @@
  "images": [
   {
    "path": "ot-compressor-selection.png",
-   "sha256": "41b71cbbdf44d02302e8c493a5644e7e94fa9008f50773214b1158430a66b4c0",
+   "sha256": "b29a0c6595b9f36cd51663c6557a255ce40af11588e975d7207754073fae475d",
    "scale": 2,
    "page": "FX1 SETUP",
-   "state": "Actual Octatrack MKI EFFECT 1 SETUP chooser with COMPRESSOR selected: RMS, the MON switch at OFF, the KEY switch at OFF, KGN, KBAS and KWID with its link clip. T1, FUNC + FX1 with COMPRESSOR picked on T1 FX1."
+   "state": "Actual Octatrack MKI EFFECT 1 SETUP chooser with COMPRESSOR selected, straight after the pick with stock's page-2 values: RMS, the MON switch at OFF (stock's hidden MON 1 reads OFF), the KEY switch at OFF (stock's KEY 127), KGN, KBAS and KWID with its link clip. T1, FUNC + FX1 with COMPRESSOR picked on T1 FX1."
   },
   {
    "path": "ot-compressor-main.png",
-   "sha256": "dccb97cfd891d89efacafaf2a737823e65c37e03425e00cba3e9b3b629cb825f",
+   "sha256": "3b9f51a1e54cb37e08c9e3fb7365b967673cf9dad78451eb5f171598b83f0ad1",
    "scale": 2,
    "page": "FX1 main",
    "state": "Actual Octatrack MKI COMPRESSOR FX1 main page showing the six retained stock compression controls. NO, then FX1."
   },
   {
    "path": "ot-sidechain-key-selected.png",
-   "sha256": "dd4f844a1aba702ca73574d861b5592859dbf04d8e1df0d5ba5805552e3ed5b7",
+   "sha256": "b5fef201805aceba89b770a036ba96106db2dd81d2447b52540be327ffe62fe6",
    "scale": 2,
    "page": "FX1 SETUP",
-   "state": "Actual Octatrack MKI COMPRESSOR EFFECT 1 SETUP showing the KEY switch at T2 beside the MON switch at OFF, KGN, KBAS and KWID. Encoder C turned to T2 (page-2 bytes 00 02 02 40 00 7f)."
+   "state": "Actual Octatrack MKI COMPRESSOR EFFECT 1 SETUP after KEY's first turn: the KEY switch at T1 beside the MON switch at OFF, KGN, KBAS and KWID. Encoder C one detent from stock's KEY 127 (page-2 bytes 00 01 01 40 00 7f: KGN centred and KWID OFF, written by the first turn)."
   }
  ]
 }
