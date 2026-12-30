@@ -178,8 +178,9 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
             for (n = 0; n < 4; n++)
                 send[slot * 4 + n] = 0;
         if (!(mask >> off_bit[p] & 1) && (wl | wr)) {   // on the main bus in stock's routing
-            // Slots 5 and 6 read 0.85 dB hot against their share of MAIN (rytm-mods-src, compressor-hardware.md).
-            int g = slot == 5 || slot == 6 ? 10246 : OT_PAN, l = (int)((unsigned)g * wl / (wl + wr));
+            // Two slots read hot against their share of MAIN: 5 by 0.85 dB (rytm-mods-src, compressor-hardware.md), 6 by
+            // 0.53 dB (Voice DAC compared both paths over USB; the older note's 0.85 left it low).
+            int g = slot == 5 ? 10246 : slot == 6 ? 10631 : OT_PAN, l = (int)((unsigned)g * wl / (wl + wr));
             mix[slot * 2] = -(l << 16);    // PRE is inverted against the analog bus
             mix[slot * 2 + 1] = -((g - l) << 16);
         } else

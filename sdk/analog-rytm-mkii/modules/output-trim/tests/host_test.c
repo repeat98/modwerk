@@ -12,6 +12,8 @@
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 
+// A slot's share of MAIN: two read hot, by 0.85 and 0.53 dB.
+#define MAIN_SHARE(slot) (11300 / 32768.0 * pow(10, ((slot) == 5 ? -0.85 : (slot) == 6 ? -0.53 : 0) / 20))
 static const int32_t slots[8] = { 0, 3, 1, 4, 6, 5, 7, 2 };
 static const uint8_t off_bit[8] = { 3, 2, 1, 0, 4, 5, 6, 7 };
 static int32_t rx[32 * 12], pre[32 * 16], gain[32], clean[8][32];
@@ -79,7 +81,7 @@ static double worst(uint8_t stock_off)
     for (n = 0; n < 32; n++) {
         double dl = 0, rr = 0, ml = 0, mr = 0;
         for (p = 0; p < 8; p++) {
-            double x = clean[p][n], c = (slots[p] == 5 || slots[p] == 6 ? 10246 : 11300) / 32768.0;
+            double x = clean[p][n], c = MAIN_SHARE(slots[p]);
             e = fmax(e, fabs(rx[n * 12 + 2 + slots[p]] - x) / 2147483648.0);
             dl += x * gain[slots[p] * 2] / 2147483648.0;
             rr += x * gain[16 + slots[p] * 2 + 1] / 2147483648.0;
@@ -146,7 +148,7 @@ int main(void)
         block(0.98, 0);
         for (n = 0; n < 32; n++) {
             double m = 0;
-            for (p = 0; p < 8; p++) m += clean[p][n] / 2147483648.0 * (slots[p] == 5 || slots[p] == 6 ? 10246 : 11300) / 32768.0 * 2 / 3;
+            for (p = 0; p < 8; p++) m += clean[p][n] / 2147483648.0 * MAIN_SHARE(slots[p]) * 2 / 3;
             m = m > 1 ? 1 : m < -1 ? -1 : m;
             CHECK(fabs(s24(pre[n * 16]) / 8388608.0 + m) < 2e-3, "loud: %g for %g", -s24(pre[n * 16]) / 8388608.0, m);
         }
