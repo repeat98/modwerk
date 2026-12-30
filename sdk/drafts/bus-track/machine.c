@@ -2,7 +2,8 @@
 /* BUS as a track machine: one row of the base's machine chooser (ot_machines), T7 only, and its two pages.
  *
  * The sends are T7's AMP slots, which the DSP reads by itself with locks, LFOs and scenes applied (NOTES.md), so
- * nothing here runs per frame but the silent source below. The sound is engine.asm's, once the base carries it. */
+ * only two small things run per frame: the silent source, and keeping T2's and T3's sends after STOP. The sound is
+ * post.asm's, once the base carries it. */
 #include <stdint.h>
 #include "bus_part.h"
 #include "../../machines/octatrack/include/modwerk_events.h"
@@ -20,6 +21,7 @@
 #define FLEX_DEFAULTS 0x400d320cu           /* stock's 12 */
 #define FLEX_PAGE 0x400d3176u
 #define AMP_PAGE 0x400d3950u
+#define RELEASED 0x8000184au                /* one bit a track: its voice is in release */
 #define PAGE_ENTRY 0x38u                    /* stock's page tables point this far into a descriptor */
 #define LOAD_TRACK ((void (*)(unsigned, unsigned, unsigned))0x40001f18u) /* Part to live values: bank, Part, track */
 #define SILENT ((int (*)(unsigned, unsigned, unsigned, unsigned))0x400047f0u)
@@ -53,7 +55,7 @@ unsigned bus_track_assign(volatile uint8_t *part, unsigned track, unsigned on)
 void bus_track_leave(unsigned track) { give_back(current_part(), track); }
 
 /* Stock's Part check (project load, battery restore) writes 127 over AMP F, whatever it held: on BUS that is T6's send,
- * wide open. Keep it across the check. A check that runs before this module is back still does it (NOTES.md). */
+ * wide open. Keep it across the check. A check that ran before this module was back: bus_track_tick. */
 int bus_track_validate(uint8_t *part, int (*next)(uint8_t *part))
 {
     unsigned bus = bus_owns(part, BUS_TRACK), at = PART_AMP(BUS_TRACK) + BUS_SENDS - 1u;
@@ -106,6 +108,26 @@ uint32_t bus_track_amp_page(unsigned track, uint32_t stock)
 /* T7's own sample never plays: stock's silent source, until the DSP engine replaces it. */
 int bus_track_render(unsigned track, unsigned ping, unsigned start, unsigned end) { return SILENT(track, ping, start, end); }
 
+/* ev_audio_frame_prepare. On STOP stock marks every voice released, and from then until the track's next trig it writes
+ * HOLD 0 and RELEASE 24 over AMP B and C on every frame (0x4000d0ba), whatever plays. On BUS those are T2's and T3's
+ * sends, and T7 need not have a trig at all. BUS has no voice to release, so its mark goes before stock reads it. */
+void bus_track_frame(void)
+{
+    if ((U8(RELEASED) & (1u << BUS_TRACK)) && bus_owns(current_part(), BUS_TRACK)) U8(RELEASED) &= (uint8_t)~(1u << BUS_TRACK);
+}
+
+/* Every UI tick, on the main side: T6's send put back once after a start (bus_keep_f), for the bank's four Parts. */
+void bus_track_tick(void)
+{
+    static uint16_t seen; /* one bit a bank since the module started */
+    unsigned bank = U8(BANK_INDEX) & 15u, now = U8(PART_INDEX) & 3u, first = !(seen >> bank & 1u);
+    for (unsigned p = first ? 0u : now; p < (first ? 4u : now + 1u); ++p) {
+        volatile uint8_t *part = AT(U32(BANK) + PART_OFF + p * PART_STRIDE);
+        if (bus_keep_f(part, copy_of(part), BUS_TRACK, first)) reload(part, BUS_TRACK);
+    }
+    seen |= (uint16_t)(1u << bank);
+}
+
 const struct modwerk_machine_setup bus_track_machine = {
     .machine = {
         .abi = MODWERK_MACHINE_ABI,
@@ -116,6 +138,7 @@ const struct modwerk_machine_setup bus_track_machine = {
         .admit_track = bus_track_admit,
         .track_page = bus_track_page,
         .render = bus_track_render,
+        .ui_tick = bus_track_tick,
         .leave = bus_track_leave,
         .validate = bus_track_validate,
     },

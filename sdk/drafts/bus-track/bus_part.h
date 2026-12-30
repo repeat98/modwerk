@@ -13,6 +13,7 @@
 #define PART_TYPE(t) (0x22u + (t))         /* the machine type; FLEX is 1 */
 #define PART_SRC(t, slot) (((slot) < 6u ? 0x2au : 0x1dau) + 30u * (t) + 6u + (slot) % 6u) /* FLEX slots 0-11 */
 #define PART_SIG(t) (60u + 30u * (t))      /* the base's signature bytes */
+#define PART_F_COPY(t) (PART_SIG(t) + 3u)  /* T6's send again: stock's Part check opens AMP F, and leaves this alone */
 #define PART_AMP(t) (0x11au + 24u * (t) + 6u) /* AMP A-F */
 
 typedef volatile uint8_t BusPart;
@@ -39,6 +40,7 @@ static inline void bus_take(BusPart *part, BusPart *copy, unsigned t, const vola
     }
     static const uint8_t sig[3] = { 'B', 'T', 1 };
     for (unsigned i = 0; i < 3u; ++i) part[PART_SIG(t) + i] = copy[PART_SIG(t) + i] = sig[i];
+    part[PART_F_COPY(t)] = copy[PART_F_COPY(t)] = 0;
 }
 
 /* The track leaves BUS: its AMP values back, FLEX's defaults back, the signature gone. 0 when it was not BUS. */
@@ -49,7 +51,22 @@ static inline unsigned bus_give_back(BusPart *part, BusPart *copy, unsigned t, c
     for (unsigned i = 0; i < BUS_SENDS; ++i)
         part[PART_AMP(t) + i] = copy[PART_AMP(t) + i] = part[PART_SRC(t, bus_keep_slot(i))];
     for (unsigned k = 0; k < 12u; ++k) part[PART_SRC(t, k)] = copy[PART_SRC(t, k)] = flex[k];
-    for (unsigned i = 0; i < 3u; ++i) part[PART_SIG(t) + i] = copy[PART_SIG(t) + i] = 0;
+    for (unsigned i = 0; i < 4u; ++i) part[PART_SIG(t) + i] = copy[PART_SIG(t) + i] = 0; /* the copy of F too */
     return 1;
+}
+
+/* T6's send and its second copy. Stock's check, run at power-up before this module is back, leaves F at 127: the first
+ * time this module sees a Part (`first`), a 127 there gives way to the copy. After that the copy follows F.
+ * 1 when F changed and the live value needs loading. */
+static inline unsigned bus_keep_f(BusPart *part, BusPart *copy, unsigned t, unsigned first)
+{
+    unsigned f = PART_AMP(t) + BUS_SENDS - 1u, at = PART_F_COPY(t);
+    if (!bus_owns(part, t) || part[f] == part[at]) return 0;
+    if (first && part[f] == 127u) {
+        part[f] = copy[f] = part[at] & 0x7fu;
+        return 1;
+    }
+    part[at] = copy[at] = part[f];
+    return 0;
 }
 #endif

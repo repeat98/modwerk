@@ -97,7 +97,10 @@ interpreter only. Where it hooks in and its memory are proposals the owner has n
 - **In the chain** it must run before MON, so a listener's key never reaches the bus. It keeps to the registers the design
   allows.
 
-**Not seen:** the chain itself, calls that overlap on the two cores (the test interleaves whole calls), and a unit.
+**Heard in the emulator** (stock OS, both DSP cores running, the mixer placed by the test with a private stub at each site):
+T7 matches the sum of the six tracks after their effects, 32 samples late, within 16-bit rounding. TESTING.md has the runs.
+
+**Not seen:** the base's chain, DSP load on a unit, and a unit's sound.
 
 PRE would read the key bus as `engine.asm` does. POST comes first.
 
@@ -109,14 +112,22 @@ PRE would read the key bus as `engine.asm` does. POST comes first.
   every value 0-127. They come back when T7 changes to a stock machine or to another module's.
 - **Stock's Part check** (`0x40002318`) writes 127 over AMP F, whatever it held. On BUS that is T6's send, fully open on
   every project load. `bus_track_validate` puts it back.
+- **STOP** marks every voice released, and stock then writes HOLD 0 and RELEASE 24 over AMP B and C on every frame until
+  the track's next trig (`0x4000d0ba`, flags at `0x8000184a`). On BUS those are T2's and T3's sends, and T7 may have no
+  trigs: both nearly vanished after a STOP. `bus_track_frame` clears T7's flag just before, through the base's
+  `ev_audio_frame_prepare`. That hook's text says "observe", so the owner should agree to the write.
+- **T6's send at power-up:** stock's check runs before the module is back and opens it to 127. BUS keeps the send a second
+  time, in the byte after its signature, and `bus_track_tick` puts it back once per bank after a start.
+- **Mute and LEVEL** act after the point where the sends are taken, so neither changes a send. AMP VOL acts before
+  it (read in the code, not run).
 - **Locks are left alone,** so AMP locks and send locks carry over in both directions.
 - **The page swap** is one function, `bus_track_amp_page(track, stock)`. Nothing calls it in the package.
 
 ## What the base has to do
 
 1. Ask a machine for its AMP page. The place is `0x40031e7e` (six bytes), which Master Thru (#2604) detours too.
-2. Keep AMP F on a BUS track when the Part check runs before the module is back (the battery restore at power-up). In
-   the emulator, the base's check without the module opened T6's send from 40 to 127. `known[]` in `machine_registry.c` also needs BUS's signature, `BT` 1.
+2. Know BUS's signature, `BT` 1, in `known[]` of `machine_registry.c`, and leave the byte after it to BUS. T6's send at
+   power-up no longer needs the base (The machine).
 3. The same for LFO SETUP's names: `0x4003bfc0` reads stock's AMP page directly.
 4. Site 2 as a chain, and 136 words a core that both cores see, for the send mixes (The way to post-FX).
 5. Carry the engine: feature bit, memory region and price on both cores.

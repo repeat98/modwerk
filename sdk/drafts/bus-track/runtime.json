@@ -1,10 +1,9 @@
 {
   "schema": 1,
+  "subscribe": [
+    {"event": "ev_audio_frame_prepare", "fn": "bus_track_frame", "order": 50}
+  ],
   "contribute": [
-    {
-      "to": "ot_machines",
-      "data": "bus_track_machine",
-      "order": 90
-    }
+    {"to": "ot_machines", "data": "bus_track_machine", "order": 90}
   ]
 }

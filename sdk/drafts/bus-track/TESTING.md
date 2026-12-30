@@ -2,8 +2,25 @@
 
 ## 0.1.0-experimental: not tested on a unit
 
-Everything below ran on a computer, on 29 and 30 December 2026. The machine and the mixer were tested apart; the base part
-that joins them does not exist, so BUS has made no sound.
+Everything below ran on a computer, on 29 and 30 December 2026. The base part that joins the machine and the mixer does not
+exist: the sound runs used private test hooks in its place.
+
+### Emulator: sound
+
+`ot_emu`, stock OS 1.40C as an MKII, both DSP cores, a project with a different tone on each track. The test placed
+`post.asm` on both cores, a stub at each of its two sites, and `machine.c` with stand-ins for the base's hooks. T7 was
+compared sample by sample with the six tracks' own output, 32 samples earlier.
+
+| What | Result |
+| --- | --- |
+| All sends at 0: T7 silent, the other tracks as loud as before | pass |
+| Each send alone, all six at 64, six different levels, all six at 127 | pass, within 16-bit rounding |
+| Filters on T1 and T5 (FX1), T2 and T6 (FX2): T7 gets them filtered | pass: the sends are after the effects, on both cores |
+| T7's own FX1 works on the mix | pass |
+| No trigs on T7 | pass |
+| STOP, PLAY, pause and PLAY, T7 without trigs | failed first: T2's and T3's sends nearly vanished. Passes since `bus_track_frame` |
+| Leaving BUS: stock's release after STOP is back | pass |
+| A muted source, and its LEVEL turned down | the send does not change: a limitation |
 
 ### Emulator: the machine and its page
 
@@ -38,8 +55,12 @@ package (`dfe0ace9`) installed over the emulated USB. 30 December 2026. No engin
 | T7's AMP page with the six sends (the test put in the page hook the base lacks) | pass, seen on screen |
 | Choosing FLEX in the list: T7's own AMP values back | pass |
 | The base's Part check with BUS installed: all six sends kept | pass |
-| The same check with BUS missing, as at power-up before modules return | **T6's send goes from 40 to 127.** The base has to keep it |
-| Saving a project, restarting, loading it | not tested: no set was mounted in the emulator |
+| The same check with BUS missing, as at power-up before modules return | T6's send goes from 40 to 127; BUS puts it back when it starts |
+| STOP on the real base, T7 without trigs: all six sends kept | pass (package `0712bdba`) |
+| Save the project, restart from that card: BUS and T1-T5's sends back | pass |
+| The same: T6's send | failed first: 127 instead of 70. Passes since `bus_track_tick` |
+| After the restart, choosing another machine: T7's own AMP values back | pass |
+| Power off without saving (the battery copy) | not tested: the emulator starts from the card |
 
 ### DSP interpreter: the post-FX mixer
 

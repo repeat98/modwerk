@@ -1,6 +1,6 @@
 # Bus Track
 
-Version 0.1.0-experimental · by @FTMusic · a draft: it makes no sound yet and has not run on a unit.
+Version 0.1.0-experimental · by @FTMusic · a draft: it has made sound only in the emulator, with test hooks, and has not run on a unit.
 
 ## Overview
 
@@ -38,6 +38,7 @@ Select T7, press FUNC+SRC, choose BUS and press YES. Press AMP for the sends. T7
   built yet.
 - Nice to have, later: one PRE/POST switch on T7's SRC SETUP page, for all six sends together.
 - The sends arrive a little late; 0.7 ms in the mixer as it stands.
+- Muting a track, or turning down its LEVEL, does not change its send. Turn the send down as well.
 - Step and scene locks on T7's AMP page carry over when you choose or leave BUS. Clear them when you switch.
 - Loaded without the module, T7 is a FLEX track with the sends in its AMP values, and T6's send can come back fully open.
 - LFO SETUP still shows stock's AMP names for the sends.
