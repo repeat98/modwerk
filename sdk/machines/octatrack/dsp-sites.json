@@ -44,7 +44,8 @@
     {"feature": 4, "space": "x", "cores": ["A", "B"], "start": "0x2840", "words": "0xec0", "about": "Analog BD's tables and voice blocks"},
     {"feature": 8, "space": "y", "shared": true, "start": "0x3dfe", "words": "0x202", "about": "seed, counter, then 4 tracks x 4 generations x 32 words: listed first, so a reset's first chunk zeroes the seed"},
     {"feature": 8, "space": "y", "cores": ["A", "B"], "start": "0x7e00", "words": "0x200", "about": "the key bus: 8 tracks x 64 words, the first 32 published; the first internal FX2 slot's tail (+$3E00), past every +$3DFD ring"},
-    {"feature": 16, "space": "x", "cores": ["A", "B"], "start": "0x7c04", "words": "0xf8", "about": "BlackPyramids' X block: its mark, raw-path word, event bits, saved m registers and the engine's working set (run 1 at $7c24), in stock's unreferenced X:$7a92-$7fff above the base's effect dispatch tables (X:$7a92-$7b91), outside every DMA partition"},
-    {"feature": 16, "space": "y", "cores": ["A", "B"], "start": "0x7a5", "words": "0x847", "about": "BlackPyramids' tables and voice state, Y:$7a5-$feb, below the MON words"}
+    {"feature": 16, "space": "x", "cores": ["A", "B"], "start": "0x7c04", "words": "0x3ec", "about": "BlackPyramids' X block: its mark, raw-path word, event bits, saved m registers and the engine's working set (run 1 at $7c24), then its coefficient table (X:$7cfc-$7fef), in stock's unreferenced X:$7a92-$7fff above the base's effect dispatch tables (X:$7a92-$7b91), outside every DMA partition"},
+    {"feature": 16, "space": "y", "cores": ["A", "B"], "start": "0x7a5", "words": "0x402", "about": "BlackPyramids' tanh table, Y:$7a5-$ba6, below Output Matrix's Y $c00-$cc0 on core 0"},
+    {"feature": 16, "space": "y", "cores": ["A", "B"], "start": "0xf40", "words": "0xac", "about": "BlackPyramids' voice state, Y:$f40-$feb, above Output Matrix's words and below the MON words"}
   ]
 }

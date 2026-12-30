@@ -251,13 +251,13 @@ def blackpyramids_engine(sdk, work, assemble=None):
             if fresh != placed(unit, base, cont):
                 raise ValueError('BlackPyramids\' placed engine differs from a fresh assembly at $%x on payload %s' % (base, tag))
     data = blackpyramids_data(sdk)
-    x = {r['space']: r for r in regions}
-    if sorted(x) != ['x', 'y'] or len(regions) != 2 or \
-            (data.X_START, len(data.X['A']), len(data.X['B'])) != (int(x['x']['start'], 16),) + (int(x['x']['words'], 16),) * 2 or \
-            (data.Y_START, len(data.Y)) != (int(x['y']['start'], 16), int(x['y']['words'], 16)):
+    # its regions in the ledger's order: the X block (per core: the raw-path word differs), then its Y blocks (both cores)
+    span = lambda r: (r['space'], int(r['start'], 16), int(r['words'], 16))
+    want = [('x', data.X_START, len(data.X['A']))] + [('y', start, len(words)) for start, words in data.Y_CLAIMS]
+    if [span(r) for r in regions] != want or len(data.X['B']) != len(data.X['A']):
         raise ValueError('BlackPyramids\' initial words are not exactly its regions (dsp-sites.json)')
-    unit.update(site=entry['index'], claims=[('x', 0, data.X_START, list(data.X['A'])), ('x', 1, data.X_START, list(data.X['B'])),
-                                             ('y', abi9.BOTH_CORES, data.Y_START, list(data.Y))],
+    unit.update(site=entry['index'], claims=[('x', 0, data.X_START, list(data.X['A'])), ('x', 1, data.X_START, list(data.X['B']))] +
+                                            [('y', abi9.BOTH_CORES, start, list(words)) for start, words in data.Y_CLAIMS],
                 sha256=hashlib.sha256(b''.join(w.to_bytes(3, 'big') for w in unit['words'])).hexdigest())
     return unit
 

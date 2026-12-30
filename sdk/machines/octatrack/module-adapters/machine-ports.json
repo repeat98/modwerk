@@ -1243,7 +1243,7 @@
   "blackpyramids": {
    "sources": {
     "sdk/drafts/blackpyramids/manifest.py": "b0d8081e9a2a07cd038bc51209742bcbefdefe92f60675505895c94114bcb2bc",
-    "sdk/drafts/blackpyramids/upstream/octabam-modules/blackpyramids-303/bp_base_runtime.s": "d0a65d36b79d0031c827a322cc0d0e6adb13e7a6edf799bb7bfdaed153f07340",
+    "sdk/drafts/blackpyramids/upstream/octabam-modules/blackpyramids-303/bp_base_runtime.s": "5ec5f2a631af8eef2d85f57246d64b13fda72ceff63c7877d871d6f321e6c0d7",
     "sdk/drafts/blackpyramids/upstream/octabam-modules/blackpyramids-303/manifest.py": "dd155f58ff45e87b05ba22a3a67c63bb6f4536129f2d3a0bd1b82d3c829215a5",
     "sdk/machines/octatrack/module-adapters/blackpyramids_write_lease.py": "1ec9d5067ed23d4c89365a7bab9e710d2367df734aef17ebc683f5a9d25c39cf"
    },

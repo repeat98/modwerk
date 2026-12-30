@@ -66,7 +66,7 @@ ACTIVE = {resident_dsp.SIDECHAIN: ('X 1056 3', 'X %d %d' % (0x628d, 0x30000), 'Y
 # Each on-demand unit's words. Sidechain 0.2.0's 710 before the key bus split: its detector, MON commit, init and table
 # now, and the one-pass tap (with #640's phase rule) as the key bus's own unit.
 # Analog BD's engine is 1,004 words since 0.1.7 (#1413; 1,009 in 0.1.6).
-UNIT_WORDS = {1: 613, 2: 675, 4: 1004, 8: 97}  # 613 + 97 = 710: no word added or lost
+UNIT_WORDS = {1: 613, 2: 675, 4: 1004, 8: 97, 16: 911}  # 613 + 97 = 710: no word added or lost; 16: BlackPyramids' engine
 
 
 def read(name, path):
@@ -81,6 +81,12 @@ CONT = {'A': 0x426, 'B': 0x221}  # Analog BD's site's exit per payload (dsp-site
 
 def fresh(ob, tag, feature, base, work, assemble):
     """The authored engine assembled at `base` itself (engine_unit's own build, at any base)."""
+    if feature == hook_engines.BLACKPYRAMIDS:  # its own front end (hook_engines.blackpyramids_engine), its exit aimed
+        xasm = hook_engines.blackpyramids_xasm(ob.root)  # at the stock continuation as placed() aims it
+        words, labels = xasm.assemble(hook_engines.blackpyramids_text(ob.root), base, short_branches=xasm.STOCK_SHORT)
+        exit = labels['bp_exit'] - base + 1
+        words[exit] = (CONT[tag] - (base + exit - 1)) & 0xffffff
+        return words
     if feature & resident_dsp.PACKAGED:
         text, _, _ = hook_engines.analog_text(ob.root, CONT[tag])
         return resident_dsp.assemble_authored(text, base, work, assemble)[0]
@@ -123,10 +129,17 @@ def second_member(bit):
     names = ('LEDGER', 'FEATURES', 'PACKAGED', 'NAMES', 'ALLOWED')
     saved = {name: getattr(resident_dsp, name) for name in names}
     ledger = json.loads(json.dumps(saved['LEDGER']))
+    # A bit the ledger already lists as a packaged chain member (BlackPyramids' 16) is made up in its place: its
+    # feature and regions are this test's, its place in the chain is the ledger's.
+    ledger['features'] = [f for f in ledger['features'] if f['bit'] != bit]
+    ledger['regions'] = [r for r in ledger['regions'] if r['feature'] != bit]
     ledger['features'].append(dict(bit=bit, name='second-member', cores=['A', 'B'], implies=[], packaged=True))
-    next(s for s in ledger['sites'] if s['kind'] == 'chain')['features'].append(bit)
+    chain = next(s for s in ledger['sites'] if s['kind'] == 'chain')['features']
+    if bit not in chain:
+        chain.append(bit)
     ledger['regions'].append(dict(feature=bit, space='x', cores=['A', 'B'], start='0x6000', words='0x10'))
-    resident_dsp.LEDGER, resident_dsp.FEATURES, resident_dsp.PACKAGED = ledger, saved['FEATURES'] + (bit,), saved['PACKAGED'] | bit
+    features = saved['FEATURES'] if bit in saved['FEATURES'] else saved['FEATURES'] + (bit,)
+    resident_dsp.LEDGER, resident_dsp.FEATURES, resident_dsp.PACKAGED = ledger, features, saved['PACKAGED'] | bit
     resident_dsp.NAMES = {**saved['NAMES'], bit: 'second-member'}
     resident_dsp.ALLOWED = {tag: mask | bit for tag, mask in saved['ALLOWED'].items()}
     try:
@@ -199,10 +212,17 @@ class ResidentEngines(unittest.TestCase):
         cls.work = tempfile.TemporaryDirectory(prefix='modwerk-resident-engines.')
         cls.units = {}
         cls.ab = hook_engines.analog_engine(cls.ob.root, cls.work.name, cls.packages.assemble)
+        # BlackPyramids' engine is its module folder's (listed later, base_bound.LISTED_LATER): without the folder its
+        # package build is what proves it, and this checkout has none to place
+        bp = (Path(cls.ob.root) / hook_engines.BP_DIR / 'bp_base_engine.asm').is_file()
+        packaged = {resident_dsp.ANALOG_BD: lambda: cls.ab}
+        if bp:
+            unit = hook_engines.blackpyramids_engine(cls.ob.root, cls.work.name)
+            packaged[hook_engines.BLACKPYRAMIDS] = lambda: unit
         for tag in 'AB':
             for feature in resident_dsp.FEATURES:
-                if feature & resident_dsp.ALLOWED[tag]:
-                    cls.units[tag, feature] = cls.ab if feature & resident_dsp.PACKAGED else \
+                if feature & resident_dsp.ALLOWED[tag] and (feature in packaged or not feature & resident_dsp.PACKAGED):
+                    cls.units[tag, feature] = packaged[feature]() if feature & resident_dsp.PACKAGED else \
                         resident_dsp.engine_unit(cls.ob, tag, feature, cls.work.name, cls.packages.assemble)
 
     @classmethod
@@ -286,7 +306,10 @@ class ResidentEngines(unittest.TestCase):
             r_words, r_labels, _ = receiver(resident, tag)
             d_words, d_labels, d_table = receiver(demand, tag)
             for feature in resident_dsp.FEATURES:
-                if not feature & allowed:
+                # Of the packaged engines, Analog BD's: the steps below are its reset words and record. BlackPyramids'
+                # placement is proved by its package build (hook_engines.blackpyramids_engine, at the proof bases) and,
+                # where its module folder is, by test_real_units_relocate_alike_in_c_in_python_and_freshly_assembled.
+                if not feature & allowed or (feature & packaged and feature != resident_dsp.ANALOG_BD):
                     continue
                 unit = self.ab if feature & packaged else demand['engines'][feature]
                 n = len(unit['words'])
@@ -409,7 +432,11 @@ class ResidentEngines(unittest.TestCase):
                 record = {'ab': ACTIVE[resident_dsp.ANALOG_BD],
                           'member': ACTIVE[resident_dsp.ANALOG_BD][:-2] + ('X %d %d' % (0x5000, 0x3303), 'X %d %d' % (0x5002, 0x0909)),
                           'stock': ACTIVE[resident_dsp.ANALOG_BD][:-2]}
-                cases = [('ab', 2, 0, 0), ('member', 2, 1, 0x5a5a5a), ('stock', 1, 1, 0)]
+                # The chain's order is the ledger's: a member before Analog BD (BlackPyramids' place) sees Analog BD's
+                # call too, one after it never does
+                chain = next(s for s in resident_dsp.LEDGER['sites'] if s['kind'] == 'chain')['features']
+                before = chain.index(member) < chain.index(resident_dsp.ANALOG_BD)
+                cases = [('ab', 2, 1 if before else 0, 0), ('member', 2, 1, 0x5a5a5a), ('stock', 1, 1, 0)]
                 later = [('PKT %d %d %d 0' % (control, resident_dsp.ANALOG_BD | member, member)),  # Analog BD off
                          ('ab', 1, 1, 0), ('member', 2, 1, 0x5a5a5a),
                          ('PKT %d %d 0 0' % (control, member)), ('member', 1, 0, 0)]                # the site dormant
