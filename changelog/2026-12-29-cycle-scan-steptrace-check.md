@@ -1,0 +1,1 @@
+`sdk/cycle-scan/build-tools.sh` no longer fails a good build with "dsp_host was built without -steptrace": it reads the host's usage before searching it. The guides now say that a USB package carries no `Keep`, and how to price an effect that declares no FX slot.

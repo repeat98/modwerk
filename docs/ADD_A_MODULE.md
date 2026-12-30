@@ -277,6 +277,13 @@ replays instructions a detour displaced, and refuses table copies at import.
 Elekloader's port runs a manifest as `octabam_<name>`, so a manifest can
 pick the form by `__name__` (`sdk/octatrack/modules/dejavu/manifest.py`).
 
+**No `Keep` over USB.** A runtime package and a stock-hook controller package
+refuse `keeps`, as they refuse `requires`, `tables`, DRAM regions, overrides
+and caves (`sdk/runtime/loader/build.py`, `module-adapters/stock_hook_controllers.py`).
+List the stock words your code relies on as `stockGuards` in the module's
+import record and assert them in your own builder. No tool checks those notes
+at install (Sidechain Compressor 0.2.4).
+
 **Your own code may match stock.** No scan refuses a package whose instructions
 coincide with the stock OS. A stock copy's source must pass the machine glue's
 `modwerk_machine_patchable` bounds; an identical span in protected bootloader
