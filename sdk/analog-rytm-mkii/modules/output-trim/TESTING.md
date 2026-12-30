@@ -86,7 +86,7 @@ All eight trims together add 11.5 points in XX01 and 7.6 in XX02. The dearest bl
 
 XX02 by ear, reported by the author after these readings, asked how it sounded with the trims down: "Same, no problems". They did not say which rear outputs they listened to, or name the delay and reverb.
 
-XX03, reported by the author, asked how it looks and works on their unit: "Looks good". They did not report its sound or saved trims separately.
+XX03, reported by the author, asked how it looks and works on their unit: "Looks good". Asked next whether they had checked the other seven rear outputs, the delay and reverb with trims on, and the trims after a save and a restart: "Yes, all fine". One answer for all three, by ear, nothing measured.
 
 ## On a unit, stock OS (reported)
 
@@ -94,17 +94,17 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 
 ## Not tested
 
-- The rest of this list was not reported from the unit.
+- Nothing in this list was reported from the unit.
 - The page closing when another screen covers it, and the C, D, F and G knobs one by one (all eight reached -12.0 together).
 - The audio hold, outside the host test.
-- Measured rear output levels against the trims, and the seven outputs other than BD by ear.
+- Measured rear output levels against the trims.
 - The main mix's level and timing with trims on, measured against stock.
-- Delay and reverb levels with trims on, and send effects (CHORUS, FLANGER, PHASER).
+- Delay and reverb levels with trims on, measured, and send effects (CHORUS, FLANGER, PHASER).
 - USB drum channels.
 - Clicks when a project loads, and with loud, sustained sounds on several tracks.
 - Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
-- Project save and reload, and changing projects.
+- Changing projects, above all while playing.
 - Playing beside other modules: they only link (below).
 
 ## Package, 30 December 2026
@@ -126,6 +126,6 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 | 8 | Soak | not run: none for the Rytm yet |
 | 9 | Cost on the unit | no tool for the Rytm; read by hand, see Audio load above |
 | 11 | Agent by hand | in the emulator only: the page, its limits and its keys match the README |
-| 12 | The author's own stage | reported by ear, see above; the other seven outputs, the sends, a power cycle and other modules are open |
+| 12 | The author's own stage | reported, see above: all eight outputs, the delay and reverb, and a power cycle with trims saved. Other modules beside it are open |
 
-Tested on a unit: image 06cb0b46 (package d2c79888), Analog Rytm MKII OS 1.74: the menu row and page, as reported by hervemoussalli-ui. Audio load and sound: image 4771414d, with the same audio code.
+Tested on a unit: image 06cb0b46 (package d2c79888), Analog Rytm MKII OS 1.74: the page, all eight outputs, the delay and reverb by ear, and a power cycle with trims saved, as reported by hervemoussalli-ui. Audio load: image 4771414d, with the same audio code.
