@@ -28,7 +28,7 @@
       "YES writes plain p-locks; NO right after undoes it."
     ],
     "usage": [
-      "Pick a voice track with a few trigs, press LFO and then LFO again: the TURING page opens.",
+      "Pick a voice track with a few trigs, press LFO and then LFO again (once more with LFO RND installed): the TURING page opens.",
       "Press knob A, choose TUN with UP and DOWN, and press YES. Turn knob B to DEP +12 and knob D to LEN 8.",
       "Press PLAY and turn knob C left of 64: the loop's cells keep changing. Hold FUNC and turn knob C to lock the loop at 64, and hold FUNC and press trig keys to flip cells.",
       "Press STOP, then YES: BAKED. Press PLAY and hear the melody, in the pattern's PAD SCALE, written as p-locks on every step.",
@@ -36,7 +36,7 @@
     ]
   },
   "access": {
-    "location": "The TURING page, behind LFO on a voice track: press LFO, then LFO again.",
+    "location": "The TURING page, behind LFO on a voice track: press LFO, then LFO again (once more with LFO RND installed).",
     "steps": [
       "Select a voice track and press LFO twice: the TURING page opens.",
       "Press knob A to choose the parameter (DST), then set DEP, LCK and LEN with knobs B, C and D.",
@@ -178,7 +178,7 @@
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
-          "Pick a voice track with a few trigs, press LFO and then LFO again: the TURING page opens.",
+          "Pick a voice track with a few trigs, press LFO and then LFO again (once more with LFO RND installed): the TURING page opens.",
           "Press knob A, choose TUN with UP and DOWN, and press YES. Turn knob B to DEP +12 and knob D to LEN 8.",
           "Press PLAY and turn knob C left of 64: the loop's cells keep changing. Hold FUNC and turn knob C to lock the loop at 64, and hold FUNC and press trig keys to flip cells.",
           "Press STOP, then YES: BAKED. Press PLAY and hear the melody, in the pattern's PAD SCALE, written as p-locks on every step.",

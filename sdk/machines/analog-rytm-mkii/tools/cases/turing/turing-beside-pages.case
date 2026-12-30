@@ -1,0 +1,29 @@
+# Turing 0.1.0 beside LFO RND: both add a page behind LFO (core_view_pages). On BD, LFO presses cycle LFO, LFO RND,
+# TURING and back to LFO: three different pages, the fourth press the first again. The screens are kept to read the
+# titles by eye (in rytm-emu: LFO, LFO RND, TURING). Ends on the LFO page.
+name: turing-beside-pages
+state: changes
+start: home
+target: any
+ignore: 0 55 128 9
+hold TRK
+key BD
+release TRK
+key TRIG
+wait 500
+key LFO
+wait 1500
+screen lfo1
+key LFO
+wait 1500
+screen lfo2
+key LFO
+wait 1500
+screen lfo3
+key LFO
+wait 1500
+screen lfo4
+expect lfo2 != lfo1
+expect lfo3 != lfo1
+expect lfo3 != lfo2
+expect lfo4 == lfo1
