@@ -1337,7 +1337,7 @@
         {
           "offset": 186,
           "width": 4,
-          "value": 9
+          "value": 128
         },
         {
           "offset": 138,
@@ -1494,7 +1494,7 @@
         }
       ],
       "replaces": "COMPRESSOR",
-      "sourceSha256": "d0093a2b7b4e28297fd0ab11e861e39b0c3b22e8640aef4781e0d895aad9518d",
+      "sourceSha256": "3396bf58c8181e5b8d3f7512aaece08cd7ea65bef432af55972e416a9588d057",
       "detours": [
         {
           "address": 1073793768,

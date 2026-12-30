@@ -7,7 +7,7 @@
   "category": "effects",
   "source": {
     "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-    "revision": "ae9a640859dae354bc9ee8be42c39d12e10ef498",
+    "revision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
     "path": "modwerk-modules/sidechain-compressor"
   },
   "author": {

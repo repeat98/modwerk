@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 APP = Path(__file__).resolve().parents[2]
-RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-2fdce9c.json').read_text())
+RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-b6a2eac.json').read_text())
 FOLDER = APP / RECORD['root']
 IMAGE = 'fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc'
 # 0.2.2's hardware report: the module beside Direct Jump, its ColdFire units in the DRAM runtime (#1175).
@@ -22,7 +22,7 @@ def proofs(name):
 class SidechainCompressor(unittest.TestCase):
     def test_pins_and_authored_file_identities(self):
         # The author's own Modwerk copy of the module (modwerk-modules/sidechain-compressor), byte for byte.
-        self.assertEqual(RECORD['revision'], '2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c')
+        self.assertEqual(RECORD['revision'], 'b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2')
         self.assertEqual(RECORD['authorPin']['revision'], RECORD['revision'])
         paths = [entry['path'] for entry in RECORD['files']]
         self.assertEqual(len(paths), len(set(paths)))
@@ -57,22 +57,19 @@ class SidechainCompressor(unittest.TestCase):
             self.assertEqual(address, ast.literal_eval(hook.args[0])['A'])
             actual.append((payload, address, words, digest))
         self.assertEqual(actual, [(g['payload'], g['address'], g['words'], g['sha256']) for g in RECORD['stockGuards'] if 'payload' in g])
-        # Both ColdFire units: sc_cf (formatters, sc_norm) and sc_ui (the KEY switch and KWID's clip).
+        # Both ColdFire units: sc_cf (formatters, key_step) and sc_ui (the KEY switch and KWID's clip).
         linked = [n for n in calls if n.func.id == 'Linked']
         self.assertEqual([ast.literal_eval(n.args[0]) for n in linked], ['sc_cf', 'sc_ui'])
-        # sc_norm's two jsr detours, each over a guarded six-byte stock instruction.
-        detours = [n for n in calls if n.func.id == 'Detour']
-        self.assertEqual(len(detours), 2)
-        cpu = []
-        for detour in detours:
-            guard = detour.args[1]
-            self.assertEqual(guard.func.id, 'stock_guard')
-            address, length, digest = [ast.literal_eval(arg) for arg in guard.args]
-            self.assertEqual(address, ast.literal_eval(detour.args[0]))
-            self.assertEqual({k.arg: ast.literal_eval(k.value) for k in detour.keywords}.get('kind'), 'jsr')
-            self.assertEqual([ast.literal_eval(arg) for arg in detour.args[2:4]], ['sc_cf', 'sc_norm'])
-            cpu.append((hex(address), length, digest))
-        self.assertEqual(cpu, [(g['address'], g['bytes'], g['sha256']) for g in RECORD['stockGuards'] if 'payload' not in g])
+        # 0.2.4 (KEY RANGE) patches no stock ColdFire code: no detours, pokes or keeps (a package carries none).
+        # key_step relies on the FX1 / FX2 page-2 handler words the import record names as guards, and checks the
+        # handler's return address itself, so from any other caller it only steps KEY.
+        for kind in ('Detour', 'Poke', 'Keep'):
+            self.assertEqual([n for n in calls if n.func.id == kind], [], kind)
+        cpu = [g for g in RECORD['stockGuards'] if 'payload' not in g]
+        self.assertEqual([(g['address'], g['bytes']) for g in cpu],
+                         [('0x4003ac40', 6), ('0x4003ac66', 2), ('0x4003acb4', 6), ('0x4003ad02', 6),
+                          ('0x4003aa38', 6), ('0x4003aa5e', 2), ('0x4003aaac', 6), ('0x4003aafa', 6)])
+        self.assertTrue(all(len(g['sha256']) == 64 for g in cpu))
         # It is stock COMPRESSOR: the module replaces its row and keeps its dispatch.
         menu = next(n for n in calls if n.func.id == 'MenuEntry')
         keywords = {k.arg: ast.literal_eval(k.value) for k in menu.keywords if k.arg in ('replaces', 'stock_dsp', 'fx2_id')}
