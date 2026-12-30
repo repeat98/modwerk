@@ -1,6 +1,6 @@
 # Xfader Cut
 
-Version 0.2.1-experimental · by @jonathanwardle1992-beep · a draft: run in an emulator, heard and measured on one MKII.
+Version 0.2.2-experimental · by @jonathanwardle1992-beep · a draft: this version run in an emulator only, earlier ones heard and measured on one MKII.
 
 ## Overview
 
@@ -21,13 +21,14 @@ MIN* is four clicks past MIN, MAX* four clicks past MAX. One click back from a s
 |---|---|---|
 | no lock, MAX or MAX* | MIN* | silent only at the B end |
 | MIN* | no lock, MAX or MAX* | silent only at the A end |
+| MIN* | MIN* or MIN | silent at both ends, full in between |
 | MAX | MIN | stock's fade |
 
-One MIN* is enough. A star on either side means no fade.
+One MIN* is enough. A star on either side means no fade: between the ends the track is always at full level.
 
 ## Usage
 
-Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box shows the value with its star.
+Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box shows the value with its star, and XVOL's knob lies flat: to the left for MIN*, to the right for MAX*.
 
 ## Quick tutorial
 

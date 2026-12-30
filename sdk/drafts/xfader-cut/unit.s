@@ -14,10 +14,12 @@
 | under -1. The track's own XVOL must stay 127 and is never written here.
 |
 | With a star on either side, a track plays side A's value with the fader at
-| the A end, side B's at the B end, and the louder of the two in between. So
-| MAX* on A and MIN* on B is silent at the B end and full everywhere else.
+| the A end, side B's at the B end, and full in between, whatever the two are.
+| So MAX* on A and MIN* on B is silent at the B end and full everywhere else, and
+| MIN* on both (a scene and its copy) is silent at both ends and full between.
         .text
         .global xc_join, xc_in_use, xc_enc_a, xc_enc_b, xc_step, xc_box, xc_pre_a, xc_pre_b, xc_text
+        .global xc_knob_a, xc_knob_b
         .global xc_last, xc_count, xc_dir
 
         .equ    MIN_STAR,  1
@@ -252,8 +254,8 @@ xc_slot:
         move.l  %a2,%d0
         bgt.s   .Lput                   | the A end
         blt.s   .Lb                     | the B end
-        cmp.l   %d2,%d3
-        bge.s   .Lput
+        moveq   #127,%d3                | between them: full
+        bra.s   .Lput
 .Lb:    move.l  %d2,%d3
 .Lput:  lsl.l   #8,%d3
         move.w  %d3,(%a1)
@@ -445,6 +447,33 @@ xc_text:
         jsr     0x40013a08
         addq.l  #8,%sp
         rts
+
+| ---- XVOL's knob, where stock picks one of its seven pictures of a switch: 2 (up
+| to the left) for 0, 4 (up to the right) for anything else. The stars take the
+| two that lie flat: 1 points left, 5 right. Two places draw it, for knobs of
+| other parameters too: a4 = the parameter's text routine, d2 = 0 or 1
+xc_knob_a:
+        bsr.s   xc_knob
+        jmp     0x4004770a
+xc_knob_b:
+        bsr.s   xc_knob
+        jmp     0x4004777a
+xc_knob:
+        lea     0x400bde2a,%a0
+        move.l  %d2,%d0
+        addq.l  #1,%d0
+        lsl.l   #3,%d0
+        cmpa.l  #0x4003b484,%a4         | XVOL's
+        bne.s   2f
+        move.l  76(%sp),%d1             | the value it was called with
+        cmpi.l  #MIN_STAR,%d1
+        bne.s   1f
+        moveq   #4,%d0
+        rts
+1:      cmpi.l  #PRE_MAX,%d1
+        bne.s   2f
+        moveq   #20,%d0
+2:      rts
 
 | ---- the XLV box: a star beside MIN or MAX. a0 = the lock, a2 = stock's text
 | routine; stock goes on with d1 and its flags (< 0 no lock, 0 MIN, else MAX)
