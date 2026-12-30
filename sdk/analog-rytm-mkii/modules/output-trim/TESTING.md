@@ -1,0 +1,74 @@
+# Output Trim testing
+
+Version 0.1.0-experimental. It ran in an emulator, never on a unit. No sound was heard or measured.
+
+## On a computer (30 December 2026)
+
+`tests/host_test.c`, built with Apple clang and `-fsanitize=undefined` against `src/trim.h`. All passed.
+
+The model it runs against: the converter words a block reads carry the level words sent four blocks earlier.
+
+| Check | Result |
+| --- | --- |
+| Every trim at 0 dB writes nothing | pass |
+| BD at -12 dB and CH/OH at -3 dB reach those levels within 0.02 dB; the other outputs do not move | pass |
+| Main sum, delay send, reverb send and voice words against the untrimmed ones, settled | worst error -96.0 dB of full scale |
+| The same while the trims move | worst error -81.1 dB of full scale |
+| Back to 0 dB: stock's routing again | pass |
+| During an audio hold (OS 1.74 runs the hook but refreshes no level or mask): the trim is not applied twice, no voice leaves the main sum, and going back to 0 dB restores stock's words | pass |
+| ROUTE TO MAIN off keeps a voice out of the sum | pass |
+| Every voice near full scale at -12 dB: clamps, never wraps | pass |
+
+This shows the arithmetic, not that the board behaves like the model.
+
+## Compiled for the ColdFire (30 December 2026)
+
+`scripts/build-elemod-packages.mjs` with m68k-elf GCC 16.2.0 and binutils 2.47, built natively on macOS from the pinned sources, not in the pinned container. Source: this folder, uncommitted, on `main` at `1addb0f05`.
+
+- Compiles without warnings; two builds are identical.
+- The project's late-combine check passes.
+- Audio interrupt stack: 88 bytes of the 512 allowed.
+
+## Linked with OS 1.74 (30 December 2026)
+
+`scripts/link-image.mjs`, stock `cb0f99d6…`, base 0.7.1 (`644850ab`, send-bus). Image XX01, `cd64a0a1…`, set CRC `abeadcd8`; two links are identical. Private to the author's computer.
+
+- Against the base alone: 4,576 bytes of shared RAM and 2,672 bytes of flash. 3,666,884 and 1,162,512 bytes stay free.
+- Read in the author's own OS image: in the normal audio path the level words and the mask are written before `ev_fx_sends`, and the two later calls that take the converter buffer come after it.
+- The same reading found the audio hold (`0x8000e578`). The first version trimmed its own trimmed levels there; the host test now covers it. Which user actions start a hold was not established.
+
+## In the emulator (30 December 2026)
+
+Image XX01 above in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh card. Its analog voices are stubs: this shows the page and the words the OS sends to the board, not sound.
+
+| Check | Result |
+| --- | --- |
+| Boots; GLOBAL > OUTPUT TRIM, after SYSTEM; YES opens the page, NO goes back to the menu | pass |
+| A and H step by 0.5 dB; E stops at -12.0; A, E and H stop at 0.0 | pass |
+| B, then arrows, YES and LEVEL/DATA with the page open: SD's -2.0 stays and the page stays | pass |
+| FLTR with the page open does nothing, as in the GLOBAL menu on the base alone; GLOBAL leaves the page and the menu | pass |
+| BD hit with the trim at -6.0 dB: its level words are 5118 where the base alone writes 10212 (-6.0 dB) | pass |
+| The main-disable mask is 0xff with a trim on, and stock's 0x00 again once all are at 0 dB, with BD's level words back at 10212 | pass |
+| BD -6.0 and MT/HT -12.0 come back after a power-off and a cold boot on the same card | pass |
+| Faults in any run | none |
+
+Load, from the emulator's idle count with nothing playing: idle time falls 4.1 % with one trim and 12.3 % with all eight at -12 dB. That is a share of the idle time, not of the audio block; drums playing into the sends cost more and were not measured.
+
+## On a unit, stock OS (reported)
+
+hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear output gets quieter when TRACK LEVEL is turned down. The unit runs OS 1.74 (reported). Nothing was measured.
+
+## Not tested
+
+- Anything on a unit, booting included.
+- The page closing when another screen covers it, and the C, D, F and G knobs one by one (all eight reached -12.0 together).
+- The audio hold, outside the host test.
+- Rear output levels against the trims, on all eight outputs.
+- The main mix's level and timing with trims on, against stock.
+- Delay and reverb levels with trims on, and send effects (CHORUS, FLANGER, PHASER).
+- USB drum channels.
+- Clicks when the first trim leaves 0 dB, the last returns, a knob turns, or a project loads.
+- Noise at -12 dB, and loud mixes.
+- Locked pan and level changes with trims on.
+- Project save and reload, and changing projects.
+- Audio load on the unit's clock, and beside other modules.

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/label.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_settings",
+      "fn": "output_trim_settings",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "output_trim_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "output_trim_draw",
+      "order": 60
+    },
+    {
+      "event": "ev_enc",
+      "fn": "output_trim_enc",
+      "order": 30
+    },
+    {
+      "event": "ev_key",
+      "fn": "output_trim_key",
+      "order": 30
+    },
+    {
+      "event": "ev_fx_sends",
+      "fn": "output_trim_sends",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "settings:OUTPUT TRIM",
+    "ui:knobs, arrows, YES, NO and knob presses on the OUTPUT TRIM page",
+    "audio:voice routing (main-disable mask), voice level words and a sum into PRE"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {
+        "STRING_CTOR": "0x401bcff0"
+      },
+      "cflags": [],
+      "sites": []
+    }
+  },
+  "storage": [
+    {
+      "sym": "output_trim_a",
+      "scope": "project",
+      "bits": 20
+    },
+    {
+      "sym": "output_trim_b",
+      "scope": "project",
+      "bits": 20
+    }
+  ]
+}

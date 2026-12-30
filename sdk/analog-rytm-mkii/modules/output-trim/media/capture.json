@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "output-trim",
+  "moduleVersion": "0.1.0-experimental",
+  "imageSha256": "cd64a0a17ec3b293734e770e6d6f34ab4354e054997f2d90932928dc53f94301",
+  "firmware": "1.74",
+  "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+  "build": "XX01: the send-bus Modwerk Rytm base (modwerk-base-analog-rytm-mkii-644850ab) plus this module, linked by scripts/link-image.mjs with m68k-elf-gcc 16.2.0; full image remains private.",
+  "emulator": "rytm-emu 2ac0f1f09e0c126d314b87de494f8da2848cfa8b, dtboot, 3x PNG without interpolation",
+  "capturedAt": "2026-12-30",
+  "setup": "Cold boot of build XX01 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only.",
+  "captures": [
+    {
+      "path": "media/output-trim-menu.png",
+      "sha256": "98f15d31cc2c313ea966a03b4a7d72aa1a55b94473bebda820b28fbbdd84a4f0",
+      "plan": "dtboot <local XX01 image> --card <fresh card image> --instr 16500M --press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press GLOBAL@11303M:60M --press DOWN@11503M:40M --press DOWN@11583M:40M --press DOWN@11663M:40M --press DOWN@11743M:40M --press DOWN@11823M:40M --press DOWN@11903M:40M --press YES@12103M:40M --turn 0:-1@12303Mx12/20M --turn 4:-6@12703Mx6/20M --turn 7:-1@12903Mx3/20M --press T1@13203M:40M --press T1@13403M:40M --press NO@13603M:40M",
+      "frame": "DTBOOT_STEPS after the last NO release; visually reviewed before inclusion."
+    },
+    {
+      "path": "media/output-trim-page.png",
+      "sha256": "28b5cf0846208ebf2f3d88d2f4a438cf4b48eeed31b5f83cf17cfe7e659a855d",
+      "plan": "dtboot <local XX01 image> --card <fresh card image> --instr 16500M --press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press GLOBAL@11303M:60M --press DOWN@11503M:40M --press DOWN@11583M:40M --press DOWN@11663M:40M --press DOWN@11743M:40M --press DOWN@11823M:40M --press DOWN@11903M:40M --press YES@12103M:40M --turn 0:-1@12303Mx12/20M --turn 4:-6@12703Mx6/20M --turn 7:-1@12903Mx3/20M --press T1@13203M:40M --press T1@13403M:40M --press NO@13603M:40M",
+      "frame": "DTBOOT_STEPS after the second T1 release; visually reviewed before inclusion."
+    }
+  ]
+}

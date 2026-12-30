@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 3,
+  "id": "output-trim",
+  "name": "Output Trim",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "system",
+  "exclusive": false,
+  "author": {
+    "github": "hervemoussalli-ui",
+    "credits": [
+      "hervemoussalli-ui"
+    ]
+  },
+  "maintainers": [
+    "hervemoussalli-ui"
+  ],
+  "presentation": {
+    "label": "OUTPUT TRIM",
+    "family": "Outputs",
+    "summary": "Turns each rear track output down by itself while the drum keeps its level in the main mix.",
+    "overview": "A drum's rear output and its place in the main mix share one level control on the Rytm. Output Trim turns the drum down there by 0 to 12 dB, then turns it up by the same amount in software for the main mix, the delay and the reverb. One page in the GLOBAL menu holds the eight trims, kept with the project. With every trim at 0 dB it touches no audio.",
+    "highlights": [
+      "One trim for each of the eight rear outputs, 0 to -12 dB",
+      "The main mix, delay and reverb keep their balance",
+      "Kept with the project, whatever kit plays"
+    ],
+    "usage": [
+      "Press GLOBAL, scroll down past SYSTEM to OUTPUT TRIM and press YES.",
+      "Play a pattern and turn A down: BD gets quieter at its rear output and stays where it was in the main mix.",
+      "Set the other outputs with B to H, then press NO.",
+      "To turn the mod off, set every knob back to 0.0."
+    ]
+  },
+  "access": {
+    "location": "GLOBAL > OUTPUT TRIM, after SYSTEM.",
+    "steps": [
+      "Press GLOBAL, scroll down past SYSTEM to OUTPUT TRIM and press YES.",
+      "Play a pattern and turn A down: BD gets quieter at its rear output and stays where it was in the main mix.",
+      "Set the other outputs with B to H, then press NO."
+    ],
+    "screenshots": [
+      "media/output-trim-menu.png",
+      "media/output-trim-page.png"
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [
+      "voice-dac",
+      "sidechain"
+    ],
+    "limitations": [
+      "Not beside Voice DAC or Sidechain Shaper, which move the same voices off the analog main bus.",
+      "It only turns outputs down; tracks that share an output share its trim.",
+      "While any trim is on, all drums reach the main output about 2.6 ms later than on stock.",
+      "A trimmed drum brings more converter noise into the main mix, up to 12 dB more of its own at -12 dB.",
+      "Turning the first trim off 0 dB, or the last one back, may click while drums sound.",
+      "Not tested on a unit yet."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_settings",
+      "ev_tick",
+      "ev_draw",
+      "ev_enc",
+      "ev_key",
+      "ev_fx_sends"
+    ],
+    "claims": [
+      "settings:OUTPUT TRIM",
+      "ui:knobs, arrows, YES, NO and knob presses on the OUTPUT TRIM page",
+      "audio:voice routing (main-disable mask), voice level words and a sum into PRE"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 4576,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator (rytm-emu, build XX01, OS 1.74): the page, its limits and keys, BD's level word at -6 dB, stock's words back at 0 dB, and the trims after a power cycle. Host test of the audio arithmetic. Not run on a unit; no sound was heard.",
+    "documentation": {
+      "tutorial": {
+        "title": "Usage",
+        "steps": [
+          "Press GLOBAL, scroll down past SYSTEM to OUTPUT TRIM and press YES.",
+          "Play a pattern and turn A down: BD gets quieter at its rear output and stays where it was in the main mix.",
+          "Set the other outputs with B to H, then press NO.",
+          "To turn the mod off, set every knob back to 0.0."
+        ]
+      },
+      "screenshots": [
+        "media/output-trim-menu.png",
+        "media/output-trim-page.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "By the author, with voice routing that follows Sidechain Shaper (chevyone, GPL-2.0-or-later) and a menu label that follows Light Taps (filefolder, GPL-3.0-or-later)."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Output Trim thumbnail",
+      "alt": "One drum splits into a quieter rear output and an unchanged path to the main mix",
+      "credit": "hervemoussalli-ui",
+      "license": "GPL-3.0-or-later",
+      "source": "Original illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/output-trim-menu.png",
+      "kind": "screenshot",
+      "caption": "Press GLOBAL, scroll down past SYSTEM to OUTPUT TRIM and press YES.",
+      "alt": "GLOBAL menu with the OUTPUT TRIM row selected below SYSTEM.",
+      "credit": "hervemoussalli-ui documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "cd64a0a17ec3b293734e770e6d6f34ab4354e054997f2d90932928dc53f94301",
+        "setup": "Cold boot of build XX01 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
+      }
+    },
+    {
+      "path": "media/output-trim-page.png",
+      "kind": "screenshot",
+      "caption": "Turn A down: BD's rear output gets quieter while its level in the main mix is kept.",
+      "alt": "OUTPUT TRIM page: BD at -6.0 dB, LT at -12.0, CY/CB at -1.5, the other five at 0.0.",
+      "credit": "hervemoussalli-ui documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "cd64a0a17ec3b293734e770e6d6f34ab4354e054997f2d90932928dc53f94301",
+        "setup": "Cold boot of build XX01 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
+      }
+    }
+  ]
+}
