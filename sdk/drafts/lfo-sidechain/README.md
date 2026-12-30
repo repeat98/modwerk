@@ -24,6 +24,8 @@ Another track's trigs start an LFO. Put a kick on track 1, set an LFO on a track
 
 A new hit restarts the cycle. Between hits the LFO rests at the end of its cycle, as stock's ONE does.
 
+After a pattern or bank change, stock gives a track its new Part's LFO settings at that track's own first trig, so a new TR1 to TR8 counts from there. That trig may be on the same step as the source's hit.
+
 ## Changes to stock
 
 - **TRIG on an audio track's LFO SETUP** has eight more values after SYNC HALF. Stock's eight modes keep their place and behaviour. A musician who never turns past SYNC HALF sees no difference. A separate page was considered; TRIG is where the choice belongs.

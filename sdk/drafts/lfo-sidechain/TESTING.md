@@ -20,7 +20,23 @@ Trig flags and LFO positions were read every 6 ms or less.
 | Trigless lock | does not fire |
 | T1 played by hand (TRIG 9), stopped and playing | fires |
 | Stock's eight modes on 24 LFOs, 1.26 s from PLAY, with and without the module | identical at every reading |
+| Bank A (T2's LFO on ONE) to bank B (TR1) while playing | TR1 counts from T2's first trig in bank B. Stock FREE in its place waited the same way |
+| Pattern A01 (Part 1, ONE) to A02 (Part 2, TR1) while playing | the same; with T2 also on step 1, the very first hit counts |
+| Part 1 to 2 (TR1) and back by hand while playing | TR1 counts at once |
 | The in-use check | finds a TR value in the current bank at once and in any other bank within 128 calls; answers 0 after a whole pass without one |
+
+`verify.py` repeats the core of this with trigs played by hand: 14 checks, all pass. A copy with a wrong source address fails 8 of them.
+
+## On a development base with the DSP cores running (`9c07f49a84d45532`)
+
+Installed over USB, TR1 set with knob D, then 1.2 s of PLAY with T1 trigs on 1, 5, 9 and 13.
+
+| Case | Result |
+|---|---|
+| LFO Sidechain alone | T2's LFO runs one cycle on T1's hits at 500 and 1000 ms |
+| Beside Mute Modes 0.2.5, Trig Mute 0.1.0, Slow LFO 0.1.0 and LFO View 0.1.1 | the set installs with no crash or stall logged; the same result |
+
+The others ran at their defaults: no mute mode, muted trig or slow rate was used.
 
 ## The package, on a development base (`9c07f49a84d45532`, no DSP cores)
 
@@ -36,4 +52,4 @@ Trig flags and LFO positions were read every 6 ms or less.
 
 ## Not tested
 
-An Octatrack of either model, audible output, the DSP cores running, real samples, RTRG, Part, pattern and bank changes while playing, the first step after a bank change as the hook wakes, scenes, other modules beside it (Mute Modes, Trig Mute, Deja Vu, Slow LFO, LFO View), CPU cost, and long use. `verify.py` is still the scaffold and fails on purpose.
+An Octatrack of either model, audible output, real samples, RTRG, scenes, a pattern or bank change on the base itself, Mute Modes' modes, muted trigs and slow rates in use together with TR1 to TR8, Deja Vu and other modules beside it, CPU cost, and long use.
