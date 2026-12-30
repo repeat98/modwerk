@@ -4,14 +4,14 @@ The Analog Rytm MKII module Output Trim 0.1.0-experimental ([#3305](https://gith
 
 ## What changed
 
-- Package `sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod`, SHA-256 `d2c798889817df2d6fcba86157bb7f540d29df00d6b2fb74bda8e1604e4aea18`, compiled from commit `e1430086c` and exported with `scripts/package-elemod-recipe.mjs`.
-- Pin record `sdk/imports/elekloader-output-trim-2026-12-30.json`, which names commit `a05dccb04b6576357064fe358e447c5594883e38`.
+- Package `sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod`, SHA-256 `a666ccc2b9b70daa4714971b430852ee0df891cfc89478825d7661f94b253e2e`, compiled from commit `8d5330003` and exported with `scripts/package-elemod-recipe.mjs`.
+- Pin record `sdk/imports/elekloader-output-trim-2026-12-30.json`, which names commit `85d0932cc3a97727dfb84a177b46a9ea29f38622`.
 - `npm run elekloader:update -- --overlay` with that record added the file to `vendor/elekloader/catalog/` and verified the notices and copies. The upstream revision is unchanged.
 
 ## Checks
 
 - **Compiler:** the author's own GCC 16.2.0 and binutils 2.47, not the pinned Docker toolchain. Two builds are identical, and the same compiler rebuilds the committed TURING, Wavefolder and Voice DAC packages byte for byte. The pull request's `elemod-source` job has not confirmed it yet.
-- **Image:** linked on the send-bus base (`modwerk-base-analog-rytm-mkii-644850ab.elemod`) and stock OS 1.74, the package gives SHA-256 `06cb0b46b261c81cef102ef9f4c173307b01fe838ec00385f4776167a85c7ba2`, byte for byte build XX03, which ran on the author's unit.
+- **Image:** linked on the send-bus base (`modwerk-base-analog-rytm-mkii-644850ab.elemod`) and stock OS 1.74, the package gives SHA-256 `5b7fd959d598aff2419ab2f6daf22623edfd5bd9cb1fcaa5de68e8310c7ee4e3`, byte for byte build XX05, which ran on the author's unit.
 - **Beside others and the procedure:** [TESTING.md](../../sdk/analog-rytm-mkii/modules/output-trim/TESTING.md).
 
 No firmware, stock code or linked image is committed.
