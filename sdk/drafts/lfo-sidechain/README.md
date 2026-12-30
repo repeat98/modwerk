@@ -1,0 +1,43 @@
+# LFO Sidechain
+
+Another track's trigs start an LFO. Put a kick on track 1, set an LFO on a track 2 bass to TR1, and every kick moves the bass's filter, volume or any other LFO destination for one cycle.
+
+**Experimental draft, emulator only.** It has not run on an Octatrack. On today's Modwerk base the new values do not survive a power cycle (see Limits).
+
+## Tutorial
+
+1. On the track whose LFO should move, hold **[FUNC]** and press **[LFO]** to open LFO SETUP. Pick LFO 1, 2 or 3 with **[UP]** and **[DOWN]**.
+2. Turn **D** (TRIG) past SYNC HALF to **TR1** to **TR8**, the track whose trigs start this LFO.
+3. Pick the destination with PMTR and set DEP. WAVE, MULT and SPD shape the cycle.
+
+## What starts it
+
+| On the source track | Starts the LFO |
+|---|---|
+| A sample trig, also on a THRU track, or a trig played by hand | yes |
+| A trig whose condition fails | no |
+| Micro timing | at the shifted time |
+| A trig count above 1 | once for each repeat |
+| A trigless trig | only once the track has played a sample trig since PLAY |
+| A trigless lock | no |
+| A muted track, or one silenced by another track's solo | yes, it keeps firing |
+
+A new hit restarts the cycle. Between hits the LFO rests at the end of its cycle, as stock's ONE does.
+
+## Changes to stock
+
+- **TRIG on an audio track's LFO SETUP** has eight more values after SYNC HALF. Stock's eight modes keep their place and behaviour. A musician who never turns past SYNC HALF sees no difference. A separate page was considered; TRIG is where the choice belongs.
+- MIDI track LFOs are unchanged.
+
+## Stored values
+
+TRIG is stored where stock stores it, in the Part: 0 to 7 are stock's modes, 8 to 15 TR1 to TR8. 16 to 87 are reserved for a planned audio source with a sensitivity (AU1 to AU8), so saved projects never change meaning.
+
+## Limits
+
+- **Power cycle:** the base checks the banks before modules are back and turns TR1 to TR8 into SYNC HALF. A SAVE afterwards keeps that. A base change is needed before release ([#3306](https://github.com/repeat98/modwerk/issues/3306) is the same problem in Slow LFO).
+- **Without the module** TR1 to TR8 become SYNC HALF when a project loads. If the module is removed while a project is open, those LFOs run differently until TRIG is turned or the project is reloaded.
+
+## Cost
+
+While no audio LFO in the project uses TR1 to TR8, the LFO code is stock's own. Not yet measured on a unit.

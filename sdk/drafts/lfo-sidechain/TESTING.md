@@ -1,0 +1,39 @@
+# LFO Sidechain testing
+
+Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) on 30 December 2026. **Nothing has run on an Octatrack.** Package 264 bytes of code and data, module `2b06a392`.
+
+## The LFO, on the stock OS with this module's code in place (no DSP cores)
+
+Trig flags and LFO positions were read every 6 ms or less.
+
+| Case | Result |
+|---|---|
+| T2's LFO on TR1; trigs on T1 and T2 | starts on T1's trig only, one cycle, then stops |
+| T2's LFO on TR2, beside one on stock ONE | the two behave the same |
+| TR1 to TR8, each on another track's LFO | each follows its own source |
+| A hit in mid-cycle | restarts |
+| T1 muted with FUNC + T1; T1 silenced by a solo on T2 | keeps firing |
+| STATIC source with an empty slot | fires |
+| Conditions 2:2, FILL (off) and 1ST | fires only on passes where the trig plays |
+| Trig count 4; micro timing +12 and -12 | 4 starts about 31 ms apart; at the shifted times |
+| Trigless trig after a sample trig, and with none since PLAY | fires; does not fire |
+| Trigless lock | does not fire |
+| T1 played by hand (TRIG 9), stopped and playing | fires |
+| Stock's eight modes on 24 LFOs, 1.26 s from PLAY, with and without the module | identical at every reading |
+| The in-use check | finds a TR value in the current bank at once and in any other bank within 128 calls; answers 0 after a whole pass without one |
+
+## The package, on a development base (`9c07f49a84d45532`, no DSP cores)
+
+| Case | Result |
+|---|---|
+| Install over USB | accepted, no crash or stall logged |
+| Knob D | stops at TR8, and turns back; the label reads TR8 |
+| No TR value in the project | the LFO code is stock's |
+| A TR value set, then cleared, three times | the hook is in after 8 ms, and out after about 1.75 s |
+| Removed with TR7 in use | stock's code, label and range are back; the next turn gives SYNC HALF |
+| Installed again | accepted |
+| Power cycle, with a test package that only widens TRIG to 88 values | values 8 and up became SYNC HALF in banks A and B; a SAVE then wrote that to the card |
+
+## Not tested
+
+An Octatrack of either model, audible output, the DSP cores running, real samples, RTRG, Part, pattern and bank changes while playing, the first step after a bank change as the hook wakes, scenes, other modules beside it (Mute Modes, Trig Mute, Deja Vu, Slow LFO, LFO View), CPU cost, and long use. `verify.py` is still the scaffold and fails on purpose.

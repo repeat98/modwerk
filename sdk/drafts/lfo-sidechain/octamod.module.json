@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "id": "lfo-sidechain",
+  "key": "LFO SIDECHAIN",
+  "name": "LFO Sidechain",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "ftmusic",
+    "credits": [
+      "ftmusic: the idea, design and module."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LFO TRIG TR1 to TR8",
+    "family": "LFO",
+    "summary": "Another track's trigs start an LFO: one cycle a hit, chosen per LFO on LFO SETUP's TRIG.",
+    "overview": "Let a kick on track 1 move the filter, volume or any other LFO destination of a bass on track 2. TRIG on LFO SETUP gains TR1 to TR8 after stock's eight modes. Each hit on the chosen track runs the LFO for one cycle and a new hit restarts it. It takes no effect slot and adds no page.",
+    "highlights": [
+      "TR1 to TR8 on every audio track LFO, each LFO with its own source.",
+      "Follows the source's trig conditions, trig counts and micro timing.",
+      "A muted source keeps firing, so a silent track can drive the movement."
+    ],
+    "usage": [
+      "On the track whose LFO should move, hold [FUNC] and press [LFO] to open LFO SETUP. Pick LFO 1, 2 or 3 with [UP] and [DOWN].",
+      "Turn D (TRIG) past SYNC HALF to TR1 to TR8: the track whose trigs start this LFO.",
+      "Pick the destination with PMTR, set DEP, and shape the cycle with WAVE, MULT and SPD. Each hit runs one cycle."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TRIG",
+      "default": 0,
+      "count": 16,
+      "labels": [
+        "FREE",
+        "TRIG",
+        "HOLD",
+        "ONE",
+        "HALF",
+        "SYNC TRIG",
+        "SYNC ONE",
+        "SYNC HALF",
+        "TR1",
+        "TR2",
+        "TR3",
+        "TR4",
+        "TR5",
+        "TR6",
+        "TR7",
+        "TR8"
+      ],
+      "doc": "Stock's eight LFO trig modes, then the track whose trigs start this LFO for one cycle."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Experimental: run in the emulator only, never on an Octatrack.",
+      "On today's base, TR1 to TR8 come back as SYNC HALF after a power cycle, and saving then keeps that. It needs a base change first.",
+      "Without the module, a project saved with TR1 to TR8 shows SYNC HALF.",
+      "Audio tracks only: MIDI track LFOs keep stock's eight modes."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only (30 December 2026, TESTING.md). No worst-case cycles, CPU price or hardware evidence yet, so it cannot be published.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original module by ftmusic, MIT. No firmware, extracted stock code or built images are included."
+  },
+  "media": [],
+  "access": {
+    "location": "LFO SETUP ([FUNC]+[LFO]), TRIG on knob D, audio tracks",
+    "steps": [
+      "On the track whose LFO should move, hold [FUNC] and press [LFO] to open LFO SETUP. Pick LFO 1, 2 or 3 with [UP] and [DOWN].",
+      "Turn D (TRIG) past SYNC HALF to TR1 to TR8: the track whose trigs start this LFO.",
+      "Pick the destination with PMTR, set DEP, and shape the cycle with WAVE, MULT and SPD. Each hit runs one cycle."
+    ],
+    "screenshots": []
+  }
+}
