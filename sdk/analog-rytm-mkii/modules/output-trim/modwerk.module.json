@@ -86,7 +86,7 @@
     "memoryBytes": 6580,
     "fastBytes": 0,
     "load": {
-      "display": "About 6 to 8 % of the audio block with all eight outputs trimmed (measured); a small fixed cost with every trim at 0 dB, not measured",
+      "display": "6 to 8 % of the audio block with all eight trims on (measured); a small cost at 0 dB, not measured",
       "method": "hardware",
       "conditions": "The author's Analog Rytm MKII, OS 1.74, 31 December 2026, image XX05 (5b7fd959), this source, the base's audio load read over USB (load, half-second windows, 30 s a reading), eight drums in one pattern playing throughout; the author set the trims. All at -12 dB: 60.2 % mean, dearest block 68.7 %. All at 0 dB: 54.0 % and 63.2 %. An earlier build, XX02, on a busier pattern: 80.4 % against 72.8 %, dearest block 93.3 %. Memory: ramSpare of the base alone less the base with this module (link-image.mjs)."
     }
