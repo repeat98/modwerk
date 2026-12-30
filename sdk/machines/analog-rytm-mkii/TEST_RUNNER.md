@@ -237,6 +237,20 @@ on a module page behind it; `wait 500` between the keys worked (rytm-emu and a M
 - `a person is at the unit` or `not armed` stops the run. Do not retry: tell the developer and wait. If it stopped
   inside a case that plays, the sequencer is still running: the case's header says what to put back.
 
+## Soak
+
+The runner has no soak yet (test procedure step 8). Until it does, a soak is a script of your own on the link,
+kept outside the repository: play a pattern with the module working on several tracks and its values changing,
+read `ident` and the audio load (`load`, tenths of a percent) every 20 s, and run the module's main action and its
+undo every 2 minutes while it plays, comparing the bytes it writes and puts back. Read memory in blocks of at most
+128 bytes (`mem: out of range` above that). At the end compare the base's diagnostics log with its start, and stop
+the sequencer. Leave the pages and lists as the cases expect them ([Writing cases](#writing-cases)).
+
+First record, TURING 0.1.0-experimental beside eight sequencing modules on an MKII, OS 1.74 (image TM02, run by the
+rig, 30 December 2026): 20 minutes, 58 readings with no link error, audio load 46.6 % mean and 46.7 % at most,
+window peak 56.2 % at most, 10 bakes and 10 undos with the locks back exactly, no new diagnostics incident
+([its TESTING.md](../../analog-rytm-mkii/modules/turing/TESTING.md), #3298).
+
 ## What a pass does not show
 
 How a sound is beyond the measures (nobody listens), the panel's own pad scan (a `pad` starts at the UI queue, after it), LEDs, anything the
