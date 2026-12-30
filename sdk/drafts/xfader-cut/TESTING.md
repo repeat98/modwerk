@@ -6,7 +6,7 @@ Three builds are named here:
 
 - 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes.
 - 0.2.1: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes. The cut's rules are the same, and it rests while no star is set.
-- 0.2.2, this folder: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars. **On a unit it has had one listening test, of PRE and POST together (below): every other result from a unit is from an earlier version.**
+- 0.2.2, this folder: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars. On a unit it has passed the test procedure and had one listening test, of PRE and POST together (both below); the other results from a unit are from earlier versions.
 
 ## Host
 
@@ -90,6 +90,17 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 ## The test procedure on the unit (30 December 2026)
 
+**0.2.2, this folder's package** (`1af91b0d…`), run the same way as 0.2.1 below, on the same MKII, twin and empty bank, 314 s:
+
+- Steps 1, 3, 4 and 6 to 10 pass. Steps 2 and 5 as below.
+- Step 7: no crash, stall or skipped track; 12 of 12 Part switches ran their effects; with everything at once the DSPs peaked at 418 and 504 per mille.
+- Step 8: 2,400 operations in 122 s, 238 pattern changes, passed (seed 578402966).
+- Step 9, at rest: 0.0 points of the frame interrupt and +0.1 of the CPU meter (21.3 % and 34.9 % before), 0 skipped.
+- Loader counters after it: rollbacks 0, errors 0, rejected 0; no new crash or stall record; stock's bytes back at the sites read.
+- No star was set in that bank, so it rested throughout, as 0.2.1 did.
+
+**0.2.1:**
+
 `npm run test:procedure -- xfader-cut --package … --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --scene "B01, Part 1, stopped"`, 311 s, on the same MKII. Package `fc5676b8…`, development twin 9c07f49a (base 0.8.13 from main at 1addb0f056), loaded into RAM; the released base itself takes no development requests. The bank was empty: no trigs, stock effects.
 
 - Steps 1, 3, 4 and 6 to 10 pass. Step 2 is left to the doctor for a draft; step 5 was run on its own (above).
@@ -101,7 +112,7 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 ## Not tested
 
-- 0.2.2 on a unit: the cost and the test procedure. The knob and MIN* on both sides were loaded there, with no result reported yet.
+- 0.2.2 on a unit: the cost with stars set. The knob and MIN* on both sides were loaded there, with no result reported yet.
 - Worst-case cycles, and the cost with stars on all eight tracks.
 - A soak with stars set, and a flashed released base (the procedure ran on its development twin).
 - By ear: MAX* and MIN* together on one track's XVOL; POST on its own since 0.1.0.
