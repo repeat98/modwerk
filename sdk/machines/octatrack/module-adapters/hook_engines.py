@@ -15,6 +15,7 @@ from contextlib import contextmanager
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -192,4 +193,90 @@ def amiga_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=768, kind='executed')
 
 
-PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package}  # base-bound modules whose packages carry an engine
+
+BLACKPYRAMIDS = 16  # dsp-sites.json's feature bit
+BP_DIR = 'modules/blackpyramids/upstream/octabam-modules/blackpyramids-303'
+
+
+def blackpyramids_xasm(sdk):
+    """The author's DSP assembler front end (tools/dsp_xasm.py): it resolves `equ`s, encodes what dsp_asm mis-encodes
+    (TFR's source, XY moves beside an ALU op, `dc`) and checks every word by disassembly. It drives the toolchain's
+    dsp_asm (ELEKLOADER_DSP_ASM) and its disassembler beside it."""
+    x = _load('bp_dsp_xasm', Path(sdk) / BP_DIR.replace('octabam-modules/blackpyramids-303', 'tools') / 'dsp_xasm.py')
+    asm = Path(os.environ.get('ELEKLOADER_DSP_ASM', 'dsp_asm'))
+    x.DSP_ASM, x.DSP_DIS = asm, asm.parents[1] / 'disassemble' / 'dsp56kDisassemble'
+    return x
+
+
+def blackpyramids_text(sdk):
+    """BlackPyramids' voice in its base form (the author's tools/ot303/base_engine.py): one engine for both cores, no
+    stock words but the `move a,x:>$20e` the chain's contract has every engine replay, its exit a long BRA at bp_exit."""
+    return (Path(sdk) / BP_DIR / 'bp_base_engine.asm').read_text()
+
+
+def blackpyramids_data(sdk):
+    return _load('bp_base_data', Path(sdk) / BP_DIR / 'bp_base_data.py')
+
+
+def blackpyramids_engine(sdk, work, assemble=None):
+    """BlackPyramids' engine, the same words on both cores beyond its exit's displacement, which the base writes per
+    core (proved as Analog BD's: each core's own assembly at the proof bases, its exit written, equals the unit placed
+    there), and its claims: X per core (the raw-path word RAWF differs), Y the same on both. `assemble` is unused: the
+    voice goes through its own front end (blackpyramids_xasm)."""
+    entry, regions = site(BLACKPYRAMIDS)
+    exits = {tag: int(entry['exit'][tag], 16) for tag in ('A', 'B')}
+    xasm, text = blackpyramids_xasm(sdk), blackpyramids_text(sdk)
+    a, b = resident_dsp.ENGINE_ORIGINS
+    short = xasm.STOCK_SHORT  # one-word branches where they reach: PC-relative, the same words at every origin
+    (first, labels), (other, moved) = (xasm.assemble(text, org, short_branches=short) for org in (a, b))
+    if len(first) != len(other) or {k: v - a for k, v in labels.items()} != {k: v - b for k, v in moved.items()}:
+        raise ValueError('BlackPyramids\' engine assembles differently at two origins')
+    words, relocations = [], []
+    for i, (x, y) in enumerate(zip(first, other)):
+        change = (y - x) & 0xffffff
+        if change == 0:
+            words.append(x)
+        elif change == b - a:
+            relocations.append(i); words.append((x - a) & 0xffffff)
+        else:
+            raise ValueError('A BlackPyramids engine word moves in a way the relocator cannot follow: %d' % i)
+    exit = labels['bp_exit'] - a + 1
+    if labels['sg_entry'] < a or words[0] != BRA_LONG or words[exit - 1:exit + 1] != [BRA_LONG, 0] or exit in relocations:
+        raise ValueError('BlackPyramids\' engine must enter at word 0 and leave through its one long branch at bp_exit')
+    unit = dict(words=words, relocations=relocations, exit=exit)
+    for tag, cont in exits.items():
+        for base in resident_dsp.ENGINE_PROOFS:
+            fresh = xasm.assemble(text, base, short_branches=short)[0]
+            fresh[exit] = (cont - (base + exit - 1)) & 0xffffff
+            if fresh != placed(unit, base, cont):
+                raise ValueError('BlackPyramids\' placed engine differs from a fresh assembly at $%x on payload %s' % (base, tag))
+    data = blackpyramids_data(sdk)
+    x = {r['space']: r for r in regions}
+    if sorted(x) != ['x', 'y'] or len(regions) != 2 or \
+            (data.X_START, len(data.X['A']), len(data.X['B'])) != (int(x['x']['start'], 16),) + (int(x['x']['words'], 16),) * 2 or \
+            (data.Y_START, len(data.Y)) != (int(x['y']['start'], 16), int(x['y']['words'], 16)):
+        raise ValueError('BlackPyramids\' initial words are not exactly its regions (dsp-sites.json)')
+    unit.update(site=entry['index'], claims=[('x', 0, data.X_START, list(data.X['A'])), ('x', 1, data.X_START, list(data.X['B'])),
+                                             ('y', abi9.BOTH_CORES, data.Y_START, list(data.Y))],
+                sha256=hashlib.sha256(b''.join(w.to_bytes(3, 'big') for w in unit['words'])).hexdigest())
+    return unit
+
+
+def blackpyramids_price():
+    """BlackPyramids' price per voice for its engine header (blackpyramids_dsp_price.json), as Analog BD's."""
+    price = json.loads((Path(__file__).with_name('blackpyramids_dsp_price.json')).read_text())
+    kind = price['kind'].removesuffix('-instructions')
+    if kind not in abi9.ENGINE_KINDS:
+        raise ValueError('BlackPyramids\' price must be executed or hardware evidence, not %r.' % price['kind'])
+    return price['perVoice'] + price['perCoreWhileEnabled'], kind
+
+
+def blackpyramids_package(data, sdk, work, assemble):
+    """The BlackPyramids controller package (build.py's, no DSP) as ABI 10, carrying its engine, claims and price."""
+    unit = blackpyramids_engine(sdk, work, assemble)
+    cycles, kind = blackpyramids_price()
+    return abi9.engine(data, unit['words'], unit['relocations'], unit['site'], 3, unit['exit'], unit['claims'],
+                       cycles=cycles, kind=kind)
+
+
+PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package, 'blackpyramids': blackpyramids_package}  # base-bound modules whose packages carry an engine

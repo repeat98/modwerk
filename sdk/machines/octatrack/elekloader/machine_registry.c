@@ -412,8 +412,9 @@ static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
  * (beta finding 24). An absent machine's track renders stock's silent source, never stock FLEX reading its bytes.
  * A native machine module (not a port) is listed by name, never by a pattern: a FLEX track whose NEIGHBOR bytes
  * merely looked like a signature would go silent. WV 1-15: SYNTIZ, its model in the version byte (six used, the rest
- * kept for more). FR 1: FRACT (sdk/drafts/fract-machine). AM, GR, CX, HC 1: Amiga, Grain, CX OSC, HANDCLAP. */
-static const struct { uint8_t sig[2], lo, hi; } known[] = {{{'A', 'B'}, 1, 1}, {{'F', 'M'}, 1, 1}, {{'W', 'V'}, 1, 15}, {{'F', 'R'}, 1, 1}, {{'A', 'M'}, 1, 1}, {{'G', 'R'}, 1, 1}, {{'C', 'X'}, 1, 1}, {{'H', 'C'}, 1, 1}};
+ * kept for more). FR 1: FRACT (sdk/drafts/fract-machine). AM, GR, CX, HC 1: Amiga, Grain, CX OSC, HANDCLAP. OT 1:
+ * BLKPYRAMD (sdk/drafts/blackpyramids). */
+static const struct { uint8_t sig[2], lo, hi; } known[] = {{{'A', 'B'}, 1, 1}, {{'F', 'M'}, 1, 1}, {{'W', 'V'}, 1, 15}, {{'F', 'R'}, 1, 1}, {{'A', 'M'}, 1, 1}, {{'G', 'R'}, 1, 1}, {{'C', 'X'}, 1, 1}, {{'H', 'C'}, 1, 1}, {{'O', 'T'}, 1, 1}};
 static unsigned orphan(const Part *part, unsigned t)
 {
     if (t >= 8 || part[0x22 + t] > 1) return 0;

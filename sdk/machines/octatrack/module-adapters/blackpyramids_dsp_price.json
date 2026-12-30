@@ -1,0 +1,17 @@
+{
+ "schema": "modwerk-ab-dsp-price-v1",
+ "moduleId": "blackpyramids",
+ "version": "0.1.0-experimental",
+ "kind": "executed-instructions",
+ "units": "DSP instructions per sample",
+ "perVoice": 530,
+ "perVoiceBasis": "the voice's own track, its whole per-track source span with the voice (square, every knob at its top, ACC locks), peak 8,472 instructions a 16-sample frame on core 1 and 8,453 on core 0 in a 32.65 s ot_emu stress run of the card image MWBP1: ceil(8472/16); sdk/drafts/blackpyramids/TESTING.md, Performance",
+ "perCoreWhileEnabled": 5,
+ "perCoreBasis": "its check on every other track of the core: the same span on a stock track playing the same line, 514 / 520 a frame on MWBP1 against 499 / 502 on the original OS (+18 at most a call), 4 tracks x 18 / 16, rounded up",
+ "replaces": "the stock source stage of its own track; FX1/FX2 of that track stay ordinary slots",
+ "voicesPerCore": 1,
+ "limits": [
+  "ot_emu executed instructions on the card form of the same voice (936 / 932 words; the base form is 922, the same code but RELOC, the run-time raw-path test and the entry branch, bit-exact on the bench at the same cycles a sample); not modeled chip cycles, physical timing or hardware headroom."
+ ],
+ "hardware": false
+}

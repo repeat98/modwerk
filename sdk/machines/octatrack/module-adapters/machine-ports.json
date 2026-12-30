@@ -1239,6 +1239,169 @@
      "replaces": "pg_resolve"
     }
    ]
+  },
+  "blackpyramids": {
+   "sources": {
+    "sdk/drafts/blackpyramids/manifest.py": "b0d8081e9a2a07cd038bc51209742bcbefdefe92f60675505895c94114bcb2bc",
+    "sdk/drafts/blackpyramids/upstream/octabam-modules/blackpyramids-303/bp_base_runtime.s": "d0a65d36b79d0031c827a322cc0d0e6adb13e7a6edf799bb7bfdaed153f07340",
+    "sdk/drafts/blackpyramids/upstream/octabam-modules/blackpyramids-303/manifest.py": "dd155f58ff45e87b05ba22a3a67c63bb6f4536129f2d3a0bd1b82d3c829215a5",
+    "sdk/machines/octatrack/module-adapters/blackpyramids_write_lease.py": "1ec9d5067ed23d4c89365a7bab9e710d2367df734aef17ebc683f5a9d25c39cf"
+   },
+   "subscribe": [
+    {
+     "event": "ev_midi_note_on",
+     "fn": "bp_take_midi_note_on",
+     "order": 25,
+     "replaces": "ot_live_midi_hook"
+    },
+    {
+     "event": "ev_octave_key",
+     "fn": "bp_take_octave_key",
+     "order": 25,
+     "replaces": "ot_oct_hook"
+    },
+    {
+     "event": "ev_keyboard_draw",
+     "fn": "bp_take_keyboard_draw",
+     "order": 25,
+     "replaces": "ot_chrom_img_hook"
+    },
+    {
+     "event": "ev_chromatic_index",
+     "fn": "bp_take_chromatic_index",
+     "order": 25
+    },
+    {
+     "event": "ev_chromatic_pitch",
+     "fn": "bp_take_chromatic_pitch",
+     "order": 25
+    },
+    {
+     "event": "ev_knob_store",
+     "fn": "bp_take_knob_store",
+     "order": 25
+    },
+    {
+     "event": "ev_plock_store",
+     "fn": "bp_take_plock_store",
+     "order": 25
+    }
+   ],
+   "contribute": [
+    {
+     "to": "ot_machines",
+     "order": 50,
+     "data": "mw_machine",
+     "replaces": [
+      "ot_machine_name",
+      "ot_src_names",
+      "ot_name_a",
+      "ot_name_b",
+      "ot_setup_row",
+      "ot_chooser_row",
+      "ot_setup_open",
+      "ot_tick_hook",
+      "ot_chooser_open",
+      "ot_resolve_pb",
+      "ot_main_commit",
+      "ot_src_commit",
+      "ot_src_commit2",
+      "ot_setup_edit6",
+      "ot_setup_draw6",
+      "ot_validate",
+      "ot_chooser_level",
+      "0x40079248",
+      "0x400585fa",
+      "0x4003c950",
+      "0x40078678",
+      "0x400786ce",
+      "0x40079904",
+      "0x400d6438"
+     ]
+    }
+   ],
+   "records": {
+    "bp_take_midi_note_on": [
+     "bp_claim_track",
+     "ot_live_midi_hook"
+    ],
+    "bp_take_octave_key": [
+     "bp_claim_octave",
+     "ot_oct_hook"
+    ],
+    "bp_take_keyboard_draw": [
+     "bp_claim_current",
+     "ot_chrom_img_hook"
+    ],
+    "bp_take_chromatic_index": [
+     "bp_claim_chromatic_index",
+     null
+    ],
+    "bp_take_chromatic_pitch": [
+     "bp_claim_current",
+     null
+    ],
+    "bp_take_knob_store": [
+     "bp_claim_current",
+     null
+    ],
+    "bp_take_plock_store": [
+     "bp_claim_current",
+     null
+    ]
+   },
+   "machine": {
+    "sig": "OT",
+    "lo": 1,
+    "hi": 1,
+    "label": "BLKPYRAMD",
+    "flags": [
+     "PROTECT",
+     "SETUP_ALL",
+     "LIST"
+    ],
+    "fields": {
+     "assign": "bp_assign",
+     "admit_track": "ot_admit_track",
+     "track_page": "ot_track_page",
+     "render": "bp_render",
+     "ui_tick": "bp_uitail"
+    }
+   },
+   "claims": [
+    "bp_claim_track",
+    "bp_claim_octave",
+    "bp_claim_current",
+    "bp_claim_chromatic_index"
+   ],
+   "adapters": [
+    "bp_assign"
+   ],
+   "dropDetours": {
+    "ot_chrom_key_hook": "ev_chromatic_index (8 bytes) covers its 6: bp_claim_chromatic_index runs its ot_chrom_sanitize and declines, so the next record or stock runs the whole site",
+    "ot_pmtr_pb": "starts 2 bytes before ot_machines' LFO PMTR site 0x4003bff2, whose mw_lfo_pb names a machine track's parameters from its track_page, as this detour did"
+   },
+   "price": {
+    "voice": 0,
+    "engine": 0,
+    "kind": "executed",
+    "inEngine": true,
+    "source": "sdk/machines/octatrack/module-adapters/blackpyramids_dsp_price.json"
+   },
+   "controller": "blackpyramids_write_lease",
+   "imports": [
+    "modwerk_controller_write_begin",
+    "modwerk_controller_write_end"
+   ],
+   "lease": {
+    "feature": 16,
+    "functions": [
+     "bp_render",
+     "bp_lease_end"
+    ],
+    "why": "its packaged feature (dsp-sites.json) and the functions holding its one Begin and one End call (blackpyramids_write_lease.py, machine_lease_policy.py)"
+   },
+   "why": "Every BLKPYRAMD chooser, SRC SETUP, page and renderer seam is the base registry's, as Analog BD's: PROTECT (its knobs live in the track's FLEX bytes), SETUP_ALL (VOL is SETUP's encoder E), LIST (no pool). Its ui_tick is bp_uitail, the one-per-core net the standalone image calls from the UI loop's tail 0x40062d1c (FM Synth's handler jumps there): C convention (d0/d1/a0/a1 only), its replayed test ignored by the base's call; ot_ui_tick stays out: it only writes the stock PB table's row 5, a stock entry the base does not grow (Analog BD's port drops the same write); ot_track_page builds the page on demand. Its own assign (ot_assign, adapted to return FLEX) keeps the knobs it parks in NEIGHBOR's bytes while the track is another machine and puts FLEX's stashed values back. Its MIDI note, octave keys, keyboard image and chromatic index are take records on the base's hooks; on its own tracks it also claims the chromatic pitch, the knob store and the p-lock store with no entry, so stock runs there and a later record (Scale Quantizer's scale steps, which read PTCH as FLEX's pitch) never sees a BLKPYRAMD track's note-number PTCH; one voice per DSP core stays its admit_track. Its other detours (TRACK PASTE's wrapper and the SRC page copy, paste and UNDO push for one per core, step and note hooks, live and recorded notes, LEDs, SLOTS/SLICES, chromatic range, PAGE key, p-locks, labels, glyph) are sites no other module or the base patches. Its voice is a packaged engine on the source site's chain (hook_engines.py), its render runs under the board's write lease (blackpyramids_write_lease.py). Not yet ported: SRC SETUP's FLEX previews (ot_setup_draw6's flags) and a runtime without the replaced seams' bodies (ot_chooser_level's still jumps to 0x400788ca, inside mw_chooser_column's site, though nothing reaches it)."
   }
  }
 }
