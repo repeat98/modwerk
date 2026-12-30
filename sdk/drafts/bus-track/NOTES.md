@@ -81,15 +81,25 @@ make it a chain that several modules share ([the design](../../../docs/OCTATRACK
 **What is still missing: a way across the two cores.** T1-T4 run on the other core from T7. The key bus window that
 carries tracks across is full, and holds the sound before the effects.
 
-**Proposal, not agreed, built or measured:** each core scales and sums its own tracks' sends at site 2, and passes on one
-stereo mix instead of six tracks. That is 32 words a block a core, or 64 with two generations, plus the send levels for
-the other core. T7 adds the two mixes at site 5, where `engine.asm` already makes its sound.
+**The mixer is written, and its test passes** (`post.asm`, `python3 -B sdk/drafts/bus-track/post_gate.py`): in the DSP
+interpreter only. Where it hooks in and its memory are proposals the owner has not agreed.
 
-- The levels, the smoothing, the make-up gain and the AMP bypass carry over from `engine.asm`. Reading six tracks from
-  the key bus does not.
-- To settle: the memory for the mix, how the T1-T4 core gets T7's six levels, the order in the chain (before MON, so a
-  listener's key never reaches the bus), and the delay.
-- PRE would read the key bus as `engine.asm` does now. Both feeds cost DSP time, so POST is built and measured first.
+- **After each track's effects,** its core scales the sound by that send and adds it to the core's one stereo mix. T7 adds
+  the two cores' mixes as its source at site 5.
+- **Between the cores:** 136 words of Y each, seen by both: a mark and a counter, T7's six levels, and four generations of
+  the mix. T7's core writes the levels once a block. The base picks the addresses and zeroes them and seven words of X
+  before it switches the engine on.
+- **Timing:** all six sends arrive together, 32 samples (0.7 ms) late, as agreed. The two counters fall into step by the
+  key bus's rule (#640), so it does not matter which core starts first. Tested with 66 start offsets and core skews.
+- **Levels** are as agreed: 64 is unity, 127 is +11.9 dB, 0 is off. A knob moved from 0 to 64 lands within 16 ms.
+- **DSP load, counted and not timed,** in instructions a sample at worst: 54 on the T1-T4 core and 45 on the T5-T8 core with
+  all six open, 19 and 28 with all closed. The pre-FX engine puts 77 on T7's core. The new load falls on both cores.
+- **In the chain** it must run before MON, so a listener's key never reaches the bus. It keeps to the registers the design
+  allows.
+
+**Not seen:** the chain itself, calls that overlap on the two cores (the test interleaves whole calls), and a unit.
+
+PRE would read the key bus as `engine.asm` does. POST comes first.
 
 ## The machine
 
@@ -108,12 +118,12 @@ the other core. T7 adds the two mixes at site 5, where `engine.asm` already make
 2. Keep AMP F on a BUS track when the Part check runs before the module is back (the battery restore at power-up). In
    the emulator, the base's check without the module opened T6's send from 40 to 127. `known[]` in `machine_registry.c` also needs BUS's signature, `BT` 1.
 3. The same for LFO SETUP's names: `0x4003bfc0` reads stock's AMP page directly.
-4. Site 2 as a chain, and a place for the two cores' send mixes (The way to post-FX).
+4. Site 2 as a chain, and 136 words a core that both cores see, for the send mixes (The way to post-FX).
 5. Carry the engine: feature bit, memory region and price on both cores.
 
-## The mixer engine
+## The pre-FX engine
 
-This is the pre-FX engine written first. It stays as the tested base for the post-FX one and for a later PRE setting.
+Written first, and kept for a later PRE setting. The goal is `post.asm` (The way to post-FX).
 
 `engine.asm`, a member of the `dsp_track_source` chain. Test: `python3 -B sdk/drafts/bus-track/engine_gate.py`.
 

@@ -41,9 +41,25 @@ package (`dfe0ace9`) installed over the emulated USB. 30 December 2026. No engin
 | The same check with BUS missing, as at power-up before modules return | **T6's send goes from 40 to 127.** The base has to keep it |
 | Saving a project, restarting, loading it | not tested: no set was mounted in the emulator |
 
-### DSP interpreter: the mixer
+### DSP interpreter: the post-FX mixer
 
-This is the first mixer, which takes the sends before each track's effects. The post-FX one, the goal, is not written.
+`post_gate.py`, on two simulated cores that share memory. No unit, no Modwerk base and no overlapping calls.
+
+| Check | Result |
+| --- | --- |
+| Each send alone and all six together match a bit-exact model | pass |
+| At 64 a send is unity, 32 samples late; at 0 it is exactly silent | pass |
+| T7 and T8 never reach the bus | pass |
+| Jumping locks; six full-scale tracks limit and never wrap | pass |
+| 66 start offsets and core skews: always two blocks late, all six together | pass |
+| Stock's registers and stack are kept after each track | pass |
+| Five deliberately broken mixers | all caught |
+
+At worst 54 instructions a sample on the T1-T4 core and 45 on the T5-T8 core, counted, not timed.
+
+### DSP interpreter: the pre-FX mixer
+
+Written first and kept for a later PRE setting.
 
 `engine_gate.py`: every send alone and all six together match a bit-exact model. No key bus, a wild counter, jumping locks
 and full-scale input behave as designed. About 77 instructions a sample at worst, counted, not timed.

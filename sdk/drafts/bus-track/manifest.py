@@ -1,8 +1,9 @@
 """BUS: a track machine for T7 that mixes T1-T6, with six sends on T7's AMP page.
 
 machine.c contributes one machine to the base's ot_machines table (sdk/machines/octatrack/HOOKS.md): the chooser row,
-T7 only, the pages, and T7's stock AMP values kept while it is BUS and put back when it leaves. engine.asm is the
-mixer, today for sends before the tracks' effects; sends after them are the goal (NOTES.md), so the package is silent today.
+T7 only, the pages, and T7's stock AMP values kept while it is BUS and put back when it leaves. The mixer is
+post.asm (after the tracks' effects, the goal) or engine.asm (before them). The package carries neither yet, so it is
+silent today (NOTES.md).
 """
 from remix.schema import Category, Proof, Gate, Kind, Module
 
