@@ -3,11 +3,11 @@
   "id": "sidechain-compressor",
   "key": "SIDECHAIN_COMPRESSOR",
   "name": "Sidechain Compressor",
-  "version": "0.2.3-experimental",
+  "version": "0.2.4-experimental",
   "category": "effects",
   "source": {
     "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-    "revision": "2fdce9c146ef45e890c843c5a4f2fbbfa2d4616c",
+    "revision": "ae9a640859dae354bc9ee8be42c39d12e10ef498",
     "path": "modwerk-modules/sidechain-compressor"
   },
   "author": {

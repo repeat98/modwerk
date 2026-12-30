@@ -32,9 +32,9 @@ _spec = importlib.util.spec_from_file_location('stock_hook_private_paths', _ROOT
 _private = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_private)
 
 SOURCE_PINS = {
-    'modules/sidechain-compressor/manifest.py': 'd0093a2b7b4e28297fd0ab11e861e39b0c3b22e8640aef4781e0d895aad9518d',
-    'modules/sidechain-compressor/patch_sidechain.s': '8a94e3e469b2a7ca93d20cdd233c151021dd584370bbfcaea59462b6e3a9eeb8',
-    'modules/sidechain-compressor/ui_switch.s': '643c8e68a6f914896740406599369c5d6e0112f1b2f388233a2bfcda10b7b4ab',
+    'modules/sidechain-compressor/manifest.py': '3396bf58c8181e5b8d3f7512aaece08cd7ea65bef432af55972e416a9588d057',
+    'modules/sidechain-compressor/patch_sidechain.s': 'f823368334a82b1f77d82da38e210a40289347e663a018067afd8ebf956ecdb5',
+    'modules/sidechain-compressor/ui_switch.s': '501780b7e004fb54a943e070e0357bbfa289b7676e7395d036857356ccff5054',
     'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',
     'modules/output-matrix/matrix.s': 'b7ae0b9378502c35333b260ae857e19cd2fd83af7be61407fff24ce2c97519b1',
 }
@@ -42,11 +42,11 @@ SOURCE_PINS = {
 # Sidechain's second unit is ui_switch.s (sc_ui): the KEY switch and KWID's clip widgets, which its page names.
 UNITS = {
     'sidechain-compressor': (('modules/sidechain-compressor/patch_sidechain.s', 'modules/sidechain-compressor/ui_switch.s'),
-                             1, ('sc_norm',)),
+                             1, ('key_first_turn',)),
     'output-matrix': (('modules/output-matrix/matrix.s',), 2, ('page_levels', 'matrix_leave', 'matrix_enter')),
 }
 # Leased entries a base trusts once the package is reviewed.
-DEFAULT_ENTRIES = {'sidechain-compressor': ('sc_norm',), 'output-matrix': ('page_levels', 'matrix_leave', 'matrix_enter')}
+DEFAULT_ENTRIES = {'sidechain-compressor': ('key_first_turn',), 'output-matrix': ('page_levels', 'matrix_leave', 'matrix_enter')}
 # Output Matrix's project-load CUE CFG clamp and CS1 power-up check run in stock
 # boot, before any package is installed: the resident base owns the widening
 # (resident-runtime/cue_cfg.s, `modwerk_cue_cfg_clamp`), so MATRIX survives a power cycle and
@@ -95,8 +95,10 @@ MUTE_KEEP = dict(event='ev_mute_keep', fn='sc_mute_keep', order=50)
 # Mute Modes' native SC_KEY scan (patch_softmute.s p1_key, Session 116) in the
 # C convention, as the mute-modes lane's mute_keep_provider_fixture.s proposes:
 # the tracks a COMPRESSOR (FX id 0x18) on FX1 or FX2 names as its KEY (page-2
-# slot 8: 0 OFF, 1..8 T1..T8) in this frame's per-track DSP record. Read-only:
-# stock's 0x7f default or OFF fall outside bits 0..7, so no lease is needed.
+# slot 8: 0 OFF, 1..8 T1..T8, any value above 8 OFF) in this frame's per-track
+# DSP record. Read-only, so no lease is needed. Only KEY 1..8 sets a bit: `bset`
+# takes the bit number modulo 32, so KEY 33..40 would otherwise name T1..T8
+# (Sidechain 0.2.4 keeps stock's 128 KEY values).
 _MUTE_KEEP_SOURCE = '''
         .text
         .balign 2
@@ -108,8 +110,10 @@ sk_loop:
         move.b  (55,%a0),%d1            | FX1 id
         cmpi.b  #0x18,%d1
         bne.s   sk_fx2
-        mvz.b   (38,%a0),%d1            | its KEY 0..8
-        subq.l  #1,%d1                  | -> track 0..7; OFF lands on bit 31
+        mvz.b   (38,%a0),%d1            | its KEY 0..127
+        subq.l  #1,%d1                  | -> track 0..7
+        cmpi.l  #8,%d1
+        bcc.s   sk_fx2                  | OFF (0, or above 8): no track
         bset    %d1,%d0
 sk_fx2:
         move.b  (57,%a0),%d1            | FX2 id
@@ -117,19 +121,20 @@ sk_fx2:
         bne.s   sk_next
         mvz.b   (50,%a0),%d1
         subq.l  #1,%d1
+        cmpi.l  #8,%d1
+        bcc.s   sk_next
         bset    %d1,%d0
 sk_next:
         lea     (64,%a0),%a0
         cmpa.l  #0x80000310,%a0
         bne.s   sk_loop
-        andi.l  #0xff,%d0               | the contract's bits 0..7
         rts
 '''
 # Sidechain's units as the author built them (manifest.py's references): source, origin, bytes, SHA-256.
-SC_REFERENCES = (('modules/sidechain-compressor/patch_sidechain.s', 0x400d7000, 682,
-                  'dd51b777295a0cc92390ea8de4d1a77d545a8a1bf7eacfb8d0cff4045acaa77d'),
-                 ('modules/sidechain-compressor/ui_switch.s', 0x400d7300, 616,
-                  'b2c45834b780a1e8b361c1104fca7a875ad25fdcc89a578b6d13d2ec9d2d6978'))
+SC_REFERENCES = (('modules/sidechain-compressor/patch_sidechain.s', 0x400d7000, 590,
+                  '9fcf31562b76ac552e73b9a4741635763066efcd9140462498d1c0a4e2e1f363'),
+                 ('modules/sidechain-compressor/ui_switch.s', 0x400d7300, 624,
+                  'b207104a9f61d82c633d68f4a1db204e2ff858710235929fee8df19eff336329'))
 
 
 def sha(data):
@@ -229,79 +234,27 @@ def write_wrapper(entry, feature, body, denied='', before='', capture='', after=
 '''
 
 
-# Sidechain's frame hook writes only where sc_norm's sn_fix would (0.2.3): a COMPRESSOR whose KEY is above 8, whose
-# KEY 8 / KGN 0 / KBAS OFF / KWID 0 is the set a stock-saved COMPRESSOR loads as, or whose MON (the byte before KEY)
-# is neither 2 nor 3 (#2789). The same checks, reading only, in the same two copies (the working store and the live
-# lane, each by its own FX id). The four sites share one page-2 check by branches alone: each names itself in %d3,
-# and a block that passes goes back to the site after it, so the precheck returns in one place.
-_SC_NORM_PRECHECK = r'''        lea     -40(%sp),%sp
-        movem.l %d0-%d4/%a0-%a4,(%sp)
-        move.w  %sr,%d4
-        mvz.b   CUR_PART,%d0
-        mulu.w  #0x18b2,%d0
-        movea.l DBPTR,%a0
-        adda.l  %d0,%a0
-        adda.l  #0x8ed80,%a0                | the current part's working store: FX ids at +0 / +8
-        lea     (0x2f2+14+7*30,%a0),%a1     | track 7's FX1 KEY there (FX2's at +6), 30 bytes a track
-        lea     LIVE_IDS,%a2                | live FX ids at +0 / +8
-        lea     LANE+7*72,%a3               | track 7's lane (KEY at +0x34 / +0x3a), 72 bytes a track
-        moveq   #COMP_ID,%d1
-        moveq   #7,%d2                      | the track, 7 down to 0
-mw_sn_scan:                                 | each FX id compared in memory (32 a frame); a COMPRESSOR's page 2 checked
-        cmp.b   (0,%a0,%d2.l),%d1
-        bne.s   mw_sn_s2
-        movea.l %a1,%a4
-        moveq   #2,%d3                      | back to mw_sn_s2
-        bra.s   mw_sn_chk
-mw_sn_s2:
-        cmp.b   (8,%a0,%d2.l),%d1
-        bne.s   mw_sn_l1
-        lea     (6,%a1),%a4
-        moveq   #0,%d3                      | back to mw_sn_l1
-        bra.s   mw_sn_chk
-mw_sn_l1:
-        cmp.b   (0,%a2,%d2.l),%d1
-        bne.s   mw_sn_l2
-        lea     (0x34,%a3),%a4
-        moveq   #1,%d3                      | back to mw_sn_l2
-        bra.s   mw_sn_chk
-mw_sn_l2:
-        cmp.b   (8,%a2,%d2.l),%d1
-        bne.s   mw_sn_next
-        lea     (0x3a,%a3),%a4
-        moveq   #3,%d3                      | on to mw_sn_next
-| One page-2 block at %a4, KEY KGN KBAS KWID as one long (MON the byte before): to mw_sn_write when sc_norm would
-| change it, else back to the site after this one (%d3). KEY above 8, or KEY 8 with KGN, KBAS and KWID 0 (stock's 127
-| pulled down at load), or MON neither 2 nor 3.
-mw_sn_chk:
-        move.l  (%a4),%d0
-        cmpi.l  #0x08000000,%d0
-        beq.s   mw_sn_write
-        cmpi.l  #0x09000000,%d0
-        bcc.s   mw_sn_write                 | KEY 9..255
-        mvz.b   (-1,%a4),%d0                | MON: d0 >> 1 == 1 for 2 and 3
-        lsr.l   #1,%d0
-        subq.l  #1,%d0
-        bne.s   mw_sn_write
-        lsr.l   #1,%d3                      | back to the site after this one: C and Z name it
-        bhi.s   mw_sn_s2                    | 2
-        bcc.s   mw_sn_l1                    | 0
-        beq.s   mw_sn_l2                    | 1, else 3
-mw_sn_next:
-        lea     (-30,%a1),%a1
-        lea     (-72,%a3),%a3
-        subq.l  #1,%d2
-        bpl.s   mw_sn_scan
-        move.w  %d4,%ccr                    | nothing to reset: as a refused lease, without one
-        movem.l (%sp),%d0-%d4/%a0-%a4
-        lea     40(%sp),%sp
-        lea     0x80000a50,%a3              | displaced
-        rts
-mw_sn_write:
-        move.w  %d4,%ccr
-        movem.l (%sp),%d0-%d4/%a0-%a4
-        lea     40(%sp),%sp
+# Sidechain 0.2.4 (KEY RANGE): no frame hook. Its one write is key_step's, on the UI task: the first turn of KEY on a
+# row whose KEY is above 8 (a COMPRESSOR saved on stock firmware) sets KGN (KEY + 1) to 64 and KWID (KEY + 3) to 127
+# where each still holds 0, in the three copies the stock FX1 / FX2 page-2 encoder handler writes KEY to right after
+# (the working Part, the battery-SRAM bank, the lane), and only when called from one of those two handlers. Those
+# writes run under the lease as key_first_turn; a refused lease writes nothing and the turn still steps KEY from OFF.
+_KEY_FIRST_TURN_CALLS = '''    moveq   #1,%d0                      | KGN: slot 9 = KEY + 1
+    moveq   #64,%d1
+    bsr.s   ks_fix
+    moveq   #3,%d0                      | KWID: slot 11 = KEY + 3
+    moveq   #127,%d1
+    bsr.s   ks_fix
 '''
+_KEY_FIRST_TURN_BODY = '''
+        .text
+        .balign 2
+| key_step's first-turn writes (ks_fix keeps a0/a1; the wrapper restores the caller's registers before this).
+mw_key_first_turn_body:
+''' + _KEY_FIRST_TURN_CALLS.replace('bsr.s', 'bsr  ') + '''        rts
+'''
+
+
 # Output Matrix's frame hook writes, outside MATRIX, only $3b's clear: with it already clear, nothing.
 _PAGE_LEVELS_PRECHECK = '''        lea     -8(%sp),%sp
         movem.l %d0-%d1,(%sp)
@@ -445,7 +398,7 @@ def page_record(name):
 def adapted_source(name, sdk):
     """Emit an authored derivative while refusing any imported-source drift.
 
-    Sidechain: sc_norm under a frame-time lease. Matrix: page_levels under a
+    Sidechain: key_step's first-turn writes under a UI-task lease. Matrix: page_levels under a
     frame-time lease, and the mode transaction: the authored whole-bank
     conversion runs unchanged under one lease at the board's level-4 lock
     (tasks, USB and storage wait; frames run). Its CC 51 notifications and
@@ -456,9 +409,9 @@ def adapted_source(name, sdk):
     source = sources(name, sdk)[UNITS[name][0][0]]
     if name == 'sidechain-compressor':
         source = _replace_once(source, '    .text\n', '    .text\n' + page_record(name), )
-        source = _replace_once(source, 'sc_norm:\n', 'mw_sc_norm_body:\n')
-        return source + write_wrapper('sc_norm', 1, 'mw_sc_norm_body', denied='        lea 0x80000a50,%a3',
-                                     precheck=_SC_NORM_PRECHECK) + _MUTE_KEEP_SOURCE
+        source = _replace_once(source, _KEY_FIRST_TURN_CALLS, '    bsr     key_first_turn\n')
+        return (source + _KEY_FIRST_TURN_BODY + write_wrapper('key_first_turn', 1, 'mw_key_first_turn_body')
+                + _MUTE_KEEP_SOURCE)
     source = _replace_once(source, 'page_levels:\n', 'mw_matrix_page_body:\n')
     source = _replace_once(source, 'set_mode:\n', _MATRIX_FRONT)
     source = _replace_once(source, _MATRIX_MODE_TAIL, _MATRIX_MODE_TAIL.replace(

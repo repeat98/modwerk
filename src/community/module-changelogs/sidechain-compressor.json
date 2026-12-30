@@ -1,10 +1,11 @@
 [
   {
-    "version": "0.2.3-experimental",
-    "date": "2026-12-11",
+    "version": "0.2.4-experimental",
+    "date": "2026-12-29",
     "changes": [
       "Fixes a silent master or track after loading a COMPRESSOR set up on stock firmware: MON could come up ON (#2789). Only MON ON turns it on now.",
-      "A COMPRESSOR set up on stock firmware no longer arrives keyed from T8 with a faint sub-bass key. It comes up with KEY OFF, as a new one does.",
+      "A COMPRESSOR set up on stock firmware loads as it was saved and plays with KEY OFF.",
+      "The first turn of KEY on such a COMPRESSOR sets KGN to centre and KWID to OFF, unless you've set them, so the key is heard.",
       "MON's switch shows ON and OFF again.",
       "Sound and the other controls are unchanged."
     ]
