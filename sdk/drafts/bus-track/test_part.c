@@ -1,4 +1,4 @@
-/* Licence: not chosen yet for this module (NOTES.md). */
+/* SPDX-License-Identifier: MIT */
 /* bus_part.h on the host: every AMP value comes back, both copies agree, nothing else in the Part moves. */
 #include <stdio.h>
 #include <stdlib.h>

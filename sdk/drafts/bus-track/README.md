@@ -45,4 +45,4 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Original work by @FTMusic. The licence for the whole module is not chosen yet ([NOTES.md](NOTES.md)).
+Original work by @FTMusic, under the MIT licence ([LICENSE](LICENSE)).

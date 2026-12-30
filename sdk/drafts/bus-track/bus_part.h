@@ -1,4 +1,4 @@
-/* Licence: not chosen yet for this module (NOTES.md). */
+/* SPDX-License-Identifier: MIT */
 /* What BUS keeps in a Part: its signature, and T7's stock AMP values while the AMP page holds the sends.
  *
  * The six AMP bytes go into six of the track's own FLEX bytes, SRC B-F and SRC SETUP F. Stock allows 0-127 in each of

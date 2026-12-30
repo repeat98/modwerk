@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """The BUS engine in the DSP interpreter, against a bit-exact model. No firmware is read.
 
   python3 -B sdk/drafts/bus-track/engine_gate.py

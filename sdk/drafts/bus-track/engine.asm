@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: GPL-3.0-or-later
+; SPDX-License-Identifier: MIT
 ; SPDX-FileCopyrightText: 2026 FTMusic
 ; ---------------------------------------------------------------------------
 ; bt01 -- the BUS machine on T7: six sends, T1-T6, mixed into T7's sound before

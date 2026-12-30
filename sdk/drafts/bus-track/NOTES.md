@@ -3,8 +3,7 @@
 Status, 30 December 2026: the mixer engine passes in the DSP interpreter, and the machine and its AMP page work in the
 emulator on the stock OS. The two are not joined: that needs the base part below. Nothing has run on a unit.
 
-**Licence: not chosen yet.** `engine.asm` and `engine_gate.py` say GPL-3.0-or-later, `LICENSE` and the manifest MIT. The
-author picks one for the whole module before it leaves draft.
+**Licence:** MIT for the whole module, the author's choice on 30 December 2026.
 
 ## The agreed brief
 

@@ -1,4 +1,4 @@
-/* Licence: not chosen yet for this module (NOTES.md). */
+/* SPDX-License-Identifier: MIT */
 /* BUS as a track machine: one row of the base's machine chooser (ot_machines), T7 only, and its two pages.
  *
  * The sends are T7's AMP slots, which the DSP reads by itself with locks, LFOs and scenes applied (NOTES.md), so

@@ -123,7 +123,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Draft: the author has not chosen the module's licence yet (NOTES.md). Original work by FTMusic; no Elektron firmware, extracted routines or tables."
+    "declaration": "Original work by FTMusic, all of it under the MIT licence; no Elektron firmware, extracted routines or tables."
   },
   "media": [],
   "access": {

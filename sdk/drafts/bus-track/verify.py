@@ -1,4 +1,4 @@
-# Licence: not chosen yet for this module (NOTES.md).
+# SPDX-License-Identifier: MIT
 """Bus Track: the mixer engine in the DSP interpreter, and what BUS keeps in a Part on the host. No hardware evidence."""
 from pathlib import Path
 import shutil
