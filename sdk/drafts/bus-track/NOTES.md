@@ -84,8 +84,8 @@ itself, so no ColdFire write or lease is needed. T7 loses AMP VOL and BAL; its v
 ## What the base has to do
 
 1. Ask a machine for its AMP page. The place is `0x40031e7e` (six bytes), which Master Thru (#2604) detours too.
-2. Keep AMP F on a BUS track when the Part check runs before the module is back (the battery restore at power-up). Read
-   in the code, not run. `known[]` in `machine_registry.c` also needs BUS's signature, `BT` 1.
+2. Keep AMP F on a BUS track when the Part check runs before the module is back (the battery restore at power-up). In
+   the emulator, the base's check without the module opened T6's send from 40 to 127. `known[]` in `machine_registry.c` also needs BUS's signature, `BT` 1.
 3. The same for LFO SETUP's names: `0x4003bfc0` reads stock's AMP page directly.
 4. Carry the engine: feature bit, memory region, and the key bus reader count and price on both cores.
 

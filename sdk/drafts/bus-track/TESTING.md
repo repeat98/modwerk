@@ -8,7 +8,7 @@ that joins them does not exist, so BUS has made no sound.
 ### Emulator: the machine and its page
 
 `ot_emu`, stock OS 1.40C as an MKII, a blank project the OS made. There was no Modwerk base: `machine.c` was placed in
-memory by the test, which also stood in for the base's hooks. So the machine chooser and the package were not tested.
+memory by the test, which also stood in for the base's hooks; the next table has the real one.
 
 | What | Result |
 | --- | --- |
@@ -24,6 +24,22 @@ memory by the test, which also stood in for the base's hooks. So the machine cho
 | A scene lock made on a send, then leaving BUS | the lock stays and moves T7's AMP value: a limitation |
 
 Before that, on the stock AMP page: LFOs and the crossfader reach the DSP for all six values (NOTES.md).
+
+### Emulator: the package on the real base
+
+`ot_emu` with the beta base 0.8.13 (`027aa40c`), built here from the source and identical to the committed one, and BUS's
+package (`dfe0ace9`) installed over the emulated USB. 30 December 2026. No engine, so no sound.
+
+| What | Result |
+| --- | --- |
+| The package installs, saves to the card and runs; no refusal, crash or stall logged | pass |
+| BUS is in the SRC SETUP machine list; T3 refuses it, T7 takes it | pass, seen on screen |
+| SRC and SRC SETUP are empty on BUS, and SRC SETUP's knobs change nothing | pass |
+| T7's AMP page with the six sends (the test put in the page hook the base lacks) | pass, seen on screen |
+| Choosing FLEX in the list: T7's own AMP values back | pass |
+| The base's Part check with BUS installed: all six sends kept | pass |
+| The same check with BUS missing, as at power-up before modules return | **T6's send goes from 40 to 127.** The base has to keep it |
+| Saving a project, restarting, loading it | not tested: no set was mounted in the emulator |
 
 ### DSP interpreter: the mixer
 
