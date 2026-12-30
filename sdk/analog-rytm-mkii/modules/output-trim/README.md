@@ -2,7 +2,7 @@
 
 An Analog Rytm MKII mod by @hervemoussalli-ui. Version 0.1.0-experimental, OS 1.74 with the Modwerk base.
 
-**Experimental. It has run in an emulator and, as its author reports, on their own unit, checked by ear.** What follows is what the code is written to do; see [TESTING.md](TESTING.md).
+**Experimental. It has run in an emulator and, as its author reports, on their own unit, by ear and with the main mix recorded over USB.** What follows is what the code is written to do; see [TESTING.md](TESTING.md).
 
 ## Overview
 
@@ -46,11 +46,11 @@ Tracks that share an output share its trim. The trims are kept with the project,
 - OS 1.74 only, on the Modwerk base (`ev_fx_sends`).
 - Not beside Voice DAC or Sidechain Shaper: all three move the voices off the analog main bus (`compatibility.conflicts`).
 - It only turns outputs down.
-- While any trim is on, the drums reach the main output 2.6 ms later than on stock. The delay and reverb returns are held back as long, so an effect keeps its distance from its drum. AUDIO IN and EXT IN are not held back.
+- While any trim is on, the drums reach the main output 2.6 ms later than on stock. The delay and reverb returns are held back as long, so an effect keeps its distance from its drum. AUDIO IN and EXT IN are not held back; audio played in over USB probably is (not tested).
 - A trimmed drum brings more converter noise into the main mix: up to 12 dB more of its own at -12 dB.
 - The drums share the PRE return pair with the delay and reverb returns, and very loud mixes clip there.
-- The first trim off 0 dB, and the last one back, switch the routing at once while drums sound. The author heard no click; other sounds may.
-- It costs audio load while any trim is on, more with each trimmed output ([TESTING.md](TESTING.md)).
+- The first trim off 0 dB, and the last one back, switch the routing at once: the drums and the effect tails jump by 2.6 ms. The author heard no click, in a long reverb tail either; other sounds may.
+- It costs a little audio load at 0 dB, and more with each trimmed output ([TESTING.md](TESTING.md)).
 - The separate drum channels over USB should keep their level. Not tested.
 
 ### Mod storage

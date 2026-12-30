@@ -91,7 +91,8 @@ So the drums came later and their effects did not. XX05 holds the returns back a
 
 - The analog level follows its word to the power 1.0705, so a -12 dB word gave -12.85 dB. The table of words now allows for it. The rear outputs share that level control; their jacks were not measured.
 - On stock, the drums reach MAIN at -9.2 to -9.4 dB of their USB word (200 and 500 Hz), MT/HT 0.81 dB and CH/OH 0.51 dB lower. Through PRE in XX05: -9.1 to -9.3 dB, MT/HT -10.1 dB. From 4 kHz up CH/OH reads -10.1 to -10.8 dB on stock and -10.0 to -10.3 dB through PRE. Below 1 kHz, where that pattern's hi-hat has little sound, its fit is not reliable: up to 1.9 dB high in the mix of eight, though within 0.2 dB when it played alone.
-- XX05 by ear, reported by the author, asked whether the main mix stays the same when a trim is turned down: "Yes, the same".
+- XX05 by ear, reported by the author, asked whether the main mix stays the same when a trim is turned down: "Yes, the same". Asked for a click as a trim leaves or returns to 0.0 during a long reverb, where the returns jump by 124 frames: "No click".
+- All takes used the levels and velocities of their patterns as they were; the law was not measured at others.
 
 ## Audio load on a unit (30 and 31 December 2026)
 
@@ -108,7 +109,7 @@ The same unit, read over USB with the base's `load` request, 30 s a reading in h
 | XX05, a lighter pattern | all at -12.0 | 60.2 % | 61.2 % | 68.7 % |
 | XX05, the same | all at 0.0 | 54.0 % | 54.9 % | 63.2 % |
 
-All eight trims together add 11.5 points in XX01, 7.6 in XX02 and 6.2 in XX05, on its lighter pattern. XX05 also copies the effect returns at 0 dB; that cost was not measured by itself. The dearest block since XX02's start, between readings included, was 93.7 %. One to seven trims were not measured.
+All eight trims together add 11.5 points in XX01, 7.6 in XX02 and 6.2 in XX05, on its lighter pattern. XX05 also copies the effect returns at 0 dB; that cost was not measured by itself. The dearest block since the start, between readings included, was 93.7 % on XX02 and 87.5 % on XX05. One to seven trims were not measured.
 
 XX02 by ear, reported by the author after these readings, asked how it sounded with the trims down: "Same, no problems". They did not say which rear outputs they listened to, or name the delay and reverb.
 
@@ -128,7 +129,8 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 - USB drum channels.
 - Clicks when a project loads, and with loud, sustained sounds on several tracks.
 - Noise at -12 dB, measured, and loud mixes.
-- Locked pan and level changes with trims on.
+- Locked pan and level changes with trims on, and the level law at other TRACK LEVELs and velocities.
+- Audio played in over USB with a trim on: it probably comes 2.6 ms later too.
 - Changing projects, above all while playing.
 - A project saved with trims, opened and saved again on a build without the module: whether the trims are still there afterwards.
 - Playing beside other modules: they only link (below).
