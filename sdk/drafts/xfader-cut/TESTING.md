@@ -6,7 +6,7 @@ Three builds are named here:
 
 - 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes.
 - 0.2.1: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes. The cut's rules are the same, and it rests while no star is set.
-- 0.2.2, this folder: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars. **It has run in the emulator only: every result from a unit below is from an earlier version.**
+- 0.2.2, this folder: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars. **On a unit it has had one listening test, of PRE and POST together (below): every other result from a unit is from an earlier version.**
 
 ## Host
 
@@ -72,6 +72,7 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - **POST**, version 0.1.0 (the same POST rules, before PRE was added; package 4b8b75e0…): a clean cut at both ends, "every time". With the fader sent to positions 1 and 2, the track level read zero in 18 of 18 readings. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged.
 - **PRE**, version 0.2.0: delay tails ring out after the cut ("Yes, they ring out"). T1 had MIN* on A, T2 MIN* on B, with no lock on the other side and XLV without stars. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged. A log read the levels about every 1.6 seconds: of 12 spells with two or more equal readings, 11 showed the cut expected at that fader position. The twelfth, at 127 during fast moves near the A end, showed T1 cut in one of its two frame buffers and open in the other; the log reads the values one after the other, so it cannot tell a moving fader from a miss.
 - **0.2.1**, on development twin 9c07f49a of the base from main: the same PRE settings cut as cleanly as before, with the echoes ringing out ("Yes, same as before"). The 30-minute run ended by itself with no crash, stall, freeze or skipped track logged.
+- **0.2.2**, 30 December 2026, on development twin 9c07f49a: PRE and POST stars on one track. T1 had XVOL MIN* in scene 1 on A and XLV MIN* in scene 10 on B: cut at both ends, playing in between, with echoes ringing out at the A end and stopping at the B end ("works as expected"). Read from the unit afterwards: each lock was in its own scene only, and with the fader resting at 2 T1's track level read zero.
 - Two earlier POST builds cut the B end only at position 0. That fader rests at 1 or 2, so B often did not cut: the reason the B end is 0 to 2.
 
 ## Cost on the unit (29 December 2026)
@@ -100,10 +101,10 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 
 ## Not tested
 
-- 0.2.2 on a unit: the cut, the knob, the cost and the test procedure.
+- 0.2.2 on a unit: the cost and the test procedure. The knob and MIN* on both sides were loaded there, with no result reported yet.
 - Worst-case cycles, and the cost with stars on all eight tracks.
 - A soak with stars set, and a flashed released base (the procedure ran on its development twin).
-- By ear: MAX* and MIN* together on one track's XVOL; PRE and POST stars on one track at once; POST since 0.1.0.
+- By ear: MAX* and MIN* together on one track's XVOL; POST on its own since 0.1.0.
 - On the unit: a Part change, scene clear, copy and paste, Part Save and Reload (emulator only so far).
 - Anywhere: the CUE output, recorders, and parameter locks or LFOs on the same track.
 - A MKI.

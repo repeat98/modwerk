@@ -1,6 +1,6 @@
 # Xfader Cut
 
-Version 0.2.2-experimental · by @jonathanwardle1992-beep · a draft: this version run in an emulator only, earlier ones heard and measured on one MKII.
+Version 0.2.2-experimental · by @jonathanwardle1992-beep · a draft: run in an emulator, heard on one MKII; its cost was measured on the version before.
 
 ## Overview
 

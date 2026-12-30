@@ -41,8 +41,7 @@
     ],
     "limitations": [
       "The inputs AB and CD keep stock's MIN and MAX.",
-      "Without the module, MIN* and MAX* fade like MIN and MAX.",
-      "PRE and POST stars on one track at once have been run in an emulator only."
+      "Without the module, MIN* and MAX* fade like MIN and MAX."
     ],
     "effectId": null
   },
@@ -69,7 +68,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Emulator checks of the gestures, the text, the knob and the cut pass; 0.2.2 has run there only. Versions before it: heard on one MKII, 29 December 2026: PRE and POST cut cleanly at both ends, and tails ring out with PRE. Cost on it: 0 points of the frame at rest, 2.9 with stars on two tracks.",
+    "summary": "Emulator checks of the gestures, the text, the knob and the cut pass; 0.2.2 has been heard on one MKII with PRE and POST stars on one track. Versions before it: heard on one MKII, 29 December 2026: PRE and POST cut cleanly at both ends, and tails ring out with PRE. Cost on it: 0 points of the frame at rest, 2.9 with stars on two tracks.",
     "hardwareStatus": "reported",
     "evidenceRevision": "453d41252b1d39e1fdb9747e3f4c8bc953b27d61",
     "gates": [
