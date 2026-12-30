@@ -59,8 +59,8 @@
       "It only turns outputs down; tracks that share an output share its trim.",
       "While any trim is on, all drums reach the main output about 2.6 ms later than on stock.",
       "A trimmed drum brings more converter noise into the main mix, up to 12 dB more of its own at -12 dB.",
-      "Turning the first trim off 0 dB, or the last one back, may click while drums sound.",
-      "Not tested on a unit yet."
+      "Turning the first trim off 0 dB, or the last one back, switches the routing at once; the author heard no click, but other sounds may.",
+      "Tried by ear on one unit; levels and audio load are not measured."
     ]
   },
   "platform": {
@@ -100,7 +100,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Emulator (rytm-emu, build XX01, OS 1.74): the page, its limits and keys, BD's level word at -6 dB, stock's words back at 0 dB, and the trims after a power cycle. Host test of the audio arithmetic. Not run on a unit; no sound was heard.",
+    "summary": "Reported by the author on their Rytm MKII, OS 1.74, build XX01, by ear: it works as intended, the sound is the same, no clicks, noise or distortion. Emulator: the page, its limits and keys, BD's level word at -6 dB, stock's words back at 0 dB, and the trims after a power cycle. Host test of the audio arithmetic. Audio load not measured.",
     "documentation": {
       "tutorial": {
         "title": "Usage",

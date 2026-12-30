@@ -6,7 +6,7 @@
       "First version, for Analog Rytm MKII OS 1.74 on the Modwerk base: a trim for each of the eight rear outputs, 0 to -12 dB.",
       "The trims are made to leave the drums' level in the main mix, the delay and the reverb as it was.",
       "Set them in GLOBAL > OUTPUT TRIM; they are kept with the project.",
-      "Not tried on a real unit yet."
+      "Tried by ear on its author's Rytm; levels and load are not measured yet."
     ]
   }
 ]

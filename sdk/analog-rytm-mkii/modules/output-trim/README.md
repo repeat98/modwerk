@@ -2,7 +2,7 @@
 
 An Analog Rytm MKII mod by @hervemoussalli-ui. Version 0.1.0-experimental, OS 1.74 with the Modwerk base.
 
-**This version has run in an emulator, never on a unit, and nobody has heard it yet.** What follows is what the code is written to do; see [TESTING.md](TESTING.md).
+**Experimental. It has run in an emulator and, as its author reports, on their own unit, checked by ear.** What follows is what the code is written to do; see [TESTING.md](TESTING.md).
 
 ## Overview
 
@@ -49,7 +49,7 @@ Tracks that share an output share its trim. The trims are kept with the project,
 - While any trim is on, the drums reach the main output about 2.6 ms later than on stock (the figure Voice DAC gives for the same route).
 - A trimmed drum brings more converter noise into the main mix: up to 12 dB more of its own at -12 dB.
 - The drums share the PRE return pair with the delay and reverb returns, and very loud mixes clip there.
-- The first trim off 0 dB, and the last one back, switch the routing at once while drums sound. This may click.
+- The first trim off 0 dB, and the last one back, switch the routing at once while drums sound. The author heard no click; other sounds may.
 - The separate drum channels over USB should keep their level. Not tested.
 
 ### Mod storage

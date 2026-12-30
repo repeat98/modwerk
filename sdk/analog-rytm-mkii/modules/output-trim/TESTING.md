@@ -1,6 +1,6 @@
 # Output Trim testing
 
-Version 0.1.0-experimental. It ran in an emulator, never on a unit. No sound was heard or measured.
+Version 0.1.0-experimental. It ran in an emulator and, as reported by the author, on their unit. No sound was measured.
 
 ## On a computer (30 December 2026)
 
@@ -54,21 +54,29 @@ Image XX01 above in rytm-emu `2ac0f1f`, headless `dtboot`, cold boots on a fresh
 
 Load, from the emulator's idle count with nothing playing: idle time falls 4.1 % with one trim and 12.3 % with all eight at -12 dB. That is a share of the idle time, not of the audio block; drums playing into the sends cost more and were not measured.
 
+## On a unit (reported)
+
+hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, OS 1.74, image XX01 (`cd64a0a1…`) flashed with Elektron Transfer. By ear, nothing measured. The steps they were given: a new project, a pattern with BD, all trims at 0.0, then BD's trim down to -12.0 and back while it plays.
+
+Their report: it works as they wanted; the sound is exactly the same; no clicks, no noise, no distortion.
+
+They did not report separately on the other seven outputs, the delay and reverb, or a power cycle.
+
 ## On a unit, stock OS (reported)
 
 hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear output gets quieter when TRACK LEVEL is turned down. The unit runs OS 1.74 (reported). Nothing was measured.
 
 ## Not tested
 
-- Anything on a unit, booting included.
+- The rest of this list was not reported from the unit.
 - The page closing when another screen covers it, and the C, D, F and G knobs one by one (all eight reached -12.0 together).
 - The audio hold, outside the host test.
-- Rear output levels against the trims, on all eight outputs.
-- The main mix's level and timing with trims on, against stock.
+- Measured rear output levels against the trims, and the seven outputs other than BD by ear.
+- The main mix's level and timing with trims on, measured against stock.
 - Delay and reverb levels with trims on, and send effects (CHORUS, FLANGER, PHASER).
 - USB drum channels.
-- Clicks when the first trim leaves 0 dB, the last returns, a knob turns, or a project loads.
-- Noise at -12 dB, and loud mixes.
+- Clicks when a project loads, and with loud, sustained sounds on several tracks.
+- Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
 - Project save and reload, and changing projects.
 - Audio load on the unit's clock, and beside other modules.
