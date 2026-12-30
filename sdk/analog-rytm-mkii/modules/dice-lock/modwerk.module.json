@@ -187,7 +187,7 @@
     {
       "path": "media/window-stepped.png",
       "kind": "screenshot",
-      "caption": "The DICE LOCK window on FLTR's frequency, four squares to the right: STEPPED.",
+      "caption": "On FLTR, hold the cutoff knob and turn LEVEL right: the cutoff jumps every step; let go when the bar sounds right.",
       "alt": "A box over the FREQUENCY page titled DICE LOCK FRQ, eight squares each side of a centre bar with four filled on the right, and STEPPED below.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -203,7 +203,7 @@
     {
       "path": "media/window-tun.png",
       "kind": "screenshot",
-      "caption": "The DICE LOCK window on SRC's TUN.",
+      "caption": "On SRC, hold TUN and turn LEVEL: the dice write a melody that keeps to the pattern's PAD SCALE.",
       "alt": "A box over the TUNE page titled DICE LOCK TUN, four squares filled to the right, STEPPED below.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

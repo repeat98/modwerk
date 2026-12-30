@@ -187,7 +187,8 @@ def main():
             count = sum(p.is_file() for p in (octabam / 'tools/hw').iterdir())
             print('Hardware tools (%d): %s/tools/hw' % (count, octabam))
             print('Recorder:    swiftc -O %s/tools/hw/rec.swift -o %s/tools/rec' % (octabam, octabam))
-            print('Emulator and DSP assembler: run "make setup" then "make emu-cf" in %s (builds into its ignored vendor/).' % octabam)
+            print('Emulator and DSP assembler: run "make setup-mac" (macOS) or "make setup-linux" (Linux, WSL2), '
+                  'then "make emu-cf" in %s (builds into its ignored vendor/).' % octabam)
         if args.instrument in (None, 'rytm'):
             rytm = pins['rytm-emu']
             rytm_emu = sync('rytm-emu', rytm['repository'], rytm['commit'], base, False)

@@ -1,4 +1,4 @@
-import type { Database, Env, Statement, User } from './platform'
+import type { Database, Env, User } from './platform'
 import { needMember, throttle } from './auth'
 import { boundedBody, detectMedia, HttpError, response } from './security'
 import { FORUM_MEDIA, type ForumAttachment } from '../src/community/forum-contract'
@@ -57,9 +57,9 @@ export async function forumMedia(request: Request, env: Env, db: Database, user:
   }
   return null
 }
-/** Validates a post's attachments: the author's own uploads, not yet used. The statements bind them once postId exists. */
-export async function attachMedia(db: Database, memberId: string, postId: string, value: unknown): Promise<Statement[]> {
-  if (value === undefined) return []
+/** Guard the first INSERT in the same D1 batch as the attachments. Either all the files
+ * are still ours when publishing starts, or no thread, post or follow is created. */
+export function attachMedia(db: Database, memberId: string, postId: string, value: unknown = []) {
   if (!Array.isArray(value) || value.length > FORUM_MEDIA.perPost) throw new HttpError(400,`Attach up to ${FORUM_MEDIA.perPost} images or sound clips.`)
   const items = value.map(item => {
     const entry = item as Record<string,unknown>
@@ -69,11 +69,14 @@ export async function attachMedia(db: Database, memberId: string, postId: string
     return { id: entry.id, caption }
   })
   if (new Set(items.map(item => item.id)).size !== items.length) throw new HttpError(400,'Each file can be attached once.')
-  if (!items.length) return []
-  const owned = await db.prepare(`SELECT COUNT(*) AS count FROM forum_media WHERE id IN (${items.map(() => '?').join(',')}) AND user_id=? AND post_id IS NULL AND removed=0`).bind(...items.map(item => item.id),memberId).first<{count:number}>()
-  if (owned?.count !== items.length) throw new HttpError(400,'An attachment is missing or already used. Upload it again.')
-  return items.map((item,position) => db.prepare('UPDATE forum_media SET post_id=?,caption=?,position=? WHERE id=? AND user_id=? AND post_id IS NULL AND removed=0 AND EXISTS(SELECT 1 FROM forum_posts WHERE id=?)').bind(postId,item.caption,position,item.id,memberId,postId))
+  const condition = items.length
+    ? `(SELECT COUNT(*) FROM forum_media WHERE id IN (${items.map(() => '?').join(',')}) AND user_id=? AND post_id IS NULL AND removed=0)=?`
+    : '1'
+  const values = items.length ? [...items.map(item => item.id), memberId, items.length] : []
+  const statements = items.map((item,position) => db.prepare('UPDATE forum_media SET post_id=?,caption=?,position=? WHERE id=? AND user_id=? AND post_id IS NULL AND removed=0 AND EXISTS(SELECT 1 FROM forum_posts WHERE id=?)').bind(postId,item.caption,position,item.id,memberId,postId))
+  return { condition, values, statements }
 }
+export const missingAttachment = () => new HttpError(400,'An attachment is missing or already used. Upload it again.')
 /** Attachments of the given posts, in the order their author chose. */
 export async function postAttachments(db: Database, postIds: string[]) {
   const byPost = new Map<string,ForumAttachment[]>()
@@ -85,7 +88,10 @@ export async function postAttachments(db: Database, postIds: string[]) {
 /** Hourly: purge removed files and uploads never attached to a post within a day. */
 export async function cleanupForumMedia(env: Env) {
   if (!env.DB || !env.MEDIA) return
-  const rows = (await env.DB.prepare("SELECT id,object_key FROM forum_media WHERE removed=1 OR (post_id IS NULL AND created_at<=datetime('now','-1 day')) LIMIT 200").all<{id:string;object_key:string}>()).results
+  // Claim the rows before awaiting the bucket. A failed delete leaves the claim for the next run.
+  const rows = (await env.DB.prepare(`UPDATE forum_media SET removed=1 WHERE id IN (
+    SELECT id FROM forum_media WHERE removed=1 OR (post_id IS NULL AND created_at<=datetime('now','-1 day')) LIMIT 200
+  ) RETURNING id,object_key`).all<{id:string;object_key:string}>()).results
   for (const row of rows) await env.MEDIA.delete(row.object_key)
-  if (rows.length) await env.DB.batch(rows.map(row => env.DB!.prepare('DELETE FROM forum_media WHERE id=?').bind(row.id)))
+  if (rows.length) await env.DB.batch(rows.map(row => env.DB!.prepare('DELETE FROM forum_media WHERE id=? AND removed=1').bind(row.id)))
 }

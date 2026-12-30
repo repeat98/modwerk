@@ -210,7 +210,7 @@
     {
       "path": "media/ot-scene-a-lock.png",
       "captureType": "emulator",
-      "caption": "Lock a value in a scene the usual way: hold SCENE A and turn a knob. Here FX1's BASE is locked to 30 in scene A; the Part's own value stays 0.",
+      "caption": "Lock a value in scene A as usual, by holding SCENE A and turning a knob.",
       "alt": "FX1 FILTER main page with SCENE A held: XLV shown, and the BASE knob highlighted with its scene lock value 30.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -227,7 +227,7 @@
     {
       "path": "media/ot-scene-a-applied.png",
       "captureType": "emulator",
-      "caption": "Hold SCENE A and press YES: every value scene A locks is written into the active Part, and SCENE A APPLIED confirms it. SCENE B + YES does the same for scene B.",
+      "caption": "Hold SCENE A and press YES to write its values into the Part.",
       "alt": "FX1 FILTER main page with the SCENE A APPLIED message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -244,7 +244,7 @@
     {
       "path": "media/ot-after-a.png",
       "captureType": "emulator",
-      "caption": "Release SCENE A: BASE now shows 30 as the Part's own value, like a knob you turned yourself. The scenes are untouched, and RELOAD PART (FUNC + CUE) brings back the last saved Part.",
+      "caption": "The scene's values are now the Part's own, like knobs you turned; the scenes stay as they were.",
       "alt": "FX1 FILTER main page with no scene held; the BASE knob points low, at about a quarter of its range.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -261,7 +261,7 @@
     {
       "path": "media/ot-blend-applied.png",
       "captureType": "emulator",
-      "caption": "To keep an in-between sound, move the crossfader, hold SCENE A and SCENE B, and press YES: the sound the crossfader plays now is written into the Part, and SCENE BLEND APPLIED appears. Here the crossfader is in the middle.",
+      "caption": "Hold both scene keys and press YES to keep the sound the crossfader plays now.",
       "alt": "FX1 FILTER main page with the SCENE BLEND APPLIED message box over it; the bottom bar shows the crossfader arrow between scenes 1 and 9.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -278,7 +278,7 @@
     {
       "path": "media/ot-nothing-to-apply.png",
       "captureType": "emulator",
-      "caption": "When no value would change, for example SCENE A + YES pressed a second time, the screen says NOTHING TO APPLY and the Part stays as it is.",
+      "caption": "If nothing would change, NOTHING TO APPLY shows and the Part stays as it is.",
       "alt": "FX1 FILTER main page with the NOTHING TO APPLY message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -295,7 +295,7 @@
     {
       "path": "media/ot-trig-scene-a.png",
       "captureType": "emulator",
-      "caption": "To put a scene on chosen steps instead: press REC for grid recording, hold a trig, press SCENE A and let go. SCENE A TO TRIGS appears and every value scene A locks becomes a p-lock on that step.",
+      "caption": "In grid recording, hold a trig and press SCENE A to lock scene A's values on that step.",
       "alt": "FX1 FILTER main page in grid recording with the SCENE A TO TRIGS message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -312,7 +312,7 @@
     {
       "path": "media/ot-trig-lock.png",
       "captureType": "emulator",
-      "caption": "Hold the trig again to see its p-locks: BASE on step 1 is now 30, scene A's value. The scene and the Part are unchanged; hold the trig and press PLAY to clear its p-locks.",
+      "caption": "Hold the trig to see its new p-locks; hold it and press PLAY to clear them.",
       "alt": "FX1 FILTER main page with TRIG 1 held; the BASE knob is highlighted with the p-lock value 30.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -329,7 +329,7 @@
     {
       "path": "media/ot-trig-blend.png",
       "captureType": "emulator",
-      "caption": "Hold a trig and press SCENE A and SCENE B to lock what the crossfader plays right now onto that step: SCENE BLEND TO TRIGS. Here the crossfader is in the middle.",
+      "caption": "Hold a trig and press both scene keys to lock the crossfader's current sound onto it.",
       "alt": "FX1 FILTER main page in grid recording with the SCENE BLEND TO TRIGS message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

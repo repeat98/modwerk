@@ -249,10 +249,10 @@ describe('the unit queue', () => {
     expect(readTurn(directory)).toBe(null)
 
     // A device command (takeUnitTurn) keeps its turn the same way under MODWERK_UNIT_KEEP.
-    const device = spawn(process.execPath, ['--input-type=module', '-e', `import { takeUnitTurn } from ${JSON.stringify(new URL('./unit-queue.mjs', import.meta.url).href)}; await takeUnitTurn({ note: 'device try' })`],
+    const device = spawn(process.execPath, ['--input-type=module', '-e', `import { takeUnitTurn } from ${JSON.stringify(new URL('./unit-queue.mjs', import.meta.url).href)}; await takeUnitTurn({ note: 'device test' })`],
       { cwd: place('c'), env: { ...env, MODWERK_UNIT_KEEP: '5m' } })
     expect(await new Promise(done => device.once('close', done))).toBe(0)
-    expect(readTurn(directory).holder).toMatchObject({ kind: 'hold', kept: true, note: 'device try', who: 'c' })
+    expect(readTurn(directory).holder).toMatchObject({ kind: 'hold', kept: true, note: 'device test', who: 'c' })
     expect(await cli(['release'], { cwd: place('c') }).done).toBe(0)
 
     // A kept turn has no grace: past its time, with nothing of its own running, the next in line takes over at once.
@@ -418,7 +418,7 @@ describe('the unit queue', () => {
   it('tells reads from steps that drive the unit', () => {
     for (const line of ['ui', 'png:/tmp/a.png stats', 'mem:0x80000ec4:16 inventory missing inuse', 'report loader crash stall diaglog', 'ui w300 screen', 'dspmap'])
       expect(sequenceDrives(line), line).toBe(false)
-    for (const line of ['T5 FX2', 'pick:T1:FX2:E-Verb', 'part2', 'try /tmp/x.mwrm', 'remove /tmp/x.mwrm', 'boot /tmp/build', 'recover', 'guard', 'cpu',
+    for (const line of ['T5 FX2', 'pick:T1:FX2:E-Verb', 'part2', 'install /tmp/x.mwrm', 'uninstall /tmp/x.mwrm', 'boot /tmp/build', 'recover', 'guard', 'cpu',
       'gap', 'selftest', 'reload', 'ui w5000', 'PLAY w2000 guard', 'encA+3', 'dspmap:watch:5', 'profile', 'crashtest'])
       expect(sequenceDrives(line), line).toBe(true)
   })

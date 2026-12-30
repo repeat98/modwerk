@@ -1,0 +1,105 @@
+| SPDX-License-Identifier: GPL-3.0-or-later
+| Development bases only (base.json's dev, machine:base --dev): the Digitakt II link's SETTINGS row, RAM boot and its
+| boot gate (link.c, MODWERK_DEV). The receive site, in every base, is link.s. After the Digitone II's by Lukas Schmolz.
+
+        .section .run, "ax"
+
+| ---- SETTINGS > MODWERK > SETTINGS > REMOTE CTRL's label: a std::function returning a std::string --------
+| The string to build is at a0; d0 returns a0.
+        .globl  mw_link_row_label
+mw_link_row_label:
+        link    %a6, #-4
+        lea     -8(%sp), %sp            | ColdFire's movem takes (An) only
+        movem.l %d2/%a2, (%sp)
+        move.l  %a0, %d2
+        jsr     mw_link_row_text        | d0 = the text, as an integer
+        movea.l %d0, %a2
+        pea     -1(%a6)                 | the allocator, unused
+        move.l  %a2, -(%sp)
+        move.l  %d2, -(%sp)
+        jsr     FW_STR_NEW              | stock (string, text, allocator), from the recipe
+        lea     12(%sp), %sp
+        move.l  %d2, %d0
+        movea.l %d2, %a0
+        movem.l (%sp), %d2/%a2
+        unlk    %a6
+        rts
+
+| ---- RAM boot (LINK.md): the Analog Rytm MKII link's, at OS 1.17's addresses ----------
+| Stock's upgrade job, 0x4010775a (jsr 0x4013ac54): the call that erases, writes and
+| resets, with (upload, progress) on the stack. Stock's routine unless the host asked for
+| a RAM boot (1) or asked and was cancelled (2): then mw_link_ramboot_go, which never
+| writes the flash.
+        .globl  mw_link_program
+mw_link_program:
+        tst.l   mw_link_ramboot_due
+        bne.s   1f
+        jmp     mw_link_flash           | 0x4013ac54, the stack as the site left it
+1:      jmp     mw_link_ramboot_go      | (sp) return, 4 upload: never returns
+
+| Every dirty line of the data cache out to DDR, registers only: by replacement (eight
+| reads 64 KB apart for each of 512 sets), then cpushl by set and way. The Rytm's: on a
+| MKII cpushl alone did not get the lines to DDR (9 Nov 2026).
+        .globl  mw_cache_push
+mw_cache_push:
+        nop
+        movea.l #0x40000000, %a0
+        move.l  #512, %d1
+1:      moveq   #8, %d0
+        movea.l %a0, %a1
+2:      tst.b   (%a1)
+        adda.l  #0x10000, %a1
+        subq.l  #1, %d0
+        bne.s   2b
+        lea     16(%a0), %a0
+        subq.l  #1, %d1
+        bne.s   1b
+        moveq   #0, %d0                 | way
+3:      movea.l %d0, %a0
+        move.l  #512, %d1
+4:      cpushl  %dc, (%a0)
+        lea     16(%a0), %a0
+        subq.l  #1, %d1
+        bne.s   4b
+        addq.l  #1, %d0
+        moveq   #4, %d1
+        cmp.l   %d1, %d0
+        bne.s   3b
+        rts
+
+| The push, then the data cache off: cacr as stock's 0xa50ce100 (OS 1.17 0x4000055a, as the
+| Rytm's 1.74) without the data cache, its store buffer and the invalidates.
+        .globl  mw_cache_off
+mw_cache_off:
+        bsr.s   mw_cache_push
+        move.l  #0x0408e000, %d0
+        movec   %d0, %cacr
+        nop
+        rts
+
+| Stock's reset, as 0x4013ac54 ends (OS 1.17 0x4013ad46, interrupts already masked): 0 to
+| 0x48000000, 27 nops, 0x80 to the reset control register. The same as the Rytm's 1.74.
+        .globl  mw_link_reset
+mw_link_reset:
+        moveq   #0, %d0
+        move.l  %d0, 0x48000000
+        .rept   27
+        nop
+        .endr
+        moveq   #-128, %d0
+        move.b  %d0, 0xec090000
+1:      bra.s   1b
+
+| mw_boot_enter(arg): enters the image now at 0x40000400 as the bootstrap does, with the
+| instruction and branch caches invalidated first, by three instructions run from the
+| stack (never fetched before). The Rytm's.
+        .globl  mw_boot_enter
+mw_boot_enter:
+        move.l  4(%sp), %d1
+        movea.l 0x40000400, %a0
+        move.l  #0x000cc100, %d0
+        move.l  #0x4e904e71, -(%sp)     | jsr (a0); nop
+        move.l  #0x4e7b0002, -(%sp)     | movec d0, cacr
+        movea.l %sp, %a1
+        move.l  %d1, -(%sp)
+        jmp     (%a1)

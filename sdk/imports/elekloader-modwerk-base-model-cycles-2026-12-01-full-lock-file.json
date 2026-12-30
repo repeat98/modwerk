@@ -14,7 +14,7 @@
       "license": "GPL-2.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "4362c7f498ad77719cb4de36adcd5590ecede49b",
+        "commit": "820cc08980eb59585d85bf0fd332f848148d5fa0",
         "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-6ecdd4b9.elemod"
       }
     }

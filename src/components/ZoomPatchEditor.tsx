@@ -3,6 +3,7 @@ import { zoomControlChoices } from '../devices/zoom-control-choices'
 import { zoomPatchModule, type ZoomEffect } from '../devices/zoom-effects'
 import type { ZoomFile, ZoomLink, ZoomPatchEffect } from '../engine/zoom/zoom-link'
 import { PATCH_NAME_LENGTH, PATCH_PROGRAMS, PATCH_SLOTS, cleanPatchName, isAddedEffect, zoomPatchParameterMax, type ZoomCurrentPatch, type ZoomPatchChange, type ZoomPatchSlot } from '../engine/zoom/zoom-protocol'
+import { zoomCabinetLabel, zoomStartValues } from '../engine/zoom/zoom-effect-controls'
 import { useZoomLink } from '../hooks/useZoomLink'
 import { ZoomParameterInput } from './ZoomParameterInput'
 
@@ -14,7 +15,8 @@ const withoutSlot = (changes: Record<string, ZoomPatchChange>, slot: number) =>
   Object.fromEntries(Object.entries(changes).filter(([key]) => !key.startsWith(slot + ':')))
 
 /**
- * The pedal page's Editor (ZoomHub.tsx): the MS-70CDR's active patch, read without changing it. Knobs in the slots
+ * The pedal page's Editor (ZoomHub.tsx): the active patch of an MS-70CDR, or of an MS-50G on Zoom's 3.10 (the same
+ * edit buffer layout), read without changing it. Knobs in the slots
  * the pedal takes a live knob message for (liveSlots) move on the pedal as they turn; every other change (the other
  * slots' knobs, on/off, a slot's effect, the name) is staged and sent with Apply. Save stores the edit buffer into a
  * program, asking before it overwrites another patch; Read all lists the fifty and opens any of them.
@@ -26,7 +28,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   busy: boolean
   writable: boolean
   /** The first write on a connection asks for the model printed on the pedal (ZoomHub's printedModel): another pedal
-   * running MIDISTOMP answers as an MS-70CDR, and its patches must not get this one's layout. False: write nothing. */
+   * running MIDISTOMP answers as an MS-70CDR, and its patches must not get this one's layout. False: write nothing.
+   * On the MS-50G it asks the same, naming the MS-50G. */
   confirmModel?: () => boolean
   inventoryError?: string
   onRetryInventory: () => void
@@ -217,7 +220,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (!file) return setNotice({ text: name + ' is in the effect list but not on the pedal. Read the pedal again.', error: true })
     try {
       const entry = await link.slotEffect(file)
-      const values = Array.from({ length: 9 }, (_, p) => Math.min(entry.controls?.parameters[p]?.default ?? 0, zoomPatchParameterMax(index, p)))
+      const values = zoomStartValues(entry.controls, index)
       const { gid, fxid } = entry.file.effect!
       setPicked(now => ({ ...now, [index]: entry }))
       setChanges(current => ({ ...withoutSlot(current, index), [index + ':effect']: { slot: index, gid, fxid, values } }))
@@ -263,7 +266,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         const documented = catalogControls?.[parameter], label = documented?.name ?? control.name
         const max = Math.min(control.max, zoomPatchParameterMax(slot.index, parameter))
         const choices = module && catalogControls && zoomControlChoices(module.platform.effectId.fxid, control.name, max, documented?.labels)
-        if (max === 0 || value > max) return <div key={key} className="zoom-parameter"><span>{label}</span><span>{documented?.labels?.[value] ?? value}</span></div>
+        const shown = control.kind === 'cabinet' ? zoomCabinetLabel(name, control, value) : documented?.labels?.[value] ?? value
+        if (max === 0 || value > max) return <div key={key} className="zoom-parameter"><span>{label}</span><span>{shown}</span></div>
         return <ZoomParameterInput key={key} name={label} value={value} max={max} choices={choices} disabled={editingDisabled}
           onChange={next => newEffect ? stage(key, { slot: slot.index, parameter, value: next }, next === slot.values[parameter]) : turn(slot, parameter, next)} />
       })}</div> : catalogControls?.length ? <dl>{catalogControls.slice(0, slot.values.length).map((control, index) =>
@@ -330,7 +334,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         <div className="zoom-patch-cards">{slotViews}</div>
       </>}
     {patch && writable && <p className="hub-cell-note">Knobs in slots 1{live > 1 ? '–' + live : ''} move on the pedal as you turn them{live < PATCH_SLOTS ? '; the other slots’ knobs, and every other change, wait for Apply' : '; every other change waits for Apply'}. Save stores the patch as the pedal has it.</p>}
-    {patch?.slots.length ? !writable && <p className="hub-empty">Patch editing is available on Zoom 2.10, MIDISTOMP 2.0.1 and 2.0.4 or later, and development build D004.</p> : null}
+    {patch?.slots.length ? !writable && <p className="hub-empty">Patch editing is available on Zoom 2.10, MIDISTOMP 2.0.1 and 2.0.4 or later, and development build D004, or the MS-50G with Zoom 3.10.</p> : null}
     <section className="zoom-patch-programs" aria-label="Patches on the pedal">
       <div className="zoom-patch-head">
         <h3>Patches on the pedal</h3>

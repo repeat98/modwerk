@@ -71,7 +71,7 @@ def main():
     ap.add_argument('names', nargs='+')
     a = ap.parse_args()
     if 'stopped' not in send('state'): raise SystemExit('Stop the transport first.')
-    for p in a.pkg: send('try ' + p)
+    for p in a.pkg: send('install ' + p)
     try:
         fx = 'FX%d' % a.slot
         send('pick:T1:%s:NONE pick:T5:%s:NONE PLAY w1500' % (fx, fx))
@@ -86,7 +86,7 @@ def main():
                 send('STOP w300 pick:T1:%s:NONE pick:T5:%s:NONE' % (fx, fx))
     finally:
         for p in a.pkg:
-            try: send('remove ' + p)
+            try: send('uninstall ' + p)
             except RuntimeError as e: print('remove failed: %s' % e, file=sys.stderr)
 
 

@@ -10,6 +10,10 @@ import catalog from './module-documents.json'
 
 import { qualificationFixture, qualificationMedia, qualificationReadme, qualificationPng } from './test-fixtures/qualification'
 
+// Every owner-approved update in sdk/approvals/, so a new approval needs no edit here.
+const ownerApproved = new Set(Object.values(import.meta.glob<{ kind: string, id: string }>('../../sdk/approvals/*-build-approval.json', { eager: true, import: 'default' }))
+  .filter(approval => approval.kind === 'owner-approved-update').map(approval => approval.id))
+
 function measured(q:ModuleQualification=qualificationFixture()) { return parseModuleDocument({...example,media:[qualificationMedia],access:{...example.access,screenshots:[qualificationMedia.path]},tests:{...example.tests,hardwareStatus:'verified',qualification:q}}) }
 
 describe('module qualification hard gates',()=>{
@@ -89,7 +93,7 @@ describe('module qualification hard gates',()=>{
       // Generated web documents include display-only baseline resource estimates.
       // Qualify the source manifest, as publication validation does.
       const source = parseModuleDocument(JSON.parse(readFileSync(resolve(folder, 'octamod.module.json'), 'utf8')))
-      expect(await requireFolderQualification(folder, source, frozen)).toBe(unchanged ? 'retained' : source.tests.retainedEvidence ? 'retained-evidence' : ['miniverb', 'synth', 'usb-audio-out-tracks-main-cue', 'euclid', 'recorder-loop-fix', 'analog-bassdrum', 'airwindows-chorus', 'poly8', 'quantizer', 'everb', 'repitch', 'playmodes', 'tapeecho', 'amiga', 'temp-save', 'midi-scenes', 'kits', 'grain', 'syntiz', 'ungemach', 'mute-modes'].includes(module.id) ? 'owner-approved-update' : 'qualified')
+      expect(await requireFolderQualification(folder, source, frozen)).toBe(unchanged ? 'retained' : source.tests.retainedEvidence ? 'retained-evidence' : ownerApproved.has(module.id) && !source.tests.qualification && !source.tests.releaseWaiver ? 'owner-approved-update' : 'qualified')
     })
   }
   it('binds an owner-approved update to its exact version and native source, never to verified hardware',async()=>{
@@ -125,6 +129,8 @@ describe('module qualification hard gates',()=>{
       mkdirSync(resolve(root,'sdk','approvals'),{recursive:true});mkdirSync(folder)
       writeFileSync(resolve(folder,'manifest.py'),'SOURCE = 1\n')
       const document=parseModuleDocument(JSON.parse(readFileSync('sdk/octatrack/modules/euclid/octamod.module.json','utf8')))
+      // Captures of an earlier version, whatever Euclid's release shows today.
+      for(const item of document.media) if(item.otUi) item.otUi.moduleVersion='0.1.3-experimental'
       const approval={kind:'owner-approved-update',id:document.id,version:document.version,sourceSha256:await moduleNativeSourceSha256(folder,document),approvedBy:'repeat98',approvedOn:'2026-10-07',waived:['current-build-hardware','chip-worst-case-cycles','complete-memory-bounds','release-documentation'],ownerStatement:'Approved.',reason:'Test.',retainedUiVersion:'0.1.3-experimental'}
       const write=(value:object)=>writeFileSync(resolve(root,'sdk','approvals',document.id+'-build-approval.json'),JSON.stringify(value))
       const check=()=>requireFolderQualification(folder,document,new Map(),new Map(),{root})
@@ -150,6 +156,10 @@ describe('module qualification hard gates',()=>{
       expect(await requireFolderQualification(folder,document,frozen)).toBe('qualified')
       writeFileSync(resolve(folder,'manifest.py'),'raise AssertionError("changed unreviewed source")\n')
       await expect(requireFolderQualification(folder,document,frozen)).rejects.toThrow('source SHA-256 differs')
+      // The error names both ways out, short enough for module:doctor's 220-character module rules line.
+      const stale=await requireFolderQualification(folder,document,frozen).catch((error:Error)=>error.message)
+      expect(stale).toContain('if code changed, run the test procedure again; if not, npm run module:qualify -- '+document.id+' --rehash --write (--check lists what changed)')
+      expect(stale.length).toBeLessThanOrEqual(220)
       document.tests.qualification!.sourceSha256=await moduleNativeSourceSha256(folder,document)
       writeFileSync(resolve(folder,'runtime-data.txt'),'Original synthetic runtime coefficients\n')
       await expect(requireFolderQualification(folder,document,frozen)).rejects.toThrow('source SHA-256 differs')

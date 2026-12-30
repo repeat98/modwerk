@@ -1,0 +1,8 @@
+{
+  "test_machine_layout.py": "static scan: loads sdk/machines/octatrack/module-adapters/machine_layout.py only; names no module tree, catalogue, gate script or draft; starts no process",
+  "test_midi_bridge.py": "static scan: loads scripts/octatrack-midi-bridge.py only, with a fake MIDI system; names no module tree, catalogue, gate script or draft; starts no process",
+  "test_octatrack_clicks.py": "static scan: loads scripts/octatrack-clicks.py only; names no module tree, catalogue, gate script or draft; starts no process",
+  "test_runtime_stock_recipe.py": "static scan: loads sdk/machines/octatrack/module-adapters/stock_recipe.py only; names no module tree, catalogue, gate script or draft; starts no process",
+  "test_runtime_tables.py": "static scan: loads sdk/machines/octatrack/module-adapters/runtime_tables.py only; names no module tree, catalogue, gate script or draft; starts no process",
+  "test_usb_bridge.py": "static scan: loads scripts/octatrack-usb-bridge.py only, with a fake USB stack; names no module tree, catalogue, gate script or draft; starts no process"
+}

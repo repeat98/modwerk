@@ -6,6 +6,7 @@ import type { AnnouncementVisibility, BellItem } from '../src/community/notifica
 import type { ModuleRelease } from '../src/community/module-release-contract'
 import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
 import { SUPPORT_URL } from '../src/config/support'
+import { showEmailFrequencySurvey } from './email-frequency-survey'
 
 /** Announcement ids stay distinct from personal activity ids. */
 export const ANNOUNCEMENT_PREFIX = 'announcement-'
@@ -18,12 +19,12 @@ const AUDIENCE = "(a.visibility='public' OR a.created_at>=u.created_at)"
 const VISIBLE = `FROM announcements a JOIN users u ON u.id=? LEFT JOIN announcement_reads r ON r.announcement_id=a.id AND r.user_id=u.id WHERE ${AUDIENCE}`
 
 /** Public content is anonymous; an authenticated read includes only that member's acknowledgement state. */
-export async function publicAnnouncementItems(db: Database, memberId?: string): Promise<BellItem[]> {
+export async function publicAnnouncementItems(db: Database, memberId?: string, listed = LISTED): Promise<BellItem[]> {
   if (memberId) {
     const rows = (await db.prepare(`SELECT a.id,a.title,a.body,a.url,a.module_id,a.created_at,r.announcement_id IS NOT NULL AS seen ${VISIBLE} AND a.visibility='public' ORDER BY a.created_at DESC,a.rowid DESC LIMIT ${LISTED}`).bind(memberId).all<Row>()).results
     return rows.map(toItem)
   }
-  const rows = (await db.prepare(`SELECT id,title,body,url,module_id,created_at,1 AS seen FROM announcements WHERE visibility='public' ORDER BY created_at DESC,rowid DESC LIMIT ${LISTED}`).all<Row>()).results
+  const rows = (await db.prepare(`SELECT id,title,body,url,module_id,created_at,1 AS seen FROM announcements WHERE visibility='public' ORDER BY created_at DESC,rowid DESC LIMIT ${listed}`).all<Row>()).results
   return rows.map(toItem)
 }
 function toItem(row: Row): BellItem {
@@ -58,7 +59,10 @@ export async function markAnnouncementsRead(db: Database, memberId: string, ids:
 export async function publicAnnouncementRoutes(request: Request, db: Database, user: User | null): Promise<Response | null> {
   if (new URL(request.url).pathname !== '/api/announcements/mine') return null
   const member = needMember(user)
-  if (request.method === 'GET') return response({ items: await publicAnnouncementItems(db, member.id) })
+  if (request.method === 'GET') {
+    const [items, showSurvey] = await Promise.all([publicAnnouncementItems(db, member.id), showEmailFrequencySurvey(db, member.id)])
+    return response({ items, showEmailFrequencySurvey: showSurvey })
+  }
   if (request.method === 'PATCH') {
     const { ids } = await jsonBody(request)
     if (!Array.isArray(ids) || !ids.length || ids.length > 50 || ids.some(id => typeof id !== 'string' || !/^announcement-[a-f0-9]{32}$/.test(id))) throw new HttpError(400, 'Choose up to 50 public announcements.')

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "ev_bank_load", "fn": "tm_ev_bank_load", "order": 50},
+    {"event": "ev_bank_loaded", "fn": "tm_ev_bank_loaded", "order": 50},
+    {"event": "ev_project_write", "fn": "tm_take_write", "order": 30},
+    {"event": "ev_project_load", "fn": "tm_take_load", "order": 30},
+    {"event": "ev_project_line", "fn": "tm_take_line", "order": 30}
+  ]
+}

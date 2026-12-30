@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#7d8f2c;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-category-standalone" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-category-standalone" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="27"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-category-standalone" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="28" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-category-standalone)">
+    <rect class="k" x="54" y="10" width="192" height="152" rx="10"/>
+    <rect class="p" x="70" y="26" width="160" height="92" rx="8"/>
+    <rect class="s" x="70" y="26" width="160" height="92" rx="8"/>
+    <circle class="p" cx="90" cy="140" r="10"/>
+    <circle class="p" cx="122" cy="140" r="10"/>
+    <circle class="p" cx="154" cy="140" r="10"/>
+    <rect class="p" x="186" y="132" width="40" height="16" rx="6"/>
+    <path class="k" d="M84,92L84,92L86,87.1L88,82.3L90,77.9L92,74.1L94,70.8L96,68.3L98,66.7L100,66L102,66.3L104,67.4L106,69.5L108,72.4L110,75.9L112,80.1L114,84.7L116,89.5L118,94.5L120,99.3L122,103.9L124,108.1L126,111.6L128,114.5L130,116.6L132,117.7L134,118L136,117.3L138,115.7L140,113.2L142,109.9L144,106.1L146,101.7L148,96.9L150,92L152,87.1L154,82.3L156,77.9L158,74.1L160,70.8L162,68.3L164,66.7L166,66L168,66.3L170,67.4L172,69.5L174,72.4L176,75.9L178,80.1L180,84.7L182,89.5L184,94.5L186,99.3L188,103.9L190,108.1L192,111.6L194,114.5L196,116.6L198,117.7L200,118L202,117.3L204,115.7L206,113.2L208,109.9L210,106.1L212,101.7L214,96.9L216,92L216,92Z"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-category-standalone)"/>
+</svg>

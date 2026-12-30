@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { dt2InstallerAssets } from './digitakt-ii-base-site.ts'
+import { DT2_INSTALL_PATH, DT2_PIN } from '../src/engine/elektron/dt2-base-catalog.ts'
 import { build } from '../src/engine/elektron/firmware-build.ts'
 import { buildDt2RenderFirmware } from '../src/engine/elekloader/dt2-render-build.ts'
 import { parseBuildMods } from '../src/engine/elekloader/digi-preflight.ts'
@@ -12,11 +15,14 @@ if (!stockPath || !outputPath) {
   throw new Error('Usage: node scripts/dt2-render-probe.ts <private OS 1.17 .syx> <private probe output .syx>')
 }
 
-const coreName = 'core-1.0.elemod'
-const [stock, core] = await Promise.all([
-  readFile(stockPath),
-  readFile(new URL('../vendor/elekloader/catalog/' + coreName, import.meta.url)),
-])
+// The return-only probe owns the render site. Never replace a base's real DSP receiver.
+const coreName = DT2_PIN.file
+const core = dt2InstallerAssets(fileURLToPath(new URL('../', import.meta.url))).get(DT2_INSTALL_PATH + coreName)
+if (!core) throw new Error('Missing Digitakt II installer package')
+const metadata = JSON.parse(core.toString('utf8')).build
+if (metadata?.dt2_inserts || metadata?.dt2_sharc)
+  throw new Error('The selected base already has a sound-chip plan. Use the paired base rehearsal.')
+const stock = await readFile(stockPath)
 const [kit] = await build({ path: basename(stockPath), data: stock }, [{ path: coreName, data: core }], 'MW01')
 if (!kit?.syx) throw new Error('The kit did not produce a .syx')
 

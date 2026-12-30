@@ -1,0 +1,22 @@
+{
+  "firmware": "1.40C",
+  "baseIdentity": "117eb07f2ebc8040",
+  "packageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
+  "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+  "setup": "Headless adapted ot_emu (--mkii, stopped transport, empty scratch card) running development twin 117eb07f2ebc8040 of base 1.40C with pickup-free-loop 0.1.0-experimental loaded in a rolled-back RAM trial; Track 1 switched to PICKUP via FUNC+SRC, DOWN*4, YES.",
+  "method": "scripts/device-emulator.mjs driving scripts/device-send.py with png:FILE over dev socket: unmodified 256x128 greyscale PNG (2x integer scale of the 128x64 LCD).",
+  "screens": [
+    {
+      "path": "media/ot-location.png",
+      "sha256": "c5c8073e73d61b94440f60c782a240dbe9ec9d308ab7f8b5199cce66b61050aa",
+      "keys": "T1, FUNC+SRC, DOWN*4, YES",
+      "shows": "PICKUP SRC SETUP (Page 2): MACHINE>> on PICKUP, TMPO on GRAB (slot A), TSTR on AUTO (slot E), TSNS (slot F)"
+    },
+    {
+      "path": "media/ot-controls.png",
+      "sha256": "b63e106a477695849b82002b03ef1611919e01ad8f523d1fb516b2e63e24c3f7",
+      "keys": "encA+8, encE-12",
+      "shows": "PICKUP SRC SETUP (Page 2): TMPO set to OFF (slot A) and TSTR set to OFF (slot E)"
+    }
+  ]
+}

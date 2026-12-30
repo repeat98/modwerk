@@ -34,10 +34,10 @@ describe('a beta chunk that does not arrive', () => {
     // PageError sets the flag in an effect, which can run after the heading is already on screen.
     await vi.waitFor(() => expect(sessionStorage.getItem('modwerk-reloaded-for-release')).not.toBeNull())
   })
-  // The USB kit and the Zoom link import the chunk outside React.lazy: unhandled, the failure reaches the site diagnostics as an unhandled rejection.
+  // The USB kit, the Zoom link and the Digitakt II link import the chunk outside React.lazy: unhandled, the failure reaches the site diagnostics as an unhandled rejection.
   it('handles the chunk requests made outside React.lazy', () => {
     const requests = readFileSync('src/App.tsx', 'utf8').match(/void beta\(\)[^\n]*/g) ?? []
-    expect(requests).toHaveLength(2)
+    expect(requests).toHaveLength(3)
     for (const request of requests) expect(request).toMatch(/\)\)\.catch\(console\.error\) \}/)
   })
 })

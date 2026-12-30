@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // EP0 vendor transport for the upload session: browser peer of sdk/runtime/upload/vendor.c.
 // The interface has no endpoints, so EP3 OUT stays free for USB Audio In.
-import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
+import { UploadCommand, UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
 import { sha, toHex } from '../elektron/bytes.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE, parseDeviceLog, parseShedsPage, type DeviceLog } from './device-log.ts'
 import { parseSetIdentity } from './set-package.ts'
+import { MWVS_STATUS_REQUEST, MWVS_STATUS_BYTES, mwvsPending } from './card-write.ts'
 
 export const VENDOR_CLASS = 0xff
 export const VENDOR_SUBCLASS = 0x4d // 'M'; must match the base's interface descriptor.
@@ -130,6 +131,9 @@ export interface Ep0Diagnostics { counts: number[]; token: number; supportsRemai
 
 export interface VendorIdentity {
   canSubmit: boolean; base: string; model: string
+  dt2Build?: import('../elektron/dt2-base').Dt2Build
+  dt2Restore?: 'waiting' | 'incomplete'
+  dt2RestoreMessage?: string
   /** Read separately through MWCP after IDENTIFY; absent on older bases. */
   capabilities?: RuntimeCapabilities
 }
@@ -150,16 +154,19 @@ export interface SelftestRecord { state: number; failed: number; modules: number
   /** With refusal 7 (in use), the effect slot that runs the module (selftest.h): 1-8 FX1 of T1-T8, 9-16 FX2, 0 unknown
    * (bases before 0.8.2 too). */
   inUseSlot?: number
+  /** With any other refusal, the change of the set it is about: its place in the order sent, from 1; 0 none (bases up to
+   * 0.8.10 too). A set that cannot be switched in gives it and the real reason; up to 0.8.10 that is always 5 (busy). */
+  refusedPlace?: number
   /** Now: why a change may not begin, the reason an `unsafe` names (runtime.h MACHINE_BUSY_*: 1 a track's recorder
    * records, 2 its other recorder row is pending or unknown, 3 the transport runs, 4 a track runs, 5 the loader's journal
    * is busy), the track (0-15) in the high nibble; 0 none, and on bases before 0.8.2. */
   busy?: number }
 export function parseSelftest(view: DataView): SelftestRecord {
   if (view.byteLength !== SELFTEST_BYTES) throw new VendorTransportError('The self-test record has the wrong length.')
-  const u = (i: number) => view.getUint32(4 * i)
+  const u = (i: number) => view.getUint32(4 * i), refusal = u(23) & 0xffff, which = u(23) >>> 16 & 0xff
   return { state: u(0), failed: u(2), modules: u(3), dsp: u(4), intact: u(5), ran: u(6),
     peaks: { tracks1to4: u(7), tracks5to8: u(8), cpu: u(9) }, done: u(10), total: u(11), frameGap: u(14), saved: u(15), savedCount: u(16), live: u(17),
-    culprit: u(18), culpritName: String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + 76, 16)).replace(/\0.*$/s, '').trim(), refusal: u(23) & 0xffff, inUseSlot: u(23) >>> 16 & 0xff,
+    culprit: u(18), culpritName: String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + 76, 16)).replace(/\0.*$/s, '').trim(), refusal, inUseSlot: refusal === 7 ? which : 0, refusedPlace: refusal === 7 ? 0 : which,
     busy: u(23) >>> 24 }
 }
 /** A module the unit's project names that is not installed: its effect handle, parameter layout, module id (the
@@ -255,6 +262,8 @@ export class UsbVendorTransport implements UploadTransport {
   private index: number
   private options: { retries?: number; pollMs?: number }
   private busy = false
+  /** Set while a set can start again in smaller pieces: how often one CHUNK's data stage may break off before it does. */
+  chunkTries?: number
   constructor(device: ControlDevice, interfaceNumber: number, options: { retries?: number; pollMs?: number } = {}) {
     if (!Number.isInteger(interfaceNumber) || interfaceNumber < 0 || interfaceNumber > 255) throw new RangeError('Invalid interface number.')
     this.device = device; this.index = interfaceNumber; this.options = options
@@ -475,6 +484,14 @@ export class UsbVendorTransport implements UploadTransport {
     if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new VendorTransportError('The Octatrack did not answer the diagnostics log request.')
     return parseShedsPage(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE))
   }
+  /** Read only the live card-write flags from MWVS. A stalled or unrecognised reply proves nothing. */
+  async cardWrite(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(MWVS_STATUS_REQUEST, 0), MWVS_STATUS_BYTES)
+    signal?.throwIfAborted()
+    const data = reply.data
+    return reply.status === 'ok' && data ? mwvsPending(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) : undefined
+  }
   /** The unit's self-test: start it (`start`), or read where it stands. Answered by the USB interrupt; undefined
    * when the base stalls the request (one built before the self-test). */
   async selftest(start: boolean, signal?: AbortSignal): Promise<SelftestRecord | undefined> {
@@ -589,7 +606,7 @@ export class UsbVendorTransport implements UploadTransport {
     // Reusing its sequence can make a refused SUBMIT look like its ready reply.
     let sequence = (await this.result(signal)).sequence
     const retries = this.options.retries ?? 8
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 0, broken = 0; ; attempt++) {
       sequence = (sequence + 1) & 0xffff
       let sent: { status: string; bytesWritten: number } | undefined
       let transferError: unknown
@@ -600,9 +617,22 @@ export class UsbVendorTransport implements UploadTransport {
       // Unconfirmed submission: the device's result says whether it was accepted.
       const state = await this.result(signal)
       if (state.sequence === sequence && (state.status === 'pending' || state.status === 'ready')) return sequence
-      const refused = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
-      if (!refused) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
-      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true)
+      // A short OUT may return a byte count or raise NetworkError (#2936). mv_data refuses a short frame before
+      // queueing it. Only a matching REFUSED proves we can resend that piece without starting the set over.
+      const command = new DataView(frame.buffer, frame.byteOffset).getUint16(6)
+      const shortWrite = sent?.status === 'ok' && Number.isInteger(sent.bytesWritten) && sent.bytesWritten >= 0 && sent.bytesWritten < frame.length
+      const networkError = transferError instanceof DOMException && transferError.name === 'NetworkError'
+      const refusedPiece = (shortWrite || networkError) && state.sequence === sequence && state.status === 'refused' &&
+        (command === UploadCommand.begin || command === UploadCommand.chunk)
+      const stalled = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
+      if (!stalled && !refusedPiece) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
+      // Refused under this sequence: the unit took the SETUP, and it ended the data stage itself after half a second
+      // (ep0.c), which the browser reports as a stall (#3050).
+      const brokeOff = state.sequence === sequence
+      if (brokeOff) broken++
+      if (attempt >= retries || command === UploadCommand.chunk && broken >= (this.chunkTries ?? Infinity))
+        throw new VendorTransportError('The device kept refusing the submission.', true,
+          transferError ?? (brokeOff ? new DOMException('The data stage did not complete.', 'NetworkError') : undefined))
       await wait(2 ** Math.min(attempt, 5), signal)
     }
   }

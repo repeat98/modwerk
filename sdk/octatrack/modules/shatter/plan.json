@@ -1,0 +1,77 @@
+{
+  "sampleRate": 44100,
+  "fftSize": 32768,
+  "warmup": 16384,
+  "tones": [
+    {
+      "file": "tone-1100hz-12db",
+      "m": 817,
+      "hz": 1099.5391845703125,
+      "levelDbfs": -12
+    },
+    {
+      "file": "tone-1100hz-1db",
+      "m": 817,
+      "hz": 1099.5391845703125,
+      "levelDbfs": -1
+    },
+    {
+      "file": "tone-2701hz-12db",
+      "m": 2007,
+      "hz": 2701.0711669921875,
+      "levelDbfs": -12
+    },
+    {
+      "file": "tone-2701hz-1db",
+      "m": 2007,
+      "hz": 2701.0711669921875,
+      "levelDbfs": -1
+    },
+    {
+      "file": "tone-5301hz-12db",
+      "m": 3939,
+      "hz": 5301.2054443359375,
+      "levelDbfs": -12
+    },
+    {
+      "file": "tone-5301hz-1db",
+      "m": 3939,
+      "hz": 5301.2054443359375,
+      "levelDbfs": -1
+    },
+    {
+      "file": "tone-9102hz-12db",
+      "m": 6763,
+      "hz": 9101.815795898438,
+      "levelDbfs": -12
+    },
+    {
+      "file": "tone-9102hz-1db",
+      "m": 6763,
+      "hz": 9101.815795898438,
+      "levelDbfs": -1
+    }
+  ],
+  "idle": {
+    "file": "idle",
+    "tailSeconds": 3,
+    "samples": 143520
+  },
+  "noise": {
+    "file": "noise",
+    "tailSeconds": 3,
+    "samples": 176400
+  },
+  "dc": [
+    {
+      "file": "dc",
+      "tone": false,
+      "samples": 132480
+    },
+    {
+      "file": "dc-tone",
+      "tone": true,
+      "samples": 132480
+    }
+  ]
+}

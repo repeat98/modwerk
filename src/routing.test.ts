@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { canonicalRouteUrl, isStabilityViewRoute, moduleHref, profileHref, routeFromUrl, stabilityViewHref, stabilityViewToken, threadHref } from './routing'
 import { PATH_PAGES, deviceHref } from './devices/registry'
 import { DIGI_MODS } from './devices/digi-mods'
+import { moduleIssueHref, modulePageHref } from './community/modules'
 
 const moduleIds = ['analog-bassdrum', 'miniverb', 'tapeecho', 'synth']
 const threadId = '0f3a1b2c-4d5e-4f60-8a9b-0c1d2e3f4a5b'
@@ -13,6 +14,24 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(routeFromUrl(new URL('module/analog-bassdrum/', appUrl), appUrl)).toBe('module/analog-bassdrum')
     expect(routeFromUrl(new URL('module/miniverb/index.html', appUrl), appUrl)).toBe('module/miniverb')
     expect(routeFromUrl(new URL('analog-rytm-mkii/module/filter-hz/', appUrl), appUrl)).toBe('analog-rytm-mkii/module/filter-hz')
+  })
+  it('publishes LOOP links while preserving the original Digitakt II module and its Issues tab', () => {
+    const id = 'digitakt-ii-elastic', native = 'digitakt-ii/module/elastic', page = 'digitakt-ii/module/loop'
+    expect(modulePageHref(id)).toBe('#' + page)
+    expect(deviceHref('digitakt-ii', 'module/elastic')).toMatch('/' + page + '/')
+    for (const path of [native, page]) {
+      for (const link of [path + '/', path + '/index.html', '#' + path]) {
+        const url = new URL(link, appUrl)
+        expect(routeFromUrl(url, appUrl)).toBe(native)
+        expect(canonicalRouteUrl(url, appUrl, moduleIds).href).toBe(root + page + '/')
+      }
+      const report = new URL('#' + path + '?report=1', appUrl)
+      expect(routeFromUrl(report, appUrl)).toBe(native + '?report=1')
+      expect(canonicalRouteUrl(report, appUrl, moduleIds).hash).toBe('#' + page + '?report=1')
+    }
+    expect(moduleIssueHref(id)).toBe('#' + page + '?report=1')
+    expect(canonicalRouteUrl(new URL(native + '/?tab=media', appUrl), appUrl, moduleIds).href).toBe(root + page + '/?tab=media')
+    expect(deviceModulePath('digitakt', 'elastic')).toBe('digitakt/module/elastic/')
   })
   it('canonicalizes the original Scale Loom link and resolves the new link to the same module ID', () => {
     const legacy = 'analog-four-mkii/module/euclid-notes'
@@ -145,6 +164,8 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(routeFromUrl(new URL('support/', appUrl), appUrl)).toBe('support')
     expect(canonicalRouteUrl(new URL('#support', appUrl), appUrl, moduleIds).href).toBe(root + 'support/')
     expect(canonicalRouteUrl(new URL('support/', appUrl), appUrl, moduleIds).href).toBe(root + 'support/')
+    expect(routeFromUrl(new URL('news/', appUrl), appUrl)).toBe('news')
+    expect(canonicalRouteUrl(new URL('#news', appUrl), appUrl, moduleIds).href).toBe(root + 'news/')
   })
   it('gives the machine libraries, the FAQ and the forum their own paths and keeps filters and answers on hashes', () => {
     for (const route of ['library', 'digitakt', 'analog-rytm-mkii', 'faq', 'forum']) {

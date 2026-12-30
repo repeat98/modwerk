@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Elekloader kit by irpina and contributors (3b31ef3, js/src/formats.ts). Modwerk browser version, 2026-11-27.
 // One interface over the OS file families a machine uses (Device.container): 'ele3' (syx-container.ts) and 'elek'
 // (octatrack-container.ts).
 //

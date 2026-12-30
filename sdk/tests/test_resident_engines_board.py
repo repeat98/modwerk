@@ -2275,7 +2275,10 @@ volatile uint8_t dl_engine_why[2];
             resident_engines.manager(once)
         transfer = resident_driver.transport(texts['transfer.c'])
         placed = resident_engines.transport(transfer)
-        self.assertIn('proc && (('+ ' && '.join('id!=%du'%bit for bit in BITS)+')', placed)
+        # PLACE and CAS take the ledger's features per core (dsp-sites.json), one bit for PLACE.
+        mask = '(c ? %du:%du)' % (CORE_MASKS['B'], CORE_MASKS['A'])
+        self.assertIn('proc && (!id || (id&(id-1u)) || id&~%s' % mask, placed)
+        self.assertIn('(!proc && (id&~%s || init&~%s))' % (mask, mask), placed)
         with self.assertRaisesRegex(ValueError, 'seam changed'):
             resident_engines.transport(placed)
         # The default resident transport keeps refusing every op-10 packet with a nonzero word 7.

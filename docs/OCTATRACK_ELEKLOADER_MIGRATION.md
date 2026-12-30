@@ -17,8 +17,7 @@ a runtime dependency for browser users, and stock firmware stays local.
 
 [`machine-build.ts`](../src/engine/elekloader/machine-build.ts) is the shared
 Modwerk entry point. Digitakt and Digitone use it today, with their existing
-catalogue and download behaviour. The private Octatrack verifier uses the same
-kit service and format-2 linker. The public Octatrack base is built in the
+catalogue and download behaviour. The public Octatrack base is built in the
 browser with the same kit (`elekloader/octatrack-base.ts`) and loads modules as
 packages; the OS composer was removed on 12 November 2026. Octabam still
 compiles the packages and remains a source library, emulator and reference.
@@ -119,34 +118,6 @@ emulator output; both the original failure and adapted success are retained.
 This is source-specific emulator evidence with synthetic taps, no card/project
 or DSP execution. Real USB timing, audio, storage, cache behaviour and hardware
 remain unqualified, and this image has no module-update transport.
-
-### Reproduce locally
-
-Use Node 24, GNU `m68k-elf` tools and a clean Elekloader checkout at the kit's
-exact commit; `npm run upstream:tools` keeps one in
-`~/.cache/modwerk-upstream/elekloader`. Supply your own original firmware. Convert selected source with
-upstream `python3 -B -m elekloader.sdk.octabam --octabam /path/to/modwerk/sdk/octabam
---stock /private/stock-1.40C.syx --module NAME --out /private/source-ports`.
-The converter also emits core 0.3. Read its check results: a file emitted before
-a failed check is not a successfully qualified port.
-
-```sh
-npm run octatrack:elekloader:verify -- \
-  /private/stock-1.40C.bin /private/NEW-proof-directory \
-  /path/to/pinned-elekloader \
-  /private/source-ports/core/core-0.3.elemod \
-  /private/source-ports/octabam-previewvol-SOURCE.elemod \
-  /private/source-ports/octabam-repitch-SOURCE.elemod --pairs
-```
-
-The output directory must be new and outside every Git checkout. `proofs.json`
-records package pins, complete output hashes, saved-file verification,
-refusals and explicit limitations. Keep it and the images private; the report
-does not confer release approval. The helper refuses format-1 wrappers,
-changed package pins, a mismatched protocol or stock identity, colliding file
-names and automatically selected files outside the supplied pins.
-`--combined` additionally compares the complete explicitly supplied selection;
-`--pairs` compares each pair. Neither admits unpinned dependencies.
 
 ### Runtime recipe identity and lifetime
 
@@ -1014,17 +985,18 @@ card, another unit) and change version, and old projects must keep loading:
   KiB, checksummed; nothing else uses it) and rides in `project.work` as
   `#MODWERK_FX=<handle>:<module id>:<layout>:<name>` lines, one per handle the
   project names in any bank. The base hooks stock's project loader's head
-  (`0x400866e2`), the loop's next line, where every line ends whoever skipped
-  it (`0x40088224`), the writer after PATTERN_CHANGE_AUTO_SILENCE_TRACKS
-  (`0x400888c8`) and the end of the engine's project load (`0x4008540e`). The
+  (`0x400866e2`), the loop's next line, where every line ends
+  (`0x40088224`), the writer after PATTERN_CHANGE_AUTO_SILENCE_TRACKS
+  (`0x400888c8`), the end of the engine's project load (`0x4008540e`) and the
+  end of its check of a picked project (`0x40085328`). The
   first three sit beside the seams PLAY MODES and SCALE QUANTIZER patch (until
-  11 October the map took PLAY MODES' own, which would have refused PLAY MODES
-  on this base; see "Old projects on the new base" below). A loaded project naming an installed module at
+  11 October the map took PLAY MODES' own; see "Old projects on the new base"
+  below). A loaded project naming an installed module at
   another handle, or another module at one it holds, rebinds in two steps: the
   module lets go (its slots run dry while the manager retires its code), then
   takes its handle once the manager is idle.
-  - Host test (`test_dsp.c`): lines in and out, legacy defaults, a failed load
-    changes nothing, handles follow the map, the two-step rebind.
+  - Host test (`test_dsp.c`): lines in and out, legacy defaults, a failed check
+    changes nothing, handles follow the map, two-step rebind.
   - Emulator: E-Verb on both cores; an old project naming E-Verb without lines
     runs its slots dry and reports it (`module-set`); installing the ABI 6
     package restores both slots from init (`module-restored`).

@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 2,
+  "id": "grainbox",
+  "key": "GRAINBOX",
+  "name": "Grainbox",
+  "version": "0.1.1-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "GRAN",
+    "family": "Granular",
+    "summary": "Granular textures on FX2 from the live track: washes of sprayed grains, sweeping drones, or rhythmic plucked onsets, at the project's tempo.",
+    "overview": "Grainbox keeps the last third of a second of the track and plays it as grains of 10 to 130 ms with three read heads, on a note grid at the project's tempo. CLOUD sprays grains from the recent audio into a wash, ORBIT sweeps a window slowly back and forth for drones, SPARK fires grains as rhythmic plucks. MIX blends it with the track and TAIL lets a texture linger.",
+    "highlights": [
+      "Three types, four variations each: CLOUD, ORBIT and SPARK",
+      "Grains of 10-130 ms with soft rounded fades that swell in at TAIL's pace",
+      "BLUR smears the grains into a wash; TONE darkens them",
+      "FDBK feeds the grains back so clouds build; at 127 it freezes them into an endless pad"
+    ],
+    "usage": [
+      "Select a track, press FUNC + FX2 and choose GRAINBOX at the end of the list.",
+      "Start with TYPE CLOUD, ACT 64, SHAP 32 and MIX 64 on a pad or a drum loop, then try ORBIT and SPARK."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 2,
+      "count": 6,
+      "doc": "The grid at the tempo, 1/64 to 1/2: textures start on it and last a slice; SPARK's onsets divide it.",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ]
+    },
+    {
+      "name": "ACT",
+      "default": 64,
+      "count": 128,
+      "doc": "The share of slices that play as grains: 0 none, 127 every slice.",
+      "labels": null
+    },
+    {
+      "name": "SHAP",
+      "default": 32,
+      "count": 128,
+      "doc": "The grain's length: 10 ms at 0 to 130 ms at 127 (about 90 ms at most with a half-speed head, 54 ms with a quarter-speed one); it glides to a new value.",
+      "labels": null
+    },
+    {
+      "name": "RPT",
+      "default": 3,
+      "count": 8,
+      "doc": "CLOUD's spray, 1-8 eighths of the ring back; ORBIT's sweep, 1-8 grain lengths; SPARK's onsets a slice.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "How far the grains take over: 96 replaces the track at the texture's peak; 127 the grains alone.",
+      "labels": null
+    },
+    {
+      "name": "TAIL",
+      "default": 64,
+      "count": 128,
+      "doc": "How slowly a texture swells in and how long it lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 3,
+      "doc": "CLOUD a wash of sprayed grains, ORBIT a sweeping drone, SPARK rhythmic plucked onsets.",
+      "labels": [
+        "CLOUD",
+        "ORBIT",
+        "SPARK"
+      ]
+    },
+    {
+      "name": "TONE",
+      "default": 127,
+      "count": 128,
+      "doc": "The grains' brightness: a low-pass from about 200 Hz at 0 to open at 127; each pass through FDBK darker.",
+      "labels": null
+    },
+    {
+      "name": "VAR",
+      "default": 0,
+      "count": 4,
+      "doc": "CLOUD plain, octave shimmer, reversed, deep; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random.",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "name": "WIDE",
+      "default": 0,
+      "count": 128,
+      "doc": "Stereo: each of CLOUD's and ORBIT's grains a new place within this width; SPARK's onsets ping-pong.",
+      "labels": null
+    },
+    {
+      "name": "BLUR",
+      "default": 0,
+      "count": 128,
+      "doc": "Diffusion: smears the grains into a wash through two all-passes; with FDBK each pass denser; 0 clear.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": 0,
+      "count": 128,
+      "doc": "Feedback: up to about 90 % of the grains' level back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment, every slice, even after the track stops); 0 none.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "0.1.1 ran on the Modwerk owner's MKII on 28 December 2026 without a stop: every knob turned while playing, then one on every track's FX2 at the settings it starts with, with a FILTER on every FX1. Nobody has listened to it on a unit yet, and no saved project was opened with it. The test procedure ran on 0.1.0 on the author's MKII. An earlier faster engine stopped that unit's DSP and was never released (TESTING.md); its cause was not found, so try this version with an unsaved project first.",
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,831 words). On FX1 it passes the track dry.",
+      "Mono capture: the grains are the track's mono sum, spread across the stereo field.",
+      "FDBK 127 freezes the ring on purpose: the texture holds, even after the transport stops, until FDBK is turned down.",
+      "Beside Sidechain Compressor (its key window starts right after the ring) Grainbox played on all eight FX2 slots on the owner's MKII; that count needs base 0.8.13. Not run on a unit: TIME 1/2 at 30 BPM, checked only in dsp_host.",
+      "Analog BD currently requires stock DSP effects; Grainbox is declared incompatible with it like other custom DSP effects.",
+      "Up to 300 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 425 cycles a sample at worst (0.1.0: 687). On the owner's MKII each further copy took about 240 to 260 cycles at the two settings read."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1659 words / 130-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Assembled engine.asm: 1,659 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); it writes and claims 15,831 words, +0..+15830 of the FX2 slot's 16K Y delay buffer, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data in the last package (the effect's descriptor and menu, unchanged), no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "300 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 297.1 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 12; unsplit 223.9 to 244.1; the per-sample loops alone 172. Against SPRING REV 314.19 (0.95x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 424.5 cycles a sample with a trig split, 313.0 without. On the owner's MKII each further copy took about 240 to 260 cycles a sample at the two settings read.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.4 % before, 64.9 % at rest, 64.6 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting in dsp_host; on the owner's MKII (development twin 2db94123 of base 0.8.13, 28 December 2026) the frame-interrupt price on D01, Part 1, eight tracks playing samples, and eight copies at once, four on each core (TESTING.md).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No ColdFire work besides the effect's descriptor. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.7, each 0; admitted alone on the empty and the medium pattern.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "297.1 executed instructions a sample worst case (0.95 of SPRING REV's 314.19, 0.90 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample, a stage at a time over the block. Four a core is 1,200 of 3,120. On the owner's MKII each further copy took about 240 to 260 cycles a sample at the two settings read.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "1,659 program words once a core, 130 state words and the FX2 slot's own delay buffer per instance (15,831 words, which every stock reverb or delay on that slot would also take), 1,196 bytes of ColdFire code and data.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.1.1: The grain's length now glides as slowly in a block a trig splits as in any other, so grains no longer outrun the writer there and click; on a track that trigs the grains can therefore differ from 0.1.0's, with no knob turned only at a SHAP above about 46. A frozen ring is not written. Without trigs or a freeze it sounds as 0.1.0. In the DSP emulator 42 instances, four a core, equal the model bit for bit (every TYPE and VAR, moving knobs, every trig split, both cores, state from two seeds), and 21 equal 0.1.0's engine where the sound was kept. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, four copies on each core at once with a FILTER on every FX1 at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. Before it: On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"Everything power cycled fine, sounds great\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 378.9 instructions a sample, 1.21x SPRING REV (evidence/performance.json).",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put Grainbox on FX2 of a track playing a pad or a drum loop. At the defaults it is CLOUD A at 1/16 with 40 ms grains.",
+          "Turn ACT and MIX to 127 to hear only the grains, then hold FUNC and press FX2 and step TYPE through CLOUD, ORBIT and SPARK.",
+          "Raise SHAP for longer grains, RPT for a wider spray or sweep (or more SPARK onsets), and TAIL to let textures swell and linger.",
+          "On the setup page, raise BLUR to smear the grains and FDBK to let them build; turn FDBK to 127 to freeze the moment, and TONE down to darken it.",
+          "Turn MIX back to 64 to blend the grains with the track again."
+        ]
+      },
+      "screenshots": [
+        "media/ot-location.png",
+        "media/ot-controls.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original granular design inspired by granular effects in general, starting from the author's own Loopbox and Glitchbox engines; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/ot-location.png",
+      "captureType": "hardware",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to GRAINBOX and press YES; TYPE picks a cloud, a drone or plucks.",
+      "alt": "FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled CLOUD, TONE, VAR, WIDE, BLUR and FDBK.",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Press FX2 on a pad and turn ACT and MIX to 127 to hear only the grains.",
+      "alt": "FX2 main page titled Grainbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
+      }
+    }
+  ],
+  "access": {
+    "location": "FX2 SETUP page of any audio track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GRAINBOX and press YES.",
+      "Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press FX2 again for TYPE (A), TONE (B), VAR (C), WIDE (D), BLUR (E) and FDBK (F)."
+    ],
+    "screenshots": [
+      "media/ot-location.png",
+      "media/ot-controls.png"
+    ]
+  }
+}

@@ -46,7 +46,9 @@ The link itself is the site's: the same `OctatrackLink`, sync and base install a
 - Windows: TCP `127.0.0.1:50123`, so `--socket 50123` (WSL with mirrored networking reaches it too).
 - `--bridge-socket` or `MODWERK_BRIDGE_SOCKET` sets another address.
 
-It behaves like the Python bridge: control transfers only, it claims only the Modwerk vendor interface (class 0xff, subclass 0x4d, protocol 1), it never sends SET_ADDRESS or SET_CONFIGURATION, never resets the bus and never repeats a transfer. A unit that goes away (a RAM boot, a replug) is found again on the next request. Differences: it serves one client at a time and turns a second away, it waits for a unit instead of exiting, and it refuses to start over another bridge's live socket.
+Both bridges authenticate the bench before opening USB. The bench reads a per-launch key from the user's private `~/.modwerk-bridge` directory and answers a fresh challenge. Update both ends together. For WSL, copy the new key into a private directory on the Linux filesystem after each launch and point `MODWERK_BRIDGE_DIR` there. Keep directories at mode 0700 and keys at 0600. On Windows protect the user profile with its account ACL. Other programs running as this same user can also read the key.
+
+Both bridges handle only control transfers on the Modwerk vendor interface. They reject SET_ADDRESS and SET_CONFIGURATION, never reset the bus or retry a transfer, serve one client at a time and find the device again after a replug.
 
 The site and the bridge never share the unit: turning the bridge on or off reloads the page, and while it is on the site gets no USB access. The window title says when the bridge is on and where.
 
@@ -76,7 +78,7 @@ The aim: install the app, turn on Developer mode, and have everything [Your deve
 
 1. **One-click setup.** Sign in to GitHub in the browser, fork and clone (or choose an existing checkout), then a managed folder outside the repository with pinned Node 24, Python 3.12, the m68k GCC 16.2 toolchain and `dsp_asm`, each checked by hash; `npm ci`, the board login and the skills; the MCP registered with Claude Code and Codex. It replaces the setup prompt's manual steps and Docker for the dev loop.
 2. **The MCP and the bridge as one.** The app starts `frontend-mcp.mjs` from the checkout with the bridge's socket, so an agent connects with one config line and nobody starts processes by hand.
-3. **A Developer page.** The unit (status, trial, Keep or Undo, screen, keys, log), the doctor's verdict for the module being worked on and the pull request's `pr:ready` state, as buttons over the same commands an agent runs.
+3. **A Developer page.** The unit (status, install, removal, hardware checks, screen, keys, log), the doctor's verdict for the module being worked on and the pull request's `pr:ready` state, as buttons over the same commands an agent runs.
 4. **Remote debug sessions** (#725). A member consents and a maintainer reads their unit live; an app keeps that link up more reliably than a tab.
 
 What decides how far this goes:
@@ -90,7 +92,7 @@ What decides how far this goes:
 **Later**
 
 - The same USB link for Digitakt, Digitone and Rytm as their links appear.
-- Unattended long trials, and diagnostics bundles sent with consent.
+- Unattended hardware checks, and diagnostics bundles sent with consent.
 
 **iPad.** Electron does not run there, iPad browsers have no WebUSB or Web MIDI, and iPadOS gives apps no vendor USB interface. The route:
 

@@ -105,6 +105,28 @@ it('drafts a draft\'s whole release record from Mackity\'s evidence, its price a
   expect(problems.map(problem => problem.detail)).toEqual([expect.stringMatching(/fields are still marked as drafted by module:qualify/)])
 })
 
+// A ColdFire module device:price cannot put in use has an at-rest reading only; the rationale said "rose undefined points" (#2746).
+it('drafts the CPU rationale from the at-rest reading when nothing was priced in use', () => {
+  const { folder, procedure, document } = layout({ draft: true, fresh: true })
+  const price = fixture('price.json')
+  for (const result of price.results) { delete result.inUse; delete result.inUseAdds; delete result.inUseOn; delete result.curve }
+  writeFileSync(join(procedure, 'price.json'), JSON.stringify(price, null, 1) + '\n')
+  const { document: drafted } = draftRecord({ document: { ...document, compatibility: { ...document.compatibility, effectId: null } }, evidence: readEvidence({ folder, procedure }), options: { base: BASE } })
+  const rationale = drafted.resources.impact?.cpu?.rationale ?? ''
+  expect(rationale).toMatch(/points installed and unused; in use it was not priced/)
+  expect(rationale).not.toContain('undefined')
+})
+
+it('keeps a price measured again after the procedure instead of the procedure\'s own reading', async () => {
+  // A procedure's price was read while a saved Part drove the module; device:price --write measured it again later.
+  const { folder, procedure, document } = layout()
+  const later = { ...fixture('cpu-price.json'), measuredAt: '2099-01-01T00:00:00.000Z' }
+  writeFileSync(join(folder, 'evidence', 'cpu-price.json'), JSON.stringify(later, null, 2) + '\n')
+  const { files, notes } = draftRecord({ document, evidence: readEvidence({ folder, procedure }), options: { base: BASE } })
+  expect(files['evidence/cpu-price.json']).toBeUndefined()
+  expect(notes).toEqual(expect.arrayContaining([expect.stringMatching(/holds a later reading \(2099-01-01/)]))
+})
+
 it('keeps Mackity\'s hand-written record as it is: only sourceSha256 follows the folder', async () => {
   const { folder, procedure, document } = layout()
   const { document: drafted, files, notes, reads, changedLevels } = draftRecord({ document, evidence: readEvidence({ folder, procedure }), options: { base: BASE } })
@@ -129,7 +151,8 @@ it('leaves out what has no source, and says what would supply it', () => {
   failed.procedure = { ...failed.procedure, steps: failed.procedure.steps.map(step => step.id === 'soak' ? { ...step, status: 'failed' } : step) }
   const { document: refused, notes: why } = draftRecord({ document, evidence: failed, options: { base: BASE } })
   expect(refused.tests.qualification).toBeUndefined()
-  expect(why).toEqual(expect.arrayContaining([expect.stringMatching(/the procedure failed at Soak: no hardware record/)]))
+  expect(why).toEqual(expect.arrayContaining([expect.stringMatching(/the procedure failed at Soak: no hardware record.*run the whole procedure again/)]))
+  expect(() => readEvidence({ folder, procedure: folder })).toThrow(/procedure\.json is missing.*run the whole procedure again/)
 })
 
 it('reports a stale sourceSha256 with what changed since the tested commit and the command that refreshes it', async () => {

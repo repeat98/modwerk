@@ -128,10 +128,10 @@ describe('the developer MCP’s Model:Cycles identity', () => {
     await service.close(); service = await open(fakeCycles(null))
     expect(await service.call('device_log')).toEqual({ machine: 'model-cycles', supported: false, log: null })
   })
-  it('reports an older base without the loader, and takes one change a trial', async () => {
+  it('reports an older base without the loader, and takes one change at a time', async () => {
     service = await open(fakeCycles({ crc: 1, bytes: 64 }), { allowDeviceWrites: true })
     expect((await service.call('device_status')).loader).toBe('unsupported')
-    await expect(service.call('device_review', { moduleIds: [] })).rejects.toThrow(/one change a trial/)
+    await expect(service.call('device_review', { moduleIds: [] })).rejects.toThrow(/one change at a time/)
     await expect(service.call('device_review', { moduleIds: ['../x.mwrm'] })).rejects.toThrow(/NAME.mwrm/)
     await expect(service.call('device_review', { moduleIds: ['notes.txt'] })).rejects.toThrow(/NAME.mwrm/)
   })
@@ -155,93 +155,38 @@ describe('the developer MCP’s Model:Cycles identity', () => {
       Buffer.alloc(4), Buffer.from([0x4e, 0x75, 0x4e, 0x71])])
     return { child, loader, pkg }
   }
-  it.skipIf(!cc)('reviews a package, puts it on trial, undoes it and keeps it, through the base\'s own loader', async () => {
+  it.skipIf(!cc)('reviews a package, verifies it without saving and rejects RAM-only installation, through the base\'s own loader', async () => {
     const { child, loader, pkg } = hostLoader()
     try {
       await writeFile(join(images, 'frames.mwrm'), pkg)
       service = await open(fakeCycles({ crc: 0x12345678, bytes: 64 }, undefined, null, null, loader), { allowDeviceWrites: true })
       expect((await service.call('device_status')).loader).toMatchObject({ free: 65120, active: 0, modules: [] })
       const review = await service.call('device_review', { moduleIds: ['frames.mwrm'] })
-      expect(review).toMatchObject({ machine: 'model-cycles', changes: [{ module: 'frames.mwrm', bytes: pkg.length, undoAvailable: true }] })
+      expect(review).toMatchObject({ machine: 'model-cycles', changes: [{ module: 'frames.mwrm', bytes: pkg.length }] })
       expect(review.base).toBe(frontend.mcUploadBase(0x12345678))
-      const trial = await service.call('device_trial', { review: review.review })
-      expect(trial.state.phase).toBe('trial')
-      await expect(service.call('device_trial', { review: review.review })).rejects.toThrow(/current trial/)
-      const undone = await service.call('device_undo', { trial: trial.trial })
-      expect(undone).toMatchObject({ kept: false, completed: true, phase: 'normal', active: review.active })
-      const again = await service.call('device_trial', { review: (await service.call('device_review', { moduleIds: ['frames.mwrm'] })).review })
-      const kept = await service.call('device_keep', { trial: again.trial })
-      expect(kept).toMatchObject({ kept: true, completed: true, phase: 'normal' })
-      expect(kept.active).not.toBe(review.active)
-      await expect(service.call('device_keep', { trial: again.trial })).rejects.toThrow(/No matching/)
+      const result = await service.call('device_verify', { review: review.review })
+      expect(result).toMatchObject({ machine: review.machine, verified: true, phase: 'normal', active: review.active })
+      await expect(service.call('device_verify', { review: review.review })).rejects.toThrow(/expired/)
+      const again = await service.call('device_review', { moduleIds: ['frames.mwrm'] })
+      await expect(service.call('device_install', { review: again.review })).rejects.toThrow(/RAM|\+Drive/)
     } finally { child.stdin.end() }
   }, 30000)
-  // Pings every three seconds (fake setInterval): a ping and a Keep go in turn; a Keep or Undo the unit refuses while a
-  // pattern plays leaves the trial and its pings; a failed ping and ten quiet seconds show in device_status.
-  it.skipIf(!cc)('keeps a refused trial, pings it in turn, and reports a lost one', async () => {
+  it.skipIf(!cc).each(['busy', 'lost reply', 'disconnect'])('fails closed on %s and never leaves a heartbeat', async failure => {
     const { child, loader, pkg } = hostLoader()
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const pinged = async (access, before) => { vi.advanceTimersByTime(3000); while ((access.requests[1] ?? 0) <= before) await new Promise(resolve => setTimeout(resolve, 5)) }
     try {
       await writeFile(join(images, 'frames.mwrm'), pkg)
       const access = fakeCycles({ crc: 0x12345678, bytes: 64 }, undefined, null, null, loader)
       service = await open(access, { allowDeviceWrites: true })
-      const review = await service.call('device_review', { moduleIds: ['frames.mwrm'] })
-      const trial = await service.call('device_trial', { review: review.review })
-      // a pattern plays: the unit answers unsafe, the trial stays and is still pinged
-      await loader.ask('S 0')
-      await expect(service.call('device_keep', { trial: trial.trial })).rejects.toThrow(/Keep did not finish: .*unsafe.*trial stays on/s)
-      await expect(service.call('device_undo', { trial: trial.trial })).rejects.toThrow(/Undo did not finish: .*unsafe.*trial stays on/s)
-      expect((await service.call('device_status')).state).toMatchObject({ status: 'trial', trial: { lost: null, kept: null, pingError: null } })
-      const idents = access.requests[1]
-      await pinged(access, idents)
-      expect(access.requests[1]).toBeGreaterThan(idents)
-      // stopped: a ping fires and a Keep follows at once; they go in turn, so the Keep's frame arrives whole
-      await loader.ask('S 1')
-      vi.advanceTimersByTime(3000)
-      const kept = await service.call('device_keep', { trial: trial.trial })
-      expect(kept).toMatchObject({ kept: true, completed: true, phase: 'normal' })
-      expect((await service.call('device_status')).state.status).toBe('ready')
-      // a second trial loses its unit: the failed ping is reported, and after ten quiet seconds the trial is lost
-      const again = await service.call('device_trial', { review: (await service.call('device_review', { moduleIds: ['remove:frames'] })).review })
-      access.unplug()
-      vi.advanceTimersByTime(3000)
-      await new Promise(resolve => setTimeout(resolve, 50))
-      access.plug()
-      expect((await service.call('device_status')).state).toMatchObject({ status: 'trial', trial: { lost: null, pingError: expect.stringMatching(/No Model:Cycles answered/) } })
-      now += 11000
-      expect((await service.call('device_status')).state).toMatchObject({ status: 'trial-lost', trial: { lost: expect.stringMatching(/ten quiet seconds/) } })
-      await service.call('device_undo', { trial: again.trial })
-    } finally { vi.useRealTimers(); now = 0; child.stdin.end() }
-  }, 30000)
-  // The unit did the Keep (or the Undo) but its answer went missing: the trial stays, and once the unit no longer has
-  // it, its active set says which way it went.
-  it.skipIf(!cc)('tells a Keep or Undo whose answer was lost by the unit\'s active set', async () => {
-    const { child, loader, pkg } = hostLoader()
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const pinged = async (access, before) => { vi.advanceTimersByTime(3000); while ((access.requests[1] ?? 0) <= before) await new Promise(resolve => setTimeout(resolve, 5)) }
-    try {
-      await writeFile(join(images, 'frames.mwrm'), pkg)
-      const access = fakeCycles({ crc: 0x12345678, bytes: 64 }, undefined, null, null, loader)
-      service = await open(access, { allowDeviceWrites: true })
-      // a Keep that went through: the ping finds the trial over on another set, and device_keep says it was kept
-      const review = await service.call('device_review', { moduleIds: ['frames.mwrm'] })
-      const trial = await service.call('device_trial', { review: review.review })
-      access.lose.cmd = 6   // ACCEPT
-      await expect(service.call('device_keep', { trial: trial.trial })).rejects.toThrow(/Keep did not finish.*trial stays on/s)
-      await pinged(access, access.requests[1])
-      expect((await service.call('device_status')).state).toMatchObject({ status: 'trial-kept', trial: { lost: null, kept: expect.stringMatching(/a Keep went through/) } })
-      const kept = await service.call('device_keep', { trial: trial.trial })
-      expect(kept).toMatchObject({ kept: true, completed: true, note: expect.stringMatching(/a Keep went through/) })
-      expect(kept.active).not.toBe(review.active)
-      expect((await service.call('device_status')).state.status).toBe('ready')
-      // an Undo that went through: device_undo again reports it undone
-      const before = await service.call('device_review', { moduleIds: ['remove:frames'] })
-      const again = await service.call('device_trial', { review: before.review })
-      access.lose.cmd = 7   // ROLLBACK
-      await expect(service.call('device_undo', { trial: again.trial })).rejects.toThrow(/Undo did not finish.*trial stays on/s)
-      const undone = await service.call('device_undo', { trial: again.trial })
-      expect(undone).toMatchObject({ kept: false, completed: true, active: before.active, note: expect.stringMatching(/undone/) })
+      const { review } = await service.call('device_review', { moduleIds: ['frames.mwrm'] })
+      if (failure === 'busy') await loader.ask('S 0')
+      if (failure === 'lost reply') access.lose.cmd = 7 // ROLLBACK
+      if (failure === 'disconnect') access.unplug()
+      await expect(service.call('device_verify', { review })).rejects.toThrow()
+      const requests = { ...access.requests }
+      await vi.advanceTimersByTimeAsync(12000)
+      expect(access.requests).toEqual(requests)
+      await expect(service.call('device_install', { review })).rejects.toThrow(/expired/)
     } finally { vi.useRealTimers(); child.stdin.end() }
   }, 30000)
 })

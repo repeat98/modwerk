@@ -213,7 +213,7 @@
     {
       "path": "media/v019-part-edit.png",
       "captureType": "hardware",
-      "caption": "Press FUNC + PART: the Part Edit window lists PART and each module's row on the left. Move to LOCKS with UP/DOWN; its actions show on the right.",
+      "caption": "Hold FUNC and press PART, then move DOWN to LOCKS.",
       "alt": "Physical Octatrack Part Edit window in two columns, LOCKS highlighted on the left, LOCK SAMPLES and CLEAR LOCKS on the right.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -230,7 +230,7 @@
     {
       "path": "media/v019-locks-actions.png",
       "captureType": "hardware",
-      "caption": "Press RIGHT or YES to move into LOCKS' actions, choose LOCK SAMPLES or CLEAR LOCKS with UP/DOWN and press YES. LEFT goes back; NO closes.",
+      "caption": "Press RIGHT and choose LOCK SAMPLES to write each track's Part sample into its trigs, or CLEAR LOCKS.",
       "alt": "Physical Octatrack Part Edit window with LOCK SAMPLES highlighted in the right column.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -247,7 +247,7 @@
     {
       "path": "media/v019-lock-tracks.png",
       "captureType": "hardware",
-      "caption": "LOCK SAMPLES TO PATTERN: turn A to select all eligible tracks or clear them; B selects the highlighted track; C sets Replace existing.",
+      "caption": "Turn A to select every Flex and Static track, or B for the highlighted one.",
       "alt": "Physical Octatrack Lock track selection with eligible tracks selected.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -264,7 +264,7 @@
     {
       "path": "media/v019-lock-confirm.png",
       "captureType": "hardware",
-      "caption": "YES shows the planned changes per track before anything is written; YES applies, NO returns. This pattern has no sample trigs, so it plans none.",
+      "caption": "Press YES to see the planned locks per track, then YES again to apply them.",
       "alt": "Physical Octatrack Lock confirmation listing per-track counts and EXISTING LOCKS: KEEP.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -281,7 +281,7 @@
     {
       "path": "media/v019-clear-tracks.png",
       "captureType": "hardware",
-      "caption": "CLEAR SAMPLE LOCKS: select tracks the same way; Clear removes every SAMPLE lock on them, manual ones too.",
+      "caption": "CLEAR LOCKS removes every sample lock on the chosen tracks, including ones you set by hand.",
       "alt": "Physical Octatrack Clear track selection with eligible tracks selected.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -298,7 +298,7 @@
     {
       "path": "media/v019-clear-confirm.png",
       "captureType": "hardware",
-      "caption": "Clear's confirmation warns that manual locks are included; YES applies, NO returns. This pattern has no sample trigs, so it plans none.",
+      "caption": "YES clears the locks; NO goes back.",
       "alt": "Physical Octatrack Clear confirmation listing per-track counts and INCLUDES MANUAL LOCKS.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -315,7 +315,7 @@
     {
       "path": "media/v018-mkii-live512-confirm.png",
       "captureType": "hardware",
-      "caption": "After selecting tracks, press YES to review planned Lock changes. This actual MKII screen lists 64 per track with existing locks kept; press YES to apply or NO to return. It is a pre-apply confirmation, not an edit result.",
+      "caption": "On a full pattern each track lists its planned locks, here 64 each.",
       "alt": "Physical Octatrack Lock confirmation with 64 planned changes on each of eight tracks and existing locks kept.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -332,7 +332,7 @@
     {
       "path": "media/mkii-lock-replace-on.png",
       "captureType": "hardware",
-      "caption": "Use arrows to move among eligible tracks. Turn A clockwise to select all and counterclockwise to clear them; B clockwise selects the highlighted track and counterclockwise clears it. This actual MKII screen shows C: Replace existing ON; turn it OFF to keep every existing SAMPLE lock.",
+      "caption": "Turn C to REPLACE EXISTING ON to overwrite sample locks already on the trigs; OFF keeps them.",
       "alt": "Lock track selector with T1 selected and C: Replace existing ON.",
       "credit": "twwwy; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

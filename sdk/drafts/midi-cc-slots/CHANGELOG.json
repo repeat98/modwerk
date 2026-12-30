@@ -1,5 +1,59 @@
 [
   {
+    "version": "0.0.26-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "Find LEVEL assignment in SRC SETUP: LEVEL CC, OFF or its CC number, and PUSH.",
+      "Declare LEVEL on all five MIDI pages and correct captions to reflect developer-reported hardware passes.",
+      "Verify the exact unchanged 0.0.26 package installed on base 0.8.6 and align its local admission requirement."
+    ]
+  },
+  {
+    "version": "0.0.25-experimental",
+    "date": "2026-11-30",
+    "changes": [
+      "Restore trig 1 for step entry/removal and pattern 1 selection.",
+      "Keep unrelated keys working before and after the LEVEL CC selector.",
+      "LEVEL assignments, response and project storage are unchanged."
+    ]
+  },
+  {
+    "version": "0.0.24-experimental",
+    "date": "2026-11-29",
+    "changes": [
+      "Match MIDI LEVEL movement to regular audio-track LEVEL; remove the four-times-slower value scaling.",
+      "Keep precise CC-number selection in SRC SETUP.",
+      "Existing assignments and saved levels are retained."
+    ]
+  },
+  {
+    "version": "0.0.23-experimental",
+    "date": "2026-11-29",
+    "changes": [
+      "Show the assigned MIDI LEVEL as the same numeric value and tick-mark bar used on audio tracks.",
+      "Keep the level visible while idle and when switching MIDI tracks, replacing the CC popup.",
+      "The display shows the last controller value; assignment, MIDI output and project storage are unchanged."
+    ]
+  },
+  {
+    "version": "0.0.22-experimental",
+    "date": "2026-11-29",
+    "changes": [
+      "Give LEVEL its own OFF or CC0\u2013127 assignment for each MIDI track.",
+      "Press LEVEL in MIDI SRC SETUP to assign; turn LEVEL on MIDI pages for live CC control.",
+      "Save assignments and last values with the project; hardware testing pending."
+    ]
+  },
+  {
+    "version": "0.0.21-experimental",
+    "date": "2026-11-28",
+    "changes": [
+      "Save shortened or cleared MIDI track names without leftover text bytes.",
+      "Validate the MIDI profile before writing it to the card.",
+      "Experimental local repair: hardware validation remains pending."
+    ]
+  },
+  {
     "version": "0.0.20-experimental",
     "date": "2026-11-21",
     "changes": [

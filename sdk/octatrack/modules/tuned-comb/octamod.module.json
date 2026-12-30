@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 2,
+  "id": "tuned-comb",
+  "key": "TUNED COMB",
+  "name": "Tuned Comb",
+  "version": "0.1.1-experimental",
+  "category": "effects",
+  "author": {
+    "github": "bryantysinger",
+    "name": "Bryan T",
+    "credits": [
+      "Bryan T (bryantysinger): TUNED COMB's design, Faust prototype, DSP56300 code, float reference, tables, declaration, render gate and hardware testing, contributed to octabam (pull request 1299, merged 30 November 2026).",
+      "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
+      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2; octabam's FUNC stops left out), README, TESTING.md, octamod.module.json and thumbnail."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TUNED COMB",
+    "family": "Filter",
+    "summary": "A stereo comb filter with stock COMB FILTER's page whose note stays in tune at any LP and FB, on FX1 or FX2.",
+    "overview": "TUNED COMB is a feedback comb with a lowpass in its loop, like the stock COMB FILTER, but the note it rings at is the one PTCH and FINE name. On the stock comb, closing LP pulls the note flat by up to a semitone; here the loop length is solved so the pitch holds, so an LFO or a parameter lock on LP never needs a matching tuning lock. FB is a decay time, the same at every note: about 0.05 s next to 64 and up to 30 s at either end, with the note an octave down below 64, as on the stock comb. MIX blends the comb with the dry track.",
+    "highlights": [
+      "The note PTCH and FINE name, in tune to half a cent, at any LP and FB",
+      "FB is a decay time, the same high or low on the keyboard: 0.05 s to 30 s",
+      "LFOs on FINE, LP and FB sweep smoothly",
+      "Runs on FX1 or FX2, on any audio track"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to TUNED COMB and press YES.",
+      "Press FX1 for the main page. Turn MIX up to hear the comb: 127 is the comb alone, 0 the dry track.",
+      "Set the note with PTCH and FB for how long it rings; close LP to darken it without detuning it."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 26,
+      "count": 96,
+      "doc": "The note, A#0 to A8 with stock COMB FILTER's names (26 is C3); in tune at any LP and FB.",
+      "labels": null
+    },
+    {
+      "name": "FINE",
+      "default": 64,
+      "count": 128,
+      "doc": "Fine tune, (FINE - 64)/64 semitones: one semitone either way, 64 is in tune.",
+      "labels": null
+    },
+    {
+      "name": "LP",
+      "default": 127,
+      "count": 128,
+      "doc": "The lowpass in the loop: 81 Hz at 0, an octave every 16 steps, open at 127. Darkens and shortens the ring without changing the note.",
+      "labels": null
+    },
+    {
+      "name": "FB",
+      "default": 96,
+      "count": 128,
+      "doc": "The decay time: about 0.05 s next to 64, up to 30 s at either end; 64 is no feedback. Below 64 the polarity flips and the note sounds an octave down, as on the stock comb. The longest decays are shorter on high notes (about 26 s at C3, 6.6 s at C5, 1.6 s at C7).",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 0,
+      "count": 128,
+      "doc": "Dry/wet: 0 passes the track untouched, 127 is the comb alone. Glides.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "effectId": 30,
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "0.1.1 ran on the owner's MKII on 28 December 2026: every knob turned while playing, and eight copies on T1-T4 and eight on T5-T8 at once at the settings it starts with (MIX at 0). Nobody has listened to it there; a saved project, a power cycle and an MKI are open. Its gates render it in dsp_host against the float reference and against 0.1.0. 0.1.0 passed the test procedure on the same unit (9 December 2026) and was not listened to there.",
+      "Heavier than the stock comb on the DSP: at most 215 executed instructions a sample in dsp_host, about twice stock COMB FILTER and two thirds of SPRING REV.",
+      "FUNCTION + turn steps as on the stock COMB FILTER: octabam's stops (octaves, quarter tones, octave-spaced LP, set decay times) need a knob handler a USB package cannot carry yet.",
+      "It uses 3,072 words of its slot's buffer for its two delay lines: all of an FX1 slot's, the first 3,072 of an FX2 slot's. With Sidechain Compressor installed, 0.1.1 needs base 0.8.13 for FX2 on all eight tracks.",
+      "Analog BD currently requires stock DSP effects, so Tuned Comb is refused beside it like other custom DSP effects."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1310 words / 64-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "1,310 assembled program words on each DSP core it runs on (its 175-word table included); 64 words of state per instance (r7+$00..$3f); 3,072 words of the slot's buffer in Y memory for its two delay lines, from the buffer's first word on both slots. ColdFire code and data as in 0.1.0 (280 bytes, no bss).",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "215 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "The dearest frame executes 214.9 with a trig split (0.1.0: 302.6 once started, 340.0 in its first frame); the one frame that also runs init 223.3. Compared with stock by benchmark_stock_dsp.py's method (what the empty effect runs subtracted): worst 210.56 (static floor 156), against COMB FILTER 107.94 and 330.94 for the dearest stock effect (0.1.0: 333.44). Executed instructions, not chip cycles; the cycle model's dearest frame is 287 cycles a sample (0.1.0: 421). No unit has timed 0.1.1 at its dearest settings; 0.1.0 raised the DSP load of T1-T4 by 8.7 points on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.7 % before, 64.6 % at rest, 64.6 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80.7 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit (0.1.0) the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "210.56 executed instructions a sample worst case, 1.95 of COMB FILTER (107.94) and 0.64 of the dearest stock effect (330.94). Chip timing of this version at its dearest settings is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "3,072 delay words and 64 state words an instance (9,408 bytes), most of it the slot's own buffer, which stock COMB FILTER uses too; 1,310 program words a core.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it equals 0.1.0 bit for bit, knobs held or moving, on frames without a trig split. On frames with one it equals 0.1.0 made to solve its pitch once a frame: one knob move lands at most 16 samples (0.36 ms) later, moves in a row with LP below 127 at most 32 (0.73 ms), and a held setting can settle up to 12/4096 of a sample from 0.1.0's delay. The author's 24 render gates pass, and the stress is clean with sixteen instances. 0.1.0 passed the test procedure on the owner's MKII (OS 1.40C, RAM-booted) on 9 December 2026, with picks on both slots and both cores by hand the day before; nobody listened to it there.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: a tuned ring",
+        "steps": [
+          "Select a track playing drums or a sustained sound, hold FUNC and press FX1, turn LEVEL to TUNED COMB and press YES; press FX1 for its page and turn MIX (F) to 127 to hear the comb alone.",
+          "Set the note with PTCH (A); 26 is C3. Turn FB (D) toward 127 for a longer ring, then close LP (C): the ring darkens and shortens but stays on the note.",
+          "Turn FB below 64 for the hollow ring an octave down. Turn MIX to 0 for the dry track, or pick NONE in SETUP to remove the effect."
+        ]
+      },
+      "screenshots": [
+        "media/tuned-comb-fx1-setup.png",
+        "media/tuned-comb-fx1-page.png",
+        "media/tuned-comb-fx2-page.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "TUNED COMB is Bryan T's work, contributed to octabam and distributed under octabam's MIT licence (Copyright (c) 2026 Sam Banks), whose full text is in LICENSE and upstream/LICENSE. No Elektron firmware, extracted routine or table is included; the stock sine table is read from the unit's own memory at run time."
+  },
+  "media": [
+    {
+      "path": "media/tuned-comb-fx1-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX1, turn LEVEL to TUNED COMB and press YES.",
+      "alt": "Octatrack FX1 SETUP: the effect list with TUNED COMB selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP (effect chooser)",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/tuned-comb-fx1-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX1 for its page. PTCH (A) sets the note, FINE (B) tunes it by up to a semitone, LP (C) darkens the ring, FB (D) sets how long it rings and MIX (F) how much comb.",
+      "alt": "Octatrack FX1 page of TUNED COMB on track 2: PTCH, FINE, LP, FB and MIX at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/tuned-comb-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "It runs on FX2 too: FUNC + FX2, LEVEL to TUNED COMB, YES; the same page under FX2.",
+      "alt": "Octatrack FX2 page of TUNED COMB on track 2: the same five knobs under FX2.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP: TUNED COMB in the effect chooser.",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 (or FX2) to open its SETUP page.",
+      "Turn LEVEL to TUNED COMB and press YES to assign it.",
+      "Press FX1 (or FX2) for the main page: PTCH, FINE, LP and FB above MIX."
+    ],
+    "screenshots": [
+      "media/tuned-comb-fx1-setup.png",
+      "media/tuned-comb-fx1-page.png",
+      "media/tuned-comb-fx2-page.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+    "path": "modules/tuned-comb"
+  }
+}

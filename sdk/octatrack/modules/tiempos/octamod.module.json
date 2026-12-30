@@ -200,7 +200,7 @@
     {
       "path": "media/ot-tiempos-open.png",
       "captureType": "hardware",
-      "caption": "Hold CUE and press MIDI from any page. Each row is one track: a filled number plays, an outlined one is loaded and stopped, a dotted one is empty. The bar shows what is left, then the time left and the total at the current tempo.",
+      "caption": "Hold CUE and press MIDI from any page to see each track's time left.",
       "alt": "Tiempos screen on an Octatrack: tracks 1 to 3 with full bars, 1:48 left and 1:49 total each; tracks 4 to 8 dotted with --:--.",
       "credit": "imdantelo; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -217,7 +217,7 @@
     {
       "path": "media/ot-tiempos-last-30s.png",
       "captureType": "hardware",
-      "caption": "In a track's last 30 seconds its time left flashes inverted. Track 1 was retriggered by hand, so it shows 1:15 left while tracks 2 and 3 are almost at the end. LEFT or RIGHT switches the last column between total and elapsed time.",
+      "caption": "In a track's last 30 seconds its time left flashes; LEFT or RIGHT shows elapsed time instead.",
       "alt": "Tiempos screen: track 1 at 1:15 left of 1:49; tracks 2 and 3 with their time left shown inverted; tracks 4 to 8 empty.",
       "credit": "imdantelo; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

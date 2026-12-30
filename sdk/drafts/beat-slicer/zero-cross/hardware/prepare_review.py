@@ -63,7 +63,7 @@ def prepare(pack, module, base, output):
               'toolsSha256': {p.name: sha(p) for p in sorted(HERE.glob('*.py'))},
               'baseline': 'Fresh running identity, active set, full inventory, project/Part and backup still required on unit',
               'readiness': 'Owner confirms stopped disposable project, exclusive USB and test-file staging before access',
-              'load': 'RAM trial only, without --accept; never session try, Keep, lifecycle, flash or owner project save',
+              'load': 'RAM check only. Never install, run lifecycle, flash or save the owner project',
               'trialTimer': 'Use short logged batches and a stated timeout; a host trial timer can undo while USB stays alive',
               'restore': 'Verified Undo, owner power cycle, compare fresh identity/active set/full inventory/Part with baseline',
               'matrix': matrix,

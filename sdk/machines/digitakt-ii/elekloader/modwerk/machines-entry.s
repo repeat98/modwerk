@@ -134,7 +134,7 @@ core_machine_slot_entry_17d56:
         rts
 
 /* The machine menu's list getter (a0: the result vector; one stack argument): run stock, then let the
- * base append the added types. Replays `lea -24(%sp),%sp; movem.l %d2-%d5/%a2-%a3,(%sp)`. */
+ * base insert the added types. Replays `lea -24(%sp),%sp; movem.l %d2-%d5/%a2-%a3,(%sp)`. */
         .globl  core_machine_list_entry
 core_machine_list_entry:
         move.l  4(%sp),-(%sp)

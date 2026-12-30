@@ -1,0 +1,1 @@
+Site: administrators can pause an Octatrack module from its page (Pause downloads) or from Admin → Paused modules, without a deploy. A paused module stays in the library with its add button locked and the administrator's explanation beside it, as POLY8 is; nobody can add, build, sync or download it until Resume downloads.

@@ -7,8 +7,8 @@ import { digest, HttpError, jsonBody, response, token } from './security'
 import { hasControl, REMOTE_REASON_MAX, REMOTE_REQUEST_MINUTES, REMOTE_SESSION_CONSENT_VERSION, REMOTE_SESSION_MINUTES, type RemoteSessionView } from '../src/community/remote-session-contract'
 
 const TICKET_SECONDS = 60, RETENTION_DAYS = 90
-type Row = { id: string; member_id: string; member?: string | null; requester_name: string; reason: string; scope: 'read'; minutes: number; status: RemoteSessionView['status']; created_at: string; expires_at: string; answered_at: string | null; ends_at: string | null; ended_at: string | null; ended_by: string | null; summary_json: string | null }
-const COLUMNS = 's.id,s.member_id,u.username AS member,s.requester_name,s.reason,s.scope,s.minutes,s.status,s.created_at,s.expires_at,s.answered_at,s.ends_at,s.ended_at,s.ended_by,s.summary_json'
+type Row = { id: string; requested_by: string; consent_version: string | null; member_id: string; member?: string | null; requester_name: string; reason: string; scope: 'read'; minutes: number; status: RemoteSessionView['status']; created_at: string; expires_at: string; answered_at: string | null; ends_at: string | null; ended_at: string | null; ended_by: string | null; summary_json: string | null }
+const COLUMNS = 's.id,s.requested_by,s.consent_version,s.member_id,u.username AS member,s.requester_name,s.reason,s.scope,s.minutes,s.status,s.created_at,s.expires_at,s.answered_at,s.ends_at,s.ended_at,s.ended_by,s.summary_json'
 const later = (now: Date, minutes: number) => new Date(now.getTime() + minutes * 60000).toISOString()
 function view(row: Row, admin = false): RemoteSessionView {
   return { id: row.id, status: row.status, scope: row.scope, requester: row.requester_name, ...(admin ? { member: row.member ?? undefined } : {}), reason: row.reason, minutes: row.minutes,
@@ -19,11 +19,16 @@ const relay = (env: Env, id: string) => {
   if (!env.REMOTE_SESSIONS) throw new HttpError(503, 'Remote sessions are not available on this backend.')
   return env.REMOTE_SESSIONS.get(env.REMOTE_SESSIONS.idFromName(id))
 }
-async function ticket(db: Database, id: string, side: 'member' | 'operator') {
+// The ticket hash binds both sides to the immutable requester and this consent version.
+// Old or reassigned sessions cannot carry a ticket into another operator's connection.
+const ticketHash = (value: string, actor: string) => digest(JSON.stringify([value, actor, REMOTE_SESSION_CONSENT_VERSION]))
+async function ticket(db: Database, row: Row, side: 'member' | 'operator') {
+  if (row.consent_version !== REMOTE_SESSION_CONSENT_VERSION || row.requested_by === ADMIN_ACTOR)
+    throw new HttpError(409, 'Start a new session with the named administrator.')
   const value = token(), now = Math.floor(Date.now() / 1000)
   await db.batch([
     db.prepare('DELETE FROM remote_session_tickets WHERE expires<=?').bind(now),
-    db.prepare('INSERT INTO remote_session_tickets(token_hash,session_id,side,expires) VALUES(?,?,?,?)').bind(await digest(value), id, side, now + TICKET_SECONDS),
+    db.prepare('INSERT INTO remote_session_tickets(token_hash,session_id,side,expires) VALUES(?,?,?,?)').bind(await ticketHash(value, row.requested_by), row.id, side, now + TICKET_SECONDS),
   ])
   return value
 }
@@ -48,6 +53,15 @@ export async function cleanupRemoteSessions(db: Database, now = new Date()) {
   ])
 }
 
+export function activeRemoteSession(db: Database, id: string, operator: string, at: string) {
+  return db.prepare(`SELECT s.scope,s.ends_at FROM remote_sessions s
+    JOIN users a ON a.id=s.requested_by JOIN users m ON m.id=s.member_id
+    WHERE s.id=? AND s.requested_by=? AND s.requested_by<>? AND s.status='active' AND s.ends_at>?
+    AND s.consent_version=? AND s.scope='read' AND a.username=s.requester_name
+    AND a.is_admin=1 AND a.email_verified=1 AND a.suspended=0 AND m.email_verified=1 AND m.suspended=0`)
+    .bind(id, operator, ADMIN_ACTOR, at, REMOTE_SESSION_CONSENT_VERSION).first<{ scope: 'read'; ends_at: string }>()
+}
+
 export async function remoteSessionRoutes(request: Request, env: Env, db: Database, user: User | null, adminId: string | null): Promise<Response | null> {
   const url = new URL(request.url), path = url.pathname, now = new Date(), at = now.toISOString()
   let match: RegExpMatchArray | null
@@ -56,11 +70,13 @@ export async function remoteSessionRoutes(request: Request, env: Env, db: Databa
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') throw new HttpError(426, 'Open this route as a WebSocket.')
     const value = url.searchParams.get('ticket') ?? ''
     if (!/^[a-f0-9]{64}$/.test(value)) throw new HttpError(401, 'A session ticket is required.')
-    const used = await db.prepare('DELETE FROM remote_session_tickets WHERE token_hash=? AND session_id=? RETURNING side,expires').bind(await digest(value), match[1]).first<{ side: 'member' | 'operator'; expires: number }>()
+    const owner = await db.prepare('SELECT requested_by FROM remote_sessions WHERE id=?').bind(match[1]).first<{ requested_by: string }>()
+    if (!owner) throw new HttpError(401, 'Invalid session ticket.')
+    const used = await db.prepare('DELETE FROM remote_session_tickets WHERE token_hash=? AND session_id=? RETURNING side,expires').bind(await ticketHash(value, owner.requested_by), match[1]).first<{ side: 'member' | 'operator'; expires: number }>()
     if (!used || used.expires <= Math.floor(now.getTime() / 1000)) throw new HttpError(401, 'This session ticket has expired.')
-    const session = await db.prepare("SELECT scope,ends_at FROM remote_sessions WHERE id=? AND status='active' AND ends_at>?").bind(match[1], at).first<{ scope: string; ends_at: string }>()
+    const session = await activeRemoteSession(db, match[1], owner.requested_by, at)
     if (!session) throw new HttpError(410, 'This remote session is not running.')
-    return relay(env, match[1]).fetch(new Request('https://relay/socket', { headers: { Upgrade: 'websocket', 'X-Remote-Session': match[1], 'X-Remote-Side': used.side, 'X-Remote-Scope': session.scope, 'X-Remote-Ends': session.ends_at } }))
+    return relay(env, match[1]).fetch(new Request('https://relay/socket', { headers: { Upgrade: 'websocket', 'X-Remote-Session': match[1], 'X-Remote-Operator': owner.requested_by, 'X-Remote-Side': used.side, 'X-Remote-Scope': session.scope, 'X-Remote-Ends': session.ends_at } }))
   }
 
   if (path === '/api/admin/remote-sessions' || path.startsWith('/api/admin/remote-sessions/')) {
@@ -69,6 +85,7 @@ export async function remoteSessionRoutes(request: Request, env: Env, db: Databa
       if (request.method === 'GET') return response({ sessions: (await db.prepare(`SELECT ${COLUMNS} FROM remote_sessions s JOIN users u ON u.id=s.member_id ORDER BY s.created_at DESC LIMIT 50`).all<Row>()).results.map(row => view(row, true)) })
       if (request.method !== 'POST') throw new HttpError(405, 'Use GET or POST.')
       if (!env.REMOTE_SESSIONS) throw new HttpError(503, 'Remote sessions are not available on this backend.')
+      if (adminId === ADMIN_ACTOR) throw new HttpError(403, 'Use a named administrator account to request a session.')
       const body = await jsonBody(request, 4096)
       if (typeof body.username !== 'string' || !/^[A-Za-z0-9_.-]{1,40}$/.test(body.username.trim())) throw new HttpError(400, 'Give the member’s username.')
       if (typeof body.reason !== 'string' || !body.reason.trim() || body.reason.trim().length > REMOTE_REASON_MAX || hasControl(body.reason)) throw new HttpError(400, `Say in up to ${REMOTE_REASON_MAX} characters why you ask; the member reads it.`)
@@ -78,7 +95,8 @@ export async function remoteSessionRoutes(request: Request, env: Env, db: Databa
       if (!member) throw new HttpError(404, 'No verified member has this username.')
       await throttle(db, 'remote-session-request:' + adminId, 20, 3600)
       await throttle(db, 'remote-session-member:' + member.id, 5, 86400)
-      const requester = adminId === ADMIN_ACTOR ? 'Modwerk administrator' : (await db.prepare('SELECT username FROM users WHERE id=?').bind(adminId).first<{ username: string | null }>())?.username ?? 'Modwerk administrator'
+      const requester = (await db.prepare('SELECT username FROM users WHERE id=? AND is_admin=1 AND email_verified=1 AND suspended=0').bind(adminId).first<{ username: string | null }>())?.username
+      if (!requester) throw new HttpError(403, 'A named administrator is required.')
       const id = crypto.randomUUID()
       // One open request or session per member; the insert itself checks, so two requests cannot both land.
       const inserted = await db.prepare(`INSERT INTO remote_sessions(id,member_id,requested_by,requester_name,reason,scope,minutes,status,created_at,expires_at)
@@ -94,7 +112,8 @@ export async function remoteSessionRoutes(request: Request, env: Env, db: Databa
     if (match[2]) {
       if (request.method !== 'POST') throw new HttpError(405, 'Use POST.')
       if (row.status !== 'active' || !row.ends_at || row.ends_at <= at) throw new HttpError(409, row.status === 'pending' ? 'The member has not accepted yet.' : 'This remote session is not running.')
-      return response({ ticket: await ticket(db, row.id, 'operator'), endsAt: row.ends_at })
+      if (adminId === ADMIN_ACTOR || row.requested_by !== adminId) throw new HttpError(403, 'Only the administrator named in this request may connect.')
+      return response({ ticket: await ticket(db, row, 'operator'), endsAt: row.ends_at })
     }
     if (request.method === 'GET') return response({ session: view(row, true) })
     if (request.method !== 'DELETE') throw new HttpError(405, 'Use GET or DELETE.')
@@ -120,11 +139,11 @@ export async function remoteSessionRoutes(request: Request, env: Env, db: Databa
     const body = await jsonBody(request, 1024)
     if (body.version !== REMOTE_SESSION_CONSENT_VERSION) throw new HttpError(400, 'Reload the page and read the current consent text.')
     if (!env.REMOTE_SESSIONS) throw new HttpError(503, 'Remote sessions are not available on this backend.')
-    const accepted = await db.prepare("UPDATE remote_sessions SET status='active',answered_at=?,consent_version=?,ends_at=? WHERE id=? AND member_id=? AND status='pending' AND expires_at>?")
-      .bind(at, REMOTE_SESSION_CONSENT_VERSION, later(now, row.minutes), id, member.id, at).run()
+    const accepted = await db.prepare("UPDATE remote_sessions SET status='active',answered_at=?,consent_version=?,ends_at=? WHERE id=? AND member_id=? AND status='pending' AND expires_at>? AND requested_by<>? AND EXISTS (SELECT 1 FROM users a WHERE a.id=remote_sessions.requested_by AND a.username=remote_sessions.requester_name AND a.is_admin=1 AND a.email_verified=1 AND a.suspended=0)")
+      .bind(at, REMOTE_SESSION_CONSENT_VERSION, later(now, row.minutes), id, member.id, at, ADMIN_ACTOR).run()
     if (!accepted.meta.changes) throw new HttpError(409, 'This request has expired or was withdrawn.')
     const current = await db.prepare(`SELECT ${COLUMNS} FROM remote_sessions s JOIN users u ON u.id=s.member_id WHERE s.id=?`).bind(id).first<Row>()
-    return response({ session: view(current!), ticket: await ticket(db, id, 'member') })
+    return response({ session: view(current!), ticket: await ticket(db, current!, 'member') })
   }
   if (action === 'decline') {
     await db.prepare("UPDATE remote_sessions SET status='declined',answered_at=? WHERE id=? AND member_id=? AND status='pending'").bind(at, id, member.id).run()
@@ -132,7 +151,7 @@ export async function remoteSessionRoutes(request: Request, env: Env, db: Databa
   }
   if (action === 'ticket') {
     if (row.status !== 'active' || !row.ends_at || row.ends_at <= at) throw new HttpError(409, 'This remote session is not running.')
-    return response({ ticket: await ticket(db, id, 'member'), endsAt: row.ends_at })
+    return response({ ticket: await ticket(db, row, 'member'), endsAt: row.ends_at })
   }
   await db.prepare("UPDATE remote_sessions SET status=CASE WHEN status='pending' THEN 'declined' ELSE 'ended' END,ended_at=?,ended_by='member' WHERE id=? AND member_id=? AND status IN ('pending','active')").bind(at, id, member.id).run()
   if (row.status === 'active') await stopRelay(env, id, 'member')

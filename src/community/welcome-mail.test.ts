@@ -6,6 +6,10 @@ import { COMMUNITY_RULES_VERSION } from '../legal/policy'
 import { digest } from '../../server/security'
 import { sendMemberWelcomes } from '../../server/welcome-mail'
 import { welcomeEmail, welcomeEmailVersions, WELCOME_EMAIL_VERSION } from '../../server/welcome-email-template'
+import { FONT_FACE, LOGO_SRC } from '../../server/email-layout'
+
+/** The shell's own logo picture and web font, so a check for other pictures and remote loads can look past them. */
+const withoutShell = (html: string) => html.replace(FONT_FACE, '').replace(new RegExp(`<img src="${LOGO_SRC.replace(/\./g, '\\.')}"[^>]*>`), '')
 import worker from '../../worker'
 
 type Sent = { to: string[]; subject: string; text: string; html: string }
@@ -58,8 +62,8 @@ describe('new member welcome email', () => {
   })
 
   it('matches the readable previews and describes signup rather than news consent', () => {
-    expect(welcomeEmail.html).toBe(readFileSync(new URL('../../docs/news/007-member-welcome.html', import.meta.url), 'utf8'))
-    const plain = readFileSync(new URL('../../docs/news/007-member-welcome.txt', import.meta.url), 'utf8')
+    expect(welcomeEmail.html).toBe(readFileSync(new URL('../../docs/news/008-member-welcome.html', import.meta.url), 'utf8'))
+    const plain = readFileSync(new URL('../../docs/news/008-member-welcome.txt', import.meta.url), 'utf8')
     expect(plain).toBe('Subject: ' + welcomeEmail.subject + '\nPreheader: More modules are coming, and the repo is open for contributions.\n\n' + welcomeEmail.text)
     // The forum tour of modwerk-welcome-003 and -004 is gone again.
     expect(welcomeEmail.html).not.toContain('Introductions')
@@ -70,7 +74,7 @@ describe('new member welcome email', () => {
     expect(welcomeEmail.html).toContain('href="https://discord.gg/vzfAdMBtn5"')
     expect(welcomeEmail.text).toContain('Join the development Discord:\nhttps://discord.gg/vzfAdMBtn5')
     expect(welcomeEmail.html).toContain('https://modwerk.app/#account" style')
-    expect(welcomeEmail.html).not.toMatch(/opted in|<script|<img|<iframe|<form|mailto:|—/i)
+    expect(withoutShell(welcomeEmail.html)).not.toMatch(/opted in|<script|<img|<iframe|<form|mailto:|—/i)
   })
 
   it('keeps the earlier template payloads byte for byte, so queued retries resend what was first attempted', () => {
@@ -95,7 +99,12 @@ describe('new member welcome email', () => {
     const lastInvite = welcomeEmailVersions['modwerk-welcome-007']
     expect(lastInvite.html).toBe(readFileSync(new URL('../../docs/news/006-member-welcome.html', import.meta.url), 'utf8'))
     expect(readFileSync(new URL('../../docs/news/006-member-welcome.txt', import.meta.url), 'utf8')).toBe('Subject: ' + lastInvite.subject + '\nPreheader: More modules are coming, and the repo is open for contributions.\n\n' + lastInvite.text)
-    expect(Object.keys(welcomeEmailVersions)).toEqual(['modwerk-welcome-001', 'modwerk-welcome-002', 'modwerk-welcome-003', 'modwerk-welcome-004', 'modwerk-welcome-005', 'modwerk-welcome-006', 'modwerk-welcome-007', WELCOME_EMAIL_VERSION])
+    const latestInvite = welcomeEmailVersions['modwerk-welcome-008']
+    expect(latestInvite.html).toBe(readFileSync(new URL('../../docs/news/007-member-welcome.html', import.meta.url), 'utf8'))
+    expect(readFileSync(new URL('../../docs/news/007-member-welcome.txt', import.meta.url), 'utf8')).toBe('Subject: ' + latestInvite.subject + '\nPreheader: More modules are coming, and the repo is open for contributions.\n\n' + latestInvite.text)
+    // modwerk-welcome-009 restyled the same words.
+    expect(welcomeEmail.text).toBe(latestInvite.text)
+    expect(Object.keys(welcomeEmailVersions)).toEqual(['modwerk-welcome-001', 'modwerk-welcome-002', 'modwerk-welcome-003', 'modwerk-welcome-004', 'modwerk-welcome-005', 'modwerk-welcome-006', 'modwerk-welcome-007', 'modwerk-welcome-008', WELCOME_EMAIL_VERSION])
   })
 
   it('keeps queued messages and retry keys stable while new members receive the current welcome', async () => {
@@ -154,7 +163,7 @@ describe('new member welcome email', () => {
     const migration = readFileSync(new URL('../../migrations/0056_refresh_development_discord.sql', import.meta.url), 'utf8')
     db.exec(migration); db.exec(migration)
     expect(db.prepare('SELECT * FROM member_welcome_mail ORDER BY user_id').all()).toEqual(before.map(row => ({
-      ...row, template_version: row.attempts === 0 ? WELCOME_EMAIL_VERSION : 'modwerk-welcome-007',
+      ...row, template_version: row.attempts === 0 ? 'modwerk-welcome-008' : 'modwerk-welcome-007',
     })))
   })
 

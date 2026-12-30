@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseModuleCpuMeter, parseModuleCpuPrice, parseModuleDocument } from '../src/catalog/module-contract.ts'
-import { AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
+import { AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, frameCostsJson, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
 
 const repo = fileURLToPath(new URL('../', import.meta.url))
 const roots = []
@@ -187,6 +187,15 @@ describe('a module costs nothing while nobody uses it (owner, 20 November 2026)'
     expect(atRestStatus({ root, document: hook('old', '0.1.0', share(1.4)), glue: {} })).toMatchObject({ state: 'warn', detail: expect.stringContaining('not refused') })
   })
 
+  it('passes a figure over the limit only for the exact version whose owner approval waives release-cost', () => {
+    const approval = version => ({ 'sdk/approvals/busy-build-approval.json': { kind: 'owner-approved-update', id: 'busy', version, approvedBy: 'repeat98', waived: ['current-build-hardware', 'release-cost'] } })
+    const waived = atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...approval('0.3.0') }), document: hook('busy', '0.3.0', share(1.4)), glue: {} })
+    expect(waived).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived') })
+    expect(atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...approval('0.2.0') }), document: hook('busy', '0.3.0', share(1.4)), glue: {} }).state).toBe('fail')
+    const authorSigned = { 'sdk/approvals/busy-build-approval.json': { ...approval('0.3.0')['sdk/approvals/busy-build-approval.json'], approvedBy: 'someauthor' } }
+    expect(atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...authorSigned }), document: { ...hook('busy', '0.3.0', share(1.4)), author: { github: 'someauthor' } }, glue: {} }).state).toBe('fail')
+  })
+
   it('reads an effect at rest from its device:price readings, not its price on a slot', () => {
     const root = fixture({ ...reading('echo', 0.1, 7.7), ...reading('loud', 0.5, 7.7), ...changelog('echo', '1.0.0', AT_REST_FROM), ...changelog('loud', '1.0.0', AT_REST_FROM) })
     const priced = () => ({ ...share(7.7), source: 'evidence/cpu-price.json' })
@@ -325,9 +334,37 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     expect(costs['analog-bassdrum']).toEqual({ first: 19.7, each: 19.7 }) // the base's own entry stays
     expect(costs.verb).toBeUndefined() // a curve for an older version is not this release's
     expect(JSON.parse(text).about).toMatch(/^GENERATED/)
+    // the base's owner read the same version later, on a newer base: that reading stays, until the module has a new version or a later one
+    const reread = (version, measuredAt) => JSON.parse(generateFrameCosts(fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', costs: { echo: { version, measuredAt, first: 5, each: 1 } } },
+      ...manifest('echo', '0.2.0'), ...curve('echo', '0.2.0', 13, 3.7, 1.5) }))).costs.echo.first
+    expect([reread('0.2.0', '2099-01-01T00:00:00Z'), reread('0.2.0', '2000-01-01T00:00:00Z'), reread('0.1.0', '2099-01-01T00:00:00Z')]).toEqual([5, 13, 13])
     const stocked = fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', stock: { reserve: 105.6, trackStock: 7.2 }, costs: {} } })
     expect(JSON.parse(generateFrameCosts(stocked)).stock).toEqual({ reserve: 105.6, trackStock: 7.2 }) // the base's stock room travels too
     expect(text.split('\n').filter(line => line.startsWith('    "'))).toHaveLength(2)
+  })
+
+  it('books an effect its mean rise, and nothing without ColdFire code, but leaves a machine its curve', () => {
+    const part = (id, { category = 'effects', sites = 0, rise = 0.1, rest = 0, read = '0.2.0', built = '0.2.0' } = {}) => ({ id, version: built, sites, features: 0, files: {
+      ['sdk/octatrack/modules/' + id + '/octamod.module.json']: { id, version: '0.2.0', category }, ...curve(id, '0.2.0', 4.8, 1.5, 0.4),
+      ['sdk/octatrack/modules/' + id + '/evidence/cpu-price.json']: { module: id, version: read, result: { before: { frame: 40 }, atRest: { frame: 40 + rest }, inUse: { frame: 40 + rise } } } } })
+    const parts = [part('free'), part('hooked', { sites: 1 }), part('busy', { rise: 2.3 }), part('awake', { rest: 0.5 }), part('synth', { category: 'machines' }), part('stale', { read: '0.1.0' }), part('unbuilt', { built: '0.1.0' })]
+    const costs = JSON.parse(generateFrameCosts(fixture({ [FRAME_COSTS_BASE_PATH]: { about: 'base', costs: {} }, ...Object.assign({}, ...parts.map(item => item.files)),
+      'src/engine/assets/octatrack-module-packages.json': { packages: parts } }))).costs
+    const booked = id => [costs[id].first, costs[id].each, costs[id].rest]
+    expect(booked('free')).toEqual([0, 0, 0])
+    expect(booked('busy')).toEqual([2.3, 1.5, 0.4])
+    for (const id of ['hooked', 'awake', 'unbuilt']) expect(booked(id), id).toEqual([1.5, 1.5, 0.4]) // never below `each`
+    for (const id of ['synth', 'stale']) expect(booked(id), id).toEqual([4.8, 1.5, 0.4]) // the measured curve stays
+  })
+
+  it('rewrites the base table with every field it has, the base\'s prices and paused figures included', () => {
+    // device:price --write-costs rewrote it with about, stock and costs alone and dropped every machine's measured price.
+    const base = JSON.parse(readFileSync(join(repo, FRAME_COSTS_BASE_PATH), 'utf8'))
+    expect(base.prices && base.paused && base.stock).toBeTruthy()
+    const written = { ...base, later: { kept: 1 }, costs: { ...base.costs, echo: { first: 2, each: 1 } } }
+    expect(JSON.parse(frameCostsJson(written))).toEqual(written)
+    expect(Object.keys(JSON.parse(frameCostsJson(written)))).toEqual(Object.keys(written))
+    expect(frameCostsJson({ about: 'a', costs: {} })).toBe('{\n  "about": "a",\n  "costs": {}\n}\n')
   })
 
   it('refuses a new or undated release without a curve for its version, and only reports an earlier one', () => {

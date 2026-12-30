@@ -1,7 +1,7 @@
 **A fix or improvement outside a module?** Title it `Fix: …`, `Improvement: …`, `Docs: …` or `Workflow: …` (it is labelled from that), keep it to one change, delete everything below and answer these questions in plain words:
 
 - **What was wrong or hard:**
-- **What this changes:**
+- **What this changes:** (if you built on earlier work, [link the source and say who did what](../CONTRIBUTING.md#attribution))
 - **How I checked it:** (`npm run pr:ready` and anything else you ran)
 - **Tested on a unit:** (a change to a built package or base: the exact build, the model and what ran; keep the pull request a draft until then, or write "Not tested on a unit:" and why)
 - **Edge cases:** (a change to a built package or base, draft or ready: below this line a table with one row a case, `| Case | Why this change makes it a risk | How run | Result |`, each result pass, fail or "not run: why" (a draft says what it has not run yet); or "none, because …". [How to find them](../docs/TEST_PROCEDURE.md#edge-cases))
@@ -20,10 +20,10 @@ No check can prove these, so you vouch for them:
 - [ ] Source and media are mine or properly licensed, with authors and full licence texts kept. Nothing comes from Elektron firmware: no extracted code or tables, upgrade files or factory content, and nothing is modelled on another current Elektron product.
 - [ ] Screenshots are real captures of the current module UI. Hardware results are what a named person saw on this exact build; emulator results are labelled as emulator results.
 
-Registered module authors can opt into [automatic publication](../docs/MODULE_AUTHOR_UPDATES.md) after reviewing all the evidence; a first release leaves both boxes unticked. An update that reaches firmware or hardware addresses the published version did not use goes to owner review instead, and followers hear about an automatic release 48 hours after it goes live:
+Registered module authors can opt into [automatic publication](../docs/MODULE_AUTHOR_UPDATES.md) after reviewing all the evidence; a first release leaves both boxes unticked. An update that reaches firmware or hardware addresses the published version did not use, or changes a published control, goes to owner review instead; one that changes how saved projects play ships as [a new module](../docs/MODULE_AUTHOR_UPDATES.md#updates-keep-saved-work), and followers hear about an automatic release 48 hours after it goes live:
 
 - [ ] Automatically merge and publish my module update after checks pass.
-- [ ] I verified the source, licences, UI and qualification reports, including instance isolation and Part/project/reboot persistence where applicable; no required acceptance check is failed or untested.
+- [ ] I verified the source, licences, UI and qualification reports, including instance isolation and Part/project/reboot persistence where applicable; no required acceptance check is failed or untested; projects saved with the published version keep their controls and sound, apart from the fixes the release notes name.
 
 Reviewer (an assigned device reviewer or a repository maintainer for a first release, the registered author for their own update):
 

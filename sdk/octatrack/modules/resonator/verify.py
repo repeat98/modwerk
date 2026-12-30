@@ -11,7 +11,7 @@ dispatcher, the panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as the mnemonic written (no mpysu); the sample
-     loop is straight-line.
+     loop is straight-line, but for modes 1 to 6's loop, which is too.
   2. MIX 0 is exact passthrough, MIX 100 leaves the dry at (28/128)^2, MIX 127
      with the ring silenced is digital silence; zero in is exactly zero out
      with COLUN off and on. The mix is at constant power (dry^2 + ring^2 = 1
@@ -21,6 +21,9 @@ Gates:
      the dry on steady noise at DCAY 0, 32, 64, 96 and 127, within 2 dB of
      each other. MIX 1-3 sit up to 0.15 dB under constant power (the
      table's first step), from MIX 4 within 0.03 dB.
+     A moving MIX (0-40, one step a block, on a ringing 110 Hz tone) kinks
+     the output no more at the block's edge than inside it: the ring's gain
+     glides (#2173).
   3. Pitch: NOTE 69 rings at 440 Hz; Colundi degrees 78 and 79 at 440 and
      441 Hz, degree 0 at 10.8 Hz, each within 0.01 Hz, and degree 127 at
      12 kHz within 2 ppm, measured on a ten-second ring.
@@ -44,7 +47,7 @@ Gates:
   9. One PURE voice is centred (L == R); a chord differs L/R; TONE's two
      ends differ.
  10. The table's short forms, for every knob value (tables.py's models of
-     rzntheta, rzdecay and rzlerp): each note's theta is bit for bit the 24-bit
+     rznote and rzlerp): each note's theta is bit for bit the 24-bit
      theta of its frequency; the interpolated decay keeps T60 within 1 %,
      the input gain within 0.1 dB and TONE's corner within 2 % of their
      curves. In dsp_host: NOTE 0, 115, 116 and 127 ring at their pitch
@@ -52,6 +55,8 @@ Gates:
      ring for their T60 within 5 %; TONE 30 (low-pass) and 99 (high-pass),
      between table points, pass a tone at the one-pole's level within
      0.05 dB.
+ 11. The dearest block, with a trig split, executes no more instructions a
+     sample than the package declares (196).
 """
 import math
 import os
@@ -67,6 +72,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 T = run_path(str(HERE / "tables.py"))
 Q = 1 << 23
 ORG, TABLE_AT = 0x2000, 0x3000
+DECLARED = 196  # the package's --cycles, executed instructions a sample (README.md)
 FS = 44100
 
 failures = []
@@ -123,7 +129,7 @@ def rec(sp, addr, words):
 def write_mem(words, path, garbage=False):
     body = rec(0, ORG, words) + rec(0, TABLE_AT, list(T["TABLE"])) + rec(0, 0x40, [0, 0, 0, 0])
     if garbage:  # the default instance's r7 block (dsp_host: track 1 FX2, X:0x6200)
-        body += rec(1, 0x6200, [(i * 0x9e3779 + 0x5a5a5a) & 0xffffff for i in range(89)])
+        body += rec(1, 0x6200, [(i * 0x9e3779 + 0x5a5a5a) & 0xffffff for i in range(91)])
     x = {0x415: 0x700, 0x416: 0x700, 0x419: 0, 0x208: 0x500, 0x20a: 0x6000,
          0x20c: 0, 0x20d: 16, 0x20e: 0, 0x213: 0x256}
     x.update({0x256 + i: 0x4000 for i in range(16)})
@@ -237,13 +243,16 @@ def main():
     print(f"assembled {len(words)} words, table {len(T['TABLE'])}; init P:{syms['init']:04x} proc P:{syms['proc']:04x}")
 
     wrote = listing(work)
+    labels = re.findall(r"^(\w+):", (HERE / "resonator.asm").read_text(), re.M)
+    gate("no label is defined twice", len(labels) == len(set(labels)))   # dsp_asm takes a second one silently
     bad = [f"{a:04x} {wrote[a]} -> {m}" for a, m in dis if a in wrote and wrote[a] != m]
     gate("every instruction decodes as written", not bad and len(wrote) > 100, ", ".join(bad[:5]))
     gate("no mpysu anywhere", not [a for a, m in dis if m.startswith(("mpysu", "macsu"))])
-    do_at = max(a for a, m in dis if m == "do" and a < syms["rzframe"])
+    # Since 0.1.3 modes 1 to 6 are a loop of their own (rzmode): the sample loop's `do` is the one before it.
+    do_at = sorted(a for a, m in dis if m == "do" and a < syms["rzframe"])[-2]
     loop = [m for a, m in dis if do_at <= a < syms["rzframe"]]
     branch = re.compile(r"^(b|j)(sr|ra|mp|cc|cs|ne|eq|lt|le|gt|ge|pl|mi)|^rep|^brk")
-    gate("sample loop is straight-line", loop.count("do") == 1 and not [m for m in loop if branch.match(m)])
+    gate("sample loop is straight-line", loop.count("do") == 2 and not [m for m in loop if branch.match(m)])
 
     nh = T["note_hz"]
     off = [n for n in range(128) if T["note_word"](n) != T["theta"](nh(n))]
@@ -284,6 +293,21 @@ def main():
     steps = [b - a for a, b in zip(levels, levels[1:])]
     gate("MIX 0, 32, 64, 96, 127 on noise at the default setting: under 3 dB per step",
          all(abs(x) < 3 for x in steps), "(" + ", ".join(f"{x:+.1f}" for x in steps) + " dB)")
+    # #2173: MIX moved one step a block between 0 and 40 (a turned knob, the fader, an LFO), where the ring's gain
+    # is steepest. Stepped once a block, the ring's gain kinked the output at every block's edge (0.063 of full
+    # scale there, 0.017 inside the block); gliding, 0.020, what is left being the dry's own steps of 0.14 dB.
+    low = [round(0.5 * Q * math.sin(2 * math.pi * 110 * i / FS)) for i in range(FS)]
+    ring = dict(PTCH=45, TYPE=TYPE["PURE"], VOIC=0, DCAY=64, GAIN=20, TONE=0)
+    moves = work / "mix-moves.txt"
+    moves.write_text("".join(f"{b}," + ",".join(map(str, knobs(**ring, MIX=min(b % 80, 80 - b % 80)))) + "\n"
+                             for b in range(FS // 16)))
+    l, _, _ = run(work, mem, syms, knobs(**ring, MIX=0), low, extra=["-paramfile", str(moves)], tag="mixmove")
+    kink = [0] * 16
+    for i in range(FS // 2, FS - 2):
+        kink[i % 16] = max(kink[i % 16], abs(l[i + 1] - 2 * l[i] + l[i - 1]))
+    edge, inside = max(kink[15], kink[0]), max(kink[1:15])
+    gate("a moving MIX (0-40, one step a block) makes no step at the block's edge", edge <= 1.5 * inside,
+         f"(largest kink {edge / Q:.4f} at the edge, {inside / Q:.4f} inside the block)")
     steady = burst(8 * FS, frames=8 * FS, amp=0.5, seed=29)
     dry_rms = math.sqrt(sum(a * a for a in steady[6 * FS:]) / (2 * FS))
     ring = []
@@ -300,7 +324,6 @@ def main():
         gate(f"zero in, zero out (COLUN {col})", not any(l) and not any(r))
 
     ring = 10 * FS
-    meter = None
     one = dict(TYPE=TYPE["PURE"], VOIC=0, DCAY=127, GAIN=127, MIX=127)
     for name, kn, want in (("NOTE 69", knobs(PTCH=69, **one), 440.0),
                            ("COLUN 78", knobs(PTCH=78, COLUN=1, **one), 440.0),
@@ -308,10 +331,16 @@ def main():
                            ("COLUN 0", knobs(PTCH=0, COLUN=1, **one), 10.8),
                            ("COLUN 127", knobs(PTCH=127, COLUN=1, **one), 12000.0),
                            *((f"NOTE {k}", knobs(PTCH=k, **one), nh(k)) for k in (0, 115, 116, 127))):
-        l, _, meter = run(work, mem, syms, kn, burst(ring), tag="pitch")
+        l, _, _ = run(work, mem, syms, kn, burst(ring), tag="pitch")
         f = freq(l, FS, 6 * FS)
         gate(f"{name} rings at {round(want, 3)} Hz", abs(f - want) < max(0.01, 2e-6 * want), f"({f:.4f} Hz)")
-    print(f"dsp_host meter: {meter} instructions/sample max")
+
+    # The longest way through the retune for a note and for a Colundi degree, on all eight partials.
+    dearest = max(run(work, mem, syms, kn, [0] * 16 * 64, extra=("-split", "1"), tag="meter")[2] for kn in (
+        knobs(PTCH=112, CHRD=CHORD["DIM"], DCAY=3, TYPE=TYPE["STRNG"], VOIC=0, SCALE=SCALE["CMAJ"]),
+        knobs(PTCH=103, CHRD=CHORD["OCT"], DCAY=0, TYPE=TYPE["DRUM"], VOIC=3, COLUN=1)))
+    gate(f"the dearest block stays within the {DECLARED} instructions/sample the package declares", dearest <= DECLARED,
+         f"({dearest})")
 
     long = 3 * FS
     lit = dict(DCAY=127, GAIN=127, MIX=127)

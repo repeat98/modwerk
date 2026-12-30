@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 2,
+  "id": "cassettebox",
+  "key": "CASSETTEBOX",
+  "name": "Cassettebox",
+  "version": "0.1.1-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "CASS",
+    "family": "Tape",
+    "summary": "An '80s cassette deck, or an aged VHS tape's sound, on FX1 or FX2: drift and flutter, tape saturation, hiss, crackle, dropouts and glitches, and tape that wears as it plays.",
+    "overview": "Cassettebox puts the track on a short tape and plays it back through a moving head. DRFT and FLUT bend the speed, DRIV saturates the tape, and the playback rolls off the top and lifts a bump in the lows. HISS and DUST ride on it, and GAPS and GLCH bring dropouts, speed hiccups and lost head contact. DECK picks the machine: HIFI, HOME, POCKT, or VHS for an aged videotape's narrow, warbly sound. WIDE parts the channels, TONE darkens the top, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape with the dry track, which is read at the tape's centre delay so the two never comb.",
+    "highlights": [
+      "Four decks: HIFI, HOME, POCKT and VHS",
+      "Drift, flutter, saturation and a head bump; loud highs dull out and the hiss breathes, as on real tape",
+      "Dropouts, speed swoops, lost head contact and soft crackle, rare at low settings",
+      "AGE: the tape starts clean and degrades toward your knob settings, then beyond",
+      "Runs on FX1 or FX2"
+    ],
+    "usage": [
+      "Start on HOME with the defaults on a pad, a drum loop or a whole mix, then raise DRFT and FLUT for warble and DRIV for saturation.",
+      "Turn up AGE and let it play: the tape wears over a minute or two; turn AGE down to 1-10 to hold it."
+    ]
+  },
+  "controls": [
+    {
+      "name": "DRFT",
+      "default": 44,
+      "count": 128,
+      "doc": "Drift: the tape speed's slow wander and sway; 0 steady.",
+      "labels": null
+    },
+    {
+      "name": "FLUT",
+      "default": 16,
+      "count": 128,
+      "doc": "Flutter: the fast shimmering wobble and a worn pinch roller's thump; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "DRIV",
+      "default": 44,
+      "count": 128,
+      "doc": "Drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more.",
+      "labels": null
+    },
+    {
+      "name": "HISS",
+      "default": 40,
+      "count": 128,
+      "doc": "Tape hiss, shaped by the deck; it breathes with the track, quieter in the gaps; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "GAPS",
+      "default": 0,
+      "count": 128,
+      "doc": "Dropouts and creases: how often the level dips and muffles, or a crease crinkles past the head; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/tape blend; 127 the tape alone, 0 the dry track (5.8 ms late, as the tape is).",
+      "labels": null
+    },
+    {
+      "name": "DECK",
+      "default": 1,
+      "count": 4,
+      "doc": "The machine: HIFI (a good deck), HOME (a home stereo), POCKT (a pocket recorder) or VHS (an aged videotape's sound).",
+      "labels": [
+        "HIFI",
+        "HOME",
+        "POCKT",
+        "VHS"
+      ]
+    },
+    {
+      "name": "WIDE",
+      "default": 72,
+      "count": 128,
+      "doc": "Stereo: left and right drift and flutter apart, the right head slightly misaligned.",
+      "labels": null
+    },
+    {
+      "name": "DUST",
+      "default": 0,
+      "count": 128,
+      "doc": "Crackle and clicks; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "GLCH",
+      "default": 0,
+      "count": 128,
+      "doc": "Glitches: now and then a speed hiccup or a lost head contact; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 0,
+      "count": 128,
+      "doc": "Darkens the top end, as worn heads or a cheap copy do; 0 the deck's own.",
+      "labels": null
+    },
+    {
+      "name": "AGE",
+      "default": 0,
+      "count": 128,
+      "doc": "Wear over time: 0 applies the knobs at once; 1-10 hold the tape as worn as it is; from 11 the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 43 s at 127, 4 minutes at 11), then on to twice them worn out, quieter and thinner.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "0.1.1 ran on the Modwerk owner's MKII on 28 December 2026: every knob turned while playing, then eight on T1-T4 and eight on T5-T8 at once at the settings it starts with. Nobody has listened to it on a unit yet, and no saved project was opened with it. With Sidechain Compressor installed, the full number of copies on FX2 needs base 0.8.13.",
+      "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit with 0.1.0 (package ab55aa03).",
+      "The tape sits 5.8 ms (256 samples) behind the track, and MIX 0 is the dry track at the same delay, so the two blend without combing."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1116 words / 120-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Assembled size: 1,116 program words on each DSP core it runs on (0.1.0: 1,235); 120 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), words 1,024 to 2,047 of it, on FX1 or FX2. The USB package of this version (f793b1ed, ABI 6) has, as 0.1.0's (ab55aa03) had, 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "215 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 212.2 executed instructions a sample at the dearest setting with a trig split of 1 frame (214.9 in the dearest block the event generator can reach), unsplit 170.8 to 171.4, static loop floor 130 (0.1.0: 264.1, 220.2 and 192); SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles; the chip model prices the dearest block at 313.2 cycles a sample. On the owner's MKII, eight on T1-T4 and eight on T5-T8 at the settings it starts with read a DSP peak of 52 % and 60 %. 0.1.0 on the author's MKII: the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2, measured on 534be9f6 before the cost pass.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.5 % before, 64.5 % at rest, 64.7 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting in dsp_host; on the owner's MKII (development twin 2db94123 of base 0.8.13, 28 December 2026) the frame-interrupt price on D01, Part 1, eight tracks playing samples, and on twin bb1b300c sixteen copies at once, eight on each core (TESTING.md).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No ColdFire work besides the effect's descriptor. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0; admitted alone on the empty and the medium pattern.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "214.9 executed instructions a sample worst case (0.68 of SPRING REV's 314.19, 0.65 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. On the owner's MKII eight on T1-T4 and eight on T5-T8, at the settings it starts with, read a DSP peak of 52 % and 60 %; the dearest setting is not timed on a unit. Six of 0.1.0 were admitted at once on the unit.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "1,116 program words once a core (0.1.0: 1,235), 120 state words and 1,024 words of the slot's own delay buffer per instance, 908 bytes of ColdFire code and data in 0.1.0's package.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.1.1 makes 0.1.0's sound in the DSP emulator, but for a trace of hiss in the first moments after it loads, at a worst 214.9 instructions a sample instead of 264.1. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. 0.1.0 on the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 7 December 2026: npm run test:procedure on package ab55aa03 (the 6 December hiss and synthwave rework) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. Step 11 by hand passed on ab55aa03: HISS 0 to 127 raised MAIN's quietest moments by 3 to 5 dB on T1 FX2, T6 FX2 (core 0) and T1 FX1, and DECK stepped through every voice while the pattern played with no gap or stall. Step 12, as reported by the author: kept ab55aa03 on the flashed base, listened, saved the Part with it and power-cycled: \"Sounds great, everything survived\". The earlier packages 716461fc (the cost pass) and 534be9f6 each passed steps 1-11 and the author's stage. perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.",
+          "Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.",
+          "Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.",
+          "Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.",
+          "Set GAPS, DUST and the others where you'd like the tape to end up, then turn AGE up and let the pattern play. The tape starts clean and degrades toward those settings over a minute or two (up to about 4 minutes at low AGE), then keeps getting worse. When it sounds right, turn AGE down to between 1 and 10 to hold it there."
+        ]
+      },
+      "screenshots": [
+        "media/ot-location.png",
+        "media/ot-controls.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/ot-location.png",
+      "captureType": "hardware",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Hold FUNC and press FX1, turn LEVEL to CASSETTEBOX and press YES; DECK picks the machine.",
+      "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled HOME (DECK), WIDE, DUST, GLCH, TONE and AGE.",
+      "otUi": {
+        "page": "FX1 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Press FX1 and raise DRFT and FLUT for a seasick warble. MIX 0 is dry.",
+      "alt": "FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.",
+      "otUi": {
+        "page": "FX1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
+      }
+    }
+  ],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any audio track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 (or FX2) to open the effect's SETUP, turn LEVEL to CASSETTEBOX at the end of the list and press YES.",
+      "Press FX1 for DRFT, FLUT, DRIV, HISS, GAPS and MIX; hold FUNC and press FX1 again for DECK (A), WIDE (B), DUST (C), GLCH (D), TONE (E) and AGE (F)."
+    ],
+    "screenshots": [
+      "media/ot-location.png",
+      "media/ot-controls.png"
+    ]
+  }
+}

@@ -1,22 +1,40 @@
 {
   "firmware": "1.40C",
-  "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
-  "packageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
-  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Fuzzbox kept beside 24 modules; scratch project, pattern A01, T2 FX1 on Fuzzbox at DIST 100, TONE 30, VOL 64, MIX 100, MODE VINT; transport stopped. The author pressed the keys; the agent read each frame over USB.",
-  "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
-  "screens": [
+  "moduleVersion": "0.2.2-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "a0d6c0063b87d839ab6a5dfb271b84799042a658981e9ac2ecc9753d9b75e574",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "images": [
     {
-      "path": "media/ot-location.png",
-      "sha256": "506ccda8b87b50af68b8e4b497c1d4ed9e8f06afe5682b9d7f4ff15fcc54a587",
-      "keys": "T2, FUNC+FX1",
-      "shows": "FX1 SETUP: Fuzzbox selected in the effect list, MODE (VINT) on knob A"
+      "path": "ot-location.png",
+      "sha256": "d58c709f586b5060547dfb8c148b6873a1169af17373f0403cbef4c0c58bce34",
+      "scale": 2,
+      "page": "FX1 SETUP"
     },
     {
-      "path": "media/ot-controls.png",
-      "sha256": "3162dec192a189fbf0ea799077c2a181de1035bb0630c671e89d3a4a605f56fa",
-      "keys": "FX1",
-      "shows": "FX1 main page: DIST, TONE, VOL, MIX"
+      "path": "ot-controls.png",
+      "sha256": "a552fcb23e0e2666b0356a1dc7be684a1fc2e597bd6393bd0adf063848a84543",
+      "scale": 2,
+      "page": "FX1"
     }
-  ],
-  "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+  ]
 }

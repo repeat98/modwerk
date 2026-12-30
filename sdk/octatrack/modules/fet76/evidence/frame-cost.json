@@ -1,0 +1,55 @@
+{
+  "module": "fet76",
+  "version": "0.1.1-experimental",
+  "base": "2db94123 (base 0.8.13 development twin of 4a9faf311)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
+  "seconds": 8,
+  "measuredAt": "2026-12-28T14:59:52.584Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    79.5,
+    79,
+    78.3,
+    79,
+    78.2
+  ],
+  "adds": [
+    -0.5,
+    -1.2,
+    -0.5,
+    -1.3
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 30.5,
+      "frame": 21.3,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 77.8,
+      "frame": 38.2,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

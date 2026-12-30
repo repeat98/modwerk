@@ -33,7 +33,7 @@ Use Node 24, the reviewed GNU `m68k-elf` toolchain and your original OT OS 1.40C
 The scripts run Modwerk's own firmware builder (`sdk/firmware_builder`) and codec, which they load only through
 `firmware_codec.use_elekloader()` ([`sdk/firmware_codec`](../../../firmware_codec/__init__.py));
 `sdk/tests/test_firmware_codec.py` checks every script.
-Both output directories below must be new and outside every Git checkout:
+The output directory below must be new and outside every Git checkout:
 
 ```sh
 python3 -B sdk/machines/octatrack/elekloader/test_recipe.py
@@ -41,10 +41,6 @@ python3 -B sdk/machines/octatrack/elekloader/build_core.py \
   --stock /private/OCTATRACK_OS1.40C.bin \
   --upstream /private/pinned-elekloader \
   --output /private/NEW-core-output
-npm run octatrack:elekloader:verify -- \
-  /private/OCTATRACK_OS1.40C.bin /private/NEW-ts-proof \
-  /private/pinned-elekloader \
-  /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod
 ```
 
 ### The base in the browser
@@ -327,7 +323,7 @@ The set therefore still names exactly what runs, and every identity a host check
 baseline) holds without a rule for modules that are off. The shelf is saved in the same file, after the set's sectors:
 a set with a shelf is version 2 and is whole only with a whole shelf of its own generation behind it, so a write cut
 short falls back to the other file's older set and shelf (`sdk/tests/runtime_card_shelf.c` cuts the power before every
-sector). The shelf takes its room from the set's. After a base update the set the last base saved restores but for the modules linked to that base (`base_bound[]`, modset.c: the unit says `SYNC FOR ALL MODULES`, and a sync installs the ones built for this base); its shelf is dropped, since it may hold one of them. A host
+sector). The shelf takes its room from the set's. After a base update the set the last base saved restores but for the modules linked to that base (`base_bound[]`, modset.c: the unit says `MODULES LOADED` as usual, MISSING lists them, and a sync installs the ones built for this base); its shelf is dropped, since it may hold one of them. A host
 that installs a module that is off switches it on; one that removes it takes it off the shelf. PROJ held at power-on
 skips the set and keeps the shelf. A start that did not load the card's whole set refuses a switch (saving its smaller
 set would lose the rest): `RESTART FIRST` after a skipped or held start, or one the boot guard left a module out of;
@@ -357,7 +353,7 @@ counts of zero (-120 dBFS) with its send gain at zero for 16,384 frames in a row
 whose echoes have died), its read and write are left out and only the dry gain is applied, as stock ramps it. Stock's
 filter never comes back to exact zero after a send, so this drops a residue below -120 dBFS rather than being
 bit-identical. A send that opens starts from silent taps. A module that takes the routine's seam before it (Tape Echo,
-`0x4000361a`) restarts the count. A pick is still judged as if the quiet delays could wake (the stock reserve's margin in `status.c` holds them), since a scene that opens the sends takes the whole saving back from the next frame: the skip buys margin, never admission. The A/B harness and the unit figures are in `delay-harness/`.
+`0x4000361a`) restarts the count. A pick holds no room for quiet delays that a scene may open later (owner, 25 December 2026); the predicted brake adds 8 % for them (`RESERVE_MARGIN` in `status.c`), since such a scene takes the whole saving back from the next frame. The A/B harness and the unit figures are in `delay-harness/`.
 
 `status.s` also replaces stock's recorder control-record update (`mw_rec_update`, `0x4000432c`), which a recording
 track runs about 1.5 times a frame: it writes the two CS1 fields it reads (`[r+300]`, `[r+308]`) only when their value
@@ -427,11 +423,15 @@ shared MIDI receiver lives in [`usbmidi_rx.s`](usbmidi_rx.s), beside its upstrea
 Both reset/session-end paths retire its old session before continuing to the
 audio/stock handler, and SET_CONFIGURATION flushes EP2 before rewriting its
 queue heads. The file stays as imported: `receiver_source` in
-`base_usb_functions.py` adds, at guarded seams, the base's three changes to it:
+`base_usb_functions.py` adds, at guarded seams, the base's four changes to it:
 
 - **DIN clock wins.** While DIN clock runs (the UART's last `0xF8` stamp is under the
   clock handler's 167 ms resync gap old), USB clock, transport and song position
   are dropped, so the two clocks never add up to double the tempo.
+- **USB ticks that wait share their time** (`CLOCK_SHARE`). Stock's clock handler reads
+  the time between two ticks from one word, once the MIDI task gets to it. On a busy unit
+  two ticks in one packet each read 0, and the tempo jumped. Its read at `0x40005a5e` now
+  gets the waiting USB ticks' share. DIN's ticks are read as on stock.
 - **A USB message keeps DIN's running status** (`DIN_STATE`). Both inputs feed one
   stock FIFO and framer, which keeps one running status, one "second data byte
   pending" flag and a half-received message at its buffer's write index. A USB
@@ -450,7 +450,7 @@ queue heads. The file stays as imported: `receiver_source` in
 
 Not yet on a unit: whether Modwerk's base shows the torn blocks (a computer reading one large file
 several times in 1 MB uncached requests, playing with CLOCK SEND on, and comparing each 64 KB block
-across the reads), and the running-status case with a DAW on USB and a sender on DIN.
+across the reads), the running-status case with a DAW on USB and a sender on DIN, and USB clock into a busy unit.
 The legacy card module retains its own earlier source until its
 separate, versioned update; a base fix does not update that card download.
 
@@ -660,10 +660,12 @@ NOR when a host asks, with stock's OS UPGRADE routines (the sector erase and
    quiesce: stock's routines mask only their command writes and the OS runs
    from RAM), with its own screen on the unit (BASE UPDATE, a bar, the panel held
    until it is saved: `status.c`'s transfer screens) and BASE SAVED after; the next start is from the new slot.
-3. On a unit already on two slots there is no trial: the running base takes the
-   new base's container for its spare slot (only the checks that keep the
-   bootloader safe: entry, bootstrap version, stock's bootloader copy), writes it
-   under OS UPGRADE's quiesce and stock's upgrade screen, and accept restarts the
+3. A unit already on two slots gets the same trial, then the new base writes
+   itself into the spare slot. The running base can still write the new base's
+   container there, but the site no longer asks for it (two-slot document below):
+   it makes only the checks that keep the bootloader safe (entry, bootstrap
+   version, stock's bootloader copy), writes under OS UPGRADE's quiesce and
+   stock's upgrade screen, and accept restarts the
    unit half a second on, as a RAM boot does but with no mailbox: Elektron's
    bootloader starts our boot stub, which starts the new slot. The host checks
    IDENTIFY. A base never takes another base's container on a unit with one copy.

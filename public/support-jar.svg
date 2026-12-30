@@ -1,0 +1,24 @@
+<!-- Support page heading: the tip jar from docs/social-preview/support.svg, printed on sleeve paper. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="540" viewBox="690 -30 520 540">
+  <style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}.c{fill:none;stroke:#1e1c1a;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}</style>
+  <defs>
+    <pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="5" cy="5" r="3"/></pattern>
+    <filter id="cut" filterUnits="userSpaceOnUse" x="640" y="-80" width="620" height="640" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="690" y="-30" width="520" height="540" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.24 0 0 0 -0.065"/></filter>
+  </defs>
+  <rect class="p" x="690" y="-30" width="520" height="540"/>
+  <g filter="url(#cut)">
+    <g transform="translate(-16 16)" fill="url(#ht)"><path d="M786 182H1104V206C1104 232 1166 232 1166 262V430A44 44 0 0 1 1122 474H768A44 44 0 0 1 724 430V262C724 232 786 232 786 206Z"/><rect x="768" y="146" width="354" height="44" rx="16"/></g>
+    <circle cx="1116" cy="28" r="62" fill="url(#ht)"/>
+    <circle class="p" cx="1140" cy="4" r="62"/><circle class="k" cx="1140" cy="4" r="47"/><circle class="p" cx="1140" cy="4" r="31"/><circle cx="1140" cy="4" r="31" fill="url(#ht)"/>
+    <circle cx="894" cy="94" r="92" fill="url(#ht)"/>
+    <circle class="p" cx="918" cy="70" r="92"/><circle class="s" cx="918" cy="70" r="92"/>
+    <circle class="k" cx="918" cy="70" r="69"/>
+    <circle class="p" cx="918" cy="70" r="48"/><circle class="s" cx="918" cy="70" r="48"/>
+    <path class="k" d="M786 182H1104V206C1104 232 1166 232 1166 262V430A44 44 0 0 1 1122 474H768A44 44 0 0 1 724 430V262C724 232 786 232 786 206Z"/>
+    <rect class="k" x="768" y="146" width="354" height="44" rx="16"/>
+    <circle class="p" cx="858" cy="322" r="56"/><circle class="k" cx="858" cy="322" r="41"/><circle class="p" cx="858" cy="322" r="26"/><circle cx="858" cy="322" r="26" fill="url(#ht)"/><circle class="p" cx="980" cy="314" r="56"/><circle class="k" cx="980" cy="314" r="41"/><circle class="p" cx="980" cy="314" r="26"/><circle cx="980" cy="314" r="26" fill="url(#ht)"/><circle class="p" cx="798" cy="404" r="54"/><circle class="k" cx="798" cy="404" r="40"/><circle class="p" cx="798" cy="404" r="25"/><circle cx="798" cy="404" r="25" fill="url(#ht)"/><circle class="p" cx="918" cy="398" r="54"/><circle class="k" cx="918" cy="398" r="40"/><circle class="p" cx="918" cy="398" r="25"/><circle cx="918" cy="398" r="25" fill="url(#ht)"/><circle class="p" cx="1038" cy="406" r="54"/><circle class="k" cx="1038" cy="406" r="40"/><circle class="p" cx="1038" cy="406" r="25"/><circle cx="1038" cy="406" r="25" fill="url(#ht)"/>
+    <rect class="p" x="1126" y="272" width="20" height="84" rx="10"/>
+  </g>
+  <rect x="690" y="-30" width="520" height="540" filter="url(#grain)"/>
+</svg>

@@ -69,14 +69,13 @@ describe('after a firmware download', () => {
     const workspace = downloadedReportContext({ machine: 'Octatrack', os: '1.40C', modules })
     expect(resolveReportConfiguration(defaultConfigurationChoice(['miniverb']), workspace, 'octatrack', null)).toMatchObject({ source: 'saved', name: 'Downloaded build', modules: [{ id: 'miniverb', version: modules[0].version }, { id: 'euclid', version: modules[1].version }], build: '', keepStockFx2: null })
     const html = renderToStaticMarkup(createElement(CommunityContext.Provider, { value: { session: member, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} } }, createElement(IssueReport, { id: 'miniverb', author: 'repeat98', embedded: true, workspaceContext: workspace, baseOs: '1.40C' })))
-    expect(html).toContain('class="issue-report" open=""')
-    expect(html).toContain('Downloaded build (active)')
+    expect(html).toMatch(/class="issue-report[^"]*" open=""/)
+    expect(html).toContain('Sends “Downloaded build”<span aria-hidden="true"> · </span>2 modules')
     expect(html).toMatch(/<input[^>]*required=""[^>]*name="title"/)
     expect(html).toContain('name="actual" required=""')
     expect(html).toContain('Post report')
-    // A downloaded build is card firmware; the reporter can still say USB.
-    expect(html).toContain('<option value="card" selected="">Running Modwerk firmware from the card</option>')
-    expect(html).toContain('<option value="usb">Running modules loaded over USB</option>')
+    // The form no longer asks what the unit runs: the module list says it.
+    expect(html).not.toContain('name="flash"')
   })
   it('prefills machine-specific reports with native IDs and the downloaded OS and version', () => {
     const module = communityModule('digitakt-digiperform')!

@@ -1,6 +1,35 @@
 # SEQ testing
 
-Version **0.1.2-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+Version **0.1.3-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+
+## Issue 1397: repeat fills (13 Dec 2026)
+
+SEQ records each audio or MIDI track's trig mask after a TRIG fill. Matching
+trigs skip ARE YOU SURE?; a manual trig edit restores it. PLCK does not claim
+trigs. Trial package SHA-256 `17ce1fa0bffc39e0f9db1d8ddf8d23b4226f26a9857a315703325eb6bd2ee3a6`.
+On MKII OS 1.40C, development twin `2b3834113bafed5a`, empty project A01:
+audio and MIDI repeat fills passed without a prompt, manual audio TRIG2
+restored the prompt, and CUE on SEQ-owned trigs skipped it. Timed trial ended
+with Undo and no Keep; no loader refusals. The developer MCP read unit status.
+The developer also reports passing manual MIDI trig and bank-switch checks;
+these are developer-reported results, separate from the agent's observations.
+`npm run test:procedure -- seq --no-emulator --out
+/private/tmp/seq013-procedure-2 --pick-pattern 2 --measure-pattern 3` ran on
+the same package and MKII. Steps 1-4 and 6-10 passed: `device:test` installed
+and undid the package with unchanged inventory; the 120-second soak completed
+2,400 operations; A03 Part 1 restored cleanly; device:price measured at-rest
+frame cost at 0 %. Step 5 was omitted (`--no-emulator`). Steps 11-12 remain
+separate: the agent's repeat-fill checks above passed; the developer reports
+manual MIDI trig and bank-switch checks passed. No Keep or power cycle ran.
+The test bank has four trigs on T1, T2, T3, T5, T6 and T7, confirmed by its
+audio masks (`1111,1111,1111,0000,1111,1111,1111,0000`). T2 and T5 use
+card samples; the stock peak frame read 86.1 % while playing.
+
+An earlier run at `/private/tmp/seq013-procedure` passed its soak but stopped
+when that soak left four tracks muted. The agent cleared them and verified the
+mute bits as `00000000`. On the second run, the agent cleared the soak mutes
+before the Part restore check, which passed. No test or gate code was changed. Rhythm and Harmony UI screenshots were recaptured directly on the same 0.1.3 trial package; the screens match their earlier appearance (`media/seq-rhythm-open.png`, `media/seq-harmony-ptch.png`).
+
 
 ## Issue 2606: PTCH locks per machine (4 Dec 2026)
 

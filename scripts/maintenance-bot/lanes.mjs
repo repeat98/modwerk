@@ -29,7 +29,7 @@ export function earlierReviews(reviews, keep = 3) {
  * when this pass succeeds. An item left for a later pass keeps its old signature, so it counts as changed again.
  * The daily run also sweeps what only time changes: every issue and board thread, and pull requests quiet for a week.
  */
-export function plan({ prs, issues, threads, rooms, forum, shouts, seen = {}, daily = false, now = Date.now() }) {
+export function plan({ prs, issues, threads, rooms, seen = {}, daily = false, now = Date.now() }) {
   const items = {}
   const changed = (key, value) => { items[key] = sign(value); return seen[key] !== items[key] }
   const later = key => { if (seen[key]) items[key] = seen[key]; else delete items[key] }
@@ -50,9 +50,7 @@ export function plan({ prs, issues, threads, rooms, forum, shouts, seen = {}, da
     pullRequests: quiet,
     board: threads.filter(thread => changed('b' + thread.id, thread.replies.length) || daily).map(thread => thread.id),
     discord: rooms.filter(room => changed('d' + room.id, room.last)).map(room => room.id),
-    forum: forum.filter(thread => changed('f' + thread.id, thread.posts.at(-1)?.id ?? '')).map(thread => thread.id),
-    shoutbox: changed('s', shouts.at(-1)?.id ?? ''),
   }
-  const any = Object.values(light).some(value => value === true || value.length > 0)
+  const any = Object.values(light).some(value => value.length > 0)
   return { hard: due.slice(0, HARD_CAP).map(pr => pr.number), light: any ? light : null, items }
 }

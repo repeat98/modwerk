@@ -1,0 +1,39 @@
+# Turing 0.1.0: FUNC + a turn of knob C sets LCK to 64 (frozen), from below (LCK 30 or less) and from above.
+# Screens only, to compare with the README; no memory read. Changes BD's TURING settings (LCK, DEP) in the
+# sound; ends on the LFO page (the LFO view's page back on LFO). Needs the unit on pattern A01, transport stopped.
+name: turing-func-lck
+state: changes
+start: home
+target: any
+hold TRK
+key BD
+release TRK
+key LFO
+wait 700
+key LFO
+wait 1500
+enc C -10 x3
+wait 800
+screen low
+hold FUNC
+wait 300
+enc C -1
+wait 300
+release FUNC
+wait 800
+screen snap1
+enc C +10 x4
+nudge B -29
+wait 3000
+screen worst
+wait 800
+screen high
+hold FUNC
+wait 300
+enc C +1
+wait 300
+release FUNC
+wait 800
+screen snap2
+key LFO
+wait 1000

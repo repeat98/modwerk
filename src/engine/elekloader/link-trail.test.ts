@@ -20,7 +20,7 @@ describe('the link’s local trail', () => {
   it('keeps a failed sync’s events for a member who doesn’t share diagnostics', async () => {
     const { unit, link } = await linked()
     unit.refusal = 7
-    await link.update('PREVIEW VOL', one)
+    await link.installModules('PREVIEW VOL', one)
     const events = link.trail.recent().map(entry => entry.event)
     expect(events.map(event => event.event)).toEqual(['connected', 'sync_started', 'sync_failed'])
     expect(events[2]).toMatchObject({ error: 'device', step: 'stage', refusal: 7, base: FAKE_BASE })
@@ -35,7 +35,7 @@ describe('the link’s local trail', () => {
       const device = (await unit.usb.getDevices())[0], asked = vi.spyOn(device, 'controlTransferIn')
       const shared: LinkDiagnostic[] = []
       if (sharing) link.subscribeDiagnostics(event => shared.push(event))
-      await link.update('PREVIEW VOL', one)
+      await link.installModules('PREVIEW VOL', one)
       expect(asked.mock.calls.some(([setup]) => (setup as { request: number }).request === 4)).toBe(sharing)
       // Sharing members get the same events as before, and the trail holds them too.
       if (sharing) expect(shared.map(event => event.event)).toEqual(link.trail.recent().slice(1).map(entry => entry.event.event))

@@ -1,0 +1,1 @@
+On Digitakt II, open Status and choose module updates to update the modules on your unit. Leave effects assigned and keep the current project open. The site checks each save and returns to the sync review after a base update.

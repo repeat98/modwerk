@@ -1,0 +1,71 @@
+LOFI2 (lofi2) for the Elektron Digitakt II: a C port for the sound chip
+
+LOFI2 was written by Bryan T (Bryan Tysinger, https://github.com/bryantysinger)
+and contributed to the octabam project, where it was merged as pull request 657
+(commit a6f41a1dff922be622e2e8a7d93bc5a5958c90ab), with his pull request 704,
+his SHIFT fix of 14 October 2026 (commit 153063d8) and his SHIFT feedback cap,
+pull request 843. Modwerk's Octatrack module sdk/octatrack/modules/lofi2
+carries it as on octabam main at commit
+7795adf0dff8c650968ff53ab5ab47babaf00ffe. This folder is a C port of that
+module for the Digitakt II, made from its lofi2.asm and the formulas in its
+manifest.py. It is distributed under octabam's MIT License, whose full text
+follows unchanged.
+
+- The design, the DSP56300 code (lofi2.asm), the tables and formulas in
+  manifest.py and the render gate verify_lofi2.py: Bryan T.
+- The octabam SDK, schema and harness the module is written against: Sam Banks.
+- This port's own files (src/fx_lofi2.c, src/fx_lofi2.h, the generated
+  src/fx_lofi2_tables.h, the reference model, the table generator, the tests
+  and the notes): Copyright (c) 2026 Jannik Aßfalg (repeat98), contributed
+  under the same MIT terms.
+
+No Elektron firmware, extracted stock routine or table is included. Stock
+LO-FI's hold rates and bit-reduction curve are reproduced from the author's
+measurements, as the formulas in manifest.py.
+
+================================================================
+sambanks/octabam at 7795adf0dff8c650968ff53ab5ab47babaf00ffe: LICENSE
+================================================================
+
+MIT License
+
+Copyright (c) 2026 Sam Banks
+
+Portions of the firmware analysis tooling originate from the octamax project
+(https://github.com/mxldyn/octamax), Copyright (c) 2025-2026 Maxolydian,
+also under the MIT License.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+This license covers this repository's own source code and documentation only.
+Transcribed third-party DSP sources, the community modifications carried as
+submodules and the tools fetched by `make setup` are listed with their own
+licences in THIRD_PARTY.md.
+
+It does not extend to any Elektron Music Machines firmware, which is not
+distributed here and remains the property of its copyright holder. Users
+supply their own copy of the official OS. The container-format tooling in
+this repository re-implements Elektron's firmware-update packaging solely for
+interoperability: so that an owner can build and flash a modified image for
+their own unit. Nothing in this project is endorsed by, supported by, or
+affiliated with Elektron. Octatrack and Elektron are trademarks of Elektron
+Music Machines MAV AB, used only to identify the hardware this project
+targets.

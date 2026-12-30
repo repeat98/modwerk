@@ -1,0 +1,1 @@
+Developer tools: `scripts/device-send.py` now reaches the unit queue on Windows when Node or the repository sits in a folder with a space (such as `C:\Users\Jo Doe`). It used to stop with `Cannot find module` because Windows passed the path to Node split in two.

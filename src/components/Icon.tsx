@@ -1,4 +1,4 @@
-export type IconName = 'menu' | 'home' | 'share' | 'bell' | 'grid' | 'wave' | 'sliders' | 'search' | 'plus' | 'check' | 'arrow' | 'back' | 'download' | 'file' | 'shield' | 'star' | 'close' | 'message' | 'help' | 'heart' | 'bookmark' | 'pin' | 'lock' | 'quote' | 'play' | 'pause' | 'image' | 'display' | 'mail' | 'sort' | 'filter' | 'external' | 'swap' | 'more' | 'warn'
+export type IconName = 'menu' | 'news' | 'home' | 'share' | 'bell' | 'grid' | 'wave' | 'sliders' | 'search' | 'plus' | 'check' | 'arrow' | 'back' | 'download' | 'restore' | 'file' | 'shield' | 'star' | 'close' | 'message' | 'help' | 'heart' | 'thumb-up' | 'thumb-down' | 'bookmark' | 'pin' | 'lock' | 'quote' | 'play' | 'pause' | 'image' | 'display' | 'mail' | 'sort' | 'filter' | 'external' | 'swap' | 'more' | 'warn'
 const paths: Record<IconName, string> = {
   menu: 'M3 5h18v14H3zM9 5v14',
   home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
@@ -6,12 +6,15 @@ const paths: Record<IconName, string> = {
   swap: 'M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4',
   more: 'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2m7 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2m7 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   share: 'M12 3v12m-4-8 4-4 4 4M5 12v8h14v-8',
+  news: 'M4 4h12v15a1 1 0 0 0 1 1H5a1 1 0 0 1-1-1zM16 8h4v11a1 1 0 0 1-1 1h-2M7 8h6M7 12h6M7 16h4',
   bell: 'M6 9a6 6 0 1 1 12 0c0 6 3 8 3 8H3s3-2 3-8M10.3 21a2 2 0 0 0 3.4 0',
   bookmark: 'M6 3h12v18l-6-4-6 4z',
   pin: 'm16 3 5 5-4 1-3 5 1 3-8-8 3 1 5-3zM9 15l-6 6',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
   quote: 'M4 6h6v6H4zM14 6h6v6h-6zM10 12c0 4-2 6-6 6m16-6c0 4-2 6-6 6',
   heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
+  'thumb-up': 'M3 10h5v11H3zM8 11l4-7a2 2 0 0 1 4 1v5h4a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H8',
+  'thumb-down': 'M3 3h5v11H3zM8 13l4 7a2 2 0 0 0 4-1v-5h4a2 2 0 0 0 2-2l-2-7a2 2 0 0 0-2-2H8',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   wave: 'M2 12h3l3-8 4 16 4-16 3 8h3',
   sliders: 'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m8 4v6',
@@ -20,6 +23,7 @@ const paths: Record<IconName, string> = {
   check: 'm5 12 4 4L19 6',
   arrow: 'M5 12h14m-5-5 5 5-5 5',
   back: 'm14 5-7 7 7 7',
+  restore: 'M3.5 10a8.6 8.6 0 1 1 1.8 7.6M3.5 4v6h6',
   download: 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',
   file: 'M6 2h8l4 4v16H6zM14 2v5h4M9 12h6m-6 4h6',
   shield: 'm12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5zM8 12l3 3 5-6',

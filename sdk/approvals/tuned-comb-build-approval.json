@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "tuned-comb",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "d215464573b2ce16e090d5b46fa32c8a8aa8a7148074e8b5cae4ecd9477a592f",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-28",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "ownerStatement": "Approved by repeat98 in chat on 2026-12-28 (\"Approve, I'm nearby\"), in answer to: \"Do you approve the 14 new versions for release with these gaps, and are you near the Octatrack now so I can take the pictures?\" The report above that question listed the unit runs and what was not tested. The owner had heard emulator renders of Grainbox, Loopbox and Tuned Comb (\"sounds good\"), and has not listened to these versions on a unit.",
+  "reason": "The update needs less DSP time. This package ran on the owner's MKII on 28 Dec 2026 as an unsaved trial: every knob while playing, sixteen copies at once, eight on each core, at the settings it starts with, 60 Part changes, CPU price, and recorded against the version before it, without a stop or a skipped frame (TESTING.md). Not tested: a saved project with it on a unit, a power cycle with it installed, an MKI and the unit steps of the full test procedure as one run."
+}

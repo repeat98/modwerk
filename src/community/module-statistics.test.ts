@@ -1,6 +1,6 @@
 import { MODULES } from '../catalog/modules'
 import { describe, expect, it } from 'vitest'
-import { compareModules, DEFAULT_MODULE_SORT, type ModuleStatistics } from './module-statistics'
+import { compactCount, compareModules, DEFAULT_MODULE_SORT, type ModuleStatistics } from './module-statistics'
 import { moduleReleasedAt } from '../catalog/module-releases'
 import { DIGI_MODS } from '../devices/digi-mods'
 import { COMMUNITY_MODULES } from './modules'
@@ -76,4 +76,8 @@ it('uses the exact published version’s release-note date on every machine', ()
  const current = MODULES.find(module => module.id === 'euclid')!
  const previous = { ...current, updatedAt: moduleReleasedAt(current.id,'0.1.3-experimental') }
  expect(compareModules(current,previous,DEFAULT_MODULE_SORT,null)).toBeLessThan(0)
+})
+it('shortens download counts from a thousand up, rounding down, in the reader\'s number style', () => {
+ expect([0, 950, 999, 1000, 1749, 1790, 12_345, 999_999, 1_250_000].map(count => compactCount(count, 'en'))).toEqual(['0', '950', '999', '1k', '1.7k', '1.7k', '12.3k', '999.9k', '1.2M'])
+ expect(compactCount(1790, 'de')).toBe('1,7k')
 })

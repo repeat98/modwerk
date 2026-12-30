@@ -1,5 +1,8 @@
 # Model:Cycles base source
 
+This base started with drumkilla’s Elekloader core-mc 0.3 on irpina’s hook bus.
+[Original files, contributors and Modwerk changes](../../../imports/ELEKLOADER.md#cores)
+
 Modwerk's base for Model:Cycles OS 1.13 is Modwerk's own source (GPL-2.0-or-later). `core/core.s` is the hook bus,
 the Digitakt II's `core.s` byte for byte (28 November 2026). `core-mc/` is the core's recipe (`mod.json`: the boot's two
 displaced calls, the cache invalidation and `core_boot_init`), the OS's own routines and data by name (`fw.s`, 25
@@ -36,7 +39,8 @@ handlers: the linker puts every subscriber of a hook in its table.
 
 The recipe checks that the base keeps every site, export, import, weak symbol, contribution, collection, requirement
 and conflict of the released `core-mc-0.3.elemod` (pinned in
-[`sdk/imports/elekloader-core-mc-v0.3.json`](../../../imports/elekloader-core-mc-v0.3.json)). To reproduce it, build with
+[`sdk/imports/elekloader-core-mc-v0.3.json`](../../../imports/elekloader-core-mc-v0.3.json)), as
+[`core-mc-0.3-contract.json`](core-mc-0.3-contract.json) records them with its section sizes. To reproduce it, build with
 the toolchain of `sdk/build/Dockerfile`, the kit-pinned Elekloader SDK and your local copy of the exact stock OS:
 
 ```sh

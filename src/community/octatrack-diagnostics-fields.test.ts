@@ -51,6 +51,13 @@ it('takes the piece size a sync sent its set in, beside a failed or kept sync on
     expect(() => validateDiagnostic({id: id(), event: other, phase: 'ready', frames})).toThrow()
 })
 
+it('accepts only known card write states after a device busy refusal', () => {
+  const event = { id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'device', result: 'rejected', refusal: 5, cardWrite: 'idle' }
+  expect(validateDiagnostic(event).cardWrite).toBe('idle')
+  for (const bad of [{ cardWrite: 'other' }, { cardWrite: true }, { refusal: 4 }, { result: 'unsafe' }, { error: 'transport' }, { event: 'kept' }])
+    expect(() => validateDiagnostic({ ...event, ...bad })).toThrow()
+})
+
 it('takes what kept an unsafe sync from beginning only beside that refusal, as one byte', () => {
   const event = {id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'device', result: 'unsafe', upload: {command: 'enter'}}
   for (const busy of [0, 0x31, 0xff]) expect(validateDiagnostic({...event, busy}).busy).toBe(busy)
@@ -103,7 +110,7 @@ describe('browser family and pre-link failures in opted-in reports', () => {
     expect(db.prepare('SELECT count(*) AS n FROM octatrack_diagnostic_events').get()).toEqual({ n: 0 })
   })
   it('keeps an earlier consent sharing, the newer fields included, and records its text with each report', async () => {
-    expect(version).toBe('2026-12-03.1')
+    expect(version).toBe('2026-12-11.1')
     const { db, call, token, consent, send } = await fixture(), earlier = '2026-10-15.1', changedAt = new Date(Date.now() - 86400000).toISOString()
     db.prepare('INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) VALUES(?,?,?,?)').run('member', 1, earlier, changedAt)
     db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run('member', 'old', earlier, JSON.stringify({ id: 'old', event: 'connected', phase: 'ready' }), changedAt)

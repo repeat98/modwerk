@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/sidechain.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_fx_sends",
+      "fn": "sidechain_fx_sends",
+      "order": 60
+    },
+    {
+      "event": "ev_project",
+      "fn": "sidechain_project",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "sidechain_draw",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "sidechain_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_enc",
+      "fn": "sidechain_enc",
+      "order": 40
+    },
+    {
+      "event": "ev_key",
+      "fn": "sidechain_key",
+      "order": 40
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_page_fns",
+      "order": 40,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sidechain_page_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_view_pages",
+      "order": 60,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sidechain_view",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:COMP page key, a later press (SC SHAPER page, core_view_pages)",
+    "ui:knobs A-H, B and D presses, arrows, YES, NO on the SC SHAPER page",
+    "ui:trig keys 1-13 and their LEDs on the SC SHAPER page",
+    "page:14",
+    "audio:voice routing (main-disable mask) and a sum into PRE"
+  ],
+  "storage": [
+    {
+      "sym": "sidechain_cfg",
+      "scope": "project",
+      "bits": 29
+    },
+    {
+      "sym": "sidechain_shp",
+      "scope": "project",
+      "bits": 28
+    }
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x401e146c",
+          "len": 4,
+          "stockSha256": "a302c4ab5cdf5f46976382c01726fa51387ca6bcc1b3a36d20212bd0b6fa454b",
+          "op": "ptr",
+          "target": "sidechain_leds"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.1-experimental",
+ "hardware": true,
+ "model": "MKI",
+ "capturedOn": "2026-12-28",
+ "capturedBy": "Hteah",
+ "method": "hardware",
+ "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+ "baseIdentity": "9c07f49a84d45532b4cbc41a0f439c06cded95cccee8b31fa9aba7c0f8369e6e",
+ "packageSha256": "b8c4ec691e6ce5fbe63a35724109bc613c324bb2f70d70e58e4203a26365fbd0",
+ "sourceRevision": "f15885d61b6bb492b5353e7e536a48575f171eb7",
+ "sourceDirty": false,
+ "setup": "Hteah's Octatrack MKI, OS 1.40C, RAM-booted on development twin 9c07f49a of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a timed RAM trial of package b8c4ec69, the shipped 0.1.1 package; the trial rolled back. Pattern A04, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "T1",
+  "FUNC+DOWN (to QUICK MUTE)",
+  "capture track-trig-mode-list.png",
+  "release FUNC",
+  "capture track-trig-mode-t1-quick-mute.png",
+  "T2 (set to SLOTS before)",
+  "capture track-trig-mode-t2-slots.png",
+  "T1",
+  "capture track-trig-mode-t1-again.png"
+ ],
+ "images": [
+  {
+   "path": "track-trig-mode-list.png",
+   "sha256": "bf2e15ee01db0b4a2909e3423179000696f95b3e39652c5c8d324f071eb0b45a",
+   "scale": 2,
+   "page": "Trig mode list (FUNC + DOWN)",
+   "state": "Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick, QUICK MUTE here, stays with that track."
+  },
+  {
+   "path": "track-trig-mode-t1-quick-mute.png",
+   "sha256": "8492cc60fb457339e7d9c772e804a430fb95ec02b0826920893601cf56f58fc1",
+   "scale": 2,
+   "page": "Pattern screen, track 1",
+   "state": "Track 1 set to QUICK MUTE: the trig keys mute and unmute tracks."
+  },
+  {
+   "path": "track-trig-mode-t2-slots.png",
+   "sha256": "9c792f12fa0de41c9ed5343ce064cdeb7f1c2b837539b389bdeb790362081851",
+   "scale": 2,
+   "page": "Pattern screen, track 2",
+   "state": "Select track 2: its own mode, SLOTS, comes back."
+  },
+  {
+   "path": "track-trig-mode-t1-again.png",
+   "sha256": "8492cc60fb457339e7d9c772e804a430fb95ec02b0826920893601cf56f58fc1",
+   "scale": 2,
+   "page": "Pattern screen, track 1",
+   "state": "Back on track 1, QUICK MUTE again: since 0.1.1 every track keeps any of the six modes."
+  }
+ ]
+}

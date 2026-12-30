@@ -1,0 +1,1 @@
+Developer tools: `npm run device:price` can put a slot back to NONE after a reading. The FX chooser's first row, NONE, was refused as "No 0 in the FX2 chooser", which ended the run before it was written.

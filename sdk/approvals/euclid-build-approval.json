@@ -1,17 +1,15 @@
 {
   "kind": "owner-approved-update",
   "id": "euclid",
-  "version": "0.1.5-experimental",
-  "sourceSha256": "ff35c2418497641bbf4647cc8ed50adc1e6a31d2269e0133ecb5e5701af4c964",
+  "version": "0.1.7-experimental",
+  "sourceSha256": "3d5249e0c89fe86f4285cff2f5a078714241b3627ab997aa0ae3a75aca1935d7",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-11-18",
+  "approvedOn": "2026-12-22",
   "waived": [
     "current-build-hardware",
     "chip-worst-case-cycles",
-    "complete-memory-bounds",
-    "release-documentation"
+    "complete-memory-bounds"
   ],
-  "ownerStatement": "Fix #1690 through the full issue-fix flow",
-  "reason": "Owner-requested fix of #1690 (the AMP gain left mixing the dry signal into every filter type after TYPE passed AMP): one DSP instruction clears AMP's weight in the filter path. Reproduced and verified bit-exactly in the vendored DSP56300 interpreter (LP, one AMP block, LP against LP throughout: a -6.2 dB dry leak before, identical output after). Released after software checks, without new hardware, chip-cycle or complete memory measurements, and retaining the 0.1.3 UI captures, which this change does not touch. This binds only this exact version and native source; hardware remains untested.",
-  "retainedUiVersion": "0.1.3-experimental"
+  "ownerStatement": "Approved by repeat98 in chat on 22 Dec 2026 (\"Approve all three\"), answering: \"Do you approve releasing Euclid 0.1.7, Mini Verb 0.3.0 and Tape Echo 0.2.0 as tested, with the gaps listed above?\"",
+  "reason": "0.1.7 makes Euclid's ColdFire frame hook cheaper; its DSP program is unchanged. Owner's MKII, development twin 3351c9f0 of base 0.8.10, 22 Dec 2026, release package cf20f4fb: 8 of 8 tracks admitted, 12 of 12 Part switches, soak without a fault, 5.7 % of a frame in use against 6.5 % for 0.1.6 in the same scene. Gaps named to the owner before approval: no listening, no pattern changes during the 60 s soak (shortened from 120 s by the owner), no power cycle, no recall of saved Parts and projects, no MKI, and not the full test procedure."
 }

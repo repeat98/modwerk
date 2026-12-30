@@ -55,12 +55,12 @@ it.each(USB_AUDIO_LAYOUTS)('migrates $id from a version 4 backup identically ove
   expect((await prepare(usbAudio, installed(seed))).changes).toEqual([])
 })
 
-it('switches between saved presets and restores the exact previous bytes with Undo', async () => {
+it('switches between saved presets without returning an inverse package', async () => {
   const previous = usbAudioPreset('outbox')
   const original = (await prepare(previous)).changes[0].data
   const current = installed(readSeed(original))
   const next = await prepare(usbAudioPreset('computer'), current)
-  expect(next.changes[0].undo).toEqual(original)
+  expect(next.changes[0]).not.toHaveProperty('undo')
   expect(readSeed(next.changes[0].data)).not.toEqual(readSeed(original))
   // A backup without a USB settings block used the original 20-channel profile.
   expect((await prepare(undefined, current)).changes[0].data).toEqual(canonical)

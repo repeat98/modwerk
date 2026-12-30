@@ -11,8 +11,10 @@ this file is the reference.
 
 ## Set up
 
-- Python 3 with `mido` and `python-rtmidi` (the link), and `numpy`, `soundfile`, `sounddevice` for cases with sound
-  (`rytm_audio.py` loads only for those). A virtual environment outside the repository is fine.
+- Python 3.12 or newer with `mido` and `python-rtmidi` (the link), and `numpy`, `soundfile`, `sounddevice` for cases with sound
+  (`rytm_audio.py` loads only for those). A virtual environment outside the repository is fine; point `MODWERK_PYTHON` at
+  its `python`, because `npm run test:procedure` runs the link with the first Python 3.12+ it finds (`scripts/python.mjs`) and skips
+  an older one, and its unit steps then fail with `No module named 'mido'`.
 - rytm-emu from `npm run upstream:tools`, built once with `cargo build --release` in its checkout: `dtboot` is the
   binary (`--emu` or `RYTM_EMU`).
 - A test image: a development base (`npm run machine:base -- analog-rytm-mkii --stock STOCK.syx --dev --out DIR`,
@@ -130,6 +132,11 @@ a pass. A case with no `expect` passes when every request was answered, marked `
 - A comparison with stock needs numbers measured on a link image without the module (the same core and storage
   layout), RAM-booted in the same session with the same case; an ordering alone often passes on stock too.
 - Find a gesture on the emulator first and look at the screen it gives.
+- Stock remembers where you were. Coming from another page, a page key reopens the page it showed last, a mod's
+  page behind it included, and a list opens on the row it was left on. Reach a mod's page from a known page (press
+  another page key first, and end the case back on the key's first page), count presses for the set under test
+  (with LFO RND, the LFO key steps LFO, LFO RND, then a mod's page), and pick a list row from its top (`UP x40`,
+  then `DOWN`). Otherwise a case passes once and fails on the second run (seen on a unit).
 - Have the cases reviewed independently (the cases, the module's README and code, and this file; not your
   conclusions) before the unit run. Reviews found real faults each time: a STOP racing the last trig, a count the
   take could not reach, a header claiming a path the case never exercised.
@@ -216,7 +223,8 @@ case can run again. Hold the pad and turn to lock: a scene's first nudge moves t
 a macro's starts at depth 0 and shows signed. Then `release BD`, `key SCNE` (edit off), `key SCNE` (mode off). In
 GRID RECORDING, holding a trig and nudging locks the shown value first, the second nudge moves it; a re-held trig shows
 no locked values until a knob turns; `key T1` takes the lock trig and its locks off. A value overlay stays about
-2.3 s, so a case that turns knob after knob waits 3 s after each screen.
+2.3 s, so a case that turns knob after knob waits 3 s after each screen. Two `key AMP` back to back landed on COMP, not
+on a module page behind it; `wait 500` between the keys worked (rytm-emu and a MKII, 5 December 2026).
 
 ## Rules on the unit
 
@@ -228,6 +236,20 @@ no locked values until a knob turns; `key T1` takes the lock trig and its locks 
   project and never write to the +Drive.
 - `a person is at the unit` or `not armed` stops the run. Do not retry: tell the developer and wait. If it stopped
   inside a case that plays, the sequencer is still running: the case's header says what to put back.
+
+## Soak
+
+The runner has no soak yet (test procedure step 8). Until it does, a soak is a script of your own on the link,
+kept outside the repository: play a pattern with the module working on several tracks and its values changing,
+read `ident` and the audio load (`load`, tenths of a percent) every 20 s, and run the module's main action and its
+undo every 2 minutes while it plays, comparing the bytes it writes and puts back. Read memory in blocks of at most
+128 bytes (`mem: out of range` above that). At the end compare the base's diagnostics log with its start, and stop
+the sequencer. Leave the pages and lists as the cases expect them ([Writing cases](#writing-cases)).
+
+First record, TURING 0.1.0-experimental beside eight sequencing modules on an MKII, OS 1.74 (image TM02, run by the
+rig, 30 December 2026): 20 minutes, 58 readings with no link error, audio load 46.6 % mean and 46.7 % at most,
+window peak 56.2 % at most, 10 bakes and 10 undos with the locks back exactly, no new diagnostics incident
+([its TESTING.md](../../analog-rytm-mkii/modules/turing/TESTING.md), #3298).
 
 ## What a pass does not show
 

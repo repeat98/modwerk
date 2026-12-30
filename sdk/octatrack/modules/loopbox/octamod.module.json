@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 2,
+  "id": "loopbox",
+  "key": "LOOPBOX",
+  "name": "Loopbox",
+  "version": "0.1.2-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LOOP",
+    "family": "Looper",
+    "summary": "Automatic micro-loops on FX2: overlapping loops at different speeds, slices replayed in a new order, or loops gliding in pitch, all at the project's tempo.",
+    "overview": "Loopbox keeps the last third of a second of the track. On a note grid at the project's tempo, ACT decides when a slice loops; a loop plays the latest audio with three read heads on one window. LAYER stacks heads at different speeds, DUB records the live track into the loop as it plays, sound-on-sound, SLIDE glides two overlapping loops in pitch. MIX blends it with the track, TAIL lets a loop ring on after it ends.",
+    "highlights": [
+      "Three types, four variations each: LAYER, DUB and SLIDE",
+      "Loops on a note grid from 1/64 to 1/2 at the project's tempo",
+      "Each read head fades by its own position, so loops at any speed are click-free",
+      "DIRT, WIDE ping-pong, RAND and a degrading TAIL on the setup page"
+    ],
+    "usage": [
+      "Select a track, press FUNC + FX2 and choose LOOPBOX at the end of the list.",
+      "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try SLIDE, and DUB at TIME 1/2 and RPT 1, where each loop gets eight passes to build."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 2,
+      "count": 6,
+      "doc": "Slice length at the tempo, 1/64 to 1/2; loops start on it and last it, in chunks of 179 ms at most.",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ]
+    },
+    {
+      "name": "ACT",
+      "default": 64,
+      "count": 128,
+      "doc": "The share of slices that loop: 0 none, 127 about 70 %.",
+      "labels": null
+    },
+    {
+      "name": "SHAP",
+      "default": 32,
+      "count": 128,
+      "doc": "The loops' fades: 1/64 of a loop at 0, rising evenly to a full swell.",
+      "labels": null
+    },
+    {
+      "name": "RPT",
+      "default": 1,
+      "count": 8,
+      "doc": "How many times a loop cycles in a chunk: 1 the whole chunk once, 8 an eighth of it eight times.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "How far a loop takes over: 96 replaces the track at the loop's peak; 127 the loops alone.",
+      "labels": null
+    },
+    {
+      "name": "TAIL",
+      "default": 64,
+      "count": 128,
+      "doc": "After a loop its heads loop on and fade: 0 a short release (about 50 ms), 127 about 3 s; a loop that starts over a tail picks up from there.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 3,
+      "doc": "LAYER stacks heads at different speeds, DUB records the track into the loop as it plays, SLIDE glides the pitch.",
+      "labels": [
+        "LAYER",
+        "DUB",
+        "SLIDE"
+      ]
+    },
+    {
+      "name": "DIRT",
+      "default": 0,
+      "count": 128,
+      "doc": "Grit on the loops: sample-rate reduction, harder crush and clipping drive; 0 clean.",
+      "labels": null
+    },
+    {
+      "name": "VAR",
+      "default": 0,
+      "count": 4,
+      "doc": "Variation A-D: octaves, fifths, reversed or random layers; 4 or 8 slices, reversed or ratcheted; up, down, apart or random glides.",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "name": "WIDE",
+      "default": 0,
+      "count": 128,
+      "doc": "Ping-pong: loops alternate left and right this far; with RAND anywhere in it.",
+      "labels": null
+    },
+    {
+      "name": "RAND",
+      "default": 0,
+      "count": 128,
+      "doc": "Chaos: random loop counts, speeds, glide targets and places; 0 as set.",
+      "labels": null
+    },
+    {
+      "name": "DGRD",
+      "default": 0,
+      "count": 128,
+      "doc": "Degrade: a tail grows dirtier as it fades; 0 a clean fade.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "0.1.2 ran on the Modwerk owner's MKII on 28 December 2026: every knob turned while playing, then one on every track's FX2 at the settings it starts with, with a FILTER on every FX1 and again beside Sidechain Compressor (that count needs base 0.8.13). Nobody has listened to it on a unit yet, and no saved project was opened with it. The test procedure ran on 0.1.1, and on the author's cheaper engine this version starts from (pull request 2747, package b3abea7a), both on the author's MKII.",
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+      "Mono capture: the loops replay the track's mono sum; WIDE spreads LAYER's and SLIDE's extra loops left and right.",
+      "Loops follow the project's tempo, not yet the pattern's steps, track speed or swing; the owner agreed on issue #2491 that free-running tempo slices are fine until the base has a step clock for effects.",
+      "After a second of silent input no loop starts; after four seconds any loop or tail stops. The watch listens to the mono sum the ring records, so a source exactly out of phase between L and R counts as silence.",
+      "It prefers effect id 10, as Fuzzbox, Glitchbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.",
+      "Up to 257 executed instructions a sample with trig splits (SPRING REV 314, DJ EQ 331). The cycle model gives 388 cycles a sample at worst (0.1.1: 649). On the owner's MKII each further copy took about 220 to 240 cycles at the two settings read."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-26",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1533 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Assembled engine.asm: 1,533 program words on each DSP core it runs on; 132 words of state per instance in its own r7 block (init clears them); it writes all 15,870 words, +0..+15869 of the FX2 slot's 16K Y delay buffer and claims 15,870, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data in the last package (the effect's descriptor and menu, unchanged), no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "257 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 256.9 executed instructions a sample, a climbed pattern of jumping knobs with a trig split at 13; unsplit 207.4 to 219.2; the per-sample loops alone 157. Against SPRING REV 314.19 (0.82x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles; the cycle model's dearest block is 387.8 cycles a sample with a trig split, 308.4 without. On the owner's MKII each further copy took about 220 to 240 cycles a sample at the two settings read.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.7 % before, 64.7 % at rest, 64.2 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting in dsp_host; on the owner's MKII (development twin 2db94123 of base 0.8.13, 28 December 2026) the frame-interrupt price on D01, Part 1, eight tracks playing samples, and on twin bb1b300c eight copies at once, four on each core (TESTING.md).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve on the test pattern, noisy there, read first 1.4 and each 0.2, admitted on the empty and the medium pattern.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "256.9 executed instructions a sample worst case (0.82 of SPRING REV's 314.19, 0.78 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample, a stage at a time over the block. Four a core is 1,028 of 3,120. On the owner's MKII each further copy took about 220 to 240 cycles a sample at the two settings read.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "1,533 program words once a core, 132 state words and the FX2 slot's own delay buffer per instance (15,870 words, which every stock reverb or delay on that slot would also take), 1,196 bytes of ColdFire code and data.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.1.2: The same sound as 0.1.1 while TYPE, TIME and RPT stay where they are; turned to DUB in the middle of a loop, DUB records once the old loop's other heads are silent (within about 43 ms). In the DSP emulator 42 instances, four a core, equal the model bit for bit (every TYPE and VAR, moving knobs, every trig split, both cores, state from two seeds), and 21 equal 0.1.1's engine where the sound was kept. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.2 played every knob end to end, four copies on each core at once with a FILTER on every FX1 at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. Before it: On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 5d3bf7c3 (DUB in place of SHUFL) passed steps 1-11 (beside every other module, both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand DUB and a TYPE change mid-loop); the author kept 5d3bf7c3 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR, including DUB's write back; perf:audit worst 360.1 instructions a sample.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put Loopbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. At the defaults it is LAYER A at 1/16, looping about half the slices.",
+          "Turn ACT and MIX to 127 to hear only the loops, then hold FUNC and press FX2 and step TYPE through LAYER, DUB and SLIDE, and VAR through A to D.",
+          "Set TIME to 1/4 and RPT to 1 for longer phrases, raise TAIL to let each loop ring on, and WIDE to spread LAYER's and SLIDE's loops left and right.",
+          "Turn MIX back to 64 to blend the loops with the track again, or to 0 to hear the track alone."
+        ]
+      },
+      "screenshots": [
+        "media/ot-location.png",
+        "media/ot-controls.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original design inspired by micro-loop effects in general, starting from the author's own Glitchbox engine; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/ot-location.png",
+      "captureType": "hardware",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to LOOPBOX and press YES; TYPE picks layered, overdubbed or gliding loops.",
+      "alt": "FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled LAYER, DIRT, VAR, WIDE, RAND and DGRD.",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Press FX2 on a drum loop and turn ACT and MIX to 127 to hear only the loops.",
+      "alt": "FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4"
+      }
+    }
+  ],
+  "access": {
+    "location": "FX2 SETUP page of any audio track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to LOOPBOX and press YES.",
+      "Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press FX2 again for TYPE (A), DIRT (B), VAR (C), WIDE (D), RAND (E) and DGRD (F)."
+    ],
+    "screenshots": [
+      "media/ot-location.png",
+      "media/ot-controls.png"
+    ]
+  }
+}

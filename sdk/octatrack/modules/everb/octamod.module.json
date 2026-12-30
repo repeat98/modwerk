@@ -3,7 +3,7 @@
   "id": "everb",
   "key": "EVERB",
   "name": "E-Verb",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "effects",
   "author": {
     "github": "user1303836",
@@ -120,12 +120,12 @@
     "location": "FX2",
     "conflicts": [],
     "limitations": [
-      "0.1.1 and 0.1.2 have not run on hardware. 0.1.1 changed only FUNC + turn on SIZE, DCY, ABSB and SPD (four descriptor bytes); 0.1.2 shortens the DSP ring to 15,870 words and caps the pre-delay at 227 ms from PRE 124 (issue #696), measured on the DSP emulator. The owner's MKII report (working sound, two distinct simultaneous T1/T5 instances, Part/project save and reload, physical reboot) is for 0.1.0 on EVRB01T01. MKI, maximum-load silicon timing and broader hardware modulation/recovery tests remain unverified.",
-      "FX2 only: the effect needs the 16K-word delay buffer the OS gives FX2 instances. It uses the first 15,870 words and leaves the last 514 (+$3DFE..+$3FFF) to Sidechain Compressor's cross-core key window on T3 and T7 (issue #696).",
+      "0.1.3 is a faster DSP engine whose output equals 0.1.2's sample for sample in the DSP emulator. It ran on the owner's MKII on 28 December 2026: every knob turned while playing, and all eight FX2 slots at once at the settings it starts with, with FILTER on every FX1. Nobody has listened to it there; a saved project and a power cycle are open. 0.1.1 changed only FUNC + turn on SIZE, DCY, ABSB and SPD (four descriptor bytes); 0.1.2 shortens the DSP ring to 15,870 words and caps the pre-delay at 227 ms from PRE 124 (issue #696), measured on the DSP emulator. The owner's MKII report (working sound, two distinct simultaneous T1/T5 instances, Part/project save and reload, physical reboot) is for 0.1.0 on EVRB01T01. MKI, maximum-load silicon timing and broader hardware modulation/recovery tests remain unverified.",
+      "FX2 only: the effect needs the 16K-word delay buffer the OS gives FX2 instances. It uses the first 15,870 words and leaves the last 514 (+$3DFE..+$3FFF) to Sidechain Compressor's cross-core key window on T3 and T7 (issue #696). With Sidechain Compressor installed, 0.1.3 needs base 0.8.13 for all eight tracks.",
       "Projects saved with 0.1.1 store the same knob values and should sound the same unless PRE is 124 or higher; those settings now play 227 ms (they gave 230 to 250 ms). Reloading a 0.1.1 project into 0.1.2 is not tested.",
-      "With stock DSP code built in, E-Verb's 1,602 words take the space of two FX2-only stock reverbs. On its own it gives up SPRING REV and DARK REV: they leave the FX2 chooser, and a saved project that uses either on FX2 plays that slot dry. PLATE REV and every other stock effect stay. Other modules in the same build can change the choice.",
+      "With stock DSP code built in, E-Verb's 1,593 words take the space of two FX2-only stock reverbs. On its own it gives up SPRING REV and DARK REV: they leave the FX2 chooser, and a saved project that uses either on FX2 plays that slot dry. PLATE REV and every other stock effect stay. Other modules in the same build can change the choice.",
       "The SETUP page (TILT, PRE, REV, EDCY, ESIZ) is not lockable: the OS keeps parameter locks, LFO, scene and CC targets for the six main-page knobs of an FX slot only.",
-      "Dearer than any stock effect: up to 376 executed instructions per sample without trig splits (SPRING REV 258, DJ EQ 293) and 382 with them (SPRING REV 314, DJ EQ 331). Four per core fit the static budget; real-chip headroom beside heavy FX1 effects is not measured.",
+      "Cost: up to 242 executed instructions per sample without trig splits (SPRING REV 258, DJ EQ 293) and 250 with them (SPRING REV 314, DJ EQ 331). Four per core ran on an MKII beside FILTER on every FX1, at the settings E-Verb starts with; headroom beside heavy FX1 effects is not measured.",
       "A sustained full-scale tone on a room resonance can clip at high MIX, and TILT far right or a sustaining DCY can clip the wet at the tank rate; DCY above about 106 sustains and saturates by design.",
       "No tempo sync: as on the hardware and the stock reverbs, SPD is in Hz and PRE in milliseconds."
     ],
@@ -135,20 +135,20 @@
     "recorded": "2026-10-09",
     "storage": {
       "label": "DSP program / buffer",
-      "display": "1,602 words / 15,870-word ring",
+      "display": "1,593 words / 15,870-word ring",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "1,602 assembled program words on each DSP core, placed in the space of SPRING REV and DARK REV with 435 words to spare before PLATE REV's helper; a 132-word X state block per instance; the first 15,870 of the 16,384 Y words the OS already allocates to every FX2 instance.",
+      "conditions": "1,593 assembled program words on each DSP core, placed in the space of SPRING REV and DARK REV with 444 words to spare before PLATE REV's helper; a 132-word X state block per instance; the first 15,870 of the 16,384 Y words the OS already allocates to every FX2 instance.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "382 instructions/sample per instance",
+      "display": "250 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same cases: worst case at the dearest settings with a trig split, 381.7 (375.8 unsplit). Static loop count 468 cycles/sample. Executed instructions, not chip cycles.",
+      "conditions": "benchmark_stock_dsp.py's method (one instance per core, 16-sample blocks, null stub subtracted) with the stock effects run through the same cases: worst case at the dearest settings with a trig split, 250.1 (241.6 unsplit). Static loop count 311 cycles/sample. Executed instructions, not chip cycles.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -160,15 +160,15 @@
         "source": "TESTING.md"
       },
       "dsp": {
-        "level": "high",
+        "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "381.7 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases; the full-call software bound for four per core is 47,680 of 49,920 modeled cycles per 16-frame block. Chip timing is unmeasured.",
+        "rationale": "250.1 executed instructions/sample worst case with trig splits, against 314.2 for SPRING REV and 330.9 for DJ EQ (the dearest stock effect) under the same cases; the full-call software bound for four per core is 33,184 of 49,920 modeled cycles per 16-frame block. Chip timing at the dearest settings is unmeasured.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "1,602 program words per core in two given-up stock reverbs' space, a 132-word X block per instance, and 15,870 words of the 16K-word FX2 delay buffer every reverb already gets.",
+        "rationale": "1,593 program words per core in two given-up stock reverbs' space, a 132-word X block per instance, and 15,870 words of the 16K-word FX2 delay buffer every reverb already gets.",
         "source": "TESTING.md"
       }
     },
@@ -177,22 +177,22 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-18",
-      "conditions": "MKII, the owner's project Tresor Prep bank A pattern A01 Part 1 playing at 138 BPM (four-on-the-floor kick on T1, sample tracks sounding on T2, T5 and T6); FX1/FX2 before the module: T1 FILTER/NONE, T2 FILTER/DELAY, T3-T4 CHORUS/NONE, T5-T8 FILTER/DELAY; the effect measured on T1 FX2 in place of NONE; base development twin d3d71297 of base 0.7.8 (main 02dfa20ca); 8 s per reading. Frame interrupt 41 % before, 41 % installed and used nowhere, 41 % on T1 FX2; CPU meter 60.8 % before, 60.6 % at rest, 61.2 % in use.",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.5 % before, 64.4 % at rest, 64.7 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 stops E-Verb's delay ring at 15,870 words (modulus $3dfd), so on T3 and T7 it no longer writes or reads Sidechain Compressor's cross-core key window in the last 514 words of the FX2 buffer (issue #696). The 499 words come off the top of the pre-delay: PRE 124 to 127 now all give 227 ms. A new verify.py gate fails 0.1.1 (514 of 514 window words written on both cores) and passes 0.1.2 (none written or read; the frame loop reaches +$3DFD). Every tested setting with PRE at 123 or below renders bit-identically to 0.1.1, and the 27 earlier gates print 0.1.1's output except the placement lines (1,602 words) and PRE 127's onset. The matched benchmark reproduces 0.1.1's figures, a 2 s stress run with eight instances has no hang, stray write or clobber, the captures are byte-identical and FUNC stops pass on the 0.1.2 image. TESTING.md records where the zipper and DPTH-lock gates, unchanged, would also flag 0.1.1 at other alignments or seeds. Hardware evidence is the owner's MKII audition of 0.1.0 (EVRB01T01); 0.1.1 and 0.1.2 have not run on hardware.",
-    "hardwareStatus": "historical",
-    "evidenceRevision": "1ba324004b56b0a051b8f01d06c41f39bb08626b",
+    "summary": "0.1.3 is a faster DSP engine for the same sound: worst case 250 executed instructions/sample instead of 382, and 302 cycles/sample in the chip model. In the DSP emulator every compared render equals 0.1.2's sample for sample: 1,131 copies at random, extreme and moving settings with trig splits, the 40 settings of the identity gate, and six digests that verify.py now keeps. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.3 played every knob end to end, four copies on each core at once with a FILTER on every FX1 at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. 0.1.2 stops E-Verb's delay ring at 15,870 words (modulus $3dfd), so on T3 and T7 it no longer writes or reads Sidechain Compressor's cross-core key window in the last 514 words of the FX2 buffer (issue #696). The 499 words come off the top of the pre-delay: PRE 124 to 127 now all give 227 ms. A new verify.py gate fails 0.1.1 (514 of 514 window words written on both cores) and passes 0.1.2 (none written or read; the frame loop reaches +$3DFD). Every tested setting with PRE at 123 or below renders bit-identically to 0.1.1, and the 27 earlier gates print 0.1.1's output except the placement lines (1,602 words) and PRE 127's onset. The matched benchmark reproduces 0.1.1's figures, a 2 s stress run with eight instances has no hang, stray write or clobber, the captures are byte-identical and FUNC stops pass on the 0.1.2 image. TESTING.md records where the zipper and DPTH-lock gates, unchanged, would also flag 0.1.1 at other alignments or seeds. The only listening on hardware is the owner's MKII audition of 0.1.0 (EVRB01T01); the processor price is 0.1.3's.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
-      "verify.py: source and init rules, static cycles, native placement, exact dry, reverb laws, idle, eight-instance isolation (-guard -dirty), garbage start, zipper census, trig splits, REV switching, DPTH locks, EDCY latch, FUNC editor words in the built descriptor, Sidechain Compressor's key window on T3 and T7 never written or read",
+      "verify.py: source and init rules, static cycles, native placement, exact dry, reverb laws, idle, eight-instance isolation (-guard -dirty), garbage start, zipper census, trig splits, REV switching, DPTH locks, EDCY latch, FUNC editor words in the built descriptor, Sidechain Compressor's key window on T3 and T7 never written or read, the output of 0.1.2 sample for sample",
       "func_stops.py: FUNC + turn on all six main-page knobs in ot_emu stops at 0, 64 and 127; once a FUNC turn has settled, a plain turn still moves one step per detent",
-      "evidence/performance.json: perf:audit (static, stock benchmark under matched cases; stress 32 s on 0.1.0, 2 s on 0.1.2)",
-      "npm run fx:audit at the dearest settings, the defaults and each modulation mode",
-      "Hardware: 0.1.1 and 0.1.2 not run; owner-reported MKII functional audition of 0.1.0 on EVRB01T01, detailed coverage in evidence/owner-hardware.md."
+      "evidence/performance.json: perf:audit (static, stock benchmark under matched cases; stress 32 s on 0.1.0, 2 s on 0.1.2 and 0.1.3)",
+      "npm run fx:audit at the dearest settings, the defaults and each modulation mode (0.1.0; not run again)",
+      "Hardware: 0.1.3 ran on a unit as an unsaved trial on 28 December 2026 (TESTING.md); 0.1.2 has a processor price only; owner-reported MKII functional audition of 0.1.0 on EVRB01T01, detailed coverage in evidence/owner-hardware.md."
     ],
     "documentation": {
       "tutorial": {
@@ -219,87 +219,87 @@
   "media": [
     {
       "path": "media/ot-setup.png",
-      "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb at the end of the effect list and press YES. The SETUP page then shows TILT, PRE and REV above EDCY and ESIZ.",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb and press YES.",
       "alt": "FX2 SETUP with E-Verb highlighted at the end of the effect list; knobs TILT, PRE and REV above EDCY and ESIZ.",
-      "credit": "user1303836 (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 SETUP",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-main.png",
-      "captureType": "emulator",
-      "caption": "The FX2 main page at the defaults: SIZE, DCY and ABSB on encoders A-C, DPTH, SPD and MIX on D-F. All six take locks, LFOs and scenes.",
+      "captureType": "hardware",
+      "caption": "Press FX2: SIZE sets the size of the space and DCY how long the tail lasts.",
       "alt": "FX2 main page of E-Verb with SIZE, DCY and ABSB above DPTH, SPD and MIX, all at their defaults.",
-      "credit": "user1303836 (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-mix.png",
-      "captureType": "emulator",
-      "caption": "Press FX2 for the main page and turn encoder F (MIX) to 100: mostly reverb. MIX 0 is the exact dry signal.",
+      "captureType": "hardware",
+      "caption": "Turn MIX (encoder F) to 100 for mostly reverb. MIX 0 is the exact dry signal.",
       "alt": "FX2 main page with SIZE, DCY and ABSB above DPTH, SPD and MIX; MIX shows 100.",
-      "credit": "user1303836 (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-depth.png",
-      "captureType": "emulator",
-      "caption": "Turn encoder D (DPTH) right to +56: random grains with a rising octave shimmer. Left of 0 gives a chorus; 0 is no modulation. SPD on encoder E sets the pace.",
+      "captureType": "hardware",
+      "caption": "Turn DPTH right to +56 for a rising octave shimmer; left of 0 gives a chorus.",
       "alt": "FX2 main page with DPTH at +56 and MIX at 100.",
-      "credit": "user1303836 (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-reverse.png",
-      "captureType": "emulator",
-      "caption": "On the SETUP page (FUNC + FX2), encoder C turns REV ON: the pre-delay plays backwards, so hits swell in. PRE (encoder B) sets the window.",
+      "captureType": "hardware",
+      "caption": "In SETUP, turn REV ON so the pre-delay plays backwards and hits swell in.",
       "alt": "FX2 SETUP with E-Verb selected and REV showing ON.",
-      "credit": "user1303836 (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "6f2cdb56a8787456a8137c58f97df2a24df4173b68abc83cd7046d9015256020",
-        "setup": "Headless ot_emu; MKII panel; stopped transport; empty scratch card; 128×64 LCD at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {

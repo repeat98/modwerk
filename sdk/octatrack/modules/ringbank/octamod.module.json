@@ -3,7 +3,7 @@
   "id": "ringbank",
   "key": "RINGBANK",
   "name": "RINGBANK",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "effects",
   "source": {
     "repository": "https://github.com/sambanks/octabam",
@@ -21,9 +21,9 @@
     "label": "RINGBANK",
     "family": "Filter",
     "summary": "Experimental FX: four high-Q bandpass rings on every hit; PIT1–PIT4, DECY, MIX, and on SETUP GN, SCAL, LIM.",
-    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. Version 0.1.0-experimental: behaviour matched the octabam port on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress.",
+    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. 0.1.1 is the sound of 0.1.0 for less than half of its DSP time. It ran on an Octatrack MKII in all sixteen FX slots at once, at the settings it starts with; nobody has listened to it there yet. 0.1.0 matched the octabam port on MKII trials. Treat loud SCAL and FX2 id 0x20 as works-in-progress.",
     "highlights": [
-      "0.1.0-experimental: first Modwerk listing of the octabam ring bank",
+      "0.1.1-experimental: the same sound for less than half of the DSP time",
       "Four detunable bandpass peaks (PIT1–PIT4); DECY and LIM shape the bank",
       "Resonator: eight partials, chords, Colundi, TYPE bodies; RINGBANK: four peaks and GN/SCAL/LIM",
       "Hits and noise become tuned tails; pair with Resonator on another FX for harmony elsewhere"
@@ -134,27 +134,27 @@
     "effectId": 32
   },
   "resources": {
-    "recorded": "2026-11-29",
+    "recorded": "2026-12-26",
     "storage": {
       "label": "DSP program / state",
-      "display": "571 words / 132-word state",
+      "display": "321 words / 58-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "USB package with LIM subst; 132 state words in r7; 99-word P tables.",
+      "conditions": "321 assembled program words on each DSP core (222 code with LIM, 99 table); 58 words of the X block per instance; no buffer and no Y memory.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "431 instructions/sample per instance",
+      "display": "214 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "tools/build/cycle_count.py on substituted ringbank.asm; USB loader budgets 400 modeled cycles.",
+      "conditions": "Worst block in dsp_host with a trig split, SCAL, LIM and all GN at 127: 213.6 executed instructions/sample, 209.4 above the empty effect NONE. Chip model 282 cycles/sample there, 254 unsplit. An emulator figure, not a unit reading.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "One instance at dear knobs with LIM on; four per core at 431 static.",
+      "conditions": "One instance at the dearest knobs with LIM on, in the DSP emulator; eight per core in the stress render. On an MKII, eight copies of 0.1.1 on T1 to T4 and eight on T5 to T8, at the settings it starts with, peaked at 57 % and 68 % DSP load; full slots at the dearest knobs were not run there.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
@@ -164,118 +164,51 @@
       "dsp": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "431 static cycles/sample vs CHORUS 293 and SPRING REV 314 budget references.",
+        "rationale": "209.4 executed instructions/sample worst case with trig splits, against 293.1 for CHORUS and 314.2 for SPRING REV under the same cases. 0.1.0 needed about twice that.",
         "source": "evidence/performance.json"
       },
       "memory": {
-        "level": "moderate",
+        "level": "low",
         "basis": "source-estimate",
-        "rationale": "571-word DSP program per core plus 132-word state block per instance.",
+        "rationale": "321-word DSP program per core plus 58 state words per instance.",
         "source": "TESTING.md"
       }
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-29",
-      "conditions": "MKII, dev twin 46a4d71d; bank A A01 medium (6 tracks) / A02 empty, Part 1 stopped; base 46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007; 3 readings of 8 s a state. Frame interrupt 46.3 % before, 46.3 % installed and used nowhere, 46.4 % on T1 FX2; CPU meter 65.6 % before, 65.4 % at rest, 65.6 % in use.",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.4 % before, 64.5 % at rest, 64.7 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII dev twin: test:procedure steps 1-12 on package 8ee6b57e; matches octabam resonator by ear; Part reloads clean.",
+    "summary": "On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.1 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. In the DSP emulator it is 0.1.0 sample for sample, over moving knobs, trig splits, both cores and eight copies on one core. The older unit results in TESTING.md belong to 0.1.0: test:procedure steps 1-12 on package 8ee6b57e, MKII dev twin.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
-      "verify.py (standalone dsp_asm + peak_limiter_gate)",
+      "verify.py (standalone dsp_asm + peak_limiter_gate + identity.py against 0.1.0)",
       "peak_limiter_gate under dsp_host render",
-      "Modwerk USB try: 571 words, LIM subst (dsp_packages.subst)"
+      "Unit, 28 December 2026: load reading, eight on a core, sound against 0.1.0; saved projects and a power cycle are still to come"
     ],
-    "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "394bd85a453656d717303e49a47899cd91296068168f6e6b3d7a9e0a877510df",
-      "cycles": [
-        {
-          "processor": "dsp",
-          "worstCase": 431,
-          "maxConfiguration": 1724,
-          "maxInstances": 4,
-          "budget": 3120,
-          "unit": "cycles/sample",
-          "method": "static",
-          "conditions": {
-            "parameterExtremes": "cycle_count.py: main loop with LIM arm 431 cycles/sample.",
-            "parameterModulation": "verify.py scheduler paths only; no separate LFO sweep.",
-            "modeSwitching": "No modes; single proc path.",
-            "maxLoad": "Four FX2 inserts per core: 4 x 431 = 1724 of 3120 usable static cycles.",
-            "inputConditions": "Straight-line sample loop; forward branches declared in header."
-          },
-          "report": "evidence/performance.json"
-        }
+    "documentation": {
+      "tutorial": {
+        "title": "Ring a hit into four bands",
+        "steps": [
+          "On a playing audio track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
+          "Press FX2: spread PIT1–PIT4 on a drum or noise hit; raise DECY to let the bands sing longer.",
+          "Turn MIX down to taste, then FUNC+FX2 for GN1–GN4 and SCAL. Add LIM if the wet layer clips.",
+          "Pick NONE in FX SETUP or set MIX to 0 to go dry."
+        ]
+      },
+      "screenshots": [
+        "media/ot-setup-chooser.png",
+        "media/ot-controls.png"
       ],
-      "memory": {
-        "regions": [
-          {
-            "name": "DSP program with P tables",
-            "space": "dsp-p",
-            "words": 571,
-            "wordBits": 24,
-            "bytes": 1713,
-            "scope": "shared"
-          },
-          {
-            "name": "Instance state r7 $00..$83",
-            "space": "dsp-x",
-            "words": 132,
-            "wordBits": 24,
-            "bytes": 396,
-            "scope": "instance"
-          }
-        ],
-        "perInstanceBytes": 396,
-        "sharedBytes": 1713,
-        "maxInstances": 4,
-        "totalBytes": 3297,
-        "conditions": "571 P words per core from USB build report; 132-word r7 map in manifest.",
-        "report": "TESTING.md"
-      },
-      "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKII",
-        "testedOn": "2026-11-29",
-        "tester": "ilia-murzinov",
-        "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
-        "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
-        "summary": "MKII, dev twin 46a4d71d: test:procedure steps 1–10 (29 Nov) and by-hand 11–12 on kept package 8ee6b57e (30 Nov), including Part store/reload and power cycle.",
-        "limitations": [
-          "Emulator rehearsal not run (--no-emulator).",
-          "Steps 11–12 ran by hand after the automated pass, not inside test:procedure.",
-          "Informal MCP trial and earlier ear checks remain in TESTING.md.",
-          "fx:audit aliasing not measured."
-        ],
-        "report": "evidence/hardware.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Ring a hit into four bands",
-          "steps": [
-            "On a playing audio track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
-            "Press FX2: spread PIT1–PIT4 on a drum or noise hit; raise DECY to let the bands sing longer.",
-            "Turn MIX down to taste, then FUNC+FX2 for GN1–GN4 and SCAL. Add LIM if the wet layer clips.",
-            "Pick NONE in FX SETUP or set MIX to 0 to go dry."
-          ]
-        },
-        "screenshots": [
-          "media/ot-setup-chooser.png",
-          "media/ot-controls.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
+      "screenshotStyle": "black-and-white"
     }
   },
   "license": {
@@ -289,33 +222,33 @@
       "captureType": "hardware",
       "caption": "On a playing track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
       "alt": "FX2 SETUP with RINGBANK highlighted in the effect list.",
-      "credit": "Ilia Murzinov",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-        "setup": "MKII LCD over USB (png step), dev twin 46a4d71d, package 8ee6b57e, Part 1 T2 FX2, stopped transport, scale 2, 29 Nov 2026."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-controls.png",
       "captureType": "hardware",
-      "caption": "Press FX2 for the performance page: place four band pitches, set decay and wet mix.",
+      "caption": "Press FX2 and play a drum hit: PIT1 to PIT4 tune the four rings, DECY sets how long they sing.",
       "alt": "FX2 performance page with PIT1–PIT4, DECY and MIX.",
-      "credit": "Ilia Murzinov",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-        "setup": "FX2 performance page after RINGBANK on T2; same USB capture session."
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     }
   ],

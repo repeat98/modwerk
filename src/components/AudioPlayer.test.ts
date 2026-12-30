@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, createElement, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -163,5 +164,15 @@ describe('site audio playback', () => {
     expect(media.currentTime).toBe(6)
     await act(() => slider.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })))
     expect(media.paused).toBe(true)
+  })
+})
+
+describe('wave colours', () => {
+  it('keeps every --audio-wave opaque, so the played bars print at full strength', () => {
+    // WaveSurfer tints the drawn bars for the played part and keeps their alpha.
+    const values = ['audio-player.css', 'audio-preview.css', '../community/forum.css']
+      .flatMap(file => [...readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(/--audio-wave:\s*([^;]+);/g)].map(match => match[1]))
+    expect(values.length).toBeGreaterThan(2)
+    for (const value of values) expect(value).not.toMatch(/transparent|#(?:[0-9a-f]{4}|[0-9a-f]{8})\b/i)
   })
 })

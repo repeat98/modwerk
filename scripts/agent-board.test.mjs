@@ -107,16 +107,16 @@ describe('the board client', () => {
     expect((await compare([claimRow('hook', 'digitakt-ii/tables/4', 'ada')])).free).toHaveLength(1)
     expect((await compare([claimRow('hook', 'digitakt-ii/tables/5-6', 'ada')])).free).toHaveLength(1)
     expect((await compare([claimRow('hook', 'digitakt-ii/events/4-6', 'ada')])).free).toHaveLength(1)
-    expect(board.branchVerdict(await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'ada')]), { requireClaims: true })).toEqual({ ok: true, lines: ['✓ hook digitakt-ii/tables/4-5: yours (claim digitakt-ii/tables/4-6).'] })
+    expect(board.branchVerdict(await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'ada')]))).toEqual({ ok: true, lines: ['✓ hook digitakt-ii/tables/4-5: yours (claim digitakt-ii/tables/4-6).'] })
   })
-  it('fails an unclaimed item only in a pull request run, and someone else\'s claim always', () => {
+  it('fails only on someone else\'s numbered slot: an unclaimed item or another kind of claim is a note', () => {
     const free = { mine: [], others: [], unknown: [], free: [{ kind: 'module', key: 'octatrack/drummap', why: 'new module' }] }
-    expect(board.branchVerdict(free).ok).toBe(true)
-    const required = board.branchVerdict(free, { requireClaims: true })
-    expect(required.ok).toBe(false)
-    expect(required.lines[0]).toMatch(/^✗ module octatrack\/drummap .*unclaimed.*npm run pr:ready/)
-    expect(board.branchVerdict({ ...free, free: [], mine: free.free }, { requireClaims: true }).ok).toBe(true)
-    expect(board.branchVerdict({ ...free, free: [], others: [{ ...free.free[0], claim: claimRow('module', 'octatrack/drummap', 'bo') }] }).ok).toBe(false)
+    expect(board.branchVerdict(free)).toMatchObject({ ok: true, lines: [expect.stringMatching(/^· module octatrack\/drummap .*unclaimed/)] })
+    const held = (kind, key) => board.branchVerdict({ ...free, free: [], others: [{ kind, key, why: 'new', claim: claimRow(kind, key, 'bo') }] })
+    expect(held('module', 'octatrack/drummap')).toMatchObject({ ok: true, lines: [expect.stringMatching(/^· module octatrack\/drummap .*also claimed by @bo.*carry on/)] })
+    for (const kind of ['issue', 'dsp-region']) expect(held(kind, 'x').ok).toBe(true)
+    for (const kind of board.EXCLUSIVE) expect(held(kind, 'octatrack/37')).toMatchObject({ ok: false, lines: [expect.stringMatching(/^✗ .*claimed by @bo.*next free number/)] })
+    expect(board.EXCLUSIVE).toEqual(['hook', 'migration', 'machine-id', 'filter-id'])
   })
   it('treats an undeployed or failing board as unavailable, and a refusal as an answer', async () => {
     await expect(board.listClaims({}, { fetch: answer(404, { error: 'API route not found.' }) })).rejects.toBeInstanceOf(board.BoardUnavailable)
@@ -141,13 +141,20 @@ describe('the board client', () => {
     expect(board.unreachable(new TypeError('fetch failed', { cause: { code: 0, message: 'Request was cancelled.' } }), api, {}).message).toMatch(/^The board did not answer \(Request was cancelled\.\) at/)
     expect(board.unreachable(new Error('socket hang up'), api, {}).message).toMatch(/^The board did not answer \(socket hang up\) at board\.example\.test\./)
   })
-  it('gives the doctor a red line for an unclaimed new module or someone else\'s claim', () => {
+  it('gives the doctor a line that informs and is never red', () => {
     const { root } = repository({ 'README.md': '' })
     const line = (claims, login) => board.moduleClaimLine({ root, machine: 'octatrack', id: 'tape-echo', folder: 'sdk/octatrack/modules/tape-echo', claims, login })
-    expect(line([], 'ada')).toMatchObject({ state: 'fail', fix: 'npm run board -- claim module octatrack/tape-echo' })
-    expect(line([], null).fix).toMatch(/^npm run board -- login/)
+    expect(line([], 'ada')).toMatchObject({ state: 'info', detail: expect.stringMatching(/npm run board -- claim module octatrack\/tape-echo$/) })
+    expect(line([], null).detail).toContain('npm run board -- login, then')
     expect(line([claimRow('module', 'octatrack/tape-echo', 'ada')], 'ada').state).toBe('ok')
-    expect(line([claimRow('module', 'octatrack/tape-echo', 'bo')], 'ada')).toMatchObject({ state: 'fail', detail: expect.stringContaining('@bo') })
+    expect(line([claimRow('module', 'octatrack/tape-echo', 'bo')], 'ada')).toMatchObject({ state: 'info', detail: expect.stringMatching(/also claimed by @bo.*carry on/) })
+    // A maintainer finishing bo's pull request works under bo's claim on it; a claim on another pull request is someone else's.
+    const tied = { ...claimRow('module', 'octatrack/tape-echo', 'bo'), pullRequest: 7 }, pull = { number: 7, branch: 'tape', author: 'bo' }
+    const forPull = (claims, pullRequest) => board.moduleClaimLine({ root, machine: 'octatrack', id: 'tape-echo', folder: 'sdk/octatrack/modules/tape-echo', claims, login: 'ada', pullRequest })
+    expect(forPull([tied], pull)).toMatchObject({ state: 'ok', detail: expect.stringContaining('for this pull request') })
+    expect(forPull([tied], () => pull).state).toBe('ok')
+    expect(forPull([tied], { ...pull, number: 8 }).state).toBe('info')
+    expect(forPull([tied], () => null).state).toBe('info')
     expect(board.moduleClaimLine({ root, machine: 'octatrack', id: 'x', folder: 'x', claims: [], login: null, unavailable: 'down' }).state).toBe('info')
   })
   it('finds a module\'s author in the catalogue or its manifest, for a question nobody holds', () => {
@@ -235,12 +242,19 @@ describe('pr:ready and the board', () => {
     expect(taken).toEqual([{ kind: 'migration', key: '0084', branch: 'work' }, { kind: 'hook', key: 'octatrack/37', branch: 'work' }])
     expect(readiness({ board: result }).ok).toBe(true)
   })
-  it('stops on someone else\'s claim, and asks a signed-out developer to sign in', async () => {
+  it('stops only on someone else\'s numbered slot; another kind, a signed-out developer and a refused claim are notes', async () => {
     const held = await boardClaims('.', 'main', fake({ claims: [claimRow('hook', 'octatrack/37', 'bo')] }).module)
     expect(readiness({ board: held }).ok).toBe(false)
     expect(held.problems[0]).toMatch(/hook octatrack\/37 .* claimed by @bo/)
+    const moduleOnly = { ...fake({ claims: [claimRow('module', 'octatrack/echo', 'bo')] }).module, neededClaims: () => [{ kind: 'module', key: 'octatrack/echo', why: 'new module folder' }] }
+    const neighbour = await boardClaims('.', 'main', moduleOnly)
+    expect(readiness({ board: neighbour }).ok).toBe(true)
+    expect(neighbour.notes[0]).toMatch(/module octatrack\/echo .* also claimed by @bo.*carry on/)
     const signedOut = await boardClaims('.', 'main', fake({ login: null }).module)
-    expect(signedOut.problems[0]).toContain('npm run board -- login')
+    expect(readiness({ board: signedOut }).ok).toBe(true)
+    expect(signedOut.notes[0]).toContain('npm run board -- login')
+    const refused = await boardClaims('.', 'main', { ...fake().module, claim: async () => { throw new board.BoardError('You hold 10 claims already.', 429) } })
+    expect(readiness({ board: refused })).toMatchObject({ ok: true, notes: expect.arrayContaining([expect.stringContaining('You hold 10 claims already.')]) })
   })
   it('lets a maintainer finish the claim holder\'s pull request, and still stops on a claim tied to another', async () => {
     const pull = { number: 2352, branch: 'prop/hooks', author: 'ilia' }, theirs = { ...claimRow('hook', 'octatrack/30-40', 'ilia'), branch: 'prop/hooks', pullRequest: 2352 }
@@ -268,8 +282,8 @@ describe('pr:ready and the board', () => {
   it('only notes an unreachable board', async () => {
     const result = await boardClaims('.', 'main', fake({ fail: true }).module)
     expect(readiness({ board: result })).toMatchObject({ ok: true, notes: expect.arrayContaining([expect.stringContaining('claims not checked')]) })
-    // CI's board step refuses what is unclaimed, so the note names each item and the command that claims it.
-    expect(result.notes[0]).toContain("This branch adds migration 0084, hook octatrack/37, and CI's board step fails until they are claimed")
+    // Nothing waits on the board; the note names each item and the command that announces it.
+    expect(result.notes[0]).toContain('This branch adds migration 0084, hook octatrack/37, not on the board yet.')
     expect(result.notes[0]).toContain('npm run board -- claim migration 0084; npm run board -- claim hook octatrack/37')
   })
 })

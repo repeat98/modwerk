@@ -36,6 +36,6 @@ export const DEVELOPER_SKILLS = [
   { name: 'modwerk-fix-issue', summary: 'Fix a reported issue' },
   { name: 'modwerk-contribute', summary: 'Find something to help with' },
 ]
-export const MAINTAINER_SKILLS = ['modwerk-review-prs', 'modwerk-triage-issues', 'modwerk-discord']
+export const MAINTAINER_SKILLS = ['modwerk-review-prs', 'modwerk-triage-issues', 'modwerk-discord', 'modwerk-dt2', 'modwerk-ot', 'modwerk-rytm2', 'modwerk-cycles']
 /** Never offered to developers: their descriptions say they are for the owner only, and the setup prompt skips them. */
 export const OWNER_SKILLS = ['modwerk-maintain', 'modwerk-diagnostics', 'modwerk-todo']

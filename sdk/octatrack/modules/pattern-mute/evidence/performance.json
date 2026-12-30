@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "module": "pattern-mute",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "8af6469b9352281e1037203343c1d94b93bf3e2555d479e6dafc9e7deb54a2e9",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 8192,
+    "measured": 5408,
+    "budget": 96505,
+    "method": "Counted on 0.1.0-experimental (package bd8bdfa3, 8 December 2026) and carried over: pm_voice_bind, pm_trig_muted, pm_in_use, pm_key and pm_draw compile to the same instructions in 0.1.1, compared function by function on 28 December 2026; only the project load and reload code outside the frame interrupt changed. One event is one frame interrupt's module work: the voice-bind test (pm_voice_bind) for each voice the sequencer binds in that frame. Static: pm_voice_bind's dearest path is 26 instructions plus the site's jmp (27); the flood saw one call at 32 module instructions, so the bound takes 32 a call, 16 calls a frame: 512 instructions. Measured under the flood of 0.1.0, watching every instruction of the module image in five 3 s windows of five identical runs (ot_emu caps the watches per run): at most 338 module instructions in one frame, 343649 voice-bind calls, at most 32 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (pm_key) at most 93 instructions (86 entries; static bound 1,378) and the screen (pm_draw) at most 6283 (static bound about 6,606)."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 197.7,
+    "moduleLongestUs": 198.1,
+    "stockIdlePercent": 56.38,
+    "moduleIdlePercent": 55.97,
+    "method": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 2db94123 of base 0.8.13, a fixture project with eight FLEX tracks and a trig on every step of all eight, transport playing, 28 December 2026, package f36e943a installed as a trial over the emulated USB link. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, note off, CC in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and FUNC held or, with the module, FUNC held with T1 and T2 tapped in the PATTERN layer: 39 key runs in all. Longest frame interrupt: the base's guard read after the flood (54.5 % of the frame on stock, 54.6 % with the module; mean 37.7 % on both). A first pair of runs with almost no trigs read 53.7 % and 54.6 %. Idle: 100 x (1 - executed instructions / (3,990 x samples)) over the flood."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 15,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 2db94123 of base 0.8.13, a fixture project with eight FLEX tracks and a trig on every step of all eight, transport playing, 28 December 2026, package f36e943a installed as a trial over the emulated USB link. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, note off, CC in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and FUNC held or, with the module, FUNC held with T1 and T2 tapped in the PATTERN layer: 39 key runs in all. Sent 5001 note on, 5001 note off, 5000 CC and 1500 clock bytes; PC watches on stock's MIDI handlers counted 5002, 5001, 5000 and 1500 with the module (one note on more than sent: not explained, not a loss). Every note on has its note off. No hang: 44606 frames in the flood, none skipped, 0 stalls, 0 crashes. The module has no MIDI path of its own."
+  }
+}

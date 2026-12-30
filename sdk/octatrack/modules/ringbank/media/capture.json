@@ -1,33 +1,40 @@
 {
   "firmware": "1.40C",
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.1.1-experimental",
   "hardware": true,
   "model": "MKII",
-  "capturedOn": "2026-11-29",
-  "capturedBy": "ilia-murzinov",
-  "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-  "baseIdentity": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-  "packageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
-  "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
-  "setup": "Octatrack MKII, OS 1.40C, dev twin 46a4d71. Two distinct LCD frames kept for the site gallery (chooser + performance page). Dropped duplicate byte-identical PNGs ot-location.png and ot-setup-gains.png; GN/SCAL/LIM SETUP frame to recapture.",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "75a2753534feae75dde4e96496b52e51e5af5c8ab89ba7dba81b4d02d1040d5b",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
   "palette": {
-    "on": [24, 24, 24],
-    "off": [255, 255, 255]
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
   },
   "images": [
     {
       "path": "ot-setup-chooser.png",
-      "sha256": "ffb6eee357bd2f300de757c4fc6f66aa0afbff82c14b62ab2e1c49dd4cf66e8f",
+      "sha256": "5216215d85006438465ee1606e1c66e6eed6d2e2826a7a3fdbbc6502b547ef9f",
       "scale": 2,
-      "page": "FX2 SETUP (effect chooser)",
-      "state": "Track 2: FUNC+FX2 with RINGBANK highlighted in the chooser list."
+      "page": "FX2 SETUP"
     },
     {
       "path": "ot-controls.png",
-      "sha256": "0b8ba5746800d245ca500a160ac9463453952960c18d1c53b80dbadabb7aa14d",
+      "sha256": "87eb9346c4552d544a066422083bd85ba8d98a8ee1ef25a3d887c8a5e24c2491",
       "scale": 2,
-      "page": "FX2",
-      "state": "Track 2 FX2 performance page: PIT1–PIT4, DECY, MIX at defaults; footer FX2 RINGBANK."
+      "page": "FX2"
     }
   ]
 }

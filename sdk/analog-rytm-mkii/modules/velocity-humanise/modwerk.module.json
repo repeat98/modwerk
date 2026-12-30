@@ -155,7 +155,7 @@
     {
       "path": "media/trig-page.png",
       "kind": "screenshot",
-      "caption": "Press TRIG on track BD: the TRIG page, with VEL as knob B.",
+      "caption": "Press TRIG on a track of steady hits; VEL is the trig velocity as usual.",
       "alt": "TRIG page with NOT, VEL, LEN and PRB above SYN, SMP, ENV and LFO.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -171,7 +171,7 @@
     {
       "path": "media/func-rnd-label.png",
       "kind": "screenshot",
-      "caption": "Hold FUNC: VEL's label reads RND. Stock keeps VEL.",
+      "caption": "Hold FUNC on the TRIG page: the VEL knob becomes RND, the track's random velocity range.",
       "alt": "TRIG page with the second knob labelled RND.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -187,7 +187,7 @@
     {
       "path": "media/rnd-12.png",
       "kind": "screenshot",
-      "caption": "Turn it with FUNC held: the popup shows N, here 12. Stock shows the trig velocity, 100.",
+      "caption": "Keep FUNC held and turn it: try 32 for hits that vary in level, 0 for even hits again.",
       "alt": "VELOCITY popup reading 12 over the TRIG page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

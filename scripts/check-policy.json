@@ -1,0 +1,9 @@
+{
+  "scope": "library",
+  "draftOwed": false,
+  "hostTestCap": "report",
+  "sleevePrice": "report",
+  "budget": "report",
+  "selectionShadow": "off",
+  "sessions": "slots"
+}

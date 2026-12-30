@@ -489,7 +489,7 @@
     {
       "path": "media/ot-chooser.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press SRC on an audio track: SRC SETUP's machine list. Go DOWN to SYNTIZ and press YES; the right side shows its SETUP controls, FINE, OCT, DRIV and RTRG.",
+      "caption": "Hold FUNC and press SRC on an audio track, go DOWN to SYNTIZ and press YES.",
       "alt": "SRC SETUP with the machine list FLEX, THRU, NEIGHBOR, PICKUP and SYNTIZ selected, and the FINE, OCT, DRIV and RTRG knobs.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -506,7 +506,7 @@
     {
       "path": "media/ot-model-list.png",
       "captureType": "emulator",
-      "caption": "Tap the track key twice: the model list, 001 SAW to 006 CHOIR. Arrows and YES pick a model; LEFT goes back to the machine list.",
+      "caption": "Tap the track key twice for the model list and pick one with YES; LEFT goes back to the machines.",
       "alt": "MACHINE:SYNTIZ list with 001 SAW, 002 PULSE, 003 ENS, 004 TABLE, 005 MORPH and 006 CHOIR, TABLE selected.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -523,7 +523,7 @@
     {
       "path": "media/ot-saw-src.png",
       "captureType": "emulator",
-      "caption": "The SAW model's SRC page: PTCH, DET, UNI, WIDE, SUB and SUB2; the footer reads SRC SAW and the machine's name.",
+      "caption": "Press SRC and on SAW turn UNI and WIDE up for detuned saws: a big lead or pad from one note.",
       "alt": "SRC page with PTCH, DET, UNI, WIDE, SUB and SUB2 knobs and the footer SRC SAW > SYNTIZ.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -540,7 +540,7 @@
     {
       "path": "media/ot-table-src.png",
       "captureType": "emulator",
-      "caption": "The TABLE model's SRC page: PTCH, TABL (the table, its name shown while you turn it), MORF, MSWP, SYNC and SUB.",
+      "caption": "On TABLE, TABL picks one of 32 single-cycle tables and MORF crossfades toward the next.",
       "alt": "SRC page with PTCH, TABL, MORF, MSWP, SYNC and SUB knobs and the footer SRC TABLE > SYNTIZ.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

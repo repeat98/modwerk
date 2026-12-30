@@ -1,26 +1,26 @@
 {
   "schema": 1,
   "module": "ringbank",
-  "version": "0.1.0-experimental",
-  "sourceSha256": "4cb3f459c9a87eac165d961df6fce2e45fbafc7d2d29890bfdb6e89da5ae7841",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "68c343f0819f511639df93a388a561c0c8f4c343e69a093e96e5d8ac1238474f",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 431,
-    "measured": 431,
-    "instancesPerCore": 4,
-    "method": "static: cycle_count.py on substituted ringbank.asm (431 cycles/sample main loop with LIM arm). verify.py is standalone dsp_asm; executed benchmark_reverbs on the uirezz card image is not reported here. USB package budgets 400 modeled cycles."
+    "static": 185,
+    "measured": 209.44,
+    "instancesPerCore": 8,
+    "method": "static: a cycle a word of the sample loop, counted from the assembler listing because tools/build/cycle_count.py refuses a nested loop: 185 a sample (2 x 91 words for left and right, 3 a frame around them) at every setting, no branch in the loop. LIM's gain pass adds 4 a sample when it works. measured: perf.py bench, benchmark_reverbs.run as benchmark_stock_dsp.py runs it (one instance per core at positions 0 and 4, 4,096 blocks of 16 frames, the null stub's 67 a block subtracted) on a private native image, 26 December 2026: fixed knobs, the moving-knob pattern, the dearest knobs, LIM 127 and SCAL 127, each with a trig split at every position 1 to 15. Worst 209.44 executed instructions/sample above NONE (moving knobs with a split; 195.62 unsplit). A block executes 3,418 instructions in all, 213.63 a sample, so the package should declare 214 executed. Chip model (sdk/cycle-scan) at the dearest setting: 254.1 cycles/sample, 282.2 with a trig split. Not read on a unit."
   },
   "stock": {
     "comparator": "CHORUS",
     "comparatorWorst": 293.06,
     "dearestWorst": 330.94,
-    "baseline": "perf.py bench cases against stock on 1.40C stock image SHA-256 164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e; CHORUS worst with splits 293.06.",
+    "baseline": "perf.py bench of 26 December 2026 through the same cases on the OS 1.40C stock image SHA-256 164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e; CHORUS worst with splits 293.06.",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": "Four Chamberlin bandpasses plus optional block limiter; 431 static cycles/sample is 1.47x CHORUS (293.06), 1.37x SPRING REV (314.19 target), 1.30x DJ EQ (330.94). Four instances per core: 4 x 431 = 1724 of 3120 usable static cycles per core."
+    "justification": "Cheaper than its comparator: 209.44 is 0.71 of CHORUS (293.06) and 0.67 of SPRING REV (314.19)."
   },
   "stress": {
-    "instancesPerCore": 4,
+    "instancesPerCore": 8,
     "tracks": 8,
     "lfosPerTrack": 3,
     "lockedSlots": 12,
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "perf.py stress not run in this revision; verify.py covers render and limiter gates. Target: 2 s, eight FX2 instances, three LFOs on PIT1, PIT3 and MIX with -guard -dirty."
+    "method": "perf.py stress on a private native image, 26 December 2026: RINGBANK on FX1 and FX2 of all eight tracks, eight per core, three LFOs a track, 24 slots changed a step, trig splits at 0, 1, 3, 7, 8, 12 and 15, 2 s of loud input and 2 s of tail, every knob rewritten. dsp_host -guard 0x4000 -guard-shared -dirty 0x5a: exit 0, 0 stray regions, 0 clobbers, no hang; peak 1,681.4 executed instructions/sample per core. The ColdFire side is not in this run."
   }
 }

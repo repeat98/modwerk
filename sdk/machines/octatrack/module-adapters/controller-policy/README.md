@@ -4,9 +4,10 @@ These files hold the board-only lifetime contract for the resident Sidechain,
 Output Matrix and Analog BD engines. `controller_board.c` binds their packages
 to it from the compiled trust rows (empty by default; the beta base's are
 `module-adapters/controller-policies.json`). Analog BD's reset restores its
-engine's authored boot record (its tables) rather than zeros. The strong
-buffer-policy bridge has zero entries and refuses every buffer and
-fixed-resource claim.
+engine's authored boot record (its tables) rather than zeros. `controller_policy.c`
+holds the reviewed buffer extents: one row for every shipped package that reads a
+delay buffer, but Air Chorus, which uses its whole block. Add a row with each new
+release of such a module (`test_controller_policy.py` fails without it).
 
 `controller_association` accepts a trusted compiled declaration and keeps the
 encoded package SHA256, source-policy SHA256, module and policy/state/parameter
@@ -37,9 +38,10 @@ ACTIVE. A `0` publication result means definitely unchanged, not partial commit.
 
 Jobs bind generation, a board ticket, the actual 16-bit wire sequence, core,
 operation, reset offset/count and CAS expected/desired masks. RESET ranges are
-bounded to 24 words. The backend must refuse actual transport sequence wrap or
-reuse, including unrelated operations: the helper cannot observe unreported wire
-wraps. Exhausted generations and tickets also refuse. The RESTORE job
+bounded to 24 words. The ticket alone orders jobs. The load meter's packets wrap
+the wire sequence while a controller stays active, so a job after the wrap has a
+smaller number than the last one; the transport never lets one job span the wrap.
+Exhausted generations and tickets refuse. The RESTORE job
 operation is reserved and closed. `mw_controller_restore` instead re-arms a
 disabled (RETIRING) generation whose image is published again (an abandoned
 removal, a rolled-back replacement) for a complete zero reset and enable, only

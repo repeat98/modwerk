@@ -33,7 +33,7 @@ def action(kind):
     elif kind == 'part':
         send('part2'); send('part1')
     elif kind == 'install':
-        send('remove %s' % (PKG / 'tapehead.mwrm')); send('try %s' % (PKG / 'tapehead.mwrm'))
+        send('uninstall %s' % (PKG / 'tapehead.mwrm')); send('install %s' % (PKG / 'tapehead.mwrm'))
 
 
 def main():

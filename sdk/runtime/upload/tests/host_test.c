@@ -11,7 +11,7 @@ struct fixture {
     struct mu_offer o;
     uint8_t guarded[1026], payload[128], old[MU_DIGEST_BYTES];
     int held, playing, recording, callbacks, enter_ok, leave_ok, prepare_ok;
-    int discard_ok, restore_ok, retire_ok, prepare_plays, unsafe_at;
+    int discard_ok, restore_ok, retire_ok, prepare_plays, unsafe_at, keep_uncertain;
     enum mu_publication publication;
     unsigned enters, leaves, prepares, discards, publishes, restores, retires, safe_calls;
     unsigned cores[2], candidate, retained;
@@ -100,6 +100,39 @@ static void staged(struct fixture *f)
 }
 static void verified(struct fixture *f) { staged(f); assert(mu_verify(&f->c, 10) == MU_OK); }
 static void active(struct fixture *f) { verified(f); assert(mu_commit(&f->c, 10) == MU_OK); }
+static int rollback_allowed(void *u)
+{
+    return !((const struct fixture *)u)->keep_uncertain;
+}
+
+static void uncertain_keep(void)
+{
+    struct fixture f;
+    init(&f);
+    active(&f);
+    f.c.rollback_allowed = rollback_allowed;
+    f.retire_ok = 0;
+    assert(mu_accept(&f.c, 10) == MU_BACKEND && f.retained);
+    f.keep_uncertain = 1;
+    assert(mu_rollback(&f.c, 10) == MU_BACKEND && mu_disconnect(&f.c) == MU_BACKEND);
+    assert(f.c.phase == MU_PENDING && !f.c.disconnecting && !f.restores && !f.leaves);
+    assert(f.c.active_known && f.c.generation == 5 && !memcmp(f.c.active, f.o.digest, MU_DIGEST_BYTES));
+    f.retire_ok = 1;
+    assert(mu_accept(&f.c, 10) == MU_OK && !f.retained && f.retires == 2);
+    assert(mu_leave(&f.c) == MU_OK && f.c.phase == MU_NORMAL);
+
+    init(&f);
+    active(&f);
+    f.c.rollback_allowed = rollback_allowed;
+    assert(mu_leave(&f.c) == MU_OK && f.c.phase == MU_TRIAL);
+    f.keep_uncertain = 1;
+    unsigned enters = f.enters;
+    assert(mu_disconnect(&f.c) == MU_BACKEND && f.enters == enters && f.c.phase == MU_TRIAL);
+    assert(!f.c.disconnecting && !f.restores && f.retained);
+    f.keep_uncertain = 0;
+    assert(mu_disconnect(&f.c) == MU_OK && !f.retained && f.restores == 1);
+    assert(f.c.phase == MU_NORMAL && !memcmp(f.c.active, f.old, MU_DIGEST_BYTES));
+}
 static void success(void)
 {
     struct fixture f; init(&f); staged(&f);
@@ -352,7 +385,7 @@ int main(void)
     hash_vectors(); success(); input_refusals(); corruption(); prepare_failure();
     stopped_activation(); publication_failures(); rollback_and_disconnect();
     retirement_and_retries(); initialization_and_exhaustion(); malformed_chunks(); wire_protocol();
-    whole_set_progress();
-    puts("Upload controller: 13 fault/acceptance groups passed; 20,000 malformed chunks/frames refused.");
+    whole_set_progress(); uncertain_keep();
+    puts("Upload controller: 14 fault/acceptance groups passed; 20,000 malformed chunks/frames refused.");
     return 0;
 }

@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 3,
+  "id": "flngr21",
+  "name": "FLNGR-21",
+  "version": "1.2.0",
+  "machine": "zoom-ms-70cdr",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg: FLNGR-21",
+      "berbasoft: Ziddle's C effect SDK, whose runtime is in the file"
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "source": {
+    "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+    "revision": "515e6dd19840acfcc531194b32309583c5abb3f1",
+    "path": "src/custom/flngr21"
+  },
+  "presentation": {
+    "label": "FLNGR-21",
+    "family": "Flanger",
+    "summary": "A light BBD flanger and double tracker voiced after the Dynacord TAM-21, with sweeps that follow the tapped tempo.",
+    "overview": "FLNGR-21 is a stereo BBD flanger and double tracker, voiced after the Dynacord TAM-21. Two flangers and two double trackers are joined by JET, where the two delay lines move against each other.",
+    "highlights": [
+      "Two flangers, two double trackers and JET",
+      "Sweeps in Hz or in fifteen note values that follow the tapped tempo",
+      "Long or short delay line, added or subtracted",
+      "29 DSP units per slot"
+    ],
+    "usage": [
+      "Add FLNGR-21 to a patch from the Delay group and play a chord: it sweeps slowly.",
+      "Turn F.B up to about 80 for a sharper sound. From about 93 it howls by itself, so turn your monitors down first.",
+      "Try MODE on JET, and DELAY on LNG+ for a fuller low end. Set SYNC to a note value and tap the tempo."
+    ]
+  },
+  "access": {
+    "location": "The pedal's effect list, Delay group, as FLNGR-21.",
+    "steps": [
+      "Add FLNGR-21 to a patch from the effect list (Delay group).",
+      "Its knobs are on three pages: RATE, DEPTH, F.B; MIX, MANU, MODE; SYNC, DELAY."
+    ],
+    "screenshots": [
+      "media/flngr21-screen.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "RATE",
+      "default": 30,
+      "doc": "Sweep speed while SYNC is off, 0.1 to 10 Hz (stored as 0 to 100, so the default 30 is 0.4 Hz).",
+      "labels": null
+    },
+    {
+      "name": "DEPTH",
+      "default": 70,
+      "doc": "How far the sweep goes.",
+      "labels": null
+    },
+    {
+      "name": "F.B",
+      "default": 35,
+      "doc": "Feedback. From about 93 it howls by itself, at full scale or above, and goes on when you stop playing: turn your monitors down first.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 50,
+      "doc": "Dry and effect equal at 50, effect alone at 100.",
+      "labels": null
+    },
+    {
+      "name": "MANU",
+      "default": 0,
+      "doc": "Moves the sweep to longer delays.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "doc": "Two flangers, two double trackers, and FL1 with the two lines moving against each other.",
+      "labels": [
+        "FL1",
+        "FL2",
+        "DT1",
+        "DT2",
+        "JET"
+      ]
+    },
+    {
+      "name": "SYNC",
+      "default": 0,
+      "doc": "One full sweep lasts this note at the tapped tempo, or MIDI clock with MIDISTOMP.",
+      "labels": [
+        "Off",
+        "1/16",
+        "1/8 triplet",
+        "1/16 dotted",
+        "1/8",
+        "1/4 triplet",
+        "1/8 dotted",
+        "1/4",
+        "1/4 dotted",
+        "1/4 x2",
+        "1/4 x3",
+        "1/4 x4",
+        "1/4 x5",
+        "1/4 x6",
+        "1/4 x7",
+        "1/4 x8"
+      ]
+    },
+    {
+      "name": "DELAY",
+      "default": 0,
+      "doc": "Long or short line. The + settings add the effect to the dry sound instead of subtracting it.",
+      "labels": [
+        "LONG",
+        "SHRT",
+        "LNG+",
+        "SHR+"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "2.10"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "F.B howls by itself from about 93, at full scale or above even on a quiet patch, and goes on when you stop playing. Switching the effect off or turning F.B down stops it.",
+      "DT2 plays the effect in opposite phase left and right: from a mono source it disappears when both outputs are summed to mono.",
+      "Whether a real TAM-21 adds or subtracts its effect, and whether its lines move together, is not settled; LNG+ and JET cover the other way round.",
+      "Not tested on the pedal: a saved patch after a power cycle.",
+      "The tempo was tested on MIDI clock; tapping it with the footswitch is not tested on this effect.",
+      "Untested on the MS-50G and MS-60B, and on Zoom's 2.10 without MIDISTOMP."
+    ]
+  },
+  "platform": {
+    "kind": "zdl",
+    "file": "FLNGR21.ZDL",
+    "effectId": {
+      "gid": 8,
+      "fxid": 444
+    },
+    "effectVersion": "1.02",
+    "dspCost": 29,
+    "binary": {
+      "sha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
+      "bytes": 14420,
+      "release": {
+        "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+        "tag": "flngr21-1.02",
+        "asset": "FLNGR21.ZDL"
+      }
+    },
+    "screen": "static",
+    "pedals": [
+      {
+        "machine": "zoom-ms-70cdr",
+        "firmware": "2.10",
+        "status": "confirmed",
+        "report": "TESTING.md"
+      }
+    ]
+  },
+  "resources": {
+    "memoryBytes": 14420,
+    "fastBytes": null,
+    "load": {
+      "display": "DSP 29 of 225 per patch",
+      "method": "static",
+      "conditions": "MIDISTOMP 2 allows 300 units. On an MS-70CDR with MIDISTOMP 2.0.5, FLNGR-21 averaged 4.11% CPU in slot 4 of SweepFlt → Ferric → Gloaming → FLNGR-21. Order and settings affect the load."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "1.2.0",
+    "sourceSha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.5",
+      "testedOn": "2026-12-29",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The USB readback matched the release. The 260-unit chain ran at 63.37% total CPU with no new late blocks during the check. The author played the effect and reported that saved patches survived a power cycle.",
+      "limitations": [
+        "Tested with MIDISTOMP 2.0.5. Unmodified Zoom 2.10 was not tested.",
+        "The timing check covers one short interval at the stated settings. Other combinations can still overload the processor."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The compiled audio matched 1.00 in all tested settings. On the MS-70CDR, the USB readback matched and the edit buffer and 50 saved patches were restored byte for byte. The author confirmed playing 1.02 and checking saved patches after a restart.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Add FLNGR-21 to a patch from the Delay group and play a chord: it sweeps slowly.",
+          "Turn F.B up to about 80 for a sharper sound. From about 93 it howls by itself, so turn your monitors down first.",
+          "Try MODE on JET, and DELAY on LNG+ for a fuller low end. Set SYNC to a note value and tap the tempo."
+        ]
+      },
+      "screenshots": [
+        "media/flngr21-screen.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND 0BSD",
+    "file": "LICENSE",
+    "declaration": "FLNGR-21 is MIT (Jannik Aßfalg). The file also holds Ziddle's effect runtime (0BSD)."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.png",
+      "kind": "thumbnail",
+      "caption": "FLNGR-21 thumbnail",
+      "alt": "Drawing of FLNGR-21: a comb of notches, two bucket-brigade lines and the two triangles that sweep them",
+      "credit": "Modwerk",
+      "license": "MIT",
+      "source": "Original illustration for Modwerk's library."
+    },
+    {
+      "path": "media/flngr21-screen.png",
+      "kind": "screenshot",
+      "caption": "Raise DEPTH to make the sweep wider.",
+      "alt": "Pedal screen of FLNGR-21: its name beside a comb of notches, and the RATE, DEPTH and F.B dials",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Rendered by zoom-ms-emulator from this exact file.",
+      "capture": {
+        "type": "emulator",
+        "release": "2.10",
+        "moduleVersion": "1.2.0",
+        "imageSha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
+        "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and FLNGR-21 alone in the patch at its defaults, page 1."
+      }
+    }
+  ]
+}

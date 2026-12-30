@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Tame sharp peaks with a fast FET limiter. Drive INPT, set the ratio and match the level with OUTP.",
+      "The effect page now credits MaMarko (Marko Brajković) (documentation only)."
+    ]
+  }
+]

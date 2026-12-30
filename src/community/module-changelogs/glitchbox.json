@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-01",
+    "changes": [
+      "New: Glitchbox, a tempo-synced glitch effect for FX2 of any track.",
+      "Three types on the setup page, CHOP, STUT and ARPG, each with four variations from plain to crushed.",
+      "TIME sets slices from 1/64 to 1/2 at the project tempo; ACT how often a slice glitches; RPT how many repeats fill it.",
+      "MIX lets the track play between glitches up to 96 and leaves the glitches alone at 127; TAIL echoes the last repeat.",
+      "DIRT, WIDE, RAND and DGRD on the setup page add grit, ping-pong, chaos and tails that rot as they fade."
+    ]
+  }
+]

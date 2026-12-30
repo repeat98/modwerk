@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "controller_association.h"
+#include "dsp_ledger.h" /* each feature's cores (dsp-sites.json), the board's own source for them */
 
 enum { JOB_NONE, JOB_SUBMITTED, JOB_ACKED, JOB_UNKNOWN };
 static void zero(void *out,unsigned size) { uint8_t *p=out; while(size--) *p++=0; }
@@ -7,7 +8,7 @@ static int same_digest(const uint8_t *a,const uint8_t *b) {
     for(unsigned i=0;i<32;++i) if(a[i]!=b[i]) return 0;
     return 1;
 }
-static unsigned cores(unsigned feature) { return feature==2u ? 1u : feature==1u || feature==4u ? 3u : 0u; }
+static unsigned cores(unsigned feature) { return MW_DSP_CORES(feature); }
 static int digest(const uint8_t d[32]) { unsigned v=0; for(unsigned i=0;i<32;++i) v|=d[i]; return v!=0; }
 static int identity(const struct mw_controller_identity *a,const struct mw_controller_identity *b) {
     return same_digest(a->package_sha256,b->package_sha256) && same_digest(a->source_policy_sha256,b->source_policy_sha256) &&
@@ -81,7 +82,7 @@ int mw_controller_bind(struct mw_controller_registry *r,unsigned at,const struct
 int mw_controller_start(struct mw_controller_registry *r,const struct mw_controller_binding *b,const struct mw_controller_job *j) {
     struct mw_controller_slot *s=find(r,b);
     if(!s || !j || j->core>1u || !j->ticket || j->ticket<=r->last_ticket || j->generation!=b->generation ||
-       !j->wire_sequence || j->wire_sequence<=r->last_wire_sequence[j->core] || !(cores(b->identity.feature)>>j->core&1u)) return MW_CTL_STALE;
+       !j->wire_sequence || !(cores(b->identity.feature)>>j->core&1u)) return MW_CTL_STALE;
     if(!r->backend || !r->backend->start || !r->backend->job_closed || !r->backend->owns_image ||
        r->backend->owns_image(r->context,b)!=1 || !r->backend->writes_blocked || r->backend->writes_blocked(r->context) ||
        s->job_state[j->core]) return MW_CTL_CLOSED;
@@ -96,21 +97,21 @@ int mw_controller_start(struct mw_controller_registry *r,const struct mw_control
     } else if(j->operation==MW_CTL_ENABLE) {
         if((s->state!=MW_CTL_READY && s->state!=MW_CTL_PUBLISHING) || (s->state==MW_CTL_READY && jobs(s)) ||
            s->enable_acks>>c&1u || j->offset || j->count ||
-           (j->expected&~(c ? 13u : 15u)) || j->desired!=(j->expected|feature) ||
+           (j->expected&~MW_DSP_CORE_FEATURES(c)) || j->desired!=(j->expected|feature) ||
            !r->backend->resources_idle || r->backend->resources_idle(r->context,b)!=1) return MW_CTL_CLOSED;
         next=MW_CTL_PUBLISHING;
     } else if(j->operation==MW_CTL_DISABLE) {
         /* A restored generation is touched before its first reset ACK: its
          * feature is already off, so this disable is the exact no-op CAS. */
         if((s->state<MW_CTL_INITIALIZING && !(s->state==MW_CTL_BOUND && s->touched)) || s->state>MW_CTL_QUARANTINED || j->offset || j->count ||
-           (j->expected&~(c ? 13u : 15u)) || j->desired!=(j->expected&~feature)) return MW_CTL_CLOSED;
+           (j->expected&~MW_DSP_CORE_FEATURES(c)) || j->desired!=(j->expected&~feature)) return MW_CTL_CLOSED;
         if(s->state!=MW_CTL_DISABLING) {
             if(jobs(s)) return MW_CTL_CLOSED;
             s->disable_acks=0;
         } else if(s->disable_acks>>c&1u) return MW_CTL_CLOSED;
         next=MW_CTL_DISABLING;
     } else return MW_CTL_CLOSED;
-    s->jobs[c]=*j; s->job_state[c]=JOB_SUBMITTED; r->last_ticket=j->ticket; r->last_wire_sequence[c]=j->wire_sequence;
+    s->jobs[c]=*j; s->job_state[c]=JOB_SUBMITTED; r->last_ticket=j->ticket;
     int submitted=r->backend->start(r->context,b,j);
     if(submitted==0) { s->job_state[c]=JOB_NONE; return MW_CTL_CLOSED; }
     s->touched=1;

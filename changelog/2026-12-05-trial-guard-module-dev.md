@@ -1,0 +1,1 @@
+Developer tools: `npm run module:dev` tries a module on the unit for 120 s by default instead of 600 s, and the agent guard refuses a `module:dev` or `module-dev.mjs` trial with `--seconds` above 120, as it already did for `device -- try|set`. `module:dev` starts its trial as a child process the guard never saw, so agents ran trials of 15 to 20 minutes through it.

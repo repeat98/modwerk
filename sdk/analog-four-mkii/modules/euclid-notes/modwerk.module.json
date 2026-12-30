@@ -284,7 +284,7 @@
     {
       "path": "media/final-euclid.png",
       "kind": "screenshot",
-      "caption": "LOOM shows the track length in its header, with ACC and STR side by side.",
+      "caption": "On an empty, stopped synth track, cycle NOTE to LOOM: HITS sets how many notes, SCALE their pitches.",
       "alt": "Analog Four MKII Scale Loom LOOM page",
       "credit": "dylthom emulator documentation capture; Elektron interface",
       "license": "LicenseRef-Elektron-UI-Documentation",
@@ -300,7 +300,7 @@
     {
       "path": "media/final-generated.png",
       "kind": "screenshot",
-      "caption": "VARY shows REROLLED with the pitch reroll and Undo prompts.",
+      "caption": "Cycle NOTE to VARY and turn knob J clockwise to generate; turn it again to reroll the pitches, or back to undo.",
       "alt": "Analog Four MKII Scale Loom confirmation on VARY",
       "credit": "dylthom emulator documentation capture; Elektron interface",
       "license": "LicenseRef-Elektron-UI-Documentation",
@@ -316,7 +316,7 @@
     {
       "path": "media/final-running-blocked.png",
       "kind": "screenshot",
-      "caption": "VARY shows STOP FIRST when playback is running.",
+      "caption": "STOP FIRST means the sequencer is playing: press STOP, then generate.",
       "alt": "Analog Four MKII Scale Loom playback guard on VARY",
       "credit": "dylthom emulator documentation capture; Elektron interface",
       "license": "LicenseRef-Elektron-UI-Documentation",

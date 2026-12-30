@@ -1,6 +1,10 @@
 # SEQ
 
-Version 0.1.2-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+Version 0.1.3-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+
+After SEQ writes TRIGs, changing PULS or ROT or using CUE can refill those
+unchanged trigs without another confirmation. Editing a trig by hand restores
+ARE YOU SURE?.
 
 ## Overview
 
@@ -156,13 +160,14 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 
 ## Screens and audio
 
+![SEQ repeat fill on the MKII after its own trigs stayed unchanged.](media/seq-own-refill.png)
+
 ![SEQ rhythm page on track 1 (MKII hardware capture).](media/seq-rhythm-open.png)
 
 ![SEQ Harmony after RIGHT from SRC/PTCH on a STATIC track (MKII).](media/seq-harmony-ptch.png)
 
 ![SEQ on a THRU track with DEST IN A B (MKII).](media/seq-thru-inab.png)
 
-![SEQ on THRU after RIGHT: Harmony stays closed (MKII).](media/seq-thru-harmony-closed.png)
 
 ![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
 

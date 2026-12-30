@@ -37,15 +37,18 @@
 ; instead of being reloaded from the word just stored. Output bit-identical.
 ;
 ; Disassembled (dsp56kDisassemble): every `mpy y1,y0` / `x0,y1` / `x1,y0`
-; and the recursion's `mac y1,y0` / `mac -y1,y0` decode as signed, so poly6's negative coefficients in y0 are safe.
+; and every other operand pair used below decodes as signed, so the
+; polynomials' negative coefficients in y0 are safe.
 ; The knob squares are `mpy x0,x0`: the two `mpy x0,x1` octabam had there
 ; encoded as mpysu, which the Octamod build refuses unless audited. No
 ; mpysu remains; verify.py pins that.
 ;
-; The sample loop's callees (tapehead_l / tapehead_r) contain no control
-; transfer of any kind: cycle_count.py refuses a bsr callee that is not
-; straight-line, nested bsr included. poly6 is called from proc's
-; per-block precompute only.
+; 26 Dec 2026, for the DSP's cycles: one loop body renders the left channel's
+; block, then the right one's, without a bsr or a branch inside; the parameters
+; and constants are read with parallel moves along r4. The min/max stages went:
+; the accumulator's own limiter clamps v and y3 at the same bounds. Output
+; bit-identical to the code before (verify.py holds it to that code's
+; arithmetic). The sample loop is straight-line.
 ;
 ; WHY THIS SHAPE (read before touching the constants):
 ;
@@ -70,7 +73,7 @@
 ;    term on both sides of every line carries the same /4 factor and
 ;    cancels. No per-term undo-shift inside the recursion itself -- only at
 ;    the three points something derived from the state has to become an
-;    mpy operand or leave the channel routine (drive_k into smoothstep(),
+;    mpy operand or leave the sample loop (drive_k into smoothstep(),
 ;    g3 into the output sum, trim_k at the very end).
 ;
 ; 2. Every mpy below follows this project's confirmed-by-testing
@@ -83,9 +86,9 @@
 ;    afterward as a SUBTRACT instead of an add. This makes every mpy safe
 ;    regardless of which specific register pair turns out to encode signed
 ;    vs. mpysu, because the second operand is never negative at runtime.
-;    poly6 is the exception: its coefficient slot (y0) is negative for
-;    several fitted terms, which is safe because `mpy y1,y0` disassembles
-;    as a SIGNED mpy (see the header).
+;    the polynomials are the exception: their coefficients (y0) are
+;    negative for several fitted terms, which is safe because `mac y1,y0`
+;    disassembles as a SIGNED mac (see the header).
 ;
 ; 3. v1 scope, deliberate (not a bug worked around -- same character as
 ;    Inflator's CLIP=on-only decision):
@@ -125,25 +128,14 @@
 ;    so it costs shifts, not a multiply: the /4 headroom of note 1 absorbs
 ;    the x4 on the way in. Above VOL 64 a full-scale sample reaches the
 ;    JSFX's input clip, as a sample hotter than 0 dBFS would in a DAW; AMP
-;    VOL is therefore a second drive control. Cost: +6 instructions a
-;    channel. Character's TAPE took the same lesson (+12 dB DRV drive,
+;    VOL is therefore a second drive control. Character's TAPE took the same lesson (+12 dB DRV drive,
 ;    23 Sep 2026, "much too subtle" on the unit).
 ;
-; r7 memory map:
-;   $00       L y1 (persistent, true/4)
-;   $01       L y2 (persistent, true/4)
-;   $02       R y1 (persistent, true/4)
-;   $03       R y2 (persistent, true/4)
-;   $04       K2       (per-block, Color-selected, >=0)
-;   $05       K3_MAG   (per-block, Color-selected, >=0)
-;   $06       DRIVE16  (per-block, poly6 of DRIVE knob, >=0)
-;   $07       TRIM_K   (per-block, poly6 of TRIM knob, >=0)
-;   $08-$0c   poly6 staging: STAGE_X1..X5 (t^1..t^5)
-;   $0d-$12   poly6 staging: STAGE_C0..C5 (p0..p5)
-;   $20-$25   L channel per-sample scratch: Y1N,Y3,Y2N,Y1SAT,Y2SAT,G3TERM
-;   $30-$35   R channel per-sample scratch (mirror of $20-$25)
-; Total: $00-$35 (54 words) -- less than Inflator's own ~40 plus its
-; waveshape scratch, well under Fattener's 82.
+; r7 memory map (12 words):
+;   $00  L y1, $01 L y2, $02 R y1, $03 R y2   (persistent, true/4)
+;   $04-$0b, per block, in the order the sample loop reads them:
+;   $04 K2, $05 K1, $06 |K3|, $07 DRIVE16, $08 HI (+1 true, /4 scale),
+;   $09 |g3|/2, $0a the g3 term (per-sample scratch), $0b TRIM_K
 ; ---------------------------------------------------------------------------
 
 ; Constants inlined directly at every use site -- this assembler rejects
@@ -156,11 +148,10 @@
 ;   G3_MAG_HALF (|g3|/2, fixed)  = $4A23CF
 ;   DRIVE16 poly6 (headroom shift 0): p0=$066576 p1=$0EE664 p2=$0F580E
 ;                                     p3=$1342CD p4=$FCB5F2 p5=$0B61C8
-;   TRIM_K poly6 (headroom shift 2, asl #2 after poly6 returns):
+;   TRIM_K poly6 (headroom shift 2, asl #2 after the polynomial):
 ;                                     p0=$1665E5 p1=$C9EFD6 p2=$407484
 ;                                     p3=$CFA940 p4=$167522 p5=$FB15DA
-;   Smoothstep clamp bounds (true/64 scale): +1/64=$01FFFF  -1/64=$FE0000
-;   Y3-for-output clamp bounds (true/4 scale): +1/4=$1FFFFF  -1/4=$E00000
+;   Y3-for-output upper clamp (true/4 scale): +1/4=$1FFFFF
 ; All from gen_constants.py's math.
 
 ; ---------------------------------------------------------------------------
@@ -174,480 +165,126 @@ init:
 
 ; ---------------------------------------------------------------------------
 proc:
-; ---- precompute (once per call): Color -> K2/K3_MAG, Drive/Trim knobs ->
-; DRIVE16/TRIM_K via the shared poly6 evaluator. None of this runs in the
-; per-sample loop, so ordinary branches here carry none of the per-sample
-; cycle-budget/bsr-straight-line concerns (same reasoning as Inflator's own
-; precompute section, which also branches freely -- see e.g. its SPLIT
-; read). -----------------------------------------------------------------
-
-; ---- COLOR: raw 0/1/2 (plain integer, a 3-way select -- not a Q1.23
-; fraction, same convention as Inflator's CLIP/SPLIT toggles) ----
-        move    x:(r6+$2),a
-        tst     a
-        beq     color_normal
-        move    #>$010000,x0         ; page-1 values arrive as value<<16
-        sub     x0,a
-        beq     color_medium
-; else COLOR==2 (BRIGHT)
-        move    #>$5944C4,y0
-        move    y0,x:(r7+$4)
-        move    #>$7CF9E0,y0
-        move    y0,x:(r7+$5)
-        bra     color_done
-color_normal:
-        move    #>$2627A2,y0
-        move    y0,x:(r7+$4)
-        move    #>$356AB0,y0
-        move    y0,x:(r7+$5)
-        bra     color_done
-color_medium:
-        move    #>$425882,y0
-        move    y0,x:(r7+$4)
-        move    #>$5CE250,y0
-        move    y0,x:(r7+$5)
-color_done:
-
-; ---- DRIVE: raw 0..127 at x:(r6+$0), t = raw/128 (no shift needed) ----
-        move    x:(r6+$0),x0             ; t
-        move    x0,x:(r7+$8)             ; STAGE_X1 = t^1
-        mpy     x0,x0,a                  ; t^2 (x0,x0 encodes a signed mpy)
-        move    a,x:(r7+$9)
-        move    a,y1
-        mpy     x0,y1,a                  ; t^3
-        move    a,x:(r7+$a)
-        move    a,y1
-        mpy     x0,y1,a                  ; t^4
-        move    a,x:(r7+$b)
-        move    a,y1
-        mpy     x0,y1,a                  ; t^5
-        move    a,x:(r7+$c)
-
-        move    #>$066576,a
-        move    a,x:(r7+$d)              ; STAGE_C0 (DRIVE16 p0)
-        move    #>$0EE664,a
-        move    a,x:(r7+$e)              ; p1
-        move    #>$0F580E,a
-        move    a,x:(r7+$f)              ; p2
-        move    #>$1342CD,a
-        move    a,x:(r7+$10)             ; p3
-        move    #>$FCB5F2,a
-        move    a,x:(r7+$11)             ; p4 (negative -- see header note 2)
-        move    #>$0B61C8,a
-        move    a,x:(r7+$12)             ; p5
-        bsr     poly6
-        move    a,x:(r7+$6)              ; DRIVE16 -- no headroom, no asl
-
-; ---- TRIM: raw 0..127 at x:(r6+$1), t = raw/128 ----
-        move    x:(r6+$1),x0             ; t
-        move    x0,x:(r7+$8)
-        mpy     x0,x0,a
-        move    a,x:(r7+$9)
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,x:(r7+$a)
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,x:(r7+$b)
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,x:(r7+$c)
-
-        move    #>$1665E5,a
-        move    a,x:(r7+$d)              ; TRIM_K p0 (all stored /4 --
-        move    #>$C9EFD6,a              ; headroom shift 2, undone below)
-        move    a,x:(r7+$e)
-        move    #>$407484,a
-        move    a,x:(r7+$f)
-        move    #>$CFA940,a
-        move    a,x:(r7+$10)
-        move    #>$167522,a
-        move    a,x:(r7+$11)
-        move    #>$FB15DA,a
-        move    a,x:(r7+$12)
-        bsr     poly6
-        asl     #$2,a,a                  ; undo TRIM_K's /4 headroom
-        move    a,x:(r7+$7)              ; TRIM_K
-
-; ---- sample loop -----------------------------------------------------------
+; ---- once per call: COLOR -> K2/|K3|, DRIVE and TRIM -> DRIVE16/TRIM_K, each
+; a degree-5 polynomial by powers of t = raw/128. r4 lays the loop's words out
+; in the order the loop reads them. ----
         move    #>$ffffff,m0
-        move    #>$1,n0
-        do      n7,>tapeend
-
-        move    x:(r0),a
-        bsr     tapehead_l
-        move    a,x:(r0)
-
-        move    x:(r0+n0),a
-        bsr     tapehead_r
-        move    a,x:(r0+n0)
-
-        move    #>$2,n0
-        move    (r0)+n0
-        move    #>$1,n0
-tapeend:
-        rts
-
-; ---------------------------------------------------------------------------
-; tapehead_l / tapehead_r: process one channel end to end. Identical shape,
-; different state offsets ($0/$1 vs $2/$3) and scratch bank ($20.. vs
-; $30..), written out in full rather than shared via a parameterized
-; routine -- same reasoning as Inflator's own onechan_l/onechan_r
-; duplication (no confirmed-safe address-register arithmetic in this ABI).
-; In: a = raw input sample x (already a valid Q1.23 value -- see header
-; note 3, no explicit input clip needed). Out: a = processed sample, trim
-; applied; the caller's move to x:(r0)/x:(r0+n0) provides the v1
-; hard-clip-on output clamp for free (Inflator's own "LIMITING move").
-;
-; smoothstep (both calls) and the y3 output clamp are inlined here rather
-; than called: cycle_count.py refuses a bsr callee from the sample loop that
-; contains any control transfer, a nested bsr to a straight-line routine
-; included (octabam, two `make check` rounds, 12 Sep 2026). Each routine is
-; one straight-line sequence ending in a single `rts`.
-; ---------------------------------------------------------------------------
-tapehead_l:
-; ---- input: Xs = clip(4x)/4. The +12 dB is INPUT_GAIN (header note 5);
-; the /4 is the state's headroom factor (header note 1), so 4x/4 needs no
-; shift at all and only the JSFX's input clip remains. asl #2 leaves 4x in
-; the accumulator with its extension; the move to x0 is a LIMITING move,
-; which is TapeHead_clip(x) at +/-1 exactly as the JSFX does it. ----
-        asl     #$2,a,a                  ; a = 4x (extension carries > 1)
-        move    a,x0                     ; x0 = clip(4x)  (limiting move)
-        move    x0,a
-        asr     #$2,a,a                  ; a = Xs = clip(4x)/4
-        move    a,x0                     ; stash Xs
-
-; ---- y1n = y1_old + k2*y2_old ----
-        move    x:(r7+$1),y1             ; y2_old (signed, first)
-        move    x:(r7+$4),y0             ; k2 (>=0, second)
-        move    x:(r7+$0),a              ; y1_old
-        mac     y1,y0,a                  ; a = y1n (exact: = mpy then add)
-        move    a,x:(r7+$20)             ; Y1N_L
-        move    a,x:(r7+$0)              ; commit new y1 (old y1 now dead)
-
-; ---- y3 = k1*y1n + y2_old - Xs ----
-        move    a,y1                     ; y1n (signed, first; a1 = the
-                                          ; word just stored, same limiter)
-        move    #>$5B6DB6,y0             ; K1 = 5/7 (>=0, second)
-        move    x:(r7+$1),a              ; y2_old -- still needed, not yet
-                                          ; overwritten
+        move    #>$ffffff,m4
+        move    #>$ffffff,m5
+        lua     (r7+$4),r4
+        move    x:(r6+$2),a             ; COLOR, value<<16
+        move    #>$2627A2,x0            ; NORMAL
+        move    #>$356AB0,y0
+        tst     a
+        beq     tpcol
+        move    #>$425882,x0            ; MEDIUM
+        move    #>$5CE250,y0
+        cmp     #>$010000,a
+        beq     tpcol
+        move    #>$5944C4,x0            ; BRIGHT
+        move    #>$7CF9E0,y0
+tpcol:
+        move    x0,x:(r4)+              ; K2
+        move    #>$5B6DB6,x0
+        move    x0,x:(r4)+              ; K1
+        move    y0,x:(r4)+              ; |K3|
+        move    x:(r6+$0),x0
+        move    #>$066576,a
+        mpy     x0,x0,b         #>$0EE664,y0
+        mac     y0,x0,a         #>$0F580E,y0
+        move    b,y1                    ; t^2
+        mpy     x0,y1,b
+        mac     y1,y0,a         #>$1342CD,y0
+        move    b,y1                    ; t^3
+        mpy     x0,y1,b
+        mac     y1,y0,a         #>$FCB5F2,y0
+        move    b,y1                    ; t^4
+        mpy     x0,y1,b
+        mac     y1,y0,a         #>$0B61C8,y0
+        move    b,y1                    ; t^5
         mac     y1,y0,a
-        sub     x0,a                     ; a = y3
-        move    a,x:(r7+$21)             ; Y3_L
-
-; ---- y2n = y2_old - k3_mag*y3  (subtract: true k3 is negative) ----
-        move    a,y1                     ; y3 (signed, first)
-        move    x:(r7+$5),y0             ; k3_mag (>=0, second)
-        move    x:(r7+$1),b              ; y2_old, last use
-        mac     -y1,y0,b                 ; b = y2n (exact: = mpy then sub)
-        move    b,x:(r7+$22)             ; Y2N_L
-        move    b,x:(r7+$1)              ; commit new y2
-
-; ---- y1_sat = smoothstep(y1n), INLINED (see routine header above) ----
-        move    x:(r7+$20),a             ; Yn = y1n
-        move    x:(r7+$6),y0             ; DRIVE16 (>=0, second)
-        move    a,y1                     ; Yn (signed, first)
-        mpy     y1,y0,a                  ; a = P = Yn*DRIVE16 (v/64)
-        move    a,b                      ; b = P (stash)
-        move    #>$FE0000,x0             ; LO = -1/64 true, exact
-        sub     x0,a
-        abs     a
-        add     b,a
-        add     x0,a
-        asr     #$1,a,a                  ; a = max(P,LO) = M
-        move    a,b
-        move    #>$01FFFF,x0             ; HI = +1/64 true (Q123_MAX/64)
-        sub     x0,a
-        abs     a
-        add     x0,b
-        sub     a,b                      ; b = min(M,HI) = P clamped
-        asr     #$1,b,b                  ; /2: (M+HI-|M-HI|)/2 = min(M,HI)
-        move    b,a
-        asl     #$6,a,a                  ; a = v (true smoothstep input)
-        move    a,x1                     ; x1 = v
-        abs     a                        ; a = |v|
-        move    a,x0                     ; x0 = |v|
-        move    a,y1                     ; y1 = |v| (second copy, for square)
-        mpy     x0,y1,a                  ; a = v^2 (both >=0 -- safe)
-        move    a,y0                     ; y0 = v^2 (>=0, second)
-        mpy     x1,y0,a                  ; a = v^3 (x1=v signed first)
-        move    a,b
-        asr     #$1,b,b                  ; b = v^3*0.5
-        move    x1,a                     ; a = v
-        move    a,x0
-        asr     #$1,a,a                  ; a = v*0.5
-        add     x0,a                     ; a = v*1.5
-        sub     b,a                      ; a = v*1.5 - v^3*0.5 = smoothstep
-        move    a,x:(r7+$23)             ; Y1SAT_L
-
-; ---- y2_sat = smoothstep(y2n), INLINED, identical shape as above ----
-        move    x:(r7+$22),a             ; Yn = y2n
-        move    x:(r7+$6),y0
-        move    a,y1
-        mpy     y1,y0,a
-        move    a,b
-        move    #>$FE0000,x0
-        sub     x0,a
-        abs     a
-        add     b,a
-        add     x0,a
-        asr     #$1,a,a
-        move    a,b
-        move    #>$01FFFF,x0
-        sub     x0,a
-        abs     a
-        add     x0,b
-        sub     a,b
-        asr     #$1,b,b                  ; /2: (M+HI-|M-HI|)/2 = min(M,HI)
-        move    b,a
-        asl     #$6,a,a
-        move    a,x1
-        abs     a
-        move    a,x0
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,y0
-        mpy     x1,y0,a
-        move    a,b
-        asr     #$1,b,b
-        move    x1,a
-        move    a,x0
-        asr     #$1,a,a
-        add     x0,a
-        sub     b,a
-        move    a,x:(r7+$24)             ; Y2SAT_L
-
-; ---- y3 clamped to true +/-1 for the output path only, INLINED (the
-; UNCLIPPED y3 already did its job updating y2n above -- matches the JSFX
-; exactly, which clips a separate local `y3` copy, never `this.y3` itself).
-; Branchless (A+B+/-|A-B|)/2 max-then-min identity, both halves divided
-; by 2. ----
-        move    x:(r7+$21),a             ; y3 (true/4 scale)
-        move    a,b                      ; b = y3 (stash)
-        move    #>$E00000,x0             ; LO = -1 true, /4 scale, exact
-        sub     x0,a
-        abs     a
-        add     b,a
-        add     x0,a
-        asr     #$1,a,a                  ; a = max(y3,LO) = M
-        move    a,b
-        move    #>$1FFFFF,x0             ; HI = +1 true, /4 scale (Q123_MAX/4)
-        sub     x0,a
-        abs     a
-        add     x0,b
-        sub     a,b                      ; b = min(M,HI) = y3 clamped (/4)
-        asr     #$1,b,b                  ; /2: (M+HI-|M-HI|)/2 = min(M,HI)
-        move    b,a
-        asl     #$2,a,a                  ; a = true clipped y3
-
-; ---- g3 term: -(y3_clipped * |g3|), magnitude mpy + subtract for sign ----
-        move    a,y1                     ; y3_clipped (signed, first)
-        move    #>$4A23CF,y0             ; G3_MAG_HALF = |g3|/2 (>=0, second)
-        mpy     y1,y0,a
-        move    a,x:(r7+$25)             ; G3TERM_L = |g3|*y3c/2 (stored half: the full term exceeds 1)
-
-; ---- combine: raw_sum = y1_sat + y2_sat - g3term ----
-        move    x:(r7+$23),a
-        move    x:(r7+$24),b
-        add     b,a
-        move    x:(r7+$25),b
-        asl     #$1,b,b                  ; |g3|*y3c, in the accumulator: it reaches 1.16 and a store would limit it
-        sub     b,a                      ; raw_sum
-
-; ---- trim: (raw_sum/4) * trim_k, undo the /4 ----
-        asr     #$2,a,a                  ; combine-stage headroom
-        move    a,y1                     ; raw_sum/4 (signed, first)
-        move    x:(r7+$7),y0             ; trim_k (>=0, second)
-        mpy     y1,y0,a
-        asl     #$2,a,a                  ; a = y (the JSFX's output, unclipped)
-        move    a,x0                     ; x0 = clip(y)  (limiting move: the
-                                          ; JSFX's output clip, at +/-1)
-        move    x0,a
-        asr     #$2,a,a                  ; a = clip(y)/4: undo INPUT_GAIN
-        rts
-
-tapehead_r:
-; Mechanical copy of tapehead_l with state offsets moved to the R-channel
-; bank ($2/$3 instead of $0/$1) and scratch moved to $30.. instead of
-; $20.. -- same reasoning as Inflator's onechan_r. Same full inlining as
-; tapehead_l, for the same reason (see tapehead_l's own header above).
-        asl     #$2,a,a                  ; 4x
-        move    a,x0                     ; clip(4x), limiting move
-        move    x0,a
-        asr     #$2,a,a                  ; Xs = clip(4x)/4
-        move    a,x0
-
-        move    x:(r7+$3),y1
-        move    x:(r7+$4),y0
-        move    x:(r7+$2),a
-        mac     y1,y0,a
-        move    a,x:(r7+$30)
-        move    a,x:(r7+$2)
-
-        move    a,y1
-        move    #>$5B6DB6,y0
-        move    x:(r7+$3),a
-        mac     y1,y0,a
-        sub     x0,a
-        move    a,x:(r7+$31)
-
-        move    a,y1
-        move    x:(r7+$5),y0
-        move    x:(r7+$3),b
-        mac     -y1,y0,b
-        move    b,x:(r7+$32)
-        move    b,x:(r7+$3)
-
-; y1_sat = smoothstep(y1n), inlined
-        move    x:(r7+$30),a
-        move    x:(r7+$6),y0
-        move    a,y1
-        mpy     y1,y0,a
-        move    a,b
-        move    #>$FE0000,x0
-        sub     x0,a
-        abs     a
-        add     b,a
-        add     x0,a
-        asr     #$1,a,a
-        move    a,b
-        move    #>$01FFFF,x0
-        sub     x0,a
-        abs     a
-        add     x0,b
-        sub     a,b
-        asr     #$1,b,b                  ; /2: (M+HI-|M-HI|)/2 = min(M,HI)
-        move    b,a
-        asl     #$6,a,a
-        move    a,x1
-        abs     a
-        move    a,x0
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,y0
-        mpy     x1,y0,a
-        move    a,b
-        asr     #$1,b,b
-        move    x1,a
-        move    a,x0
-        asr     #$1,a,a
-        add     x0,a
-        sub     b,a
-        move    a,x:(r7+$33)
-
-; y2_sat = smoothstep(y2n), inlined
-        move    x:(r7+$32),a
-        move    x:(r7+$6),y0
-        move    a,y1
-        mpy     y1,y0,a
-        move    a,b
-        move    #>$FE0000,x0
-        sub     x0,a
-        abs     a
-        add     b,a
-        add     x0,a
-        asr     #$1,a,a
-        move    a,b
-        move    #>$01FFFF,x0
-        sub     x0,a
-        abs     a
-        add     x0,b
-        sub     a,b
-        asr     #$1,b,b                  ; /2: (M+HI-|M-HI|)/2 = min(M,HI)
-        move    b,a
-        asl     #$6,a,a
-        move    a,x1
-        abs     a
-        move    a,x0
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,y0
-        mpy     x1,y0,a
-        move    a,b
-        asr     #$1,b,b
-        move    x1,a
-        move    a,x0
-        asr     #$1,a,a
-        add     x0,a
-        sub     b,a
-        move    a,x:(r7+$34)
-
-; y3 output-clamp, inlined
-        move    x:(r7+$31),a
-        move    a,b
-        move    #>$E00000,x0
-        sub     x0,a
-        abs     a
-        add     b,a
-        add     x0,a
-        asr     #$1,a,a
-        move    a,b
         move    #>$1FFFFF,x0
-        sub     x0,a
-        abs     a
-        add     x0,b
-        sub     a,b
-        asr     #$1,b,b                  ; /2: (M+HI-|M-HI|)/2 = min(M,HI)
-        move    b,a
+        move    a,x:(r4)+               ; DRIVE16
+        move    x0,x:(r4)+              ; HI = +1 true, /4 scale
+        move    #>$4A23CF,x0
+        move    x0,x:(r4)+              ; |g3|/2
+        move    (r4)+
+        move    x:(r6+$1),x0
+        move    #>$1665E5,a
+        mpy     x0,x0,b         #>$C9EFD6,y0
+        mac     y0,x0,a         #>$407484,y0
+        move    b,y1                    ; t^2
+        mpy     x0,y1,b
+        mac     y1,y0,a         #>$CFA940,y0
+        move    b,y1                    ; t^3
+        mpy     x0,y1,b
+        mac     y1,y0,a         #>$167522,y0
+        move    b,y1                    ; t^4
+        mpy     x0,y1,b
+        mac     y1,y0,a         #>$FB15DA,y0
+        move    b,y1                    ; t^5
+        mac     y1,y0,a
         asl     #$2,a,a
+        move    #>$2,n0
+        move    a,x:(r4)                ; TRIM_K
+        lua     (r7+$4),r4
+        move    #>$6,n4
+        move    r7,r5
+        lua     (r0)+,r1                ; the right channel
 
-        move    a,y1
-        move    #>$4A23CF,y0
-        mpy     y1,y0,a
-        move    a,x:(r7+$35)             ; G3TERM_R = |g3|*y3c/2 (stored half: the full term exceeds 1)
-
-        move    x:(r7+$33),a
-        move    x:(r7+$34),b
-        add     b,a
-        move    x:(r7+$35),b
-        asl     #$1,b,b                  ; |g3|*y3c, in the accumulator: it reaches 1.16 and a store would limit it
-        sub     b,a
-
-        asr     #$2,a,a
-        move    a,y1
-        move    x:(r7+$7),y0
-        mpy     y1,y0,a
-        asl     #$2,a,a                  ; y
-        move    a,x0                     ; clip(y), limiting move
-        move    x0,a
-        asr     #$2,a,a                  ; clip(y)/4: undo INPUT_GAIN
-        rts
-
-; ---------------------------------------------------------------------------
-; poly6 -- shared degree-5 polynomial evaluator: p0 + p1*x + p2*x^2 + ... +
-; p5*x^5. Caller stages x^1..x^5 at r7+$8..$c and p0..p5 at r7+$d..$12
-; before calling. Returns the RAW (un-shifted) accumulator sum in `a` -- the
-; caller applies its own undo-shift afterward (DRIVE16 needs none; TRIM_K
-; needs asl #2). Copied from fattener.asm's own poly6 (same staging shape,
-; same y1=variable-first/y0=coefficient-second mpy order). `mpy y1,y0`
-; decodes as a signed mpy, so negative coefficients in y0 are safe.
-; ---------------------------------------------------------------------------
-poly6:
-        move    x:(r7+$d),a              ; c0 (seed -- p0*x^0, loaded
-                                          ; directly, not multiplied)
-
-        move    x:(r7+$8),y1             ; x^1 (variable, first)
-        move    x:(r7+$e),y0             ; c1 (coefficient, second)
-        mpy     y1,y0,b
-        add     b,a
-
-        move    x:(r7+$9),y1             ; x^2
-        move    x:(r7+$f),y0             ; c2
-        mpy     y1,y0,b
-        add     b,a
-
-        move    x:(r7+$a),y1             ; x^3
-        move    x:(r7+$10),y0            ; c3
-        mpy     y1,y0,b
-        add     b,a
-
-        move    x:(r7+$b),y1             ; x^4
-        move    x:(r7+$11),y0            ; c4
-        mpy     y1,y0,b
-        add     b,a
-
-        move    x:(r7+$c),y1             ; x^5
-        move    x:(r7+$12),y0            ; c5
-        mpy     y1,y0,b
-        add     b,a
+        do      #2,>tpchan
+        do      n7,>tpsmp
+        move    x:(r0),b
+        asl     #$2,b,b                 ; 4x (INPUT_GAIN)
+        move    x:(r5)+,a       b,y0    ; y1; clip(4x), a limiting move
+        tfr     y0,b            x:(r5)-,x0      ; y2
+        asr     #$2,b,b                 ; Xs = clip(4x)/4
+        move    x:(r4)+,x1      b,y0    ; K2; Xs
+        mac     x1,x0,a         x:(r4)+,y1      ; y1n = y1 + k2 y2; K1
+        tfr     x0,a            a,x1    ; x1 = y1n
+        mac     y1,x1,a         x:(r4)+,y1      ; |K3|
+        sub     y0,a            x:(r4)+,y0      ; y3 = k1 y1n + y2 - Xs; DRIVE16
+        mpy     x1,y0,b         x1,x:(r5)+      ; P1 = y1n DRIVE16; keep y1n
+        tfr     x0,a            a,x0    ; x0 = y3
+        mac     -x0,y1,a        b,y1    ; y2n = y2 - |k3| y3; y1 = P1, 24 bits
+        tfr     x0,b            x:(r4)+,x0      ; HI
+        cmp     x0,b            a,x1    ; x1 = y2n
+        tgt     x0,b                    ; y3c = min(y3, HI); the limiter does the lower side
+        mpy     x1,y0,a         x1,x:(r5)-      ; P2 = y2n DRIVE16; keep y2n
+        asl     #$2,b,b
+        tfr     y1,a            a,x1    ; a = P1, x1 = P2, 24 bits
+        asl     #$6,a,a
+        tfr     x1,b            x:(r4)+,x0      b,y1    ; |g3|/2; y1 = clip(y3)
+        asl     #$6,b,b
+        mpy     x0,y1,a         a,x0    ; g3 term, half; x0 = v1 = clip(64 P1)
+        mpy     x0,x0,b         b,y0    ; v1^2; y0 = v2
+        mpy     y0,y0,a         a,x:(r4)+       ; v2^2; keep the g3 term
+        move    b,y1
+        mpy     x0,y1,b         a,x1    ; v1^3
+        mpy     x1,y0,a                 ; v2^3
+        tfr     x0,b            b,y1
+        sub     y1,b            a,x1
+        tfr     y0,a
+        sub     x1,a
+        asr     b
+        add     x0,b            x:(r4)-,y1      ; s1 = 1.5 v1 - 0.5 v1^3; TRIM_K
+        asr     a               x:(r4)-n4,x0    ; the g3 term
+        add     y0,a            b,x1    ; s2; x1 = s1
+        tfr     x1,b
+        sub     x0,b            a,y0    ; y0 = s2
+        sub     x0,b
+        add     y0,b                    ; s1 + s2 - |g3| y3c
+        asr     #$2,b,b
+        move    b,x0
+        mpy     x0,y1,a
+        asl     #$2,a,a                 ; y
+        move    a,x0                    ; clip(y), a limiting move
+        tfr     x0,a
+        asr     #$2,a,a                 ; /4: undo INPUT_GAIN
+        move    a,x:(r0)+n0
+tpsmp:
+        move    r1,r0
+        move    (r5)+
+        move    (r5)+
+tpchan:
         rts

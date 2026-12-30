@@ -1,0 +1,1 @@
+Fix: the live load no longer says your Octatrack takes no further module machine or effect from 85 % CPU. The screen can react more slowly from about there. CPU FULL goes by the busiest moment of the sound, so it can appear below 85 % or stay away above it.

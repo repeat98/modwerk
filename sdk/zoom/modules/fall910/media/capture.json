@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "fall910",
+  "moduleVersion": "0.20.0",
+  "imageSha256": "1354d338b012ccfb0149d358aab729be3cf1090fe7d209891deb0807f06f3707",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/fall910-screen.png",
+      "sha256": "4b8adb4b62466454576ae65d904ea9cdee1facf35f269ccf45a4ab3fe252035f",
+      "plan": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials."
+    }
+  ]
+}

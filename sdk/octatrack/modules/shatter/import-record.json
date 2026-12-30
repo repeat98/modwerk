@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "0e2ea1dabfafe11aa4ced362cc6f2e0e41890405",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/shatter",
+  "modules": [
+    "shatter"
+  ],
+  "files": [
+    {
+      "path": "upstream/README.md",
+      "sourcePath": "modules/shatter/README.md",
+      "sourceBytes": 4229,
+      "sourceGitBlob": "0ff10c560133b1824adeded6a761594eda6d3fb2",
+      "sourceSha256": "83c4c83d6835e2182d86338943b0b3f1b647225f28de2f480cbfc07b0dd6fad5",
+      "vendoredSha256": "83c4c83d6835e2182d86338943b0b3f1b647225f28de2f480cbfc07b0dd6fad5"
+    },
+    {
+      "path": "upstream/manifest.py",
+      "sourcePath": "modules/shatter/manifest.py",
+      "sourceBytes": 4863,
+      "sourceGitBlob": "635ea40323b733d87a8b7f199174731ef6a08914",
+      "sourceSha256": "bae0d7ee3d68b37b2a523c33faff40a37031f41b637759f64c8802c2dd34cc7f",
+      "vendoredSha256": "bae0d7ee3d68b37b2a523c33faff40a37031f41b637759f64c8802c2dd34cc7f"
+    },
+    {
+      "path": "upstream/shatter.asm",
+      "sourcePath": "modules/shatter/shatter.asm",
+      "sourceBytes": 15351,
+      "sourceGitBlob": "02b2d46897c2ba98053224f5742396983461a4ac",
+      "sourceSha256": "8fca3bf6063e989dea2397e0847000fdfe532f39d54ffb102c88e666e938aea2",
+      "vendoredSha256": "8fca3bf6063e989dea2397e0847000fdfe532f39d54ffb102c88e666e938aea2"
+    },
+    {
+      "path": "upstream/tools/remix/peak_limiter.py",
+      "sourcePath": "tools/remix/peak_limiter.py",
+      "sourceBytes": 3960,
+      "sourceGitBlob": "cda4ddd0c4bf1bb6829a839bcaf9e82714380a3b",
+      "sourceSha256": "80188b9073be022dc291ab778e9f5196fcb54a0bf48228f047e99dca83a5690f",
+      "vendoredSha256": "80188b9073be022dc291ab778e9f5196fcb54a0bf48228f047e99dca83a5690f"
+    },
+    {
+      "path": "upstream/tools/verify/verify_shatter.py",
+      "sourcePath": "tools/verify/verify_shatter.py",
+      "sourceBytes": 15771,
+      "sourceGitBlob": "df5997290ef27b352445e7b5bde66b9847b966fe",
+      "sourceSha256": "fd8815ffb290034dff65cfa61a5de08c444e49391e048e6e22285601625ffd79",
+      "vendoredSha256": "fd8815ffb290034dff65cfa61a5de08c444e49391e048e6e22285601625ffd79"
+    },
+    {
+      "path": "upstream/ui.s",
+      "sourcePath": "modules/shatter/ui.s",
+      "sourceBytes": 13603,
+      "sourceGitBlob": "8d9cf40651bc6a209c22fb1f4dad092d9618de68",
+      "sourceSha256": "8b12ceecec96452c6a88f2f9804bba257eead4ed9c00dabe2889be6907399919",
+      "vendoredSha256": "8b12ceecec96452c6a88f2f9804bba257eead4ed9c00dabe2889be6907399919"
+    },
+    {
+      "path": "upstream/LICENSE",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    }
+  ]
+}

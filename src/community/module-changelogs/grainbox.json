@@ -1,0 +1,22 @@
+[
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-26",
+    "changes": [
+      "Needs over a third less of the DSP, so more effects fit beside it. The controls and saved settings stay the same.",
+      "With SHAP at its default or lower and the knobs left alone it sounds as before. With SHAP above about 46, a track with trigs can play different grains than before, at about the same level.",
+      "Turning SHAP on a track with trigs clicks less, and FDBK 127 no longer leaves a wrong sample in the held sound."
+    ]
+  },
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Grainbox, a granular texture effect for FX2 of any track, at the project tempo.",
+      "Three types on the setup page: CLOUD sprays grains into a wash, ORBIT sweeps a window back and forth for drones, SPARK fires grains as rhythmic plucks.",
+      "TIME sets the grid, ACT how often a slice turns to grains, SHAP the grain length (10 to 130 ms), RPT the spray, sweep or onsets.",
+      "TONE darkens the grains, BLUR smears them into a reverb-like wash, and FDBK builds them up; at 127 it freezes the moment into an endless pad.",
+      "VAR picks A to D within each type (octaves, fifths, reversed or random heads); WIDE spreads them in stereo."
+    ]
+  }
+]

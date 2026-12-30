@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-07",
+  "version": "0.0.26-experimental",
+  "packageSha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17",
+  "packageBytes": 37524,
+  "imageBytes": 32532,
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "hardware": "not tested",
+  "change": "Read-only LEVEL CC/current assignment/PUSH hint in the unused SRC SETUP pane; selector gesture, MIDI output and storage unchanged.",
+  "nativeEmulator": {
+    "result": "passed",
+    "scope": "ColdFire/UI/UART with DSP/frame interrupts off",
+    "checks": [
+      "actual SRC SETUP captures show OFF before selection and CC074 after confirmation",
+      "existing YES/NO selector, accurate audio-style level drawing, native-rate movement and outgoing CC messages",
+      "pattern 2 then pattern 1 selection; native MIDI step-1 bit toggles and restores",
+      "stock setup pages, modifiers, OFF tracks, audio and confirmation input bypass"
+    ],
+    "fixtureBinding": "Required explicit exact base binding checked against the local module target; latest SDK binding is not used to search an older fixture pool.",
+    "verificationScriptSha256": "8b8905502c0dfd886b0ebb961bd7d10a17543d65ca7b9428040e9e3eb9740a36"
+  },
+  "host": {
+    "levelTests": 9,
+    "nameStorageRegressions": 3,
+    "bankLoadRegressions": 8,
+    "localSiteTests": 20,
+    "typecheck": "passed",
+    "focusedLint": "passed",
+    "loader": "prepare/publish/Undo/reinstall/removal/full reclamation passed",
+    "stockGuardsOwnershipAnd16ByteStockFreeScan": "passed"
+  },
+  "limitations": [
+    "No physical hardware update, Keep/restart, timing or audio qualification on this version.",
+    "The target remains tested base 0.8.3; compatibility with SDK base 0.8.5 is not claimed.",
+    "Native audio-grid step entry remains unqualified, as recorded for the prior key-routing repair."
+  ]
+}

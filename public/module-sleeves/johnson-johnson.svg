@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+<pattern id="sleeve-ht-johnson-johnson" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+<filter id="sleeve-cut-johnson-johnson" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="69"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="sleeve-grain-johnson-johnson" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="41" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+</defs>
+<g filter="url(#sleeve-cut-johnson-johnson)">
+  <g transform="translate(145 85) scale(1 .96)">
+    <path class="k" d="M-59 -25 C-79 -27 -89 2 -110 -7 C-126 -14 -128 -41 -138 -38 C-148 -35 -130 10 -110 14 C-97 17 -83 13 -76 10 C-68 7 -70 27 -82 40 C-109 52 -139 21 -151 26 Q-157 29 -156 37 L-155 52 C-154 59 -146 60 -143 51 Q-141 45 -136 48 C-69 84 -57 34 -35 33 C9 31 16 104 70 76 C88 67 94 43 109 40 C116 37 118 48 124 43 Q129 38 116 25 C101 9 86 31 70 48 C48 72 33 49 24 38 C4 13 -21 2 -42 8 C-51 9 -55 -8 -40 -6 C-15 -6 -3 -48 19 -44 C38 -41 30 -9 55 -9 L59 -23 C47 -26 50 -58 23 -61 C-10 -66 -22 -12 -59 -25Z"/>
+    <path class="s" d="M61 -28 C85 -23 91 -12 108 -26 C123 -39 124 -64 134 -61 C144 -58 131 -20 114 -7 C102 3 90 4 80 3 C70 3 74 17 81 24 C99 44 131 42 150 56 L159 72 Q162 81 154 80 L141 74 C123 62 104 70 79 56 C62 47 62 30 49 30 C24 27 3 78 -33 81 C-65 84 -73 47 -93 30 Q-97 26 -108 29 C-117 32 -119 23 -111 18 L-98 9 Q-90 4 -80 13 C-60 29 -52 63 -33 60 C-7 54 17 3 47 5 C56 6 55 -9 48 -10 C12 -5 -12 -46 -36 -11 C-49 5 -61 -5 -52 -20 C-18 -66 11 -23 31 -27Z"/>
+    <path class="k" d="M-66 -20 Q-56 -31 -43 -21 L-37 -4 L-55 16 L-72 10Z"/>
+    <path class="k" d="M-12 11 C1 16 18 28 30 45 L14 61 C3 46 -7 37 -23 34Z"/>
+    <g class="k">
+      <ellipse cx="-60" cy="-41" rx="14" ry="16" transform="rotate(-21 -60 -41)"/>
+      <g transform="translate(-65 -52) rotate(-23)">
+        <path d="M-16 0 Q-16 -20 -1 -20 C13 -20 16 -12 16 0 C19 0 34 -2 35 1 C37 6 26 6 15 6 L-26 6 C-43 5 -34 0 -29 0Z"/>
+      </g>
+    </g>
+    <g class="s">
+      <ellipse cx="61" cy="-40" rx="14" ry="16" transform="rotate(20 61 -40)"/>
+      <g transform="translate(66 -52) rotate(23)">
+        <path d="M-16 0 Q-16 -20 -1 -20 C13 -20 16 -12 16 0 C19 0 34 -2 35 1 C37 6 26 6 15 6 L-26 6 C-43 5 -34 0 -29 0Z"/>
+      </g>
+    </g>
+    <circle class="p" cx="-60" cy="-4" r="7"/>
+    <circle class="s" cx="-60" cy="-4" r="7"/>
+    <circle class="k" cx="67" cy="-4" r="7"/>
+
+    <g class="s"><circle cx="-141" cy="-54" r="6"/><circle cx="-156" cy="-45" r="4"/><circle cx="-155" cy="-62" r="3"/></g>
+    <g class="k"><circle cx="134" cy="-75" r="5"/><circle cx="148" cy="-65" r="4"/><circle cx="148" cy="-82" r="3"/></g>
+  </g>
+</g>
+<rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-johnson-johnson)"/>
+</svg>

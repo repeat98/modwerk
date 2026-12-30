@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "vibrato",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.17",
+  "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+  "captures": [
+    {
+      "path": "media/controls.png",
+      "plan": "Choose track 16 on A04, open FX Setup, select Vibrato and return to the FX page. Capture the active controls over USB on controller 92ea33af.",
+      "sha256": "5780138d8e2350f7c2986dd6e926f6bc53ea863d4834116a57c8db76f80b35b1"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 # Analog Rytm MKII base
 
+This base started with irpina and Iced-Cream’s Elekloader core-ar2 0.7.
+[Original files, contributors and Modwerk changes](../../../imports/ELEKLOADER.md#cores)
+
 Modwerk's own base for the Analog Rytm MKII on OS 1.74 ([recipe](../../../../docs/MACHINE_RECIPE.md)). Its core is
 Modwerk's own (GPL-2.0-or-later, 28 November 2026): `core-ar2/` (`mod.json`, `store.c` and `store.s` for mod
 storage, `route.s` for the velocity routes' field bytes, `pages.s` for pages and page-key lists, `machines.c`, `load.s`
@@ -19,9 +22,9 @@ sections (`sections.c`; [machine list sections](../README.md#machine-list-sectio
 [lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
-identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
+identity, load and the diagnostics log) and the runtime loader (`runtime.c`, `modules.c`, `sdk/runtime`; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
 machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest of the link (`link.c` with `MODWERK_DEV`,
-`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot) and, for now, the runtime loader.
+`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot).
 
 The base comes in three variants (`base.json`'s `variants`): **send-bus**, the default, with `common` and everything `add`
 names; **voices**, `common` and `add` without what the variant's `leave` names (the send bus's sources `clock.c`, `sendbus.c`, `sendbus.s`, its sites,
@@ -144,7 +147,7 @@ npm run machine:base -- analog-rytm-mkii --stock /private/Analog-Rytm_MKII_OS1.7
 It builds in a temporary folder outside Git, so neither this checkout nor the upstream one changes. It then checks two
 things:
 
-- **Against the release it started from:** every source, site, export, import and table it has (`reference.keeps`), with Modwerk's additions on top.
+- **Against the release it started from:** every site, export, import and table it has (`reference.keeps`, recorded with its section sizes in [core-ar2-0.7-contract.json](core-ar2-0.7-contract.json), which the MKI's base reads too), with Modwerk's additions on top.
 - **Against [base-binding.json](../base-binding.json):** the SHA-256 of the package.
 
 It builds every variant and records each identity in the binding's `variants`, the default's as `identity`. `--out
@@ -156,13 +159,12 @@ files in `sdk/imports/packages/modwerk-base-analog-rytm-mkii/` and `vendor/elekl
 
 It needs m68k-elf GCC 16.2.0 and binutils 2.47, as in `sdk/build/Dockerfile`. Homebrew's `m68k-elf-gcc` and the
 toolchain image give the same bytes. Build the image once, as the
-[Octatrack base guide](../../octatrack/elekloader/README.md#the-base-in-the-browser) says. Then mount the stock file's
-folder and the upstream checkouts at paths of their own:
+[Octatrack base guide](../../octatrack/elekloader/README.md#the-base-in-the-browser) says. Then mount the folder with the stock file.
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" \
-  -v ~/.cache/modwerk-upstream:/upstream:ro -v /private/rytm-os:/stock:ro modwerk-toolchain:local \
-  python3 -B scripts/machine-base.py analog-rytm-mkii --stock /stock/Analog-Rytm_MKII_OS1.74.syx --upstream /upstream/elekloader
+  -v /private/rytm-os:/stock:ro modwerk-toolchain:local \
+  python3 -B scripts/machine-base.py analog-rytm-mkii --stock /stock/Analog-Rytm_MKII_OS1.74.syx
 ```
 
 ## What the build shows
@@ -170,14 +172,14 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `1ff3ad57` | 19,743 | 9,568 | 462 |
-| voices | `93c5cf27` | 24,059 | 11,032 | 540 |
-| send-bus | `9e3a63be` | 40,941 | 11,868 | 951 |
+| plain | `8c2aecf9` | 53,646 | 117,780 | 1,033 |
+| voices | `10094e43` | 57,978 | 119,244 | 1,111 |
+| send-bus | `644850ab` | 74,880 | 120,076 | 1,522 |
 
-Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
-(`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
-so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
-`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
-of `.run` and 118,932 of `.bss`. The send-bus
-variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
-three identities are not yet run on a unit.
+Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
+and the runtime loader every base carries (`common`): the loader alone about 33,000 and 108,800 bytes on plain, 96 KB of
+its `.bss` the pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). The loader's first release builds, before a voice's empty-knob box (#2402) and the sends' hook (#2583): plain `a7456fa8`,
+send-bus `064c4cbb`, voices `859c0626` (the same loader), ran on Nathaniel Pavel's MKII on 2 December 2026, RAM-booted from the development base in flash with a
+small set (RL11-RL13): the loader took a module with a stock-code site on trial,
+undid it, kept it and removed it again, the pool back to 65,536 bytes free each time.

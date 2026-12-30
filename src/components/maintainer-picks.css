@@ -1,0 +1,81 @@
+/* The Picks page (#picks): one row per maintainer under a hairline (picture, "Nathaniel's picks", then machine, count
+   and date; Copy and the arrows on the right), then their modules as the library's own cards in a row that scrolls
+   sideways. No boxes and no colour of its own: the cards are the colour. The root also carries .module-library, so the
+   cards take the library's cover height, hover text and grid columns from styles.css and nothing here reaches into them. */
+.picks-page { width: 100%; max-width: 70rem; margin: 0 auto; }
+/* Two classes on purpose: .page-heading's margin is set in several places in styles.css and this has to win over all of them. */
+.picks-page > .picks-intro { margin-bottom: 28px; }
+.picks-page > .picks-intro p { max-width: 62ch; text-wrap: pretty; }
+/* The one apricot on the page (--brand, as on the site's step numbers): an invitation, not a control. */
+.picks-page > .picks-intro .picks-apply { margin-top: 4px; }
+.picks-apply a { color: var(--brand); font-weight: 500; }
+.picks-apply a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* A maintainer: a hairline, the head, the cards. The first hairline also closes the page heading. */
+.picks-row { padding-top: 20px; border-top: 1px solid var(--line); }
+.picks-row + .picks-row { margin-top: 44px; }
+
+/* The name grows and the actions keep to the right; when both no longer fit, the actions drop to their own line. */
+.picks-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 14px; }
+.picks-who { display: flex; flex: 1 1 16rem; align-items: center; gap: 14px; min-width: 0; }
+.picks-avatar { flex: none; display: inline-flex; border-radius: 50%; }
+.picks-avatar .forum-avatar { width: 40px; height: 40px; }
+.picks-title { min-width: 0; }
+.picks-title h2 { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -.2px; overflow-wrap: anywhere; }
+.picks-title h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.picks-meta { display: flex; flex-wrap: wrap; margin-top: 2px; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.picks-meta > * + *::before { content: "·"; margin: 0 6px; color: var(--faint); }
+/* The machine is what a visitor scans for, so it is one step brighter than the rest of the line. */
+.picks-meta a { color: var(--text-secondary); font-weight: 500; }
+.picks-meta a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.picks-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.picks-actions .text-button { min-height: var(--control-h); }
+.picks-arrows { display: flex; gap: 4px; }
+:is(.picks-arrows, .picks-card-tools) .icon-button { width: 36px; height: 36px; padding: 0; }
+/* One chevron, turned for "next" and "later", as the audio preview does. */
+.picks-turn svg { transform: rotate(180deg); }
+:is(.picks-arrows, .picks-card-tools) .icon-button[aria-disabled="true"] { opacity: .45; cursor: default; }
+:is(.picks-arrows, .picks-card-tools) .icon-button[aria-disabled="true"]:hover { background: transparent; }
+
+/* The cards: four and a sliver of the fifth at full width, so the row itself says there is more; never narrower than
+   the library's own 15.25rem. The 4px of padding, taken back by the margin so the cards still line up with the
+   hairline, keeps a focus ring from being clipped by the scroller. The arrows page it; touch and trackpads swipe. */
+.picks-list { margin: 0; padding: 0; list-style: none; }
+.picks-track { display: grid; grid-auto-flow: column; grid-auto-columns: max(15.25rem, calc((100% - 3 * 18px - 2.5rem) / 4)); gap: 18px; margin-inline: -4px; padding: 4px 4px 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 4px; scrollbar-width: none; }
+.picks-track::-webkit-scrollbar { display: none; }
+.picks-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; scroll-snap-align: start; }
+/* The wrapper stretches the library card to the row's height, so every card in a row ends on the same line. */
+.picks-card-body { display: flex; flex: 1; min-width: 0; }
+.picks-card-body > * { flex: 1; min-width: 0; }
+
+/* A maintainer editing their row: the add menu and the count above the cards, which now wrap as the library's
+   .module-grid; under each card its place in the order and the move and remove buttons. */
+.picks-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 16px; }
+.picks-editor label { flex: 0 1 16rem; min-width: 0; }
+.picks-editor select { width: 100%; }
+.picks-count, .picks-place { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.picks-count { color: var(--muted); }
+.picks-card-tools { flex: none; display: flex; align-items: center; gap: 2px; }
+.picks-place { margin-right: auto; padding-left: 2px; color: var(--faint); }
+
+/* One plain line: a row with no picks yet, and, under the same hairline as a row, the page while it loads or stays empty. */
+.picks-note { color: var(--muted); font-size: var(--text-base); }
+.picks-page > .picks-note { padding-top: 20px; border-top: 1px solid var(--line); }
+.picks-note a { color: var(--accent); }
+.picks-note a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+.picks-page .file-error .text-button { margin-left: 6px; font-size: inherit; }
+
+@media (max-width: 600px) {
+  .picks-page > .picks-intro { margin-bottom: 20px; }
+  .picks-row + .picks-row { margin-top: 36px; }
+  .picks-track { grid-auto-columns: 80%; gap: 14px; }
+}
+/* Under a finger the row snaps to a card. A mouse or trackpad does not: the arrows land on a card's edge themselves,
+   and a snap after their glide would move the row a second time. */
+@media (pointer: coarse) { .picks-track { scroll-snap-type: x proximity; } }
+/* Touch scrolls the row by hand; the arrows are for a mouse. */
+@media (hover: none) { .picks-arrows { display: none; } }
+@media (pointer: coarse) { :is(.picks-arrows, .picks-card-tools) .icon-button { width: 44px; height: 44px; } }
+/* Nothing here animates. The arrows' smooth scroll is switched off for reduced motion in MaintainerPicks.tsx, because a
+   scrollBy with its own behaviour ignores the stylesheet. */

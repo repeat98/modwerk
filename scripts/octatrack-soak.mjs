@@ -100,8 +100,17 @@ export function readHealth(reply) {
  * (they stop only when a DSP stops: dsp.c) and so must the sys task's watch ticks (a frozen UI). */
 export function monitor({ framesStillMs = 600, ticksStillMs = 1500 } = {}) {
   let last = null, framesAt = 0, ticksAt = 0
+  // Keep the samples either side of the stop even when many polls separate it from detection.
+  // A later poll can show a newly waiting job. It cannot say the job caused the stop.
+  let previous, current, firstStill
   return (h, now) => {
     if (h.error) return { reason: 'link', detail: h.error }
+    const sample = { at: now, health: h }
+    if (!last || h.frames !== last.frames) {
+      previous = current
+      current = sample
+      firstStill = undefined
+    } else firstStill ??= sample
     if (!last) { last = h; framesAt = ticksAt = now; return null }
     const moved = key => h[key] !== last[key]
     let verdict = null
@@ -113,6 +122,10 @@ export function monitor({ framesStillMs = 600, ticksStillMs = 1500 } = {}) {
       else if (now - framesAt >= framesStillMs) verdict = { reason: 'frames stopped', detail: `DSP frames at ${h.frames} for ${now - framesAt} ms` }
       if (moved('ticks')) ticksAt = now
       else if (!verdict && now - ticksAt >= ticksStillMs) verdict = { reason: 'frozen', detail: `watch ticks at ${h.ticks} for ${now - ticksAt} ms` }
+    }
+    if (verdict?.reason === 'stall' || verdict?.reason === 'frames stopped') {
+      verdict.frameTrace = [...new Set([previous, current, firstStill, sample])].filter(Boolean)
+        .map(({ at, health }) => ({ msBeforeDetection: now - at, ...health }))
     }
     last = h
     return verdict
@@ -135,6 +148,19 @@ export function landed(patterns) {
   let n = 0
   for (let i = 1; i < patterns.length; i++) if (patterns[i] && patterns[i - 1] && (patterns[i][0] !== patterns[i - 1][0] || patterns[i][1] !== patterns[i - 1][1])) n++
   return n
+}
+
+/** Why a run that stayed healthy proves nothing, or null: it sent program changes to another pattern than the one it
+ * started on and the unit never left that pattern, so it ignored them and no transition was tested. `ops` are the
+ * operations sent. A run that sent none, or only the pattern it started on, has no change to show. */
+export function ignored(ops, patterns, pcChannel = 1) {
+  const start = patterns.find(Boolean)
+  if (!start || landed(patterns)) return null
+  const sent = ops.flatMap(op => op.send.map(([, words]) => words)).filter(words => /^c[0-9a-f]/.test(words)).map(words => parseInt(words.slice(2, 4), 16))
+  if (!sent.some(program => program !== start[0] * 16 + start[1])) return null
+  return `no program change landed: ${sent.length} sent on MIDI channel ${pcChannel}, and the pattern never changed. In PROJECT > MIDI > SYNC ` +
+    'switch on RECV under PROG CH and under TRANSP, and set the PROG CH RECV channel to the one the soak sends on ' +
+    '(--pc-channel, in test:procedure --soak-pc-channel; CH AUTO is the AUTO channel of MIDI > CHANNELS). Then run the soak again'
 }
 
 /** Achieved pace, pattern changes that landed and health-read times for the report. */
@@ -215,7 +241,7 @@ async function play(run, { socket, midi, until = run.ops.length, settleMs = 2000
     const v = judge(await health(), Date.now())
     if (v) failure = { at: ops.at(-1)?.i ?? -1, after: true, ...v }
   }
-  return { failure, summary: summarize({ done, ms: Date.now() - start, reads, cpu, patterns }) }
+  return { failure, ignored: failure ? null : ignored(ops.slice(0, done), patterns, run.pcChannel), summary: summarize({ done, ms: Date.now() - start, reads, cpu, patterns }) }
 }
 
 /** Reads the unit's own records of what went wrong: the stall and crash records and the diagnostics log. */
@@ -240,7 +266,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     seconds: { type: 'string', default: '180' }, rate: { type: 'string', default: '20' }, seed: { type: 'string' },
     profile: { type: 'string', default: 'mix' }, programs: { type: 'string', default: '0-3' },
     'pc-channel': { type: 'string', default: '1' }, 'auto-channel': { type: 'string', default: '1' },
-    midi: { type: 'string', default: '127.0.0.1:50124' }, log: { type: 'string' }, replay: { type: 'string' }, until: { type: 'string' },
+    midi: { type: 'string', default: process.env.MODWERK_SOAK_MIDI ?? '127.0.0.1:50124' }, log: { type: 'string' }, replay: { type: 'string' }, until: { type: 'string' },
     shrink: { type: 'boolean' }, reset: { type: 'string' }, hold: { type: 'string', default: '26' }, settle: { type: 'string', default: '2' },
   } })
   const socket = process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock'
@@ -276,7 +302,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else { const n = await shrink(count, fails); result = { status: 'shrunk', shortest: n, last: run.ops.slice(Math.max(0, n - 5), n), tries } }
   } else {
     const r = await play(run, { ...options, until })
-    result = { status: r.failure ? 'failed' : 'passed', failure: r.failure, summary: r.summary }
+    // Not in --shrink: a prefix without a landed change does not reproduce the failure it looks for.
+    const failure = r.failure ?? (r.ignored ? { reason: 'program changes ignored', detail: r.ignored } : null)
+    result = { status: failure ? 'failed' : 'passed', failure, summary: r.summary }
     if (r.failure) {
       result.operation = run.ops[r.failure.at] ?? null
       if (r.failure.reason !== 'link') result.evidence = await evidence(socket)
@@ -285,6 +313,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   midi.close()
   writeFileSync(logFile, JSON.stringify({ run, ...result, failure: result.failure }, null, 1) + '\n')
   console.log(JSON.stringify({ status: result.status, failure: result.failure, shortest: result.shortest, summary: result.summary }))
-  if (result.status === 'failed') console.error(`Failed at operation ${result.failure.at} (${result.failure.reason}). Replay: node scripts/octatrack-soak.mjs --replay ${logFile} ; shortest prefix: add --shrink --reset BUILD_DIR.`)
+  if (result.failure?.reason === 'program changes ignored') console.error(result.failure.detail)
+  else if (result.status === 'failed') console.error(`Failed at operation ${result.failure.at} (${result.failure.reason}). Replay: node scripts/octatrack-soak.mjs --replay ${logFile} ; shortest prefix: add --shrink --reset BUILD_DIR.`)
   process.exit(result.status === 'passed' || result.status === 'shrunk' ? 0 : 1)
 }

@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 3,
+  "id": "fall910",
+  "name": "Fall910",
+  "version": "0.20.0",
+  "machine": "zoom-ms-70cdr",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg wrote Fall910 and drew its panel.",
+      "Berbasoft wrote the Ziddle C effect SDK and runtime."
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "source": {
+    "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+    "revision": "f0a4e7e5794b4e229da77f2899d70a83408347fd",
+    "path": "src/custom/fall910"
+  },
+  "presentation": {
+    "label": "FALL910",
+    "family": "Pitch delay",
+    "summary": "Pitch the repeats up or down, set a fixed delay, or bend notes with modulation or your playing dynamics.",
+    "overview": "Every trip around the loop shifts the previous echo. A ten-bit delay line and a moving splice give the repeats a grainy edge. Man sets a ratio, Delay fixes the time, A-F alternates pitch and Env bends harder on louder notes.",
+    "highlights": [
+      "Detune each repeat by a few cents or move it a full octave.",
+      "The wet signal is mono and the dry signal stays stereo.",
+      "Bypass closes the send and lets the loop die away."
+    ],
+    "usage": [
+      "Add Fall910 to a spare slot in the Delay group on the original MS-70CDR.",
+      "Set FDBK to 44 and RTN to 32. Play a short note at RATIO 0.97, then try 1.12.",
+      "On page three choose Delay and shorten TIME. For a pitch bend, switch to Env and vary your attack."
+    ]
+  },
+  "access": {
+    "location": "Fall910 in the MS-70CDR Delay group.",
+    "steps": [
+      "Add Fall910 to a spare slot in the Delay group on the original MS-70CDR.",
+      "Use the page buttons to move between the three sets of knobs."
+    ],
+    "screenshots": [
+      "media/fall910-screen.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "RATIO",
+      "default": 0.97,
+      "doc": "Playback rate from 0.50 to 2.00 in steps of 0.01. Stored as 0–150 with 47 at 0.97.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": 48,
+      "doc": "Sends the return back into the compressor. Zero gives one pass. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "RTN",
+      "default": 65,
+      "doc": "Adds the echo to the dry signal without changing feedback. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "DELAY",
+      "default": 2,
+      "doc": "Adds 0, 30 or 60 ms to the pitch circuit. The first echo at unison lands around 24, 55 or 84 ms.",
+      "labels": [
+        "0ms",
+        "30ms",
+        "60ms"
+      ]
+    },
+    {
+      "name": "FINE",
+      "default": 0,
+      "doc": "Adds −50 to +50 units of 0.0001. The combined ratio stays within 0.50–2.00. Stored as 0–100 with 50 at zero.",
+      "labels": null
+    },
+    {
+      "name": "DRIVE",
+      "default": 40,
+      "doc": "Raises the send level into the compander and converter and trims the output to compensate. 40 is unity gain into the circuit. Range 0–100.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "doc": "Man uses RATIO and FINE. Delay uses TIME. A-F alternates pitch by AMT. Env uses AMT to set sensitivity.",
+      "labels": [
+        "Man",
+        "Delay",
+        "A-F",
+        "Env"
+      ]
+    },
+    {
+      "name": "TIME",
+      "default": 14,
+      "doc": "Delay Only has 16 nominal times from 0 to 112.5 ms in 7.5 ms steps. The clock makes the measured steps about 7.64 ms.",
+      "labels": [
+        "0",
+        "7.5",
+        "15",
+        "22.5",
+        "30",
+        "37.5",
+        "45",
+        "52.5",
+        "60",
+        "67.5",
+        "75",
+        "82.5",
+        "90",
+        "97.5",
+        "105",
+        "112.5"
+      ]
+    },
+    {
+      "name": "AMT",
+      "default": 50,
+      "doc": "Sets A-F depth from zero to about ±15%, or Env sensitivity from low to high. Range 0–100.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "2.10"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Start with low monitoring volume and FDBK at 44. High feedback can sustain a loud tone. A-F is a pitch effect and cannot prevent acoustic feedback.",
+      "The H910 inspired the pitch circuit. High feedback can sustain sound, including on patches from the 0.10 prototype. Start fresh at FDBK 44.",
+      "The hardware test used MIDISTOMP 2.0.5. Power-cycle recall and stock Zoom 2.10 are unverified."
+    ]
+  },
+  "platform": {
+    "kind": "zdl",
+    "file": "FALL910.ZDL",
+    "effectId": {
+      "gid": 8,
+      "fxid": 925
+    },
+    "effectVersion": "0.20",
+    "dspCost": 85,
+    "binary": {
+      "sha256": "1354d338b012ccfb0149d358aab729be3cf1090fe7d209891deb0807f06f3707",
+      "bytes": 18552,
+      "release": {
+        "repository": "https://github.com/repeat98/ZoomMultistompZDL",
+        "tag": "fall910-0.20",
+        "asset": "FALL910.ZDL"
+      }
+    },
+    "screen": "static",
+    "pedals": [
+      {
+        "machine": "zoom-ms-70cdr",
+        "firmware": "2.10",
+        "status": "confirmed",
+        "report": "TESTING.md"
+      }
+    ]
+  },
+  "resources": {
+    "memoryBytes": 18552,
+    "fastBytes": null,
+    "load": {
+      "display": "DSP 85 of 225 per patch",
+      "method": "static",
+      "conditions": "The file reserves 85 units. MIDISTOMP 2.0.5 allows 300 per patch. The effect used 10.1% CPU alone and 11.3% in the four-effect patch at Man, RATIO 0.97, FDBK 44, RTN 32."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.20.0",
+    "sourceSha256": "1354d338b012ccfb0149d358aab729be3cf1090fe7d209891deb0807f06f3707",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.5",
+      "testedOn": "2026-12-29",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The USB readback matched the release file. The pedal ran it alone and in a saved four-effect patch. The author played all four and reported that they sounded good.",
+      "limitations": [
+        "The author used MIDISTOMP 2.0.5 on Zoom 2.10.",
+        "Power-cycle recall and exhaustive physical knob and footswitch checks are unverified."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The USB readback matched the release file. The pedal ran it alone and in a saved four-effect patch. The author played all four and reported that they sounded good. Ziddle and the stock-code checker passed.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Add Fall910 to a spare slot in the Delay group on the original MS-70CDR.",
+          "Set FDBK to 44 and RTN to 32. Play a short note at RATIO 0.97, then try 1.12.",
+          "On page three choose Delay and shorten TIME. For a pitch bend, switch to Env and vary your attack."
+        ]
+      },
+      "screenshots": [
+        "media/fall910-screen.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND 0BSD",
+    "file": "LICENSE",
+    "declaration": "Jannik Aßfalg released Fall910 under MIT. The compiled file includes the Ziddle C runtime under 0BSD."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Fall910 signal diagram",
+      "alt": "Descending stair steps show each pass through the pitch loop.",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Original diagram for the Modwerk library."
+    },
+    {
+      "path": "media/fall910-screen.png",
+      "kind": "screenshot",
+      "caption": "In the Delay group, set RATIO below 1.00 and FDBK to 44 for falling echoes.",
+      "alt": "Fall910 panel with RATIO, FDBK, RTN below the effect name.",
+      "credit": "Jannik Aßfalg",
+      "license": "MIT",
+      "source": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials.",
+      "capture": {
+        "type": "emulator",
+        "release": "2.10",
+        "moduleVersion": "0.20.0",
+        "imageSha256": "1354d338b012ccfb0149d358aab729be3cf1090fe7d209891deb0807f06f3707",
+        "setup": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials."
+      }
+    }
+  ]
+}
