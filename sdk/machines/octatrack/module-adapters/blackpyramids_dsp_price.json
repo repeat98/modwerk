@@ -2,16 +2,57 @@
  "schema": "modwerk-ab-dsp-price-v1",
  "moduleId": "blackpyramids",
  "version": "0.1.0-experimental",
- "kind": "executed-instructions",
- "units": "DSP instructions per sample",
- "perVoice": 530,
- "perVoiceBasis": "the voice's own track, its whole per-track source span with the voice (square, every knob at its top, ACC locks), peak 8,472 instructions a 16-sample frame on core 1 and 8,453 on core 0 in a 32.65 s ot_emu stress run of the card image MWBP1: ceil(8472/16); sdk/drafts/blackpyramids/TESTING.md, Performance",
+ "kind": "hardware-instructions",
+ "units": "DSP chip cycles per sample, from the unit's DSP meter (1 % of a core = 45.3 cycles a sample: 72,520 a 16-sample frame)",
+ "perVoice": 403,
+ "perVoiceBasis": "with perCoreWhileEnabled: a core's whole rise with BlackPyramids playing, 9.0 points on core 0 (T5) and 8.5 on core 1 (T1): the highest 1,024-frame peak with the voice at its worst case (WAVE 127, square, PTCH G#5, CUT RES ENV DEC ACC 127) less the lowest with the track on FLEX, 12 and 6 readings; 9.0 x 45.3 = 408, less the 5 below",
  "perCoreWhileEnabled": 5,
- "perCoreBasis": "its check on every other track of the core: the same span on a stock track playing the same line, 514 / 520 a frame on MWBP1 against 499 / 502 on the original OS (+18 at most a call), 4 tracks x 18 / 16, rounded up",
+ "perCoreBasis": "its check on every other track of the core (the emulator's +18 a call, 4 tracks x 18 / 16, rounded up); on the unit it is inside the 9.0 points above, which the other tracks played through",
  "replaces": "the stock source stage of its own track; FX1/FX2 of that track stay ordinary slots",
  "voicesPerCore": 1,
- "limits": [
-  "ot_emu executed instructions on the card form of the same voice (936 / 932 words; the base form is 922, the same code but RELOC, the run-time raw-path test and the entry branch, bit-exact on the bench at the same cycles a sample); not modeled chip cycles, physical timing or hardware headroom."
+ "measuredIncrements": [
+  {
+   "case": "worst-T5",
+   "baseline": "flex-T1T5",
+   "core": 0,
+   "voices": 1,
+   "meanPoints": 7.1,
+   "peakPoints": 9.0,
+   "readings": 12
+  },
+  {
+   "case": "worst-T1",
+   "baseline": "flex-T1T5",
+   "core": 1,
+   "voices": 1,
+   "meanPoints": 7.3,
+   "peakPoints": 8.5,
+   "readings": 12
+  },
+  {
+   "case": "default-T5",
+   "baseline": "flex-T1T5",
+   "core": 0,
+   "voices": 1,
+   "meanPoints": 6.6,
+   "peakPoints": 8.4,
+   "readings": 6
+  },
+  {
+   "case": "default-T1",
+   "baseline": "flex-T1T5",
+   "core": 1,
+   "voices": 1,
+   "meanPoints": 6.7,
+   "peakPoints": 7.8,
+   "readings": 6
+  }
  ],
- "hardware": false
+ "measuredOn": "MKI, OS 1.40C, 30 December 2026: a development twin of base 82e55990 built with --measure-voices (voices admitted uncharged), package 847213402d62353c66be86b6e87d92000b54bed294bd353284ca53c3672e7e28; project 261130 bank A Part 1, NONE in every FX slot, FLEX on T1-T6, the price tool's medium pattern (trigs on steps 1, 5, 9 and 13 of T1-T6); `stats` read every 2 s while it played; 0 stalls, 0 errors, 0 missed frames",
+ "limits": [
+  "The meter's peak is the busiest of 1,024 frames, read to 0.1 %; the figure takes BlackPyramids' highest reading less FLEX's lowest.",
+  "No ACC locks in the pattern: an accent changes only the ColdFire's coefficient words, not the DSP's path.",
+  "The author's DSP bench puts the voice's worst frame (square notes around G5) at about 408 cycles a sample on the chip (352 emulator cycles x 1.16)."
+ ],
+ "hardware": true
 }

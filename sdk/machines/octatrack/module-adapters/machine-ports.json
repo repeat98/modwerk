@@ -1384,7 +1384,7 @@
    "price": {
     "voice": 0,
     "engine": 0,
-    "kind": "executed",
+    "kind": "hardware",
     "inEngine": true,
     "source": "sdk/machines/octatrack/module-adapters/blackpyramids_dsp_price.json"
    },
