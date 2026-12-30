@@ -31,7 +31,7 @@
       "category": "System",
       "author": "hervemoussalli-ui",
       "needs_core": "0.7",
-      "on_unit": "Linked on the Modwerk base 0.7.1 (send bus), this package gives build XX03 byte for byte, which ran on the author's Analog Rytm MKII, OS 1.74, 30 December 2026: the page, all eight outputs, the delay and reverb by ear, and the trims after a restart are fine, as reported. Audio load was read on XX02, which has the same audio code."
+      "on_unit": "Linked on the Modwerk base 0.7.1 (send bus), this package gives build XX03 byte for byte, which ran on the author's Analog Rytm MKII, OS 1.74, 30 December 2026: the page, the seven outputs other than BD, the delay and reverb by ear, and the trims after a restart are fine, as reported. Audio load was read on XX02, which has the same audio code."
     }
   ]
 }

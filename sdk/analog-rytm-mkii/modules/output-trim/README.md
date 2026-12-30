@@ -27,7 +27,7 @@ GLOBAL > OUTPUT TRIM, after SYSTEM. YES opens the page, NO closes it. The bar un
 | G | CH/OH | the same |
 | H | CY/CB | the same |
 
-Tracks that share an output share its trim. The trims are kept with the project, whatever kit or pattern plays. TRACK LEVEL still moves the rear output and the main mix together, as on stock.
+Tracks that share an output share its trim. The trims are kept with the project, whatever kit or pattern plays; save the project to keep them. On a build without this mod the rear outputs play at stock level. TRACK LEVEL still moves the rear output and the main mix together, as on stock.
 
 ## Usage
 

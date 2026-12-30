@@ -105,6 +105,7 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 - Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
 - Changing projects, above all while playing.
+- A project saved with trims, opened and saved again on a build without the module: whether the trims are still there afterwards.
 - Playing beside other modules: they only link (below).
 
 ## Package, 30 December 2026
@@ -126,6 +127,6 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 | 8 | Soak | not run: none for the Rytm yet |
 | 9 | Cost on the unit | no tool for the Rytm; read by hand, see Audio load above |
 | 11 | Agent by hand | in the emulator only: the page, its limits and its keys match the README |
-| 12 | The author's own stage | reported, see above: all eight outputs, the delay and reverb, and a power cycle with trims saved. Other modules beside it are open |
+| 12 | The author's own stage | reported, see above: BD on XX01, the other seven outputs on XX03, the delay and reverb, and a power cycle with trims saved. Other modules beside it are open |
 
-Tested on a unit: image 06cb0b46 (package d2c79888), Analog Rytm MKII OS 1.74: the page, all eight outputs, the delay and reverb by ear, and a power cycle with trims saved, as reported by hervemoussalli-ui. Audio load: image 4771414d, with the same audio code.
+Tested on a unit: image 06cb0b46 (package d2c79888), Analog Rytm MKII OS 1.74: the page, the seven outputs other than BD, the delay and reverb by ear, and a power cycle with trims saved, as reported by hervemoussalli-ui. BD's trim by ear: image cd64a0a1. Audio load: image 4771414d, with the same audio code.
