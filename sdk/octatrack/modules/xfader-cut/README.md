@@ -1,6 +1,6 @@
 # Xfader Cut
 
-Version 0.2.2-experimental · by @jonathanwardle1992-beep · a draft: run in an emulator, heard on one MKII; its cost was measured on the version before.
+Version 0.2.2-experimental · by @jonathanwardle1992-beep · tested in an emulator and on one MKII, where its owner listened to it; not tried on a MKI.
 
 ## Overview
 
@@ -42,7 +42,8 @@ Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box 
 
 ## Compatibility and limitations
 
-- OS 1.40C. Needs a Modwerk base with `ev_in_use`. ColdFire only.
+- OS 1.40C, over USB on the Modwerk base only: the base takes the module out of the audio frame while it rests (`ev_in_use`). There is no card-image build of it.
+- Audio tracks only.
 - While no star is set in the bank's four Parts the module rests: its code is out of the audio frame. A star that arrives without the encoders (a paste, a load) takes effect at the next UI tick, some milliseconds later.
 - A star is stored in the Part's own scene lock, so it is saved with the project. MIN* is 1. MAX* is 126 in XLV and 119 in XVOL. Without the module they fade like MIN and MAX; an XVOL MAX* is then slightly below full.
 - XVOL's MAX* is not 126 because stock leaves 126 there itself: one click down from no lock, shown as MAX. The module stores 127 instead for that click.
@@ -50,7 +51,7 @@ Hold SCENE A or B and turn LEVEL, or encoder F on the AMP page. Stock's own box 
 - A muted scene counts as no lock, as on stock.
 - The unit reads the crossfader as 128 positions, 0 (B) to 127 (A). The A end starts at 127 and is left at 125. The B end starts at 2 and is left at 4: the fader of the MKII this was tried on rests at 1 or 2, never 0. The one position between start and leave keeps a wavering reading from reopening the track.
 - The inputs AB and CD keep stock's MIN and MAX.
-- Beside [DJ Xfade](https://github.com/repeat98/modwerk/pull/2908), also a draft: that one fades groups of tracks picked on a settings page, this one works per scene and track. Their stock sites differ. They have not been run together.
+- Beside [DJ Xfade](https://github.com/repeat98/modwerk/pull/2908), a draft: that one fades groups of tracks picked on a settings page, this one works per scene and track. Their stock sites differ. They have not been run together.
 
 ### Changes to stock flows
 
@@ -58,7 +59,13 @@ Turning past MIN or MAX with a scene held does nothing on stock; here the fourth
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md).
+All of it on 0.2.2, on one MKII with a development twin of base 0.8.13 loaded into RAM, and in `ot_emu`. [TESTING.md](TESTING.md) has every run and what is still untested.
+
+- The test procedure passed on the unit, and so did a two-minute soak with a star on all eight tracks: every sample at an end was cut, none in between.
+- Cost on the unit: nothing while no star is set; 3.7 points of the frame interrupt with PRE and POST stars on all eight tracks.
+- Worst case: at most 1,198 instructions in one audio frame, priced at 19,168 of the frame's 96,505 cycles; the dearest one measured in the emulator took 996.
+- Memory: 1,432 bytes of code and data. Nothing new in the project file.
+- Heard by its owner: clean cuts at both ends, PRE with tails ringing out, POST with tails cut.
 
 ## Authorship and licences
 
@@ -66,9 +73,25 @@ Idea and listening by jonathanwardle1992-beep; code and tests written with Claud
 
 ## Screens and audio
 
-None yet.
+Captured in the emulator from the running package on 30 December 2026 (media/capture.json). There is no audio preview.
+
+![AMP page with SCENE B held: XVOL's box reads MIN, its knob tilted to the left.](media/xvol-min.png)
+
+On the AMP page, hold SCENE B and turn encoder F down to MIN. So far this is stock: the crossfader fades.
+
+![AMP page with SCENE B held: XVOL's box reads MIN with a star, its knob flat to the left.](media/xvol-min-star.png)
+
+Four clicks further down is MIN*: the track now plays at full level and is cut at the B end. One click up is MIN again.
+
+![AMP page with SCENE A held: XVOL's box reads MAX with a star, its knob flat to the right.](media/xvol-max-star.png)
+
+Hold SCENE A and turn up past MAX the same way for MAX*. One star on either side is enough for a cut.
+
+![Track 2 with SCENE B held: the XLV box reads MIN with a star beside it.](media/xlv-min-star.png)
+
+Turn LEVEL instead of encoder F to cut after the effects: delay and reverb tails stop with the track.
 
 ## Develop
 
-- Check it: `python3 -B verify.py`, then `npm run module:doctor -- --draft xfader-cut`.
+- Check it: `python3 -B verify.py`, then `npm run module:doctor -- xfader-cut`.
 - Hear it: `npm run module:dev -- xfader-cut` tries it on your unit over USB.

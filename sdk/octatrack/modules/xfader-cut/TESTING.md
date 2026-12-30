@@ -10,7 +10,7 @@ Three builds are named here:
 
 ## Host
 
-`python3 -B verify.py` passes, `unit.s` assembled: the nine guarded stock sites, the one hook, the constants and the symbols. `npm run module:doctor -- --draft xfader-cut`: the experimental lines are green, the compatibility check beside every other active module included.
+`python3 -B verify.py` passes, `unit.s` assembled: the nine guarded stock sites, the one hook, the constants and the symbols. `npm run module:doctor -- xfader-cut`: the experimental lines are green, the compatibility check beside every other active module included.
 
 ## Emulator (29 December 2026, not hardware evidence)
 
@@ -74,6 +74,7 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - **0.2.1**, on development twin 9c07f49a of the base from main: the same PRE settings cut as cleanly as before, with the echoes ringing out ("Yes, same as before"). The 30-minute run ended by itself with no crash, stall, freeze or skipped track logged.
 - **0.2.2**, 30 December 2026, on development twin 9c07f49a: PRE and POST stars on one track. T1 had XVOL MIN* in scene 1 on A and XLV MIN* in scene 10 on B: cut at both ends, playing in between, with echoes ringing out at the A end and stopping at the B end ("works as expected"). Read from the unit afterwards: each lock was in its own scene only, and with the fader resting at 2 T1's track level read zero.
 - **0.2.2** again, the same day, by its owner: XVOL's knob shows MIN* and MAX* as it should; a scene and its copy on opposite sides cut at both ends; Part changes, and parameter locks and LFOs on a track with a star, "ok". Read afterwards, Part 2 held no star, so a change between two Parts that both cut has been checked in the emulator only.
+- The 45-minute run of that second listening test ended by itself with no crash, stall or skipped track. The unit's log noted the CPU meter at 90 % or more for 1.5 s, once, 6½ minutes in, while its owner was playing; no fault came with it and the cause was not looked into.
 - Two earlier POST builds cut the B end only at position 0. That fader rests at 1 or 2, so B often did not cut: the reason the B end is 0 to 2.
 
 ## Cost on the unit (29 December 2026)
@@ -135,9 +136,31 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - A fader moved to the end during the take shows the sound up to there and silence after it, for XVOL with T1 and CUE and for XLV with MAIN.
 - With plain MIN on XLV, T1 and CUE are recorded in full at that end as well: stock takes both before the track level, and the module does not change that.
 
+## Worst case, flood and memory (30 December 2026, emulator, not hardware evidence)
+
+0.2.2 (`1af91b0d…`) in `ot_emu` on development twin 9c07f49a. `npm run perf:audit -- check evidence/performance.json --stamp`:
+
+```
+✓ record          coldfire record for xfader-cut@0.2.2-experimental
+✓ cycles          worst event 15936 of 96505 cycles (17%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by 6.1 us (1.7% of the 362.8 us frame) and idle time falls by 1.5 points vs stock
+✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
+```
+
+- **Bound:** 1,198 instructions in one audio frame, the longest path through the assembled `unit.s` with every loop at its fixed count (10 XLV slots, 8 XVOL slots, 8 passes looking for a star). At 16 cycles an instruction that is 19,168 of the 96,505 cycles in a frame. These are instructions priced by a rule of thumb, not chip time.
+- **Measured:** the instructions between the jump at 0x4000cf40 and the return to 0x4000cf4a, over 16,834 frames: all 25 pairs of lock values on every slot, scenes muted and not, 8 fader positions, then all 256 with the dearest pair. Dearest 996.
+- **Outside the frame:** the check for stars in the UI tick, at most 703 instructions; one encoder click, at most 55.
+- **Flood:** 15 s without the module and with it, the same input: 15,002 three-byte messages, 1,500 clock bytes, eight tracks with a trig on every step, a star in every volume lock of the bank, the crossfader moving every 5 ms, STOP with a note held, PLAY, two Part changes, scenes muted. Longest frame 50.1 % and 51.8 %, mean 27.3 % and 28.7 % (the base's `guard`). No message lost, no frame skipped, no stall. evidence/performance.json has the method.
+- With the DSPs running, three interrupts of the system's own land between those two addresses in every frame (3,284 instructions); traced one by one, they are not the module's and are not counted above.
+- **Memory:** 1,432 bytes of code and data (1,386, 44 and 2 of padding), no bss, at most 52 bytes of stack in the frame, 82 bytes of stock code replaced at nine sites.
+
+## Screens (30 December 2026)
+
+Four captures from `ot_emu` with the package running, read from the LCD plane with the SCENE key held (media/capture.json): XVOL MIN, MIN* and MAX*, and XLV MIN*. The lock in memory was 0, 1, 119 and 1.
+
 ## Not tested
 
-- Worst-case cycles, and the cost with stars under parameter locks or LFOs.
+- The cost with stars under parameter locks or LFOs.
 - A flashed released base (the procedure and the soak ran on its development twin).
 - By ear: MAX* and MIN* together on one track's XVOL; POST on its own since 0.1.0.
 - On the unit: a cut across a Part change, scene clear, and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
