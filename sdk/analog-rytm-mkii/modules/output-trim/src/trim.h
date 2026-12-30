@@ -26,12 +26,14 @@
 #define OT_STEPS 24                     // 0.5 dB each: 0 to -12 dB
 #define OT_POS 256                      // a position's units a step
 #define OT_SLEW 64                      // the most a trim moves in a block: 0.125 dB, so 12 dB takes 64 ms
+#define OT_LATE 124                     // frames a voice reaches MAIN later through PRE than through the analog bus
+#define OT_RING 128                     // the returns kept: a power of two, at least OT_LATE
 #define OT_LAG 4                        // blocks from a level word to the converter words that carry it
-#define OT_PAN 11300                    // a voice's gain into PRE, both sides together, Q15
+#define OT_PAN 11190                    // a voice's gain into PRE, both sides together, Q15
 
 struct ot_io {
     int32_t *rx;                        // this block's receive frames
-    int32_t *pre;                       // the PRE pair in the output slot being written
+    int32_t *pre;                       // the PRE and POST pairs in the output slot being written: stock's effect returns
     volatile uint16_t *left, *right;    // the level words, a physical voice each
     volatile uint8_t *off;              // the main-disable mask
     const volatile int32_t *slot;       // physical voice -> receive slot
@@ -43,15 +45,21 @@ struct ot_state {
     int pos[OT_VOICES];                 // where each trim is now, on its way to its knob
     int16_t past[OT_VOICES][OT_LAG];    // and where it was in the last blocks
     unsigned at;
+    unsigned ring;                      // the next frame of ot_returns
     int routed;                         // the words below are kept, and the board's are trimmed
     uint16_t left[OT_VOICES], right[OT_VOICES];     // stock's own level words
     uint8_t off;                        // and its mask
 };
 
-// 10^(-step/40), Q15, and its inverse, Q29.
-static const uint16_t ot_cut_tab[OT_STEPS + 1] = {
+// A trim's gain, 10^(-step/40), Q15; the level word's part that gives it, Q15; and the gain's inverse, Q29. The analog level
+// follows the word to the power 1.0705: on a unit, words cut by 6 and 12 dB gave 6.42 and 12.85 dB less (TESTING.md).
+static const uint16_t ot_part_tab[OT_STEPS + 1] = {
     32768, 30935, 29205, 27571, 26029, 24573, 23198, 21900, 20675, 19519, 18427, 17396, 16423,
     15504, 14637, 13818, 13045, 12315, 11627, 10976, 10362, 9783, 9235, 8719, 8231
+};
+static const uint16_t ot_cut_tab[OT_STEPS + 1] = {
+    32768, 31052, 29427, 27886, 26426, 25043, 23732, 22489, 21312, 20196, 19139, 18137, 17187,
+    16287, 15435, 14627, 13861, 13135, 12448, 11796, 11178, 10593, 10039, 9513, 9015
 };
 static const int32_t ot_up_tab[OT_STEPS + 1] = {
     536870912, 568682513, 602379071, 638072275, 675880434, 715928867, 758350320, 803285401, 850883054,
@@ -59,11 +67,14 @@ static const int32_t ot_up_tab[OT_STEPS + 1] = {
     1513107815, 1602765089, 1697734891, 1798332008, 1904889879, 2017761700, 2137321597
 };
 
-static inline int ot_cut(int pos)       // Q15
+static inline int ot_down(const uint16_t *tab, int pos)     // Q15
 {
     int i = pos >> 8, f = pos & 255;
-    return f ? ot_cut_tab[i] - (((ot_cut_tab[i] - ot_cut_tab[i + 1]) * f) >> 8) : ot_cut_tab[i];
+    return f ? tab[i] - (((tab[i] - tab[i + 1]) * f) >> 8) : tab[i];
 }
+
+static inline int ot_part(int pos) { return ot_down(ot_part_tab, pos); }
+static inline int ot_cut(int pos) { return ot_down(ot_cut_tab, pos); }
 
 static inline int32_t ot_up(int pos)    // Q29
 {
@@ -117,6 +128,29 @@ void ot_main(const int32_t *rx, const int32_t *gain, int32_t *pre);
 #define OT_AS_BEFORE(old) __asm__ volatile ("move.l %0,%%macsr" : : "d"(old))
 #endif
 
+// The effect returns, PRE L R and POST L R: always kept, and sent OT_LATE frames late while the voices are, so an effect
+// keeps its distance from the drum it belongs to.
+static int32_t ot_returns[OT_RING * 4] __attribute__((aligned(16)));
+
+static void ot_late(unsigned at, int32_t *pre, int late)
+{
+    int n;
+    for (n = 0; n < OT_FRAMES; n++, pre += OT_TX_WORDS) {
+        const int32_t *from = ot_returns + ((at + n + OT_RING - OT_LATE) & (OT_RING - 1)) * 4;
+        int32_t *to = ot_returns + ((at + n) & (OT_RING - 1)) * 4, a = pre[0], b = pre[1], c = pre[2], d = pre[3];
+        if (late) {
+            pre[0] = from[0];
+            pre[1] = from[1];
+            pre[2] = from[2];
+            pre[3] = from[3];
+        }
+        to[0] = a;
+        to[1] = b;
+        to[2] = c;
+        to[3] = d;
+    }
+}
+
 // want: each physical voice's trim in steps, 0 to OT_STEPS.
 static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile uint8_t *want, int *delay, int *reverb)
 {
@@ -133,6 +167,8 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
         for (n = 0; n < OT_LAG; n++)
             busy |= s->past[p][n];
     }
+    ot_late(s->ring, io->pre, busy);
+    s->ring = (s->ring + OT_FRAMES) & (OT_RING - 1);
     if (!busy) {
         if (s->routed && *io->held) {   // stock will not write its words back before the hold ends
             for (p = 0; p < OT_VOICES; p++) {
@@ -170,7 +206,7 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
         if (then) {
             // The restored voice is up times the word: once, and three times a third of up - 1. The sends missed the
             // part of it that the trim took off.
-            int32_t lost = (32768 - ot_cut(then)) << 16;
+            int32_t lost = (32768 - ot_part(then)) << 16;
             ot_restore(io->rx + OT_RX_VOICE + slot, (int32_t)((uint32_t)(ot_up(then) - (1 << 29)) / 3 * 4));
             for (n = 0; n < 4; n++)
                 sends |= send[slot * 4 + n] = qmul(io->gain[(n & 2) * 8 + slot * 2 + (n & 1)], lost);
@@ -179,8 +215,8 @@ static void ot_block(struct ot_state *s, const struct ot_io *io, const volatile 
                 send[slot * 4 + n] = 0;
         if (!(mask >> off_bit[p] & 1) && (wl | wr)) {   // on the main bus in stock's routing
             // Two slots read hot against their share of MAIN: 5 by 0.85 dB (rytm-mods-src, compressor-hardware.md), 6 by
-            // 0.53 dB (Voice DAC compared both paths over USB; the older note's 0.85 left it low).
-            int g = slot == 5 ? 10246 : slot == 6 ? 10631 : OT_PAN, l = (int)((unsigned)g * wl / (wl + wr));
+            // 0.53 dB (Voice DAC). The author's unit reads 0.81 and 0.51 (TESTING.md).
+            int g = slot == 5 ? 10147 : slot == 6 ? 10527 : OT_PAN, l = (int)((unsigned)g * wl / (wl + wr));
             mix[slot * 2] = -(l << 16);    // PRE is inverted against the analog bus
             mix[slot * 2 + 1] = -((g - l) << 16);
         } else

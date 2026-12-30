@@ -13,7 +13,7 @@ static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 
 // A slot's share of MAIN: two read hot, by 0.85 and 0.53 dB.
-#define MAIN_SHARE(slot) (11300 / 32768.0 * pow(10, ((slot) == 5 ? -0.85 : (slot) == 6 ? -0.53 : 0) / 20))
+#define MAIN_SHARE(slot) (11190 / 32768.0 * pow(10, ((slot) == 5 ? -0.85 : (slot) == 6 ? -0.53 : 0) / 20))
 static const int32_t slots[8] = { 0, 3, 1, 4, 6, 5, 7, 2 };
 static const uint8_t off_bit[8] = { 3, 2, 1, 0, 4, 5, 6, 7 };
 static int32_t rx[32 * 12], pre[32 * 16], gain[32], clean[8][32];
@@ -27,16 +27,19 @@ static const struct ot_io io = { rx, pre, left, right, &off, slots, gain, &held 
 #define LEVEL_L 20000
 #define LEVEL_R 10000
 
+static int returns;
+static int32_t ret(int at, int p) { return (int32_t)((unsigned)(at * 7919 + p * 104729) & 0xffffff); }
+
 // One block; amp is each voice's peak at its untrimmed level.
 static void block(double amp, uint8_t stock_off)
 {
     int p, n, s;
     memset(rx, 0, sizeof rx);
-    memset(pre, 0, sizeof pre);
+    for (n = 0; n < 512; n++) pre[n] = returns && (n & 15) < 4 ? ret(blk * 32 + n / 16, n & 15) : 0;
     memset(dsend, 0, sizeof dsend);
     memset(rsend, 0, sizeof rsend);
     for (p = 0; p < 8; p++) {
-        double g = blk < 4 ? 1 : sent[blk & 3][p] / (double)LEVEL_L;
+        double g = blk < 4 ? 1 : pow(sent[blk & 3][p] / (double)LEVEL_L, 1.0705);     // as measured on a unit
         if (!held) {
             left[p] = LEVEL_L;
             right[p] = LEVEL_R;
@@ -66,6 +69,7 @@ static void block(double amp, uint8_t stock_off)
 static void reset(void)
 {
     memset(&st, 0, sizeof st);
+    memset(ot_returns, 0, sizeof ot_returns);
     memset(want, 0, sizeof want);
     blk = 0;
     held = 0;
@@ -106,11 +110,12 @@ int main(void)
     for (i = 0; i < 32; i++) gain[i] = 0x08000000 + i * 0x00100000;
 
     for (i = 0; i <= OT_STEPS; i++) {   // the tables, and every place between two steps
-        CHECK(fabs(ot_cut(i * 256) / 32768.0 - pow(10, -i / 40.0)) < 2e-5, "cut %d", i);
+        CHECK(fabs(ot_part(i * 256) / 32768.0 - pow(10, -i / 40.0)) < 2e-5, "part %d", i);
+        CHECK(fabs(pow(ot_cut(i * 256) / 32768.0, 1.0705) - pow(10, -i / 40.0)) < 4e-5, "cut %d", i);
         CHECK(fabs(ot_up(i * 256) / 536870912.0 / pow(10, i / 40.0) - 1) < 1e-6, "up %d", i);
     }
     for (i = 0; i < OT_STEPS * 256; i++)
-        CHECK(fabs(20 * log10(ot_cut(i) / 32768.0 * ot_up(i) / 536870912.0)) < 0.01, "cut and up at %d do not cancel", i);
+        CHECK(fabs(20 * log10(pow(ot_cut(i) / 32768.0, 1.0705) * ot_up(i) / 536870912.0)) < 0.01, "cut and up at %d do not cancel", i);
 
     reset();                            // 0 dB: nothing written
     for (i = 0; i < 8; i++) block(0.1, 0x10);
@@ -128,8 +133,8 @@ int main(void)
         CHECK(off == 0xff, "a voice left on the analog bus at block %d", i);
     }
     printf("while the trims move: worst error %.1f dB of full scale; settled: %.1f\n", 20 * log10(moving), 20 * log10(e));
-    CHECK(fabs(20 * log10(left[0] / (double)LEVEL_L) + 12) < 0.02, "BD's output %.2f dB", 20 * log10(left[0] / (double)LEVEL_L));
-    CHECK(fabs(20 * log10(right[4] / (double)LEVEL_R) + 3) < 0.02, "CH/OH's output");
+    CHECK(fabs(1.0705 * 20 * log10(left[0] / (double)LEVEL_L) + 12) < 0.02, "BD's output %.2f dB", 1.0705 * 20 * log10(left[0] / (double)LEVEL_L));
+    CHECK(fabs(1.0705 * 20 * log10(right[4] / (double)LEVEL_R) + 3) < 0.02, "CH/OH's output");
     for (p = 0; p < 8; p++) if (p != 0 && p != 4) CHECK(left[p] == LEVEL_L && right[p] == LEVEL_R, "voice %d moved too", p);
     CHECK(e < 1e-4 && moving < 1e-4, "main, sends or voices off by %g, %g moving", e, moving);
 
@@ -159,7 +164,7 @@ int main(void)
     held = 1;
     for (i = 0; i < 400; i++) {
         block(0.1, 1 << 2);
-        CHECK(fabs(20 * log10((left[0] + 1e-9) / (double)LEVEL_L) + 12) < 0.02, "held block %d: BD's output %d", i, left[0]);
+        CHECK(fabs(1.0705 * 20 * log10((left[0] + 1e-9) / (double)LEVEL_L) + 12) < 0.02, "held block %d: BD's output %d", i, left[0]);
         CHECK(worst(1 << 2) < 1e-4, "held block %d: off by %g", i, worst(1 << 2));
         if (fails) break;
     }
@@ -170,6 +175,20 @@ int main(void)
     for (i = 0; i < 160; i++) { block(0.1, 1 << 2); CHECK(worst(1 << 2) < 1e-4, "trimmed inside a hold, block %d", i); }
     held = 0;
     for (i = 0; i < 160; i++) { block(0.1, 1 << 2); CHECK(worst(1 << 2) < 1e-4, "after the hold, block %d", i); }
+
+    reset();                            // the effect returns: as they came at 0 dB, OT_LATE frames later with a trim on
+    returns = 1;
+    for (i = 0; i < 400; i++) {
+        want[0] = i / 100 & 1 ? 24 : 0;
+        block(0, 0);
+        for (n = 0; n < 32; n++)
+            for (p = 0; p < 4; p++) {
+                int at = (blk - 1) * 32 + n - (st.routed ? 124 : 0), w = p < 2 ? s24(pre[n * 16 + p]) : pre[n * 16 + p];
+                CHECK(w == (at < 0 ? 0 : (p < 2 ? s24(ret(at, p)) : ret(at, p))), "return %d of block %d, frame %d", p, i, n);
+            }
+        if (fails) break;
+    }
+    returns = 0;
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails != 0;
