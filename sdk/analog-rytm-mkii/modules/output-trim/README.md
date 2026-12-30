@@ -14,7 +14,7 @@ With every trim at 0 dB the mod touches no audio.
 
 ## Controls
 
-GLOBAL > OUTPUT TRIM, after SYSTEM. YES opens the page, NO closes it.
+GLOBAL > OUTPUT TRIM, after SYSTEM. YES opens the page, NO closes it. The bar under each output is the level that is left; the dotted line is what the trim took off.
 
 | Knob | Rear output | Range |
 | --- | --- | --- |

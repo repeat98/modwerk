@@ -33,6 +33,8 @@ extern void output_trim_label(void);
 #define TEXT_DRAW ((void (*)(void *, void *, int, int, int, int, const char *, const char *, ...))0x4007154c)
 #define TEXT_FONT ((unsigned long (*)(void *))0x40071be8)
 #define TEXT_CTX ((void *)0x417e389c)
+#define GLYPH_MAKE ((void (*)(void *, int, int, const uint32_t *, const uint32_t *))0x4006fa2e)
+#define GLYPH_DRAW ((void (*)(void *, void *, int, int, int))0x400716e0)
 
 #define KEY_LEFT 0x40                   // LEFT, RIGHT, UP, DOWN, YES, NO in order
 #define KEY_NO 0x45
@@ -102,8 +104,26 @@ static void page_show(void)
     redraw = 1;
 }
 
+// The menu row's icon, 9 x 9 like stock's: a jack, and an arrow down. A word a column; bit 23 is the top row.
+static const uint32_t icon_dots[9] = {
+    0x07000000, 0x08800000, 0x0a800000, 0x08800000, 0x27000000,
+    0x60000000, 0xfe000000, 0x60000000, 0x20000000
+};
+static const uint32_t icon_mask[9] = {
+    0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000
+};
+
+static void icon(void *self, void *item, void *bmp, int x, int y)
+{
+    static uint32_t glyph[7];           // stock's bitmap object
+    (void)self;
+    (void)item;
+    GLYPH_MAKE(glyph, 9, 9, icon_dots, icon_mask);
+    GLYPH_DRAW(bmp, glyph, x, y, 0);
+}
+
 static int nothing(void) { return 0; }
-static const void *const row[] = { output_trim_label, page_show, nothing, nothing };
+static const void *const row[] = { output_trim_label, page_show, icon, nothing };
 
 void output_trim_settings(void *menu)
 {
@@ -139,7 +159,7 @@ void output_trim_draw(void *bmp, void *ctrl)
     TEXT_DRAW(bmp, (void *)TEXT_FONT(TEXT_CTX), 64, 55, 1, 0, "XXXXXXXXXXXXXXXX", "%s", "OUTPUT TRIM dB");
     FILLRECT(bmp, 0, 52, 127, 52, 1);
     for (k = 0; k < OT_VOICES; k++) {
-        int x = 16 + (k & 3) * 32, y = k < 4 ? 41 : 16, v = want[voice_of[k]], i = 0;
+        int x = 16 + (k & 3) * 32, y = k < 4 ? 43 : 17, v = want[voice_of[k]], i = 0;
         char num[6];
         if (v) num[i++] = '-';
         if (v >= 20) num[i++] = '1';
@@ -148,7 +168,11 @@ void output_trim_draw(void *bmp, void *ctrl)
         num[i++] = v & 1 ? '5' : '0';
         num[i] = 0;
         text(bmp, x, y, name[k]);
-        text(bmp, x, y - 10, num);
+        text(bmp, x, y - 9, num);
+        // A bar of the level that is left, a dot a step, and a dotted line over what the trim took off.
+        FILLRECT(bmp, x - 12, y - 14, x + 12 - v, y - 12, 1);
+        for (i = x + 14 - v; i <= x + 12; i += 2)
+            FILLRECT(bmp, i, y - 13, i, y - 13, 1);
     }
 }
 

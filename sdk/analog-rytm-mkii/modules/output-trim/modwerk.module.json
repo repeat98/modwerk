@@ -158,15 +158,15 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "4771414d45d8023bb0389a2ff0551c188a7a663bb4e1c3b56262cc63fb0e2044",
-        "setup": "Cold boot of build XX02 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
+        "imageSha256": "06cb0b46b261c81cef102ef9f4c173307b01fe838ec00385f4776167a85c7ba2",
+        "setup": "Cold boot of build XX03 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
       }
     },
     {
       "path": "media/output-trim-page.png",
       "kind": "screenshot",
       "caption": "Turn A down: BD's rear output gets quieter while its level in the main mix is kept.",
-      "alt": "OUTPUT TRIM page: BD at -6.0 dB, LT at -12.0, CY/CB at -1.5, the other five at 0.0.",
+      "alt": "OUTPUT TRIM page, a level bar under each output: BD at -6.0 dB, LT at -12.0, CY/CB at -1.5, the other five full at 0.0.",
       "credit": "hervemoussalli-ui documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
@@ -174,8 +174,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "4771414d45d8023bb0389a2ff0551c188a7a663bb4e1c3b56262cc63fb0e2044",
-        "setup": "Cold boot of build XX02 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
+        "imageSha256": "06cb0b46b261c81cef102ef9f4c173307b01fe838ec00385f4776167a85c7ba2",
+        "setup": "Cold boot of build XX03 on a fresh card image; four held NO presses clear the calibration notices. DTBOOT_STEPS=1; DTBOOT_PNG_DIR points outside Git. Screen documentation only."
       }
     }
   ]
