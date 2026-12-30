@@ -16,7 +16,7 @@
     "label": "BUS",
     "family": "Track machine",
     "summary": "A bus on T7: tracks 1 to 6 each send a copy of their sound to it, and T7's two effects process the mix.",
-    "overview": "BUS turns T7 into a mix of T1 to T6. Each track keeps playing as normal and also sends a copy to T7 at its own level, so one reverb, delay or compressor on T7 can work on several tracks at once. T7's AMP page becomes six send knobs. A draft: the sends do not sound yet.",
+    "overview": "BUS turns T7 into a mix of T1 to T6. Each track keeps playing as normal and also sends a copy to T7, after its own effects, at its own level, so one reverb, delay or compressor on T7 can work on several tracks at once. T7's AMP page becomes six send knobs. A draft: the sends do not sound yet.",
     "highlights": [
       "Six sends, T1 to T6, on T7's AMP page, all closed to start with.",
       "T7's stock FX1 and FX2 process the mix.",
@@ -31,42 +31,42 @@
       "name": "T1",
       "default": 0,
       "count": 128,
-      "doc": "How much of T1 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T1's AMP page and before its effects. T7's AMP knob A.",
+      "doc": "How much of T1 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The goal is a copy taken after T1's own FX1 and FX2. T7's AMP knob A.",
       "labels": null
     },
     {
       "name": "T2",
       "default": 0,
       "count": 128,
-      "doc": "How much of T2 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T2's AMP page and before its effects. T7's AMP knob B.",
+      "doc": "How much of T2 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The goal is a copy taken after T2's own FX1 and FX2. T7's AMP knob B.",
       "labels": null
     },
     {
       "name": "T3",
       "default": 0,
       "count": 128,
-      "doc": "How much of T3 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T3's AMP page and before its effects. T7's AMP knob C.",
+      "doc": "How much of T3 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The goal is a copy taken after T3's own FX1 and FX2. T7's AMP knob C.",
       "labels": null
     },
     {
       "name": "T4",
       "default": 0,
       "count": 128,
-      "doc": "How much of T4 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T4's AMP page and before its effects. T7's AMP knob D.",
+      "doc": "How much of T4 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The goal is a copy taken after T4's own FX1 and FX2. T7's AMP knob D.",
       "labels": null
     },
     {
       "name": "T5",
       "default": 0,
       "count": 128,
-      "doc": "How much of T5 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T5's AMP page and before its effects. T7's AMP knob E.",
+      "doc": "How much of T5 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The goal is a copy taken after T5's own FX1 and FX2. T7's AMP knob E.",
       "labels": null
     },
     {
       "name": "T6",
       "default": 0,
       "count": 128,
-      "doc": "How much of T6 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T6's AMP page and before its effects. T7's AMP knob F.",
+      "doc": "How much of T6 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The goal is a copy taken after T6's own FX1 and FX2. T7's AMP knob F.",
       "labels": null
     }
   ],
@@ -80,7 +80,7 @@
     "limitations": [
       "Draft: no sound yet. The mixer waits on the Modwerk base; nothing has run on a unit.",
       "T7 only. T7 gives up its AMP page: its volume is the track LEVEL.",
-      "The sends are taken before each track's own FX1 and FX2.",
+      "The goal is sends taken after each track's own FX1 and FX2. That needs a part of the Modwerk base that is not built yet.",
       "All sends arrive 32 samples (0.7 ms) after the tracks themselves.",
       "Step and scene locks on T7's AMP page are not converted: locks made before choosing BUS move the sends, and locks made on the sends move T7's AMP after leaving BUS. Clear them when you switch.",
       "A project loaded without the module opens T7 as a FLEX track with the sends in its AMP values, and can come back with the T6 send fully open.",

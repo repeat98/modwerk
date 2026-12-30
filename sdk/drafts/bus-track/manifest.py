@@ -2,7 +2,7 @@
 
 machine.c contributes one machine to the base's ot_machines table (sdk/machines/octatrack/HOOKS.md): the chooser row,
 T7 only, the pages, and T7's stock AMP values kept while it is BUS and put back when it leaves. engine.asm is the
-mixer; it joins the base's dsp_track_source chain once the base carries it (NOTES.md), so the package is silent today.
+mixer, today for sends before the tracks' effects; sends after them are the goal (NOTES.md), so the package is silent today.
 """
 from remix.schema import Category, Proof, Gate, Kind, Module
 

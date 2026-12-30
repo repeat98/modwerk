@@ -24,6 +24,7 @@
 ; Each block a send moves a quarter of the way to its knob, in 16 even steps, and
 ; lands on it exactly.
 ;
+; Pre-FX: the sends as they are before each track's effects. Post-FX is the goal (NOTES.md).
 ; The audio: the base's key bus (sites KEYBUS, as Ring Mod SC reads it): each core
 ; writes its four tracks' 32 words, after AMP and before FX1, to the shared window at
 ;   base + (local * 4 + gen) * $20      base Y:$3be00 (T1-T4), Y:$33e00 (T5-T8)

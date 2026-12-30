@@ -17,16 +17,13 @@ FX1 and FX2 process the mix. Sources keep playing as normal (a copy, not a move)
 - Sends are p-lockable, scene-lockable and LFO targets. The LFO list ideally reads T1-T6.
 - No T8 send (a T8 master already gets all of T7). No pitch.
 
-**Goal (the developer, 30 December 2026):** post-FX sends. Pre-FX is a first step only because the key bus exists. If the
-base can offer a post-FX feed, that may replace phase 1. An idea to raise with the owner: PRE/POST as a choice on BUS's
-SRC SETUP page (double-tap SRC, or FUNC+SRC), for the whole bus or for each send. Not designed or priced.
+**Priority (the developer, 30 December 2026):**
 
-**Phases**
+1. **Post-FX sends come first,** before anything else: each track's sound after its own FX1 and FX2.
+2. **Nice to have, later:** a PRE/POST choice, set on T7 on BUS's own SRC SETUP page (double-tap SRC, or FUNC+SRC). One
+   switch for all six sends, never one per send. POST is the default.
 
-1. Proof of concept, pre-FX: a DSP voice at site 5 (`dsp_track_source`) reads the key bus, scales T1-T6 and sums them
-   as T7's sound.
-2. Post-FX: a tap after each track's FX2. Needs base work (site 2 `dsp_track_commit` as a shared chain, plus a post-FX
-   cross-core transfer). The developer asked the owner on Discord; no answer yet.
+A pre-FX-only release is not a goal. This replaces the brief's phases, which began with pre-FX.
 
 **Known gaps in the brief:** the key bus reader count, stereo, AMP before the tap, T7's FX2 beside the window, hiding
 AMP knobs and naming LFO destinations, the Part check.
@@ -74,6 +71,26 @@ itself, so no ColdFire write or lease is needed. T7 loses AMP VOL and BAL; its v
 
 **Still open:** whether T7 sounds without a trig, and the bypass in a running engine.
 
+## The way to post-FX
+
+**Where the sound is.** DSP site 2, `dsp_track_commit`, runs on both cores for each track after both FX, with the track's
+16 stereo pairs in `X:$0000-$001F`. Sidechain Compressor's MON holds it alone today. The owner decided on 30 November to
+make it a chain that several modules share ([the design](../../../docs/OCTATRACK_POST_FX_AND_CC_HOOKS.md), #2436 by
+@sandormatyi). It is not built. BUS would be another member of that chain and needs no site of its own.
+
+**What is still missing: a way across the two cores.** T1-T4 run on the other core from T7. The key bus window that
+carries tracks across is full, and holds the sound before the effects.
+
+**Proposal, not agreed, built or measured:** each core scales and sums its own tracks' sends at site 2, and passes on one
+stereo mix instead of six tracks. That is 32 words a block a core, or 64 with two generations, plus the send levels for
+the other core. T7 adds the two mixes at site 5, where `engine.asm` already makes its sound.
+
+- The levels, the smoothing, the make-up gain and the AMP bypass carry over from `engine.asm`. Reading six tracks from
+  the key bus does not.
+- To settle: the memory for the mix, how the T1-T4 core gets T7's six levels, the order in the chain (before MON, so a
+  listener's key never reaches the bus), and the delay.
+- PRE would read the key bus as `engine.asm` does now. Both feeds cost DSP time, so POST is built and measured first.
+
 ## The machine
 
 `machine.c` and `bus_part.h`. Checks: `python3 -B sdk/drafts/bus-track/verify.py`; emulator runs in TESTING.md.
@@ -91,9 +108,12 @@ itself, so no ColdFire write or lease is needed. T7 loses AMP VOL and BAL; its v
 2. Keep AMP F on a BUS track when the Part check runs before the module is back (the battery restore at power-up). In
    the emulator, the base's check without the module opened T6's send from 40 to 127. `known[]` in `machine_registry.c` also needs BUS's signature, `BT` 1.
 3. The same for LFO SETUP's names: `0x4003bfc0` reads stock's AMP page directly.
-4. Carry the engine: feature bit, memory region, and the key bus reader count and price on both cores.
+4. Site 2 as a chain, and a place for the two cores' send mixes (The way to post-FX).
+5. Carry the engine: feature bit, memory region and price on both cores.
 
 ## The mixer engine
+
+This is the pre-FX engine written first. It stays as the tested base for the post-FX one and for a later PRE setting.
 
 `engine.asm`, a member of the `dsp_track_source` chain. Test: `python3 -B sdk/drafts/bus-track/engine_gate.py`.
 

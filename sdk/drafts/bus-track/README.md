@@ -4,7 +4,7 @@ Version 0.1.0-experimental · by @FTMusic · a draft: it makes no sound yet and 
 
 ## Overview
 
-BUS is a machine for T7. T1 to T6 each send a copy of their sound to it at their own level, and T7's stock FX1 and FX2
+BUS is a machine for T7. T1 to T6 each send a copy of their sound, after their own FX1 and FX2, to it at their own level, and T7's stock FX1 and FX2
 process the mix. The six tracks keep playing as normal.
 
 ## Controls
@@ -34,7 +34,10 @@ Select T7, press FUNC+SRC, choose BUS and press YES. Press AMP for the sends. T7
 ## Compatibility and limitations
 
 - T7 only, OS 1.40C with the Modwerk base.
-- The sends are taken before each track's own effects and arrive 0.7 ms late.
+- Sends after each track's own effects are the goal and come first. They need a part of the Modwerk base that is not
+  built yet.
+- Nice to have, later: one PRE/POST switch on T7's SRC SETUP page, for all six sends together.
+- The sends arrive a little late; 0.7 ms in the mixer as it stands.
 - Step and scene locks on T7's AMP page carry over when you choose or leave BUS. Clear them when you switch.
 - Loaded without the module, T7 is a FLEX track with the sends in its AMP values, and T6's send can come back fully open.
 - LFO SETUP still shows stock's AMP names for the sends.

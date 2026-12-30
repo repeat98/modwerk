@@ -43,6 +43,8 @@ package (`dfe0ace9`) installed over the emulated USB. 30 December 2026. No engin
 
 ### DSP interpreter: the mixer
 
+This is the first mixer, which takes the sends before each track's effects. The post-FX one, the goal, is not written.
+
 `engine_gate.py`: every send alone and all six together match a bit-exact model. No key bus, a wild counter, jumping locks
 and full-scale input behave as designed. About 77 instructions a sample at worst, counted, not timed.
 
