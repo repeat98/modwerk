@@ -295,7 +295,7 @@
     ]
   },
   "resources": {
-    "recorded": "2026-10-24 (0.2.1 runs the same code): emulator load, static ColdFire bound, exact memory",
+    "recorded": "2026-12-29: unit price, emulator bench and stress, static ColdFire bound, exact memory",
     "storage": {
       "label": "Declared DSP reservation",
       "display": "26,124 logical bytes / 16 instances",
@@ -306,12 +306,12 @@
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "Busiest core, eight keyed instances",
-      "display": "1,743 cycles/sample peak (emulator)",
-      "value": 1743,
-      "unit": "cycles/sample",
+      "label": "DSP instruction peak",
+      "display": "153 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
       "method": "emulator",
-      "conditions": "ot_emu load meter on the OT DEMO project: every FX1 and FX2 slot of one core holding a keyed COMPRESSOR (filters on, MON ON), the whole core loop in modelled cycles a sample, peak over 300 frames including the filters' glides and the MON fade; stock firmware with stock COMPRESSORs peaks at 1,298. Budget 4,535 a sample.",
+      "conditions": "dsp_host bench (octatrack-kyoti-fw tools/modwerk_sc_perf.py bench, one instance a core, 4,096 blocks): one instance keyed with both filters on and MON ON, moving knobs and a trig split, peaks at 153.38 executed instructions a sample (stock COMPRESSOR 72.06, SPRING REV 314.19); the cycle scan models 206 cycles a sample keyed. Emulator figures, not chip timing.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -347,39 +347,39 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.1 moves the key bus to Y $7e00..$7fff and the MON words to Y $ff0..$fff; the DSP code is 0.2.0's, so 0.2.0's load, static ColdFire bound and memory inventory carry over (the image differs from 0.2.0's in the 12 address bytes only). Native octabam builds 0.2.1 alone and in 933 of the suites' selections (618 of 1,024 visible, 169 of 512 historical, 146 of 212 with Analog BD: the same selections build as with 0.2.0 on the same main); the beta base's resident engine passes the resident-engine checks at the new addresses (the key two blocks late whatever the enable order). On his MKI (30 October 2026) the author flashed the native image of this version alone and beside BBD Delay and reported both working.",
+    "summary": "0.2.4 (KEY RANGE): a KEY above 8 reads and plays OFF, sc_norm and its frame detours are gone, and KEY's first turn from a stock-set KEY writes KGN and KWID under the base's write lease. On the author's MKI (twin c8d0cbed, package f39d2adf, trials): the test procedure's unit steps passed, the stock-set load, the first turn on FX1 and FX2, MON and ducking by ear, frame interrupt +0.0 at rest and in use. DSP figures from dsp_host and the cycle scan; see TESTING.md.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
+    "evidenceRevision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
     "gates": [
       "Native octabam and browser composition compared on the module's coverage set, with and without stock FX2",
       "Native suites regenerated: 512 selections of the original eight modules, 1,024 of the nine visible modules and 212 Analog BD selections",
-      "ColdFire units byte-identical to the author's references (sc_cf 600 B 4984aba2..., sc_ui 616 B 157f883f...)",
+      "ColdFire units byte-identical to the author's references (sc_cf 590 B 9fcf3156..., sc_ui 624 B b207104a...)",
       "Beta base: resident engine (key phase two blocks late on every enable order, MON ends with its COMPRESSOR, split and placed engines bit-exact), the scinit site and COMPRESSOR bridges, controller stock-free scans, power-up check for 0.2.0's page 2",
       "Resource ledger: declared DSP ranges, source literals and stock shared-window tenants",
       "Source-only reproducible package build in the pinned toolchain",
-      "Emulator load (eight keyed instances a core), static bound of the KEY step handler and the UI callbacks, exact memory inventory"
+      "Emulator load (eight keyed instances a core), static bound of the KEY step handler and the UI callbacks, exact memory inventory",
+      "MKI, development twin c8d0cbed: test:procedure steps 6, 7, 8 and 10 on package f39d2adf; trials of a stock-set COMPRESSOR, KEY's first turn on FX1 and FX2, MON, the price and listening"
     ],
     "qualification": {
-      "moduleVersion": "0.2.2-experimental",
-      "sourceSha256": "6ad5997cd57ab8b188a9680bea2c970b4a44ed6b777912026d9eff27ea04ddfe",
-      "imageSha256": "e77ec14bd2f8f4d1586a3d2366207835485521cc6ce3ee941dc353a66963548a",
+      "moduleVersion": "0.2.4-experimental",
+      "sourceSha256": "6a4a15e7910a45b48e0af74fd555e495c93513d6009e137db447214afd524462",
       "cycles": [
         {
           "processor": "dsp",
-          "worstCase": 890,
-          "maxConfiguration": 27887,
+          "worstCase": 206,
+          "maxConfiguration": 1648,
           "maxInstances": 16,
-          "budget": 72560,
-          "unit": "cycles/block",
-          "method": "emulator",
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
           "conditions": {
-            "parameterExtremes": "KEY on every compressor, keyed from the other core; KGN 64, KBAS 40, KWID 30 (both filters on) and MON ON; filters OFF and MON OFF measured for comparison.",
-            "parameterModulation": "All parameters set at once at frame 3: the filters' glides (coefficients recomputed each block a position moves) and MON's 256-sample fade fall inside the measured window.",
-            "modeSwitching": "MON switched on and KEY taken while the transport plays; scinit runs when the effect is assigned.",
-            "maxLoad": "Eight COMPRESSORs on one core (FX1 and FX2 on four tracks), the OT DEMO project playing. The figure is the whole core loop (stock dispatcher, every effect, this module), so it is not summed with other modules.",
-            "inputConditions": "Emulator (ot_emu, datasheet cycles, no memory stalls), not chip timing. worstCase: one keyed instance's added cost over a stock COMPRESSOR, its share of the always-on tap and MON commit included: (1,742.9 - 1,298.3) / 8 = 55.6 cycles a sample, x 16, rounded up. maxConfiguration: the eight-instance core loop's peak, 1,742.9 x 16, everything on the core included."
+            "parameterExtremes": "Static: the cycle scan's model (Table A-1 and the A.2/3.5 stalls) of one steady block keyed from T1 with KBAS 64, KWID 40, KGN 127 and MON ON, the audio block at X:0: 206.0 cycles a sample. Measured in dsp_host: every MON x KEY (OFF, T1, T5) x filter setting, worst 153.38 instructions a sample with moving knobs and a trig split at frame 1 (147.31 unsplit).",
+            "parameterModulation": "The bench's moving-knob pattern and the stress run's three LFOs a track on THRS, KGN and KWID with a new random value on all twelve slots every sixteenth (KEY and MON included); the filters' glides and MON's 256-sample fade fall inside both.",
+            "modeSwitching": "KEY and MON switched under load in the stress run; scinit runs when the effect is assigned; a trig split at every position 1-15 in the bench.",
+            "maxLoad": "8 instances a core, 16 on both: 8 x 206 = 1,648 of the 3,120 cycles a core can spend a sample; the stress run (8 a core on 8 tracks, 32 s, dsp_host -guard -dirty) had 0 clobbers and no hang, peak 627.8 instructions a sample a core with all sixteen.",
+            "inputConditions": "Eight different 32 s stems plus a 2 s tail in the stress run; the bench's audio block at X:0. The base's key bus tap and MON commit are outside these figures (dsp-sites.json). Emulator and model, not chip timing."
           },
-          "report": "TESTING.md"
+          "report": "evidence/performance.json"
         },
         {
           "processor": "coldfire",
@@ -502,24 +502,26 @@
         "sharedBytes": 13836,
         "maxInstances": 16,
         "totalBytes": 26124,
-        "conditions": "Full reservation of the module's own contribution including inherited stock state/scratch and complete hardware DSP stack capacity; no new heap, SDRAM or delay buffer. Measured on Modwerk's native image of this source (MAIN OS 131142e1...); see TESTING.md.",
+        "conditions": "Full reservation of the module's own contribution including inherited stock state/scratch and complete hardware DSP stack capacity; no new heap, SDRAM or delay buffer. Sizes from 0.2.4's source and packages (sc_cf 590 B, sc_ui 624 B, 673 DSP words a core); the USB package's own header counts 1,804 B of ColdFire code and data. See TESTING.md.",
         "report": "TESTING.md"
       },
+      "imageSha256": "f39d2adfe75c6a01d419d40568de278eb52632895dc30239d5508b38545b5f68",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKI",
-        "testedOn": "2026-11-03",
+        "testedOn": "2026-12-30",
         "tester": "Zac Kyoti",
-        "sourceRevision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
-        "imageSha256": "e77ec14bd2f8f4d1586a3d2366207835485521cc6ce3ee941dc353a66963548a",
-        "summary": "The author flashed two images of this source composed by Modwerk's builder with the stock FX2 effects kept, both with the module's ColdFire code in the DRAM runtime: beside Direct Jump (MAIN OS e77ec14b, OS VERSION MWSCDJ) and with the six modules of #1175, FM Synth, Play Modes, Mute Modes, Apply Scene and Direct Jump (ebaf5116, MW1175), on an Octatrack MKI, and reported all tests passing: the FX2 chooser lists every stock FX2 effect; COMPRESSOR on FX1 and FX2 draws page 2 (MON, KEY, KGN, KBAS, KWID); a same-core and a cross-core key duck; MON's switch, KEY's pressed turn, KBAS and KWID; a direct jump; project reload and a power cycle keep the settings. The module alone (cave placement) builds the image 0.2.1's hardware report covers (fb7c5e31, 30 October 2026), byte for byte.",
+        "sourceRevision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
+        "imageSha256": "f39d2adfe75c6a01d419d40568de278eb52632895dc30239d5508b38545b5f68",
+        "summary": "On the author's Octatrack MKI (base 369c74e1 flashed, development twin c8d0cbed of this branch RAM-booted), package f39d2adf in trials that rolled back: test:procedure's unit steps (read, scripted pass with self-test and 12 Part switches, a 2-minute soak with 727 pattern changes inside a 7-minute test, put back) passed with no crash, stall, freeze or skipped track. By hand: a stock-set COMPRESSOR loaded as saved and played KEY OFF on FX1 and FX2; KEY's first turn wrote KGN 64 and KWID 127 to the lane and the working Part; KEY stopped at OFF and T8; MON wrote 3 and 2; the author heard T5 duck from a T1 kick and MON play the key; frame interrupt +0.0 at rest and in use.",
         "limitations": [
-          "A functional report: duration, project, material and tempo were not reported, and the checklist was confirmed as a whole.",
-          "No measured chip timing, memory canary, recording, recovery or stress test.",
-          "The images were composed from this source before the isolated package build. The published packages compose MAIN OS c025c706 beside Direct Jump, which differs from the flashed one only in the core logger's identity text (the module's version label and build hashes); every OS write and runtime unit is the same. The #1175 set (f82e5ada) also carries Mute Modes 0.2.2, released after the run (TESTING.md). The USB beta base and Sidechain Ringmod were not run on a unit."
+          "A development twin, not a released base: a released base with the key_first_turn trust row is not tested.",
+          "Every run was a trial: Keep, a power cycle and a project reload with the module kept, and a stock-saved COMPRESSOR loaded from the card with it kept, are not tested.",
+          "The battery-SRAM copy of the first turn's writes is outside the session's readable range: not read.",
+          "Not run: the emulator rehearsal, MAIN/CUE recorded over USB (the author asked not to record), two instances on both cores, MIDI and scenes with it, an MKII."
         ],
-        "report": "evidence/hardware.md"
+        "report": "TESTING.md"
       },
       "documentation": {
         "tutorial": {

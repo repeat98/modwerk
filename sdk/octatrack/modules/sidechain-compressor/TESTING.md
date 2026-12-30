@@ -58,7 +58,23 @@ The author's Octatrack MKI (OS 1.40C) with base `369c74e1…` flashed. Developme
   At rest under the 0.2 limit with no rest declaration: 0.2.3's +0.8 was the precheck's frame work, which is gone.
 - **Scripted pass** (`npm run device:test`): passed; self-test passed, 12 of 12 Part switches ran their own effects, the inventory as before.
 - **Soak** (`device test --seconds 420` with `octatrack-soak.mjs --seconds 120 --programs 0-3`): passed, 2,400 operations, 770 pattern changes (PROG CH RECEIVE on), health at most 24 ms, CPU at most 47.3 %; no crash or stall record afterwards; the Part reloaded to its saved copy. A first soak with program change off passed with no pattern changes. The test's USB refusal counter rose with the soak's requests (489 → 7,737 in 420 s), as on other modules' panel tests.
+- **Test procedure** (`npm run test:procedure -- sidechain-compressor --package … --no-emulator --share /tmp/modwerk-share.sock`, on the committed tree `6c83ff7d`): steps 1-4, 6, 7, 8 and 10 passed (the soak: 2,400 operations, 727 pattern changes, health at most 19 ms, CPU at most 46.0 %); step 5 left out (no emulator session); step 9 leaves a base-bound package out, so the price above was read with `device:price` and the same measure by hand. Steps 11-12 are the hand checks in this list; MAIN/CUE were not recorded over USB (the author asked not to).
 - **Captures** retaken on this twin (`media/capture.json`): the SETUP page straight after the pick (stock's values), after KEY's first turn (T1), and the main page.
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A COMPRESSOR set up on stock firmware (KEY 127, MON 1) | 0.2.4 no longer rewrites it; every reader must take KEY 127 as OFF | picked with no package on T5 FX2, then the package's trial over it; picked inside trials on T1 and T5 FX1 | bytes kept, page shows KEY and MON OFF; the author heard no side-chain until KEY was set |
+| KEY's first turn on FX1 and FX2, both cores | the writes depend on the caller's return address and the current track | T1 FX1 (core A), T5 FX1 and T5 FX2 (core B) | KGN 64 and KWID 127 written to the lane and the working store, exactly three bytes each |
+| A KGN or KWID set before the first turn | the turn must not overwrite a setting | KGN raised to 74 first, then KEY turned | KGN stays 74 |
+| KEY's ends and values above 8 | `key_step` must keep a turn on 0..8 from any stored value | turns down past OFF, up past T8; the native probe on KEY 0..255 | stops at OFF and T8; probe PASS |
+| `ev_mute_keep` with KEY 33..40 | `bset` takes the bit number modulo 32 | the native probe's `sc_mute_keep` seeds | no track marked |
+| The base's lease refused | the turn must still step and write nothing | the native probe at every gate | PASS |
+| MON from stock's hidden 1 | only 3 is ON; a turn must step from OFF | encoder B turns | 2 (OFF), then 3 and 2 |
+| Pattern loads under the package | KEY/MON and the first turn's state across pattern changes | soak with program changes A01-A04 | 727 and 770 pattern changes, no crash or stall |
+| Install and rollback | the controller row is new | every trial (seven) | each rolled back, inventory empty afterwards |
+| Persistence with the module kept, a power cycle | the package is base-bound and the twin is not a release | not run (trials only, no power cycle on the owner's set) | not tested |
 - **Not tested on the Modwerk base:** a released base with this trust row; Keep, a power cycle and a project reload with the module kept; a stock-saved COMPRESSOR loaded from the card with the module kept; two instances on both cores; an MKII.
 
 ## 0.2.3-experimental (not released)

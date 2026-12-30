@@ -9,8 +9,8 @@ APP = Path(__file__).resolve().parents[2]
 RECORD = json.loads((APP / 'sdk/imports/sidechain-compressor-b6a2eac.json').read_text())
 FOLDER = APP / RECORD['root']
 IMAGE = 'fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc'
-# 0.2.2's hardware report: the module beside Direct Jump, its ColdFire units in the DRAM runtime (#1175).
-FLASHED = 'e77ec14bd2f8f4d1586a3d2366207835485521cc6ce3ee941dc353a66963548a'
+# 0.2.4's hardware record: this package in trials on a development twin of the base (the author's MKI, 29 December 2026).
+TESTED = 'f39d2adfe75c6a01d419d40568de278eb52632895dc30239d5508b38545b5f68'
 # 0.1.1's evidence/software.json and evidence/common-builder.json stay as that release's history.
 IMAGE_0_1_1 = '4fd5fcb49ed17cd4e707d407a6e42a64ec30b50aefaad3b1eeb1bb804493aef0'
 
@@ -87,11 +87,11 @@ class SidechainCompressor(unittest.TestCase):
         self.assertEqual(document['source']['path'], 'modwerk-modules/sidechain-compressor')
         for version in (capture['moduleVersion'], q['moduleVersion']):
             self.assertEqual(version, document['version'])
-        # The hardware report: the image flashed, with the units in the DRAM runtime.
+        # The hardware record: the package tested in trials on the twin.
         for sha in (q['imageSha256'], q['hardware']['imageSha256']):
-            self.assertEqual(sha, FLASHED)
+            self.assertEqual(sha, TESTED)
         self.assertEqual(q['hardware']['sourceRevision'], RECORD['revision'])
-        # The screenshots (0.2.3): the LCD of a unit over USB, this version's package in a trial on a development twin of the
+        # The screenshots (0.2.4): the LCD of a unit over USB, this version's package in a trial on a development twin of the
         # base; the record names the twin's MAIN image, its base identity, the package and the source revision.
         self.assertTrue(capture['hardware'])
         self.assertEqual(capture['sourceRevision'], RECORD['revision'])
@@ -141,7 +141,7 @@ class SidechainCompressor(unittest.TestCase):
         q = document['tests']['qualification']
         self.assertEqual((q['hardware']['kind'], q['hardware']['model']), ('functional', 'MKI'))
         self.assertEqual(document['tests']['hardwareStatus'], 'reported')
-        self.assertEqual(q['memory']['totalBytes'], 26288)
+        self.assertEqual(q['memory']['totalBytes'], 26124)
         self.assertEqual([c['processor'] for c in q['cycles']], ['dsp', 'coldfire'])
         self.assertTrue(all(c['maxConfiguration'] < c['budget'] for c in q['cycles']))
         for path in FOLDER.rglob('*'):
