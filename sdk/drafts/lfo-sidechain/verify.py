@@ -32,6 +32,7 @@ EMU = pathlib.Path(os.environ.get("OT_EMU", ROOT / "out/emu/ot_emu"))
 IMAGE = pathlib.Path(os.environ.get("LFOSC_IMAGE", ROOT / "out/raw/section_3_MAIN_OS.bin"))
 CARD, SET = os.environ.get("LFOSC_CARD", ""), os.environ.get("LFOSC_SET", "OCTABAM")
 PROJECT = os.environ.get("LFOSC_PROJECT", "")
+# Only safe without samples: stock clears this memory about 1.3 s into playing FLEX samples.
 UNIT = 0x47f80000                       # free SDRAM
 SITES = ((0x4000cf88, "lc_fire", 16), (0x4003bdd8, "lc_format", 6))
 STATE = 0x800010e8                      # an LFO's position, 28 bytes an LFO, 3 a track

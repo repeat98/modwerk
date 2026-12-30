@@ -23,6 +23,7 @@ Trig flags and LFO positions were read every 6 ms or less.
 | Bank A (T2's LFO on ONE) to bank B (TR1) while playing | TR1 counts from T2's first trig in bank B. Stock FREE in its place waited the same way |
 | Pattern A01 (Part 1, ONE) to A02 (Part 2, TR1) while playing | the same; with T2 also on step 1, the very first hit counts |
 | Part 1 to 2 (TR1) and back by hand while playing | TR1 counts at once |
+| A scene that locks SPD1 of T2's LFO on TR1 from 64 to 127, crossfader B, A, B | the cycle is 258, 136 and 258 ms; one cycle a hit throughout |
 | The in-use check | finds a TR value in the current bank at once and in any other bank within 128 calls; answers 0 after a whole pass without one |
 
 `verify.py` repeats the core of this with trigs played by hand: 14 checks, all pass. A copy with a wrong source address fails 8 of them.
@@ -36,7 +37,24 @@ Installed over USB, TR1 set with knob D, then 1.2 s of PLAY with T1 trigs on 1, 
 | LFO Sidechain alone | T2's LFO runs one cycle on T1's hits at 500 and 1000 ms |
 | Beside Mute Modes 0.2.5, Trig Mute 0.1.0, Slow LFO 0.1.0 and LFO View 0.1.1 | the set installs with no crash or stall logged; the same result |
 
-The others ran at their defaults: no mute mode, muted trig or slow rate was used.
+LFO View ran at its defaults only. With LFO Sidechain, Mute Modes, Trig Mute and Slow LFO installed, their own features in use:
+
+| Case | Result |
+|---|---|
+| T1 muted, with MUTE MODE at 0 to 3 (the setting's word written directly, not in PERSONALIZE) | T2's LFO starts on each of T1's trigs in all four |
+| T1's step 5 muted with Trig Mute | no start on step 5; starts on step 9 |
+| T2's LFO at MULT 1/2X | starts on T1's trigs, 32 times slower than at 16X |
+
+Sound, with LFO Sidechain alone: a kick sample on T1 (steps 1, 5, 9 and 13) and a steady tone on T2 (step 1), T2's LFO 1 on AMP VOL, MULT 16X, DEP 100. The audio was read from the emulator as numbers; nobody listened.
+
+| Case | Result |
+|---|---|
+| TR1, 4 s of PLAY | T2's level rises to about four times its resting level, falls to almost nothing and settles, on each of T1's hits |
+| Stock ONE in its place | the same movement on T2's own trig only; T2 is level on T1's other hits |
+| T1 muted with FUNC + T1 | T1 is silent; T2 still moves on each of its trigs |
+| RTRG at 49 on T1 | T1 repeats; T2's LFO starts once a trig, not once a repeat |
+
+The runs on the stock OS place the module's code at `0x47f80000` by hand. With FLEX samples playing, stock clears that memory after about 1.3 s, also with the module's detours taken out, and the emulator then halts. So every sound result above comes from the installed package, which the base keeps in its own memory and which did not halt.
 
 ## The package, on a development base (`9c07f49a84d45532`, no DSP cores)
 
@@ -52,4 +70,4 @@ The others ran at their defaults: no mute mode, muted trig or slow rate was used
 
 ## Not tested
 
-An Octatrack of either model, audible output, real samples, RTRG, scenes, a pattern or bank change on the base itself, Mute Modes' modes, muted trigs and slow rates in use together with TR1 to TR8, Deja Vu and other modules beside it, CPU cost, and long use.
+An Octatrack of either model, anything judged by ear, a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, CPU cost, and long use.
