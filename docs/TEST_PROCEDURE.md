@@ -108,7 +108,7 @@ All machines use the same steps and record. The [runner](../scripts/test-procedu
 | 5 | `ot_emu` (`--emulator-socket`) | `rytm_test.py emu` with `--emu DTBOOT` or `RYTM_EMU` | not yet |
 | 6, 10 | `device.mjs status`, `do inventory` | `rytm_link.py ident`: the flashed label is unchanged at the end | manual where supported |
 | 7 | `device:test`; a base: `device.mjs test-set` | `rytm_link.py ramboot`, then `rytm_test.py unit` with the module's cases (a base: the link's own) | not yet |
-| 8 | `octatrack-soak.mjs` | not yet: a script of your own on the link ([soak](../sdk/machines/analog-rytm-mkii/TEST_RUNNER.md#soak)) | not yet |
+| 8 | `octatrack-soak.mjs` | [by hand](../sdk/machines/analog-rytm-mkii/TEST_RUNNER.md#soak) | not yet |
 | 9 | `device:price` | by hand: the audio load (`core_audio_load`) with and without the change | not yet |
 | 11, 12 | by hand, then the submitter | the same | the same |
 
