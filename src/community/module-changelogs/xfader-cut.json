@@ -1,6 +1,6 @@
 [
   {
-    "version": "0.2.2-experimental",
+    "version": "0.2.3-experimental",
     "date": "2026-12-30",
     "changes": [
       "New: Xfader Cut. One step past MIN and MAX on a scene's volume there is now MIN* and MAX*: the crossfader cuts the track at its end instead of fading it.",

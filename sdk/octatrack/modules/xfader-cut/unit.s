@@ -154,22 +154,12 @@ xc_star_now:
         rts
 
 | ---- 0x4000cf40, in the audio frame: where stock's ways through the blend join,
-| before the levels are used. Then stock's two instructions there.
+| before the levels are used. Then stock's two instructions there. Between the ends a
+| star needs no value, only "full"; whether one plays at all matters only as the fader
+| comes to an end or leaves it.
 xc_join:
-        lea     -16(%sp),%sp
-        movem.l %d0-%d1/%a0-%a1,(%sp)
-        bsr.w   xc_star_now
-        tst.l   %d0
-        beq.s   1f
-        bsr.s   xc_mix
-1:      movem.l (%sp),%d0-%d1/%a0-%a1
-        lea     16(%sp),%sp
-        movea.l 128(%sp),%a2
-        adda.l  #-2147482016,%a2
-        jmp     0x4000cf4a
-
-xc_mix: lea     -24(%sp),%sp
-        movem.l %d2-%d5/%a2-%a3,(%sp)
+        lea     -44(%sp),%sp
+        movem.l %d0-%d7/%a0-%a1/%a3,(%sp)
         move.l  WEIGHTS,%d0
         beq.w   .Lout                   | no crossfader message yet
         mvs.w   %d0,%d1
@@ -178,6 +168,7 @@ xc_mix: lea     -24(%sp),%sp
         mvs.w   %d0,%d0
         neg.l   %d0
         move.l  xc_end,%d4              | the end it was at: 1 A, -1 B, 0 neither
+        move.l  %d4,%d5
         tst.l   %d1
         beq.s   .LatA
         cmpi.l  #B_IN,%d0
@@ -195,85 +186,117 @@ xc_mix: lea     -24(%sp),%sp
 .LatA:  moveq   #1,%d4
         bra.s   .Lend
 .LatB:  moveq   #-1,%d4
-.Lend:  move.l  %d4,xc_end
-        movea.l %d4,%a2
+.Lend:  cmp.l   %d5,%d4
+        beq.s   1f
+        bsr.w   xc_star_now
+        tst.l   %d0
+        beq.w   .Lout                   | no star plays: as it was
+        move.l  %d4,xc_end
+1:      move.l  #0xffff,%d1             | both scenes count
         lea     PAIRS,%a0
-        lea     LEVELS,%a1
-        movea.l #MAX_STAR,%a3
-        moveq   #10,%d5
-1:      bsr.s   xc_slot
-        addq.l  #2,%a0
-        addq.l  #2,%a1
-        subq.l  #1,%d5
-        bne.s   1b
-        lea     PRE_PAIRS,%a0
+        movea.l %a0,%a3                 | a3 = the bytes of the end it is at
+        tst.b   MUTE_A
+        beq.s   2f
+        mvz.b   %d1,%d1                 | a muted scene is no lock, as in stock: only the
+        tst.l   %d4                     | other one's stars count, and at the muted one's
+        ble.s   2f                      | end the track is full
+        clr.l   %d4
+2:      tst.b   MUTE_B
+        beq.s   3f
+        andi.l  #0xff00,%d1
+        beq.w   .Lout
+        tst.l   %d4
+        bge.s   3f
+        clr.l   %d4
+3:      tst.l   %d4
+        bge.s   4f
+        addq.l  #1,%a3
+4:      lea     LEVELS,%a1
+        moveq   #~MIN_STAR,%d2
+        moveq   #~MAX_STAR,%d3
+        movea.w #MAX_STAR-1,%a2
+        moveq   #2,%d6
+        moveq   #18,%d5
+        move.l  (%a0),%d0               | no lock in any of the ten slots: skip them
+        and.l   4(%a0),%d0
+        and.l   8(%a0),%d0
+        and.l   12(%a0),%d0
+        and.l   16(%a0),%d0
+        not.l   %d0
+        beq.s   5f
+        bsr.s   xc_slots
+5:      lea     PRE_PAIRS-PAIRS(%a0),%a0
+        lea     PRE_PAIRS-PAIRS(%a3),%a3
         move.l  HALF,%d0
         lsl.l   #8,%d0
         add.l   %d0,%d0
         addi.l  #PRE_WORDS,%d0
         movea.l %d0,%a1
-        movea.l #PRE_MAX,%a3
-        moveq   #8,%d5
-1:      bsr.s   xc_slot
-        lea     64(%a0),%a0
-        lea     64(%a1),%a1
-        subq.l  #1,%d5
-        bne.s   1b
-.Lout:  movem.l (%sp),%d2-%d5/%a2-%a3
-        lea     24(%sp),%sp
-        rts
+        moveq   #~PRE_MAX,%d3
+        movea.w #PRE_MAX-1,%a2
+        moveq   #64,%d6
+        move.l  #448,%d5
+        bsr.s   xc_slots
+.Lout:  movem.l (%sp),%d0-%d7/%a0-%a1/%a3
+        lea     44(%sp),%sp
+        movea.l 128(%sp),%a2
+        adda.l  #-2147482016,%a2
+        jmp     0x4000cf4a
 
-| a0 = the (A, B) bytes, a1 = the halfword stock made of them, a2 = the end the
-| fader is at, a3 = this lock's MAX*
-xc_slot:
-        mvs.b   (%a0),%d0
-        mvs.b   1(%a0),%d1
-        moveq   #MIN_STAR,%d2           | most slots have no star: out at once
-        cmp.l   %d2,%d0
-        beq.s   .Lstar
-        cmp.l   %d2,%d1
-        beq.s   .Lstar
-        cmp.l   %a3,%d0
-        beq.s   .Lstar
-        cmp.l   %a3,%d1
-        bne.s   .Lnext
-.Lstar: tst.b   MUTE_A                  | a muted scene is no lock, as in stock
-        beq.s   1f
-        moveq   #-1,%d0
-1:      tst.b   MUTE_B
-        beq.s   2f
-        moveq   #-1,%d1
-2:      clr.l   %d4                     | set: a star
-        move.l  %d0,%d2
-        bsr.s   xc_value
-        move.l  %d2,%d3
-        move.l  %d1,%d2
-        bsr.s   xc_value                | d3 = A's value, d2 = B's
+| a0 = the (A, B) bytes, a1 = the halfwords stock made of them, a3 = the bytes of the end
+| the fader is at if d4 is not 0, d1 = the scenes that count, d2 = MIN* and d3 = this
+| lock's MAX*, inverted (so no lock is 0), a2 = that MAX* - 1, d6 = from one slot to
+| the next, d5 = the last one. Stock loads a2 again after the hook.
+xc_slots:
+        move.l  #127<<8,%d7
         tst.l   %d4
-        beq.s   .Lnext
-        move.l  %a2,%d0
-        bgt.s   .Lput                   | the A end
-        blt.s   .Lb                     | the B end
-        moveq   #127,%d3                | between them: full
-        bra.s   .Lput
-.Lb:    move.l  %d2,%d3
-.Lput:  lsl.l   #8,%d3
-        move.w  %d3,(%a1)
-.Lnext: rts
-
-| d2 = a lock byte -> its value; d4 set if it is a star
-xc_value:
-        tst.l   %d2
-        blt.s   3f
-        cmpi.l  #MIN_STAR,%d2
-        beq.s   4f
-        cmp.l   %a3,%d2
+        bne.s   .Latend
+1:      mvz.w   (%a0,%d5.l),%d0         | between the ends: a star is full
+        not.l   %d0
+        and.l   %d1,%d0
+        beq.s   3f                      | no lock
+        cmp.b   %d0,%d2
+        beq.s   2f
+        cmp.b   %d0,%d3
+        beq.s   2f
+        lsr.l   #8,%d0
+        cmp.b   %d0,%d2
+        beq.s   2f
+        cmp.b   %d0,%d3
+        bne.s   3f
+2:      move.w  %d7,(%a1,%d5.l)
+3:      sub.l   %d6,%d5
+        bpl.s   1b
+        rts
+.Latend:
+1:      mvz.w   (%a0,%d5.l),%d0
+        not.l   %d0
+        and.l   %d1,%d0
+        beq.s   5f
+        cmp.b   %d0,%d2
+        beq.s   2f
+        cmp.b   %d0,%d3
+        beq.s   2f
+        lsr.l   #8,%d0
+        cmp.b   %d0,%d2
+        beq.s   2f
+        cmp.b   %d0,%d3
         bne.s   5f
-        moveq   #1,%d4
-3:      moveq   #127,%d2
-5:      rts
-4:      moveq   #1,%d4
-        clr.l   %d2
+2:      mvs.b   (%a3,%d5.l),%d0         | a star at an end: that side's value
+        bmi.s   4f                      | no lock: full
+        subq.l  #1,%d0
+        ble.s   3f                      | MIN and MIN*
+        cmp.l   %a2,%d0
+        beq.s   4f                      | MAX*
+        addq.l  #1,%d0
+        lsl.l   #8,%d0
+        move.w  %d0,(%a1,%d5.l)
+        bra.s   5f
+3:      clr.w   (%a1,%d5.l)
+        bra.s   5f
+4:      move.w  %d7,(%a1,%d5.l)
+5:      sub.l   %d6,%d5
+        bpl.s   1b
         rts
 
 | ---- LEVEL turned with SCENE A or B held, in place of stock's MIN / MAX pick
