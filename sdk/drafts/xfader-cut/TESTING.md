@@ -110,12 +110,23 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - After it all the loader's counters read rollbacks 0, errors 0, rejected 0; the crash and stall records are the ones from before.
 - No star was set in that bank, so the module rested throughout: this shows it does no harm installed, not how it behaves under a soak while cutting.
 
+## A stress test and the cost with stars set (30 December 2026)
+
+0.2.2 (`1af91b0d…`) on the same MKII and twin, timed RAM tests. Bank B: four trigs on each of the eight tracks in B01 to B04, stock effects, T2 muted at the start. A star on every track in all 16 scenes, set with the knobs in scenes 1 and 9 and copied with the panel's scene copy and paste: scenes 1 to 8 have XVOL MIN* on the odd tracks and XLV MIN* on the even ones, scenes 9 to 16 the other way round. So with one of each on A and B every track has a PRE star on one side and a POST star on the other.
+
+- **Cost**, `device:price`, three readings of 8 s a state, the fader between the ends: frame interrupt 42.7 % without the module and 46.4 % with it (**+3.7**), CPU meter 67.7 % and 69.6 % (+1.9), longest frame 92.3 % and 94.0 %, 0 renders skipped.
+- **`octatrack-soak.mjs`**, 2,400 operations in 122 s, seed 578402966, 238 pattern changes, with crossfader moves and scene changes among them: passed. No crash, stall, loader error or rollback, 0 renders skipped.
+- **The cut during it**, read about once a second: a track level (XLV) was at zero in 17 of 17 samples with the fader at the A end, 33 of 33 at the B end and 0 of 70 in between. The module was in the audio frame in all 120.
+- **After it**, still playing, the fader sent to both ends and the middle: XVOL and XLV of all eight tracks were as set, each time.
+- **The same soak without the module:** longest frame 111.5 %, against 111.2 % with it, so that peak is the soak's own. Frame interrupt over the run 46.0 % without and 50.0 % with it.
+- Afterwards Part 1 was reloaded and the trigs taken out. The bank then differed from a copy made before in one flag byte at its end.
+
 ## Not tested
 
-- 0.2.2 on a unit: the cost with stars set. The knob and MIN* on both sides were loaded there, with no result reported yet.
-- Worst-case cycles, and the cost with stars on all eight tracks.
-- A soak with stars set, and a flashed released base (the procedure ran on its development twin).
+- 0.2.2 on a unit: the knob and MIN* on both sides were loaded there, with no result reported yet.
+- Worst-case cycles, and the cost with stars under parameter locks or LFOs.
+- A flashed released base (the procedure and the soak ran on its development twin).
 - By ear: MAX* and MIN* together on one track's XVOL; POST on its own since 0.1.0.
-- On the unit: a Part change, scene clear, copy and paste, Part Save and Reload (emulator only so far).
+- On the unit: a cut across a Part change, scene clear, and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
 - Anywhere: the CUE output, recorders, and parameter locks or LFOs on the same track.
 - A MKI.
