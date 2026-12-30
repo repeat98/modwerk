@@ -44,6 +44,16 @@ Scenes and Parts (0.2.1, `ot_emu` with its DSPs running, a sequence playing on T
 
 Saving: stars set on T1, SAVE PROJECT, changed, RELOAD PROJECT. The stars come back from the card and cut as before, for POST (5 checks) and PRE (6).
 
+The scene and Part checks were run again on 30 December 2026: 66 of 66 pass.
+
+## The test procedure in the emulator (29 and 30 December 2026, not hardware evidence)
+
+`npm run test:procedure -- xfader-cut`, package `fc5676b8…`, development twin 9c07f49a (base 0.8.13 from main at 1addb0f056). Steps 1, 3 and 4 pass. The scripted unit pass (step 7) does not pass in the emulator, so steps 8 and 9 have not run anywhere yet:
+
+- On the runner's own session (no DSPs) Part 2 does not become active and a DSP stall is logged. Bar LED 0.1.0, a published module, fails the same way there.
+- On a session with the DSPs running, all 12 Part switches run their effects. Two complaints are left. "core1 peaked at 1000 per mille" is the emulator's meter (docs/TEST_PROCEDURE.md); Bar LED reads the same.
+- "The loader rolled back 1 transaction(s)" came in 9 of 10 runs with Xfader Cut and 4 of 9 with Bar LED. It is not Xfader Cut's alone, and the module touches no effect loading, but these runs do not rule out that it makes it more frequent. In 20 more runs on an overloaded computer neither module had it, so it depends on timing. The unit's own step 7 counts the same thing and has to decide it.
+
 ## On the unit (29 December 2026)
 
 One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 and 0.2.0 the base was a RAM-booted development build with the shared hooks of repeat98/modwerk#3034 merged, not a released one. Every run was a timed test that removes itself; nothing was kept or flashed.
