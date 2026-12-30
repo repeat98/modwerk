@@ -57,11 +57,11 @@
     "limitations": [
       "Not beside Voice DAC or Sidechain Shaper, which move the same voices off the analog main bus.",
       "It only turns outputs down; tracks that share an output share its trim.",
-      "While any trim is on, all drums reach the main output about 2.6 ms later than on stock.",
+      "While any trim is on, all drums and their delay and reverb reach the main output 2.6 ms later than on stock; AUDIO IN and EXT IN do not.",
       "A trimmed drum brings more converter noise into the main mix, up to 12 dB more of its own at -12 dB.",
       "The drums share the PRE return pair with the delay and reverb returns while any trim is on, and very loud mixes clip there.",
       "Turning the first trim off 0 dB, or the last one back, switches the routing at once; the author heard no click, but other sounds may.",
-      "Tried on one unit only, by ear. All eight trims together add about 7.6 points of audio load, which a very busy pattern may not have to spare."
+      "Tried on one unit only. All eight trims together add about 6 to 8 points of audio load, which a very busy pattern may not have to spare."
     ]
   },
   "platform": {
@@ -83,38 +83,38 @@
     ]
   },
   "resources": {
-    "memoryBytes": 4264,
+    "memoryBytes": 6580,
     "fastBytes": 0,
     "load": {
-      "display": "About 7.6 % of the audio block with all eight outputs trimmed (measured); no measurable change with every trim at 0 dB",
+      "display": "About 6 to 8 % of the audio block with all eight outputs trimmed (measured); a small fixed cost with every trim at 0 dB, not measured",
       "method": "hardware",
-      "conditions": "The author's Analog Rytm MKII, OS 1.74, 30 December 2026, image XX02 (4771414d), whose compiled audio code this source shares, the base's audio load read over USB (load, half-second windows, 30 s a reading), one busy pattern playing throughout; the author set the trims. All at 0 dB: 72.8 % mean, dearest block 85.9 %. All at -12 dB: 80.4 % mean, dearest block 93.3 %. At 0 dB again: 72.8 % and 87.5 %. Memory: ramSpare of the base alone less the base with this module (link-image.mjs)."
+      "conditions": "The author's Analog Rytm MKII, OS 1.74, 31 December 2026, image XX05 (5b7fd959), this source, the base's audio load read over USB (load, half-second windows, 30 s a reading), eight drums in one pattern playing throughout; the author set the trims. All at -12 dB: 60.2 % mean, dearest block 68.7 %. All at 0 dB: 54.0 % and 63.2 %. An earlier build, XX02, on a busier pattern: 80.4 % against 72.8 %, dearest block 93.3 %. Memory: ramSpare of the base alone less the base with this module (link-image.mjs)."
     }
   },
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "764914c89a6be0ca39dbbe7835a1e9d3d5d440c911d725d484b41a5abc19c253",
+    "sourceSha256": "d5da42ea889c3056557eaac53a49c6d153734eeb18476675b574e8fdbe61021e",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-30",
+      "testedOn": "2026-12-31",
       "tester": "hervemoussalli-ui",
       "durationMinutes": null,
-      "summary": "Build XX03, this source: the author reports it looks good, and that the seven rear outputs other than BD (heard on XX01), the delay and reverb, and the trims after a restart are fine, by ear. Build XX02, with the same compiled audio code: a busy pattern played with all eight trims at 0 dB, at -12 dB and at 0 dB again while the audio load was read over USB (72.8 %, 80.4 %, 72.8 %). Build XX01, the same module with slower audio loops, reported by ear: works as intended, the sound is the same, no clicks, noise or distortion. XX02 by ear, all eight trims down: the same, no problems.",
+      "summary": "Build XX05, this source: the author reports the main mix stays the same when a trim is turned down. Recorded over USB, CH/OH with its effects on, at -12 dB against 0 dB: MAIN within 0.5 dB in every third of an octave, the effect 2.9 ms behind the drum in both; eight dry drums at -12 dB: six return within 0.05 dB, CH/OH and CY/CB within 0.6 dB. Audio load 60.2 % with all eight trims down, 54.0 % at 0 dB. On build XX03 the author reported the page, the seven rear outputs other than BD (heard on XX01) and the trims after a restart fine. On XX04 they heard the main mix change with any trim on; XX05 corrects it.",
       "limitations": [
         "One unit only.",
-        "Not reported or not run: a project change while playing, the separate drum channels over USB, other modules beside it, measured levels."
+        "Not reported or not run: a project change while playing, the separate drum channels over USB, other modules beside it, returns set to POST, levels at the rear jacks."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's Rytm MKII, OS 1.74. By ear on build XX01, as reported: it works as intended, the sound is the same, no clicks, noise or distortion. Audio load on XX02, whose audio code this source (XX03) shares: 72.8 % with every trim at 0 dB, 80.4 % with all eight at -12 dB. XX02's audio loops match the C word for word on an emulated ColdFire; by ear, with all eight trims down, the author reported it the same, with no problems. On XX03 they reported the other seven outputs (BD was on XX01), the delay and reverb, and the trims after a restart fine.",
+    "summary": "On the author's Rytm MKII, OS 1.74. This source, XX05: the author reports the main mix stays the same when a trim is turned down; recorded over USB, MAIN changes by 0.5 dB at most in any third of an octave with CH/OH at -12 dB, and its effect keeps its 2.9 ms. Audio load: 60.2 % with all eight at -12 dB, 54.0 % at 0 dB. On earlier builds they reported the page, all eight rear outputs and the trims after a restart fine. The audio loops match the C word for word on an emulated ColdFire.",
     "documentation": {
       "tutorial": {
         "title": "Usage",

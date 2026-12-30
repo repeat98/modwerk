@@ -46,7 +46,7 @@ Tracks that share an output share its trim. The trims are kept with the project,
 - OS 1.74 only, on the Modwerk base (`ev_fx_sends`).
 - Not beside Voice DAC or Sidechain Shaper: all three move the voices off the analog main bus (`compatibility.conflicts`).
 - It only turns outputs down.
-- While any trim is on, the drums reach the main output about 2.6 ms later than on stock (the figure Voice DAC gives for the same route).
+- While any trim is on, the drums reach the main output 2.6 ms later than on stock. The delay and reverb returns are held back as long, so an effect keeps its distance from its drum. AUDIO IN and EXT IN are not held back.
 - A trimmed drum brings more converter noise into the main mix: up to 12 dB more of its own at -12 dB.
 - The drums share the PRE return pair with the delay and reverb returns, and very loud mixes clip there.
 - The first trim off 0 dB, and the last one back, switch the routing at once while drums sound. The author heard no click; other sounds may.
@@ -62,7 +62,7 @@ Tracks that share an output share its trim. The trims are kept with the project,
 
 ## How it hooks in
 
-- `ev_fx_sends`, once an audio block: scales the level words of the trimmed voices, scales their converter words back up in place, adds what that restored to the delay and reverb sends, sets the main-disable mask to every voice and adds the voices to the PRE return pair. While OS 1.74 holds its audio engine it writes no level words, so the hook works from the stock words it kept, and puts them back if the trims return to 0 dB.
+- `ev_fx_sends`, once an audio block: scales the level words of the trimmed voices, scales their converter words back up in place, adds what that restored to the delay and reverb sends, sets the main-disable mask to every voice and adds the voices to the PRE return pair, after holding the effect returns (PRE and POST) back by 124 frames. While OS 1.74 holds its audio engine it writes no level words, so the hook works from the stock words it kept, and puts them back if the trims return to 0 dB.
 - The three audio loops are assembly (`src/mix.s`); `src/trim.h` has the same arithmetic in C.
 - `ev_settings`, `ev_tick`, `ev_draw`, `ev_enc`, `ev_key`: the menu row and its page.
 - No stock site is patched.
