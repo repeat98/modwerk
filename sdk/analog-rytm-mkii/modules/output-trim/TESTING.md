@@ -84,6 +84,8 @@ The same unit, read over USB with the base's `load` request, 30 s a reading in h
 
 All eight trims together add 11.5 points in XX01 and 7.6 in XX02. The dearest block since XX02's start, between readings included, was 93.7 %. One to seven trims were not measured.
 
+XX02 by ear, reported by the author after these readings, asked how it sounded with the trims down: "Same, no problems". They did not say which rear outputs they listened to, or name the delay and reverb.
+
 ## On a unit, stock OS (reported)
 
 hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear output gets quieter when TRACK LEVEL is turned down. The unit runs OS 1.74 (reported). Nothing was measured.
@@ -101,5 +103,4 @@ hervemoussalli-ui, 30 December 2026, their Analog Rytm MKII, no mod: BD's rear o
 - Noise at -12 dB, measured, and loud mixes.
 - Locked pan and level changes with trims on.
 - Project save and reload, and changing projects.
-- XX02's sound, which was not reported separately from XX01's.
 - Beside other modules.

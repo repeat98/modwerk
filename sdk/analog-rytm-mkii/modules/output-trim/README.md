@@ -2,7 +2,7 @@
 
 An Analog Rytm MKII mod by @hervemoussalli-ui. Version 0.1.0-experimental, OS 1.74 with the Modwerk base.
 
-**Experimental. It has run in an emulator and, as its author reports, an earlier build on their own unit, checked by ear.** What follows is what the code is written to do; see [TESTING.md](TESTING.md).
+**Experimental. It has run in an emulator and, as its author reports, on their own unit, checked by ear.** What follows is what the code is written to do; see [TESTING.md](TESTING.md).
 
 ## Overview
 
