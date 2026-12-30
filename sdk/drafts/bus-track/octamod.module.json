@@ -4,7 +4,7 @@
   "key": "BUS TRACK",
   "name": "Bus Track",
   "version": "0.1.0-experimental",
-  "category": "effects",
+  "category": "machines",
   "author": {
     "github": "FTMusic",
     "credits": [
@@ -13,42 +13,80 @@
   },
   "nativeManifest": "manifest.py",
   "presentation": {
-    "label": "FILTER",
-    "family": "Filter",
-    "summary": "Describe the module and its sound.",
-    "overview": "Explain its signal path and practical uses.",
+    "label": "BUS",
+    "family": "Track machine",
+    "summary": "A bus on T7: tracks 1 to 6 each send a copy of their sound to it, and T7's two effects process the mix.",
+    "overview": "BUS turns T7 into a mix of T1 to T6. Each track keeps playing as normal and also sends a copy to T7 at its own level, so one reverb, delay or compressor on T7 can work on several tracks at once. T7's AMP page becomes six send knobs. A draft: the sends do not sound yet.",
     "highlights": [
-      "Describe an actual feature."
+      "Six sends, T1 to T6, on T7's AMP page, all closed to start with.",
+      "T7's stock FX1 and FX2 process the mix.",
+      "Every send takes step locks, LFOs, scenes and the crossfader."
     ],
     "usage": [
-      "Explain where to find it and a useful starting point."
+      "Choose BUS on T7, press AMP and open a send."
     ]
   },
   "controls": [
     {
-      "name": "P0",
-      "default": 64,
+      "name": "T1",
+      "default": 0,
       "count": 128,
-      "doc": "Explain what this control does, including limits and interactions.",
+      "doc": "How much of T1 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T1's AMP page and before its effects. T7's AMP knob A.",
       "labels": null
     },
     {
-      "name": "P1",
+      "name": "T2",
       "default": 0,
       "count": 128,
-      "doc": "Explain the second control.",
+      "doc": "How much of T2 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T2's AMP page and before its effects. T7's AMP knob B.",
+      "labels": null
+    },
+    {
+      "name": "T3",
+      "default": 0,
+      "count": 128,
+      "doc": "How much of T3 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T3's AMP page and before its effects. T7's AMP knob C.",
+      "labels": null
+    },
+    {
+      "name": "T4",
+      "default": 0,
+      "count": 128,
+      "doc": "How much of T4 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T4's AMP page and before its effects. T7's AMP knob D.",
+      "labels": null
+    },
+    {
+      "name": "T5",
+      "default": 0,
+      "count": 128,
+      "doc": "How much of T5 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T5's AMP page and before its effects. T7's AMP knob E.",
+      "labels": null
+    },
+    {
+      "name": "T6",
+      "default": 0,
+      "count": 128,
+      "doc": "How much of T6 goes to the bus: 0 is off, 64 the track's own level, 127 +11.9 dB. The copy is taken after T6's AMP page and before its effects. T7's AMP knob F.",
       "labels": null
     }
   ],
   "compatibility": {
     "firmware": "1.40C",
-    "location": "FX1",
+    "location": "Track machine",
     "conflicts": [],
-    "uiClaims": [],
-    "limitations": [
-      "Scaffold only; audio behavior and hardware operation have not been tested."
+    "uiClaims": [
+      "screen:BUS AMP"
     ],
-    "effectId": 10
+    "limitations": [
+      "Draft: no sound yet. The mixer waits on the Modwerk base; nothing has run on a unit.",
+      "T7 only. T7 gives up its AMP page: its volume is the track LEVEL.",
+      "The sends are taken before each track's own FX1 and FX2.",
+      "All sends arrive 32 samples (0.7 ms) after the tracks themselves.",
+      "Step and scene locks on T7's AMP page are not converted: locks made before choosing BUS move the sends, and locks made on the sends move T7's AMP after leaving BUS. Clear them when you switch.",
+      "A project loaded without the module opens T7 as a FLEX track with the sends in its AMP values, and can come back with the T6 send fully open.",
+      "LFO SETUP still lists the sends under stock's AMP names."
+    ],
+    "effectId": null
   },
   "resources": {
     "recorded": "Not measured",
@@ -73,7 +111,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "Not tested on a unit. The page, the locks and the restored AMP values ran in the emulator on stock OS 1.40C; the mixer ran in the DSP interpreter. The two are not joined yet.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
@@ -85,13 +123,15 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+    "declaration": "Draft: the author has not chosen the module's licence yet (NOTES.md). Original work by FTMusic; no Elektron firmware, extracted routines or tables."
   },
   "media": [],
   "access": {
-    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "location": "T7, SRC SETUP (FUNC+SRC), the machine list",
     "steps": [
-      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+      "Select T7 and press FUNC+SRC.",
+      "Choose BUS in the machine list and press YES.",
+      "Press AMP: knobs A to F are the sends of T1 to T6."
     ],
     "screenshots": []
   }

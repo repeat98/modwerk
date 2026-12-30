@@ -1,28 +1,43 @@
 # Bus Track
 
-Version 0.1.0-experimental · by @FTMusic · a draft, not tested yet.
+Version 0.1.0-experimental · by @FTMusic · a draft: it makes no sound yet and has not run on a unit.
 
 ## Overview
 
-What it does to the sound or the workflow, in two or three sentences.
+BUS is a machine for T7. T1 to T6 each send a copy of their sound to it at their own level, and T7's stock FX1 and FX2
+process the mix. The six tracks keep playing as normal.
 
 ## Controls
 
-Each control: its name, range and default, and what it does. Keep the controls in octamod.module.json the same.
+On T7's AMP page. Each send goes from 0 (off, the default) through 64 (the track's own level) to 127 (+11.9 dB).
+
+| Knob | Send |
+| --- | --- |
+| A | T1 |
+| B | T2 |
+| C | T3 |
+| D | T4 |
+| E | T5 |
+| F | T6 |
 
 ## Usage
 
-Where a musician finds it on the unit, key by key.
+Select T7, press FUNC+SRC, choose BUS and press YES. Press AMP for the sends. T7's volume is its track LEVEL.
 
 ## Quick tutorial
 
-1. Set it up.
-2. Change a control and hear what it does.
-3. Get back to where you started.
+1. Choose BUS on T7 and put a reverb on its FX2.
+2. Press AMP and turn A to 64: T1 goes to the reverb.
+3. Lock a send on one step, or set it in a scene, for a throw.
+4. Choose another machine on T7: its own AMP values come back.
 
 ## Compatibility and limitations
 
-What it cannot run beside, and why. Not known yet.
+- T7 only, OS 1.40C with the Modwerk base.
+- The sends are taken before each track's own effects and arrive 0.7 ms late.
+- Step and scene locks on T7's AMP page carry over when you choose or leave BUS. Clear them when you switch.
+- Loaded without the module, T7 is a FLEX track with the sends in its AMP values, and T6's send can come back fully open.
+- LFO SETUP still shows stock's AMP names for the sends.
 
 ## Tests and measurements
 
@@ -30,15 +45,4 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Your own code under the licence in LICENSE. Name anyone whose work it builds on.
-
-## Screens and audio
-
-None yet.
-
-## Develop
-
-- Hear it: `npm run module:dev -- bus-track` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `npm run module:doctor -- --draft bus-track`. Its experimental lines must be green to share the draft; its release lines say what listing it needs.
-- Before you write any code: no heavy ColdFire design. Audio work goes on the DSP, and nothing runs every frame that could run less often (docs/module-guides/README.md, Keep the ColdFire cheap). Measure the first build that plays with npm run device:price.
-- Before you write DSP code: the traps in sdk/octabam/AGENTS.md, and docs/OCTATRACK_API.md for the hooks a module can use.
+Original work by @FTMusic. The licence for the whole module is not chosen yet ([NOTES.md](NOTES.md)).

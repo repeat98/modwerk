@@ -1,6 +1,38 @@
 # Bus Track testing
 
-Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
+## 0.1.0-experimental: not tested on a unit
+
+Everything below ran on a computer, on 29 and 30 December 2026. The machine and the mixer were tested apart; the base part
+that joins them does not exist, so BUS has made no sound.
+
+### Emulator: the machine and its page
+
+`ot_emu`, stock OS 1.40C as an MKII, a blank project the OS made. There was no Modwerk base: `machine.c` was placed in
+memory by the test, which also stood in for the base's hooks. So the machine chooser and the package were not tested.
+
+| What | Result |
+| --- | --- |
+| BUS is refused on T1-T6 and T8 | pass |
+| Choosing BUS: all six sends 0, in both copies of the Part and at the DSP | pass |
+| T7's AMP page shows T1-T6 under BUS SENDS; T6's own AMP page stays stock's | pass, seen on screen |
+| Knobs A-F each set their own send, reach the DSP and stop at 0 | pass |
+| Step locks and scene locks from the panel, all six | pass |
+| SRC knobs change nothing; the SRC SETUP handler takes all six (called directly) | pass |
+| Leaving BUS, both ways: T7's own AMP values back in both copies and at the DSP | pass |
+| Leaving BUS: every other byte of the Part as before | pass |
+| Stock's Part check on BUS | failed first: it set T6's send to 127. Passes since `bus_track_validate` |
+| A scene lock made on a send, then leaving BUS | the lock stays and moves T7's AMP value: a limitation |
+
+Before that, on the stock AMP page: LFOs and the crossfader reach the DSP for all six values (NOTES.md).
+
+### DSP interpreter: the mixer
+
+`engine_gate.py`: every send alone and all six together match a bit-exact model. No key bus, a wild counter, jumping locks
+and full-scale input behave as designed. About 77 instructions a sample at worst, counted, not timed.
+
+### Host
+
+`test_part.c`: 2000 random Parts through choosing and leaving BUS; all AMP values return and no other byte moves.
 
 ## On the unit
 
@@ -8,12 +40,12 @@ Not tested.
 
 ## Stock flows
 
-Not tested. List the stock flows you compared with and without the module (docs/module-guides/README.md, Leave stock flows alone).
+Not tested on a unit. In the emulator, T6's AMP page and T7's after leaving BUS were stock's.
 
 ## Sound quality
 
-Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (docs/module-guides/effects.md, Sound quality).
+Not tested. BUS adds gain and clips at 24 bits; it has no waveshaper, so aliasing comes only from that clipping.
 
 ## Performance
 
-Not measured. Listing it needs evidence/performance.json: npm run perf:audit -- template dsp (docs/MODULE_PERFORMANCE.md).
+Not measured.

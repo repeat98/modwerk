@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "contribute": [
+    {
+      "to": "ot_machines",
+      "data": "bus_track_machine",
+      "order": 90
+    }
+  ]
+}

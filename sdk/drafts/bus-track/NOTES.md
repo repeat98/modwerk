@@ -1,9 +1,10 @@
 # Bus Track: brief and findings
 
-Status, 29 December 2026: the mixer engine is written and passes in the DSP interpreter. It is not joined to a
-machine, a page or the base yet. The stock OS's control path was checked in the emulator
-(below); nothing has run on a unit. The six sends moved from the SRC page to T7's AMP page, with the developer's OK.
-`engine.asm` and `engine_gate.py` are BUS's. The other files are still the unedited effect template.
+Status, 30 December 2026: the mixer engine passes in the DSP interpreter, and the machine and its AMP page work in the
+emulator on the stock OS. The two are not joined: that needs the base part below. Nothing has run on a unit.
+
+**Licence: not chosen yet.** `engine.asm` and `engine_gate.py` say GPL-3.0-or-later, `LICENSE` and the manifest MIT. The
+author picks one for the whole module before it leaves draft.
 
 ## The agreed brief
 
@@ -13,9 +14,8 @@ FX1 and FX2 process the mix. Sources keep playing as normal (a copy, not a move)
 **Player UX**
 
 - On T7: FUNC + SRC, pick BUS, YES. Plays from a trig on step 1, like THRU. Not offered on other tracks.
-- SRC page: six send knobs, T1-T6 (A-C = T1-T3, D-F = T4-T6). SRC SETUP: no sends.
+- AMP page: six send knobs, T1-T6 (A-C = T1-T3, D-F = T4-T6). Moved from SRC, agreed 29 December 2026.
 - Sends are p-lockable, scene-lockable and LFO targets. The LFO list ideally reads T1-T6.
-- AMP page: only VOL and BAL; ATK, HOLD and REL hidden if possible (can come later). The envelope is always held open.
 - No T8 send (a T8 master already gets all of T7). No pitch.
 
 **Phases**
@@ -69,8 +69,26 @@ itself, so no ColdFire write or lease is needed. T7 loses AMP VOL and BAL; its v
   site 5 runs before them, so it can set the bit in both records (`X:$208`, `X:$419`). FILTER and LO-FI read that word
   too, but only bits 12-15.
 
-**Still open:** whether T7 sounds without a trig, the bypass in a running engine, LFO destination names, AMP SETUP's page,
-and the page swap itself.
+**Still open:** whether T7 sounds without a trig, and the bypass in a running engine.
+
+## The machine
+
+`machine.c` and `bus_part.h`. Checks: `python3 -B sdk/drafts/bus-track/verify.py`; emulator runs in TESTING.md.
+
+- **T7's own AMP values** are kept while it is BUS in six of its FLEX bytes, SRC B-F and SRC SETUP F, where stock allows
+  every value 0-127. They come back when T7 changes to a stock machine or to another module's.
+- **Stock's Part check** (`0x40002318`) writes 127 over AMP F, whatever it held. On BUS that is T6's send, fully open on
+  every project load. `bus_track_validate` puts it back.
+- **Locks are left alone,** so AMP locks and send locks carry over in both directions.
+- **The page swap** is one function, `bus_track_amp_page(track, stock)`. Nothing calls it in the package.
+
+## What the base has to do
+
+1. Ask a machine for its AMP page. The place is `0x40031e7e` (six bytes), which Master Thru (#2604) detours too.
+2. Keep AMP F on a BUS track when the Part check runs before the module is back (the battery restore at power-up). Read
+   in the code, not run. `known[]` in `machine_registry.c` also needs BUS's signature, `BT` 1.
+3. The same for LFO SETUP's names: `0x4003bfc0` reads stock's AMP page directly.
+4. Carry the engine: feature bit, memory region, and the key bus reader count and price on both cores.
 
 ## The mixer engine
 
