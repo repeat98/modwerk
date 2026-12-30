@@ -14,6 +14,7 @@ Two volumes can be cut, and each track can use either or both:
 |---|---|---|
 | Set it | hold SCENE A or B, turn encoder F on the AMP page | hold SCENE A or B, turn LEVEL |
 | Where it cuts | before the track's effects: delay and reverb tails ring out | after them: tails are cut too |
+| CUE, and a recorder set to the track | cut there too | not cut: stock takes them before the track level |
 
 MIN* is four clicks past MIN, MAX* four clicks past MAX. One click back from a star returns to MIN or MAX.
 

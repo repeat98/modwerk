@@ -41,7 +41,8 @@
     ],
     "limitations": [
       "The inputs AB and CD keep stock's MIN and MAX.",
-      "Without the module, MIN* and MAX* fade like MIN and MAX."
+      "Without the module, MIN* and MAX* fade like MIN and MAX.",
+      "The CUE output and a recorder set to the track take the sound before XLV, as on stock: only an XVOL star cuts there."
     ],
     "effectId": null
   },

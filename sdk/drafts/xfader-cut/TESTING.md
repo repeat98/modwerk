@@ -73,6 +73,7 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - **PRE**, version 0.2.0: delay tails ring out after the cut ("Yes, they ring out"). T1 had MIN* on A, T2 MIN* on B, with no lock on the other side and XLV without stars. The 45-minute run ended by itself with no crash, stall, freeze or skipped track logged. A log read the levels about every 1.6 seconds: of 12 spells with two or more equal readings, 11 showed the cut expected at that fader position. The twelfth, at 127 during fast moves near the A end, showed T1 cut in one of its two frame buffers and open in the other; the log reads the values one after the other, so it cannot tell a moving fader from a miss.
 - **0.2.1**, on development twin 9c07f49a of the base from main: the same PRE settings cut as cleanly as before, with the echoes ringing out ("Yes, same as before"). The 30-minute run ended by itself with no crash, stall, freeze or skipped track logged.
 - **0.2.2**, 30 December 2026, on development twin 9c07f49a: PRE and POST stars on one track. T1 had XVOL MIN* in scene 1 on A and XLV MIN* in scene 10 on B: cut at both ends, playing in between, with echoes ringing out at the A end and stopping at the B end ("works as expected"). Read from the unit afterwards: each lock was in its own scene only, and with the fader resting at 2 T1's track level read zero.
+- **0.2.2** again, the same day, by its owner: XVOL's knob shows MIN* and MAX* as it should; a scene and its copy on opposite sides cut at both ends; Part changes, and parameter locks and LFOs on a track with a star, "ok". Read afterwards, Part 2 held no star, so a change between two Parts that both cut has been checked in the emulator only.
 - Two earlier POST builds cut the B end only at position 0. That fader rests at 1 or 2, so B often did not cut: the reason the B end is 0 to 2.
 
 ## Cost on the unit (29 December 2026)
@@ -121,12 +122,24 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - **The same soak without the module:** longest frame 111.5 %, against 111.2 % with it, so that peak is the soak's own. Frame interrupt over the run 46.0 % without and 50.0 % with it.
 - Afterwards Part 1 was reloaded and the trigs taken out. The bank then differed from a copy made before in one flag byte at its end.
 
+## Recorders and the CUE output (30 December 2026)
+
+0.2.2 on the same MKII and twin, bank B: four trigs on T1, XVOL MIN* on A and XLV MIN* on B, T8's recorder taking one bar while playing. Read from the waveform in the audio editor, not heard. For CUE, T1 was cued and the recorder's source was CUE.
+
+| SRC3 | Between the ends | XVOL MIN* at its end | XLV MIN* at its end |
+|---|---|---|---|
+| T1 | recorded | silent | **recorded in full** |
+| MAIN | recorded | silent | silent |
+| CUE | recorded | silent | **in full** |
+
+- A fader moved to the end during the take shows the sound up to there and silence after it, for XVOL with T1 and CUE and for XLV with MAIN.
+- With plain MIN on XLV, T1 and CUE are recorded in full at that end as well: stock takes both before the track level, and the module does not change that.
+
 ## Not tested
 
-- 0.2.2 on a unit: the knob and MIN* on both sides were loaded there, with no result reported yet.
 - Worst-case cycles, and the cost with stars under parameter locks or LFOs.
 - A flashed released base (the procedure and the soak ran on its development twin).
 - By ear: MAX* and MIN* together on one track's XVOL; POST on its own since 0.1.0.
 - On the unit: a cut across a Part change, scene clear, and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
-- Anywhere: the CUE output, recorders, and parameter locks or LFOs on the same track.
+- By ear: the CUE output and a recording played back.
 - A MKI.
