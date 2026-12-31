@@ -52,12 +52,12 @@ void modwerk_usb_sample(volatile struct diag_usb_sample *s)
  * first settings check does the same for the saved UI state's bank byte. The restore refuses while any is left. */
 uint8_t modwerk_test_cs1_parts[8][16], modwerk_test_cs1_patterns[16][16], modwerk_test_ui[0x16], modwerk_test_ui_saved[0x16];
 static unsigned restores, restored_bank;
-/* The three stock bytes Trig Mute and RLEN PLEN widen (stock: 0x40 each), and what they held while stock's restore ran. */
+/* The stock bytes Trig Mute, RLEN PLEN (0x40 each) and LFO Sidechain (8) widen, and what they held while stock's restore ran. */
 uint32_t modwerk_test_bounds;
-static uint8_t code[3] = {0x40u, 0x40u, 0x40u};
+static uint8_t code[4] = {0x40u, 0x40u, 0x40u, 8u};
 static uint32_t code_at_restore;
-uint8_t *modwerk_test_code(uint32_t at) { return &code[at == 0x4009a859u ? 0 : at == 0x40002c73u ? 1 : 2]; }
-static uint32_t code_now(void) { return (uint32_t)code[0] << 16 | (uint32_t)code[1] << 8 | code[2]; }
+uint8_t *modwerk_test_code(uint32_t at) { return &code[at == 0x4009a859u ? 0 : at == 0x40002c73u ? 1 : at == 0x40002c79u ? 2 : 3]; }
+static uint32_t code_now(void) { return (uint32_t)code[0] << 24 | (uint32_t)code[1] << 16 | (uint32_t)code[2] << 8 | code[3]; }
 int32_t modwerk_test_settings_check(unsigned which)
 {
     if (which || modwerk_test_ui_saved[2] <= 15u) return 0;
@@ -373,16 +373,22 @@ int main(void)
     CHECK(modwerk_boot_restore() == -1 && restores == 0u);
     restart();
     CHECK(last()->kind == DIAG_RESTORE && last()->a == 72u && last()->dsp0 == 72u && last()->screen == 0x100u && last()->tempo24 == 0xffffffffu);
-    /* Trig Mute and RLEN PLEN in the card's set (modset.c's "MWB" word): the restore runs with their checks widened as
-     * the modules widen them, and stock's bytes are back after it; without the word, or with only one, stock's or that one. */
+    /* Trig Mute, RLEN PLEN and LFO Sidechain in the card's set (modset.c's "MWB" word): the restore runs with their checks widened as
+     * the modules widen them, and stock's bytes are back after it; without the word, or with only some, stock's or those. */
     modwerk_test_bounds = 0x4d574203u, power_up();
-    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f4141u && code_now() == 0x404040u);
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f414108u && code_now() == 0x40404008u);
     modwerk_test_bounds = 0x4d574201u, power_up();
-    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f4040u && code_now() == 0x404040u);
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f404008u && code_now() == 0x40404008u);
     modwerk_test_bounds = 0x4d574202u, power_up();
-    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x404141u && code_now() == 0x404040u);
-    modwerk_test_bounds = 0x00000003u, power_up(); /* not the base's word */
-    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x404040u && code_now() == 0x404040u);
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x40414108u && code_now() == 0x40404008u);
+    modwerk_test_bounds = 0x4d574204u, power_up();
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x40404010u && code_now() == 0x40404010u); /* LFO TRIG stays for the bank files */
+    modwerk_boot_narrow(); CHECK(code_now() == 0x40404008u); modwerk_boot_narrow(); CHECK(code_now() == 0x40404008u);
+    modwerk_test_bounds = 0x4d574207u, power_up();
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x7f414110u && code_now() == 0x40404010u); /* LFO TRIG stays for the bank files */
+    modwerk_boot_narrow(); CHECK(code_now() == 0x40404008u); modwerk_boot_narrow(); CHECK(code_now() == 0x40404008u);
+    modwerk_test_bounds = 0x00000007u, power_up(); /* not the base's word */
+    CHECK(modwerk_boot_restore() == 0 && code_at_restore == 0x40404008u && code_now() == 0x40404008u);
     modwerk_test_bounds = 0, power_up();
 
     /* The host's USB frames stop while one is expected (diag.h's USB_GONE): a sample at 3 s and one a second until 6 s,
