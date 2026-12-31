@@ -24,10 +24,10 @@ The author reported that the later REL probe (`3ef0d2687283b276ca72b7c47a2adb834
 used an unsuitable font and generated too much MIDI traffic when turning quickly, in ABS and REL.
 The RAM-only revision (`c0be7dbe53ab5f4a2830e8ea4911d92d755d48c1f64b26b4ae4eba4910703115`)
 was then loaded on base `32ae01b00b50817b...` for an author trial. It was active with no initial USB refusals.
-The author reported that ABS overload was resolved. The rate-limited REL revision has not been tested on the unit.
+The author reported that ABS overload was resolved.
 The next RAM-only revision (`0f0d0c9ec020bdc67fbfaf8e64da5aa324938efe113cc11cc0bbb696e9cea543`) was loaded
-on the same base for an author trial; it was active with no initial USB refusals. Its REL output has not yet been
-observed on the unit.
+on the same base for an author trial; it was active with no initial USB refusals. The author reports that REL sends
+too few updates, and that sequencer parameter locks and LFOs see CC 127 instead of NRPN.
 
 ## Host
 

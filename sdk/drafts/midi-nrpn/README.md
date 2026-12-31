@@ -57,10 +57,11 @@ controller numbers to match the receiving device. YES saves the settings; NO dis
 
 Not known yet. Proposed shared CTRL SETUP and output hooks are in a draft base, not a released base. A safe shared
 packet sender is implemented only in a private, unqualified base. Relative turns are taken before stock's value clamp.
-The author reported that ABS rate limiting fixed excessive traffic on their unit; the REL limit still needs unit verification.
+The author reported that ABS rate limiting fixed excessive traffic on their unit, but REL now sends too few updates.
 MIDI CTRL context and behavior at both limits still need verification on a unit.
 The draft value-send hook alone does not establish sequencer coverage: MIDI Scenes has a CC loop that calls the
-lower-level MIDI sender directly. Compatibility with that loop and stock sequencer, LFO and lock paths is untested.
+lower-level MIDI sender directly. The author reports that parameter locks and LFOs currently see CC 127 rather
+than NRPN. Compatibility with the Scenes loop is untested.
 The host-tested output adapter reads the current bank, Part's channel, live CC number and slot-enable bit for the
 draft value-send hook. It is connected to that hook and the private base sender, but has not been tested end to end.
 
@@ -88,6 +89,12 @@ exclusive project hooks from other modules. Migration is not implemented.
 The mapping preparation always includes selectors. Integration must send each complete packet without interleaving,
 handle backpressure and keep DIN and USB output separate. The lower-level host-only cache is not used by mapping
 preparation.
+
+## Next session
+
+- At least double the number of REL updates sent in the same time; the current rate is too low.
+- Make sequencer parameter locks work with NRPN instead of CC 127.
+- Make LFOs work with NRPN instead of CC 127.
 
 ## Tests and measurements
 
