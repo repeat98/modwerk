@@ -38,6 +38,7 @@ TRIG is stored where stock stores it, in the Part: 0 to 7 are stock's modes, 8 t
 ## Limits
 
 - **Power cycle:** the base checks the banks before modules are back and turns TR1 to TR8 into SYNC HALF. A SAVE afterwards keeps that. A base change is needed before release ([#3306](https://github.com/repeat98/modwerk/issues/3306) is the same problem in Slow LFO).
+- **More than 64 TR values in one bank** (its working and saved Parts count separately, up to 192): on today's base, with or without the module installed, the next power-up refuses that bank and every Part comes up empty and silent. On the official OS without a base, one TR value is enough. Switch off and on again before you change or save anything and the bank is back, with SYNC HALF in place of TR; PROJECT > RELOAD also brings back what you last saved. Before you remove the module or go back to the official OS, set those LFOs to one of stock's modes in the Part and its saved copy.
 - **Without the module** TR1 to TR8 become SYNC HALF when a project loads. If the module is removed while a project is open, those LFOs run differently until TRIG is turned or the project is reloaded.
 
 ## Cost

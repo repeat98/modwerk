@@ -68,6 +68,28 @@ The runs on the stock OS place the module's code at `0x47f80000` by hand. With F
 | Installed again | accepted |
 | Power cycle, with a test package that only widens TRIG to 88 values | values 8 and up became SYNC HALF in banks A and B; a SAVE then wrote that to the card |
 
+## Many TR values at power-up (no DSP cores)
+
+TR1 to TR8 values were written into the battery copy of the current bank's working and saved Parts, then the emulator was power-cycled (`--cs1-in`). Every track had a FLEX machine.
+
+| Case | Result |
+|---|---|
+| Today's base, 1, 63 and 64 values | the bank comes back; each value is now SYNC HALF |
+| Today's base, 65 and 192 values | the base refuses the bank: every Part reads STATIC, its settings gone |
+| The same 65 with the module in the saved set | the same: the bank is refused before modules are back |
+| The official OS without a base, 1 value | the bank is refused in the same way |
+| After a refused start, power-cycled again at once | the bank is back, with SYNC HALF: the first start had fixed the values |
+| After a refused start, a step edited and the bank changed, then power-cycled | the bank is still empty |
+| After a refused start, PROJECT > RELOAD | the saved project is back, with this module's values only if the card holds them |
+
+With a private test base that lets TRIG 8 to 15 through while this module is in the saved set (not proposed or released yet):
+
+| Case | Result |
+|---|---|
+| Widened only while the current bank is restored, as for Trig Mute and RLEN PLEN | 192 values survive in the current bank; bank B, read from the card a little later, still becomes SYNC HALF |
+| Widened until just before the modules are reinstalled | 192 values survive in the current bank, and TR1 to TR8 in bank B |
+| The module removed first | as today: 1 value becomes SYNC HALF, 65 make the base refuse the bank |
+
 ## Not tested
 
 An Octatrack of either model, anything judged by ear, a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, CPU cost, and long use.
