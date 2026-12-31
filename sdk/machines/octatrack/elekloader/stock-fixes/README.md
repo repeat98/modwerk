@@ -31,6 +31,7 @@ live in `.bss` (each change is marked `MODWERK:`). `sdk/tests/test_stock_fixes.p
 | Part-change carryover | After a pattern change into another Part, a track going from PICKUP to FLEX plays the old pickup loop, the recorder page keeps the old Part's SRC and RLEN, and a Part with a PICKUP machine reads edited. | [`part_reapply.s`](part_reapply.s) (Zac-Kyoti) | `jsr` at the select-Part handler's head `0x400621da` and tail `0x40062216` |
 | Erase empty trigless locks | Erasing a trigless lock's last parameter lock leaves the step lit, on audio and MIDI tracks. An empty trigless lock placed with FUNC + TRIG stays, as on stock. | [`trigless_locks.s`](trigless_locks.s) (Zac-Kyoti) | `jsr` at the audio erase store `0x40038a5c` and the MIDI one `0x400387b8` |
 | MIDI Plays-Free trig | A Plays-Free MIDI track with trig quantize DIRECT, in a pattern whose scale is PER TRACK, stalls after its first step on a manual trig. | [`plays_free.s`](plays_free.s) (Modwerk, from Zac-Kyoti's analysis) | `jsr` over `lea 0x46c775bc,%a0` at `0x4009b708` |
+| Arrangement chosen with arranger mode off | With PATTERN TEMPO on, choosing an arrangement, or a row of it, while stopped writes that row's tempo into the pattern that was open, and the next SAVE PROJECT saves it. The pattern now keeps its tempo; arranger mode still takes the row's. | [`arr_tempo.s`](arr_tempo.s) | `0x4004a454` |
 
 What each fix does, and why there, is in its source's header. No stock branch lands inside any of the six sites.
 

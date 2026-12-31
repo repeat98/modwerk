@@ -8,7 +8,7 @@ branch lands inside any of the first six sites (only on their first byte, where 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
            'cap.s', 'publish.s', 'timer.s', 'clock.s', 'lforeload.s', 'browser.s', 'frame_loops.s',
            'advance.s', 'slide.s',
-           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s')
+           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s', 'arr_tempo.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -70,6 +70,8 @@ STABILITY = (
     (0x400568be, '0e1e20bbcfdb1e2145fb022224a64acd403c8bdb603e4f3c5f74156afc7940b4', 'jsr', 'tf_tap'),
     (0x40056cb6, '45dc07a8cef6bcd2d75027253eff6bd2f7ab4a770f1570dc358df8ddd3e63bca', 'jsr', 'clk_tick'),  # ed57b9c5
     (0x40009ec8, '56691818b30a945a361437a71310f1dda107df14d64c9a9bc4aaf3fac3980d9c', 'jmp', 'lr_reload'),
+    # An arrangement chosen with arranger mode off (Modwerk, #3260): where a row sets its tempo.
+    (0x4004a454, '5ca9d6ce222ce4388be4c89264148529ec642053e6b09d7db1f5994784e06dd3', 'jmp', 'mw_arr_tempo'),
     (0x400a45aa, 'dc56c58d698ad01016b68028572560c25928891d354bd366a5c764881e8fbe98', 'bytes', '22444e714e71'),
     (0x400a45ba, '11268479b38427a941a9ff3ddc1804facff89e5ca78705dfcc1d049ab2752514', 'bytes', '20094e714e71'),
     (0x400a45c4, '672f34ead70c590eb5fcbbb726f28bebdd39d268ad57a3d98f1f203bbd4527cb', 'bytes', '22404e714e71'),
@@ -83,7 +85,7 @@ STABILITY = (
 def stability_sites(stock_at, sha):
     sites = []
     for address, guard, op, value in STABILITY:
-        size = 4 if op == 'ptr' else 8 if value in ('sr_morph', 'sr_aonly') else 6     # whole instructions
+        size = 4 if op == 'ptr' else 8 if value in ('sr_morph', 'sr_aonly', 'mw_arr_tempo') else 6     # whole instructions
         stock = stock_at(address, size)
         if len(stock) != size or sha(stock) != guard:
             raise ValueError('Stock bytes at %#x differ from OS 1.40C.' % address)
