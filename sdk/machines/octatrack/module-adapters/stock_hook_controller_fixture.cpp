@@ -30,8 +30,10 @@ int main(int argc,char **argv) {
     auto read=[&](uint32_t at,unsigned n) { std::vector<uint8_t>b(n);for(unsigned i=0;i<n;++i)b[i]=m.read8(at+i);return b; };
     auto write=[&](uint32_t at,const std::vector<uint8_t>&b) { for(unsigned i=0;i<b.size();++i)m.write8(at+i,b[i]); };
     auto cpu=m.getCpuState(); unsigned calls=0,instructions=0,maxHeld=0,maxMode=0;
+    int steps=0;
     unsigned gateCase=0,begins=0,ends=0,heldInstructions=0,redraws=0,modeLeases=0,frameLeases=1;bool held=false,modeEntry=false,handler=false;
     std::string modeLease="matrix_leave";
+    uint32_t ret=stop; // the entry's return address: Sidechain's key_step reads it to find its caller
     // Executed module instructions per call in the cases a frame meets most (the fixture's Begin/End not counted).
     std::map<std::string,unsigned> cost;
     std::vector<std::array<uint32_t,3>> notifications;
@@ -40,18 +42,19 @@ int main(int argc,char **argv) {
     auto enter=[&](const char *entry) {
         modeEntry=std::string(entry)=="set_mode";handler=std::string(entry)=="sc_mute_keep";
         for(unsigned r=0;r<15;++r)m68k_set_reg(cpu,m68k_register_t(M68K_REG_D0+r),0x47070000+4*r);
-        m68k_set_reg(cpu,M68K_REG_SP,stack);m.write32(stack,stop);
+        m68k_set_reg(cpu,M68K_REG_SP,stack);m.write32(stack,ret);
         m68k_set_reg(cpu,M68K_REG_SR,0x2013);m68k_set_reg(cpu,M68K_REG_PC,symbols.at(entry));
     };
     auto run=[&]() {
         const auto unmapped=m.unmappedCount(); unsigned budget=200000;const unsigned started=instructions;
-        while(m.pc()!=stop && budget--){
+        while(m.pc()!=ret && budget--){
             const uint32_t pc=m.pc(),sp=m68k_get_reg(cpu,M68K_REG_SP);
             if(guarded && pc==0x47410000) {
                 ++begins;assert(!held);
-                assert(m.read32(sp+4)==symbols.at(module=="sidechain-compressor"?"sc_norm":modeEntry?modeLease:"page_levels"));
+                const bool sidechain=module=="sidechain-compressor";
+                assert(m.read32(sp+4)==symbols.at(sidechain?"key_first_turn":modeEntry?modeLease:"page_levels"));
                 assert(m.read32(sp+8)==(module=="sidechain-compressor"?1u:2u));
-                lease=m.read32(sp+12);assert((lease&3)==0 && lease==stack-(modeEntry?112u:104u));
+                lease=m.read32(sp+12);assert((lease&3)==0 && lease==stack-(modeEntry || sidechain?112u:104u));
                 held=gateCase==1 || gateCase==2;heldInstructions=0;
                 if(held){for(unsigned i=0;i<8;++i)m.write32(lease+4*i,0xa5a50000+i);m68k_set_reg(cpu,M68K_REG_SR,0x241f);}
                 for(unsigned r:{1u,8u,9u})m68k_set_reg(cpu,m68k_register_t(M68K_REG_D0+r),0xdead0000+r);
@@ -69,6 +72,11 @@ int main(int argc,char **argv) {
                 m68k_set_reg(cpu,M68K_REG_D0,gateCase==2?0:1);
                 m68k_set_reg(cpu,M68K_REG_PC,m.read32(sp));m68k_set_reg(cpu,M68K_REG_SP,sp+4);continue;
             }
+            if(pc==0x4003249c) { // stock's unscaled step tally (key_step's first call): the turn's steps, outside every lease
+                assert(!held && m.read32(sp+4)==0x00001234 && m.read32(sp+8)==0x00005678);
+                m68k_set_reg(cpu,M68K_REG_D0,uint32_t(steps));
+                m68k_set_reg(cpu,M68K_REG_PC,m.read32(sp));m68k_set_reg(cpu,M68K_REG_SP,sp+4);continue;
+            }
             if(pc==0x40033e3c || pc==0x4004d948) {
                 assert(!held);
                 if(pc==0x40033e3c)notifications.push_back({m.read32(sp+4),m.read32(sp+8),m.read32(sp+12)});
@@ -78,50 +86,67 @@ int main(int argc,char **argv) {
             if(held){assert((m68k_get_reg(cpu,M68K_REG_SR)&0x700)==0x400);++heldInstructions;}
             assert(m.step());++instructions;
         }
-        assert(m.pc()==stop && m.unmappedCount()==unmapped);
+        assert(m.pc()==ret && m.unmappedCount()==unmapped);
         assert(m68k_get_reg(cpu,M68K_REG_SP)==stack+4 && !held);
         assert((m68k_get_reg(cpu,M68K_REG_SR)&0x700)==0);
-        // A frame hook leases only when its body would write (its read-only precheck); a mode change when it converts.
+        // A frame hook leases only when its body would write (its read-only precheck); a mode change when it converts;
+        // Sidechain's key_step only on a turn from a KEY above 8, called from a page-2 handler.
         const unsigned leases=handler?0u:modeEntry?modeLeases:frameLeases;
         if(guarded){assert(begins==leases && ends==unsigned(leases && (gateCase==1 || gateCase==2)));
-            if(ends && !modeEntry){for(unsigned r=0;r<15;++r)assert(get(r)==endOutputs[r]);assert((m68k_get_reg(cpu,M68K_REG_SR)&31)==endCcr);}}
+            if(ends && !modeEntry && module!="sidechain-compressor"){for(unsigned r=0;r<15;++r)assert(get(r)==endOutputs[r]);assert((m68k_get_reg(cpu,M68K_REG_SR)&31)==endCcr);}}
         if(modeEntry)maxMode=std::max(maxMode,instructions-started);
         ++calls;
     };
     if(module=="sidechain-compressor") {
+        // key_step(enc, delta, value), a1 = KEY's byte in the working Part, as the FX1 / FX2 page-2 encoder handlers
+        // call it (returning to 0x4003ac68 / 0x4003aa60), or another caller. A turn from a KEY above 8 steps from OFF
+        // and, from those two handlers only, sets KGN (KEY + 1) 0 -> 64 and KWID (KEY + 3) 0 -> 127 in the working
+        // Part, the battery-SRAM bank (byte - bank + 0x1001614e) and the lane (0x80000842 / 0x80000848 + track * 72
+        // + 2 is KEY), under the lease. Everything else stays as it was.
         constexpr unsigned stride=6322,lane=72;
-        const std::array<unsigned,6> keys={0,1,8,9,127,255};
-        for(unsigned part=0;part<4;++part)for(unsigned track=0;track<8;++track)
-        for(unsigned slot=0;slot<2;++slot)for(unsigned ids=0;ids<4;++ids)for(unsigned key:keys)
+        const std::array<unsigned,7> keys={0,1,8,9,33,127,255};
+        const std::array<int,4> turns={1,-1,3,-9};
+        const std::array<uint32_t,3> callers={0x4003ac68,0x4003aa60,0x40050000};
+        for(unsigned part=0;part<2;++part)for(unsigned track:{0u,3u,7u})for(unsigned c=0;c<3;++c)
+        for(unsigned key:keys)for(int turn:turns)for(unsigned held4=0;held4<4;++held4)
         for(unsigned gate=0;gate<(guarded?5u:1u);++gate) {
-            gateCase=gate;begins=ends=0;
-            const uint32_t working=bank + 0x8ed80 + part*stride,saved=bank + 0x9504a + part*stride,mirror=0x100a4ece + part*stride;
-            std::vector<uint8_t> store(stride,0x55),live(8*lane,0x66),guard(stride,0x77);
-            for(unsigned t=0;t<8;++t){store[t]=store[8+t]=0;m.write8(0x80000ec4+t,0);m.write8(0x80000ecc+t,0);}
-            store[8*slot+track]=(ids&1)?0x18:0x11;
-            m.write8(0x80000ec4+8*slot+track,(ids&2)?0x18:0x11);
-            const unsigned s=0x2f2+30*track+12+6*slot+2,l=lane*track+0x32+6*slot+2;
-            store[s]=uint8_t(key);live[l]=uint8_t((key+7)%256);
-            auto expectedStore=store,expectedLive=live;
-            auto normalize=[](std::vector<uint8_t>&bytes,unsigned at) {if(bytes[at]>8){bytes[at]=0;bytes[at+1]=64;bytes[at+2]=64;bytes[at+3]=0;}};
-            if(!guarded || gate==1 || gate==2){if(ids&1)normalize(expectedStore,s);if(ids&2)normalize(expectedLive,l);}
-            frameLeases=((ids&1) && key>8) || ((ids&2) && (key+7)%256>8); // a KEY above 8 to reset
-            write(working,store);write(saved,guard);write(mirror,guard);write(0x80000810,live);m.write8(0x80000003,uint8_t(part));
-            enter("sc_norm");const unsigned before=instructions;run();
-            if(part==0 && track==0 && slot==0 && gate==(guarded?1u:0u) && (key==1 || key==9) && (ids==0 || ids==3))
-                cost[ids==0?"no COMPRESSOR":key==1?"COMPRESSOR, KEY 1":"COMPRESSOR, KEY 9 (normalized)"]=instructions-before;
-            assert(read(working,stride)==expectedStore && read(0x80000810,8*lane)==expectedLive);
-            assert(read(saved,stride)==guard && read(mirror,stride)==guard);
-            for(unsigned r=0;r<15;++r)assert(get(r)==(r==11?0x80000a50u:0x47070000+4*r));
+            gateCase=gate;begins=ends=0;steps=turn;ret=callers[c];
+            const unsigned slot=c==1;
+            const uint32_t working=bank + 0x8ed80 + part*stride,keyAt=working + 0x2f2 + 30*track + 14 + 6*slot;
+            const uint32_t sram=0x1001614e + (working-bank),laneKey=(slot?0x80000848u:0x80000842u) + lane*track + 2;
+            std::vector<uint8_t> store(stride,0x55),saved(stride,0x77),live(8*lane,0x66);
+            const unsigned k=keyAt-working,l=laneKey-0x80000810;
+            const uint8_t kgn=(held4&1)?5:0,kwid=(held4&2)?9:0;
+            store[k]=uint8_t(key);store[k+1]=kgn;store[k+2]=0x33;store[k+3]=kwid;
+            live[l]=uint8_t(key);live[l+1]=kgn;live[l+2]=0x33;live[l+3]=kwid;
+            auto expectedStore=store,expectedSaved=saved,expectedLive=live;
+            const bool known=c<2,first=key>8 && known;
+            if(first && (!guarded || gate==1 || gate==2))
+                for(auto [off,value]:{std::pair<unsigned,uint8_t>{1,64},{3,127}})
+                    if(!store[k+off]){expectedStore[k+off]=expectedSaved[k+off]=expectedLive[l+off]=value;}
+            frameLeases=first;
+            write(working,store);write(sram,saved);write(0x80000810,live);m.write8(0x80000000,uint8_t(track));
+            m.write32(stack+4,0x00001234);m.write32(stack+8,0x00005678);m.write32(stack+12,key);
+            enter("key_step");m68k_set_reg(cpu,M68K_REG_A1,keyAt);
+            const unsigned before=instructions;run();
+            if(part==0 && track==0 && c==0 && turn==1 && held4==0 && gate==(guarded?1u:0u) && (key==1 || key==127))
+                cost[key==1?"KEY 1, a turn":"KEY 127 (stock-saved), first turn"]=instructions-before;
+            int expected=(key<=8?int(key):0)+turn;expected=expected<0?0:expected>8?8:expected;
+            assert(get(0)==uint32_t(expected));
+            assert(read(working,stride)==expectedStore && read(sram,stride)==expectedSaved && read(0x80000810,8*lane)==expectedLive);
+            for(unsigned r:{2u,3u,4u,5u,6u,7u,10u,11u,12u,13u,14u})assert(get(r)==0x47070000+4*r);
+            assert(get(9)==keyAt);
         }
+        ret=stop;
         if(guarded) { // ev_mute_keep's handler: KEY tracks of every COMPRESSOR, bits 0..7 only
             for(unsigned seed=0;seed<512;++seed) {
                 unsigned expected=0;
                 for(unsigned t=0;t<8;++t) {
                     const uint32_t rec=0x80000110+64*t;
-                    const unsigned a=(seed*7+t*13)%11,b=(seed*5+t*3)%13;
+                    const unsigned a=(seed*7+t*13)%18,b=(seed*5+t*3)%15;
                     const uint8_t id1=(seed+t)%3?0x18:0x11,id2=(seed>>1)%2?0x18:0x05;
-                    const uint8_t k1=uint8_t(a==10?127:a),k2=uint8_t(b>9?255:b);
+                    // KEY 0..9, stock's 127 / 255, and 33..43, where bset's modulo 32 would name T1..T8.
+                    const uint8_t k1=uint8_t(a<10?a:a==10?127:22+a),k2=uint8_t(b<10?b:b==10?255:29+b);
                     m.write8(rec+55,id1);m.write8(rec+57,id2);m.write8(rec+38,k1);m.write8(rec+50,k2);
                     if(id1==0x18 && k1>=1 && k1<=8)expected|=1u<<(k1-1);
                     if(id2==0x18 && k2>=1 && k2<=8)expected|=1u<<(k2-1);

@@ -17,9 +17,11 @@ offsets) go into the fixed-capacity table of `controller_write_policy.c`;
 build_core refuses a rebuilt base whose symbols moved. Without rows (the
 default) every package is ordinary and nothing activates.
 
-Leased entries: Sidechain `sc_norm` (frame interrupt); Output Matrix
-`page_levels` (frame interrupt), `matrix_leave` and `matrix_enter` (the
-AUDIO page). The wrappers use caller-stack opaque storage and save all input
+Leased entries: Sidechain `key_first_turn` (the UI task: KEY's step handler
+`key_step`, on a turn from a KEY above 8 called from the FX1 or FX2 page-2
+handler, sets KGN 0 -> 64 and KWID 0 -> 127 in the working Part, the
+battery-SRAM bank and the lane); Output Matrix `page_levels` (frame
+interrupt), `matrix_leave` and `matrix_enter` (the AUDIO page). The wrappers use caller-stack opaque storage and save all input
 registers; after Begin they restore only CCR, keeping the backend's level-4
 lock across the authored writes; refused Begin replays only the displaced
 stock instruction (or, for a mode switch, changes nothing); failed End exits

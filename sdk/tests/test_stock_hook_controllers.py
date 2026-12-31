@@ -63,9 +63,20 @@ class StockHookControllers(unittest.TestCase):
                 for entry in controllers.UNITS[name][2]:
                     self.assertEqual(text.count('\n%s:\n' % entry), 1)
                     self.assertIn(entry + '_begun:', text); self.assertIn(entry + '_ended:', text)
+                if name == 'sidechain-compressor':
+                    # 0.2.4 has no frame hook: its one lease is key_step's first-turn writes (UI task), entered
+                    # only from the turn that steps a KEY above 8, and a refused lease writes nothing.
+                    self.assertEqual(text.count('bsr     key_first_turn'), 1)
+                    self.assertNotIn('sc_norm', text)
+                    body = text[text.index('mw_key_first_turn_body:'):text.index('\nkey_first_turn:\n')]
+                    self.assertEqual(body.count('bsr     ks_fix'), 2)
+                    self.assertNotIn('jsr', body)
+                    denied = text[text.index('key_first_turn_denied:'):text.index('.global sc_mute_keep')]
+                    self.assertNotIn('move.b', denied)
+                    continue
                 # A frame hook leases only when its body would write: its precheck reads, writes only
                 # its own stack frame and registers, and returns before Begin.
-                entry = {'sidechain-compressor': 'sc_norm', 'output-matrix': 'page_levels'}[name]
+                entry = 'page_levels'
                 precheck = text[text.index('\n%s:\n' % entry):text.index('jsr modwerk_controller_write_begin',
                                                                           text.index('\n%s:\n' % entry))]
                 self.assertEqual(precheck.count('        rts'), 1)
