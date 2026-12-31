@@ -24,6 +24,16 @@ On T7's AMP page. Each send goes from 0 (off, the default) through 64 (the track
 
 Select T7, press FUNC+SRC, choose BUS and press YES. Press AMP for the sends. T7's volume is its track LEVEL.
 
+What a source track's own controls do:
+
+| On T1-T6 | In the main mix | Its send |
+| --- | --- | --- |
+| AMP VOL | changes | changes with it |
+| LEVEL | changes | stays |
+| Mute | silent | silent; T7's reverb and delay tails ring out |
+
+To hear a track only through the bus, turn its LEVEL to 0 and its send up. Solo T7 to hear the bus alone.
+
 ## Quick tutorial
 
 1. Choose BUS on T7 and put a reverb on its FX2.
@@ -38,7 +48,10 @@ Select T7, press FUNC+SRC, choose BUS and press YES. Press AMP for the sends. T7
   built yet.
 - Nice to have, later: one PRE/POST switch on T7's SRC SETUP page, for all six sends together.
 - The sends arrive a little late; 0.7 ms in the mixer as it stands.
-- Muting a track, or turning down its LEVEL, does not change its send. Turn the send down as well.
+- A track heard both directly and through T7 sounds hollow, because the bus copy is 0.7 ms late: the two cancel around
+  690 Hz and add in the bass. It matters when T7 passes the sound on dry, as a compressor or an EQ does, and little for a
+  fully wet reverb or delay. Turn the track's LEVEL to 0 for those, and blend with the effect's own MIX if it has one.
+- With CUE MUTES TRACK on, cueing a track takes it off the bus too.
 - Step and scene locks on T7's AMP page carry over when you choose or leave BUS. Clear them when you switch.
 - Loaded without the module, T7 is a FLEX track with the sends in its AMP values, and T6's send can come back fully open.
 - LFO SETUP still shows stock's AMP names for the sends.

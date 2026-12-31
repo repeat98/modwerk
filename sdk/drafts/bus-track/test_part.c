@@ -40,6 +40,16 @@ int main(void)
         for (unsigned o = 0; o < 8; ++o) if (o != t) CHECK(!bus_owns(part, o) || before[PART_SIG(o)] == 'B');
         CHECK(bus_give_back(part, copy, t, flex) && !memcmp(part, before, N) && !memcmp(copy, before, N));
     }
+    /* every state of one track against stock's two branches, the other tracks neither soloed nor cued */
+    for (unsigned track = 0; track < 8; ++track) for (unsigned c = 0; c < 32; ++c) {
+        unsigned solo = c & 1, mute = c >> 1 & 1, cue = c >> 2 & 1, mode = c >> 3 & 1, cue_mutes = c >> 4;
+        uint32_t state = (uint32_t)(solo | mute << 8 | cue << 16) << track;
+        unsigned want = !solo && (mute || (cue && cue_mutes && !mode));
+        CHECK(bus_muted(state, mode, cue_mutes) == want << track);
+    }
+    CHECK(bus_muted(0x40, 1, 0) == 0); /* T7 soloed: every send stays */
+    CHECK(bus_muted(0x3f00, 0, 0) == 0x3f);
+    puts("[PASS] mute: every solo, mute and cue state as stock's, a solo elsewhere closes no send");
     puts("[PASS] Part: 2000 rounds, all AMP values restored, both copies equal, no other byte moved, T6's send survives stock's check");
     return 0;
 }

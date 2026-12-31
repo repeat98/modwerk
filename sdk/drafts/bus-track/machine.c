@@ -2,8 +2,8 @@
 /* BUS as a track machine: one row of the base's machine chooser (ot_machines), T7 only, and its two pages.
  *
  * The sends are T7's AMP slots, which the DSP reads by itself with locks, LFOs and scenes applied (NOTES.md), so
- * only two small things run per frame: the silent source, and keeping T2's and T3's sends after STOP. The sound is
- * post.asm's, once the base carries it. */
+ * only small things run per frame: the silent source, a muted track's send, and T2's and T3's sends after STOP. The
+ * sound is post.asm's, once the base carries it. */
 #include <stdint.h>
 #include "bus_part.h"
 #include "../../machines/octatrack/include/modwerk_events.h"
@@ -22,6 +22,11 @@
 #define FLEX_PAGE 0x400d3176u
 #define AMP_PAGE 0x400d3950u
 #define RELEASED 0x8000184au                /* one bit a track: its voice is in release */
+#define MUTES 0x80000008u                   /* bits 0-7 solo, 8-15 mute, 16-23 cue */
+#define SOLO_MODE 0x80000037u               /* a byte: the mixer is in solo mode */
+#define CUE_MUTES 0x8000009cu               /* CUE MUTES TRACK */
+#define PING 0x800000e0u                    /* which of its two records this frame fills */
+#define RECORD(ping) (0x80000110u + 512u * (ping) + 64u * BUS_TRACK)
 #define PAGE_ENTRY 0x38u                    /* stock's page tables point this far into a descriptor */
 #define LOAD_TRACK ((void (*)(unsigned, unsigned, unsigned))0x40001f18u) /* Part to live values: bank, Part, track */
 #define SILENT ((int (*)(unsigned, unsigned, unsigned, unsigned))0x400047f0u)
@@ -105,8 +110,16 @@ uint32_t bus_track_amp_page(unsigned track, uint32_t stock)
 
 /* ---- the row ------------------------------------------------------------------------------------------- */
 
-/* T7's own sample never plays: stock's silent source, until the DSP engine replaces it. */
-int bus_track_render(unsigned track, unsigned ping, unsigned start, unsigned end) { return SILENT(track, ping, start, end); }
+/* T7's own sample never plays: stock's silent source, until the DSP engine replaces it. By now the frame's record holds
+ * the six sends as the DSP will read them, locks, scenes and LFOs applied, and stock writes it afresh every frame: a
+ * muted track's send is 0 in the record only, and its knob stays. The DSP fades it. */
+int bus_track_render(unsigned track, unsigned ping, unsigned start, unsigned end)
+{
+    unsigned off = bus_muted(U32(MUTES), U8(SOLO_MODE), U32(CUE_MUTES));
+    volatile uint16_t *send = (volatile uint16_t *)(uintptr_t)RECORD(U32(PING) & 1u);
+    for (unsigned s = 0; off && s < BUS_SENDS; ++s, off >>= 1) if (off & 1u) send[s] = 0;
+    return SILENT(track, ping, start, end);
+}
 
 /* ev_audio_frame_prepare. On STOP stock marks every voice released, and from then until the track's next trig it writes
  * HOLD 0 and RELEASE 24 over AMP B and C on every frame (0x4000d0ba), whatever plays. On BUS those are T2's and T3's

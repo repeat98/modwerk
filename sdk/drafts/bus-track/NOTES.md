@@ -38,7 +38,7 @@ AMP knobs and naming LFO destinations, the Part check.
   design planned first, a DSP engine that reads T7's six SRC values with no ColdFire write, does not work.
 - FX1 and FX2 values are in the DSP record, with locks, scenes and LFOs applied.
 - The key bus is stereo: 16 L/R pairs a track a block. It is tapped after AMP and before FX1, so AMP VOL shapes a send
-  and track LEVEL does not. What a mute does to it is not tested.
+  and track LEVEL does not.
 - The bus reaches T7 at once from T5-T6 and 32 samples (0.7 ms) late from T1-T4 (measured for Sidechain Compressor).
 - AMP's stock defaults are 0 127 127 64 64 127, so BUS must set its sends to 0 and put the stock values back on leaving.
 - `keybus_read` (controller_board.c) counts effects only. RINGMOD SC, an effect, already reads the bus this way.
@@ -118,8 +118,17 @@ PRE would read the key bus as `engine.asm` does. POST comes first.
   `ev_audio_frame_prepare`. That hook's text says "observe", so the owner should agree to the write.
 - **T6's send at power-up:** stock's check runs before the module is back and opens it to 127. BUS keeps the send a second
   time, in the byte after its signature, and `bus_track_tick` puts it back once per bank after a start.
-- **Mute and LEVEL** act after the point where the sends are taken, so neither changes a send. AMP VOL acts before
-  it (read in the code, not run).
+- **Mute, LEVEL and AMP VOL.** Decided with the developer: a mute closes a send, LEVEL leaves it alone (LEVEL 0 with the
+  send up is a track heard only through the bus), and AMP VOL, which acts before the send, moves both. Stock applies
+  mute and LEVEL after the point where the sends are taken, so `bus_track_render` writes 0 over a muted track's send in
+  the frame's DSP record, after locks, scenes and LFOs; stock writes the record afresh every frame. The mixer fades it.
+- **Which tracks count as muted** is stock's own rule (`0x40004db8`): muted, or cued with CUE MUTES TRACK outside solo
+  mode, and not soloed. A track silent only because another is soloed keeps its send, so soloing T7 plays the bus.
+- **If the base skips BUS's render** (its frame guard, on an overloaded project), muted sends open for that frame. The base
+  always renders a machine priced for a DSP voice, so BUS must be one once it carries the engine. Not tested.
+- **Dry and bus together comb.** The bus is 32 samples late, so a track heard both ways is multiplied by
+  2 cos(pi f 32 / 44100) at equal levels: a null at 689 Hz, then every 1378 Hz. Measured at six frequencies (TESTING.md).
+  Only delaying the direct tracks as well would remove it, which is not planned.
 - **Locks are left alone,** so AMP locks and send locks carry over in both directions.
 - **The page swap** is one function, `bus_track_amp_page(track, stock)`. Nothing calls it in the package.
 

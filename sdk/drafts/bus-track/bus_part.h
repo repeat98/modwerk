@@ -69,4 +69,13 @@ static inline unsigned bus_keep_f(BusPart *part, BusPart *copy, unsigned t, unsi
     part[at] = copy[at] = part[f];
     return 0;
 }
+
+/* The tracks stock takes off the main outs, bit t each: muted, or cued with CUE MUTES TRACK outside solo mode, and not
+ * soloed itself (0x40004db8). A track that is silent only because another is soloed is left out: soloing T7 plays the bus. */
+static inline unsigned bus_muted(uint32_t state, unsigned solo_mode, uint32_t cue_mutes)
+{
+    uint32_t off = state >> 8;
+    if (!solo_mode && cue_mutes) off |= state >> 16;
+    return off & ~state & 0xffu;
+}
 #endif
