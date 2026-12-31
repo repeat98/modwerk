@@ -271,6 +271,14 @@ mt_amp_page:
 mt_frame:
         tst.b   MASTER_ON
         beq.w   9f                          | no write, no lease
+        lea     0x80000110+0x1c0,%a0        | ot_envelope_tempo (mt_env): the base puts each track's envelope
+        lea     mt_env_words,%a1            | tempo in halfword 1 while the records are sent, but on the master
+        move.w  2(%a0),%d0                  | that halfword is the A/B pair's VOL, which the engine reads.
+        ori.l   #1,%d0                      | Give it back as T8's word in both halves (0 would mean the
+        move.w  %d0,14(%a1)                 | tempo; bit 0 is below the engine's rounding)
+        move.w  0x200+2(%a0),%d0
+        ori.l   #1,%d0
+        move.w  %d0,16+14(%a1)
         lea     -32(%sp),%sp                | the lease
         pea     (%sp)
         pea     MASTER_THRU.w
@@ -315,3 +323,17 @@ mt_frame:
 8:      lea     32(%sp),%sp
 9:      rts
         .size   mt_frame, . - mt_frame
+
+| ot_envelope_tempo's record (runtime.json): a pointer to [2][8] halfwords, a half of the track records, a track.
+| Only T8's are written (mt_frame); the base clears each pair once it has sent it.
+        .data
+        .balign 4
+        .global mt_env
+        .type   mt_env, @object
+        .size   mt_env, 4
+mt_env:
+        .long   mt_env_words
+        .bss
+        .balign 4
+mt_env_words:
+        .space  32
