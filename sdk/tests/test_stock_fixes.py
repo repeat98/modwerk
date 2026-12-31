@@ -248,6 +248,65 @@ class SourceTests(unittest.TestCase):
         self.assertEqual([tick(left, 2 * lost) for left in (6, 1)], [6, 1])  # not yet at its end: as stock
         self.assertEqual({tick(0, lost // 2, byte_at=step) for step in range(20)}, {1})
 
+    @unittest.skipUnless(BINUTILS and importlib.util.find_spec('unicorn'), 'no ColdFire binutils or Unicorn')
+    def test_a_name_starts_in_the_cluster_of_its_first_row(self):
+        """dir_edge.s: a run of free rows that crosses a cluster edge keeps the cluster in which it began."""
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, m68k_const as m
+        sites = {value: a for a, _, op, value in FIX.STABILITY if op == 'jmp'}
+        self.assertEqual([sites[n] for n in ('mw_dir_unused', 'mw_dir_free', 'mw_dir_found')],
+                         [0x4001a4d2, 0x4001a4ee, 0x4001a4fc])
+        with tempfile.TemporaryDirectory() as tmp:
+            obj, elf, out = (Path(tmp) / name for name in ('dir.o', 'dir.elf', 'dir.bin'))
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'dir_edge.s'), '-o', str(obj)], check=True)
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-Tbss=0x11000', '-e', '0x10000', '-o', str(elf), str(obj)],
+                           check=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
+            symbols = {line.split()[2]: int(line.split()[0], 16) for line in
+                       subprocess.run(['m68k-elf-nm', str(elf)], check=True, capture_output=True, text=True).stdout.splitlines()}
+            code = out.read_bytes()
+        read, free, count, following, write = 0x40016e28, 0x4001a4ee, 0x4001a4f6, 0x4001a522, 0x4001a5c4
+        cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+        for page in (0x10000, 0x11000, 0x20000, 0x40016000, 0x4001a000):
+            cpu.mem_map(page, 0x1000)
+        cpu.mem_write(0x10000, code)
+        cpu.mem_write(read, b'\x4e\x75')                        # the test's own rts for stock's read
+        reads = []
+        cpu.hook_add(4, lambda uc, at, *_: reads.append(int.from_bytes(                    # UC_HOOK_CODE
+            uc.mem_read(uc.reg_read(m.UC_M68K_REG_A7) + 4, 4), 'big')) if at == read else None)
+        names = dict(d1=m.UC_M68K_REG_D1, d3=m.UC_M68K_REG_D3, d4=m.UC_M68K_REG_D4, d5=m.UC_M68K_REG_D5,
+                     d6=m.UC_M68K_REG_D6, a2=m.UC_M68K_REG_A2, a3=m.UC_M68K_REG_A3)
+
+        def run(entry, stops, **regs):
+            for name, value in regs.items():
+                cpu.reg_write(names[name], value & 0xffffffff)
+            cpu.reg_write(m.UC_M68K_REG_A6, 0x20800)
+            cpu.reg_write(m.UC_M68K_REG_A7, 0x20700)
+            at = symbols[entry]
+            for _ in range(40):
+                if at in stops:
+                    self.assertEqual(cpu.reg_read(m.UC_M68K_REG_A7), 0x20700)
+                    return at, {n: cpu.reg_read(r) for n, r in names.items()}
+                cpu.emu_start(at, 0, count=1)
+                at = cpu.reg_read(m.UC_M68K_REG_PC)
+            self.fail(entry + ' never came back')
+
+        # erased rows: the run begins on row 511 of cluster 7 and is long enough in cluster 9
+        at, r = run('mw_dir_free', {count}, d1=511, d4=7, a3=-1)
+        self.assertEqual((at, r['a3']), (count, 511))
+        self.assertEqual(run('mw_dir_free', {count}, d1=0, d4=9, a3=511)[1]['a3'], 511)
+        self.assertEqual(run('mw_dir_found', {following}, d3=-1, d4=9)[1]['d3'], 7)
+        self.assertEqual(run('mw_dir_found', {following}, d3=5, d4=9)[1]['d3'], 5)       # the first run stands
+        # never used rows, three needed: 510 and 511 of cluster 7, then row 0 of cluster 9
+        self.assertEqual(run('mw_dir_unused', {free}, d1=510, d4=7, d5=2, d6=0, a2=-1)[1]['a2'], 510)
+        self.assertEqual(run('mw_dir_unused', {free}, d1=511, d4=7, d5=2, d6=1, a2=510)[1]['d6'], 2)
+        at, r = run('mw_dir_unused', {free, write}, d1=0, d4=9, d5=2, d6=2, a2=510)
+        self.assertEqual((at, r['d4'], r['a2'], r['d6'], reads), (write, 7, 510, 1, [7]))
+        # all in one cluster: nothing is read again
+        run('mw_dir_unused', {free}, d1=3, d4=9, d5=1, d6=0, a2=-1)
+        at, r = run('mw_dir_unused', {free, write}, d1=4, d4=9, d5=1, d6=1, a2=3)
+        self.assertEqual((at, r['d4'], r['a2'], reads), (write, 9, 3, [7]))
+
     def test_only_waves_that_read_the_phase_alone_may_rest(self):
         """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
         text = (FIXES / 'lfo_rest.s').read_text(encoding='utf-8')

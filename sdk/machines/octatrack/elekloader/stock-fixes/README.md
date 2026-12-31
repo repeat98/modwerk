@@ -31,6 +31,7 @@ live in `.bss` (each change is marked `MODWERK:`). `sdk/tests/test_stock_fixes.p
 | Part-change carryover | After a pattern change into another Part, a track going from PICKUP to FLEX plays the old pickup loop, the recorder page keeps the old Part's SRC and RLEN, and a Part with a PICKUP machine reads edited. | [`part_reapply.s`](part_reapply.s) (Zac-Kyoti) | `jsr` at the select-Part handler's head `0x400621da` and tail `0x40062216` |
 | Erase empty trigless locks | Erasing a trigless lock's last parameter lock leaves the step lit, on audio and MIDI tracks. An empty trigless lock placed with FUNC + TRIG stays, as on stock. | [`trigless_locks.s`](trigless_locks.s) (Zac-Kyoti) | `jsr` at the audio erase store `0x40038a5c` and the MIDI one `0x400387b8` |
 | MIDI Plays-Free trig | A Plays-Free MIDI track with trig quantize DIRECT, in a pattern whose scale is PER TRACK, stalls after its first step on a manual trig. | [`plays_free.s`](plays_free.s) (Modwerk, from Zac-Kyoti's analysis) | `jsr` over `lea 0x46c775bc,%a0` at `0x4009b708` |
+| Names across a folder's cluster edge | Saving a project can delete other files of its folder: saved banks (`.strd`, what RELOAD reads), even an arrangement. It happens when the name of a file being created crosses from one cluster of the folder to the next. | [`dir_edge.s`](dir_edge.s) (Modwerk) | `jmp` in the create function's search for free rows: `0x4001a4d2`, `0x4001a4ee`, `0x4001a4fc` |
 
 What each fix does, and why there, is in its source's header. No stock branch lands inside any of the six sites.
 
