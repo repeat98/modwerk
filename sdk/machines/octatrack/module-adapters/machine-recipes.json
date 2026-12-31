@@ -111,10 +111,10 @@
   },
   "synth": {
    "schema": 1,
-   "imageSha256": "574ddbd5bfe6bf9339b622325235225e4eba349dbfeb3bfd0286661474dc9572",
+   "imageSha256": "2b25491e0041f7bd96a83c0d4eb0e5354d1e063d644874e7325ae5255bcf3086",
    "sources": {
     "sdk/machines/octatrack/module-adapters/fm_runtime.py": "d2c25d4456f295dae137fe63c7d8fa7e921e80fd56e16e37e26b1968b6801c41",
-    "sdk/machines/octatrack/module-adapters/machine-ports.json": "e127c419d71d9d2763d93b56f4faade0b53ec4e2f55511ac6821fb5f4fcb0d0e",
+    "sdk/machines/octatrack/module-adapters/machine-ports.json": "a334769ece177edc9d91f1e22fef0902eb3d1c0511394d90024e2153002b3c61",
     "sdk/machines/octatrack/module-adapters/machine_ports.py": "b06447ffc024568c549151c3c7f944d5ef819394f9d51f77854fc8df94109834",
     "sdk/octabam/modules/synth/machine.s": "cd8a11cbd3d5b542f9694dc19c0c514a04bd9e5e74790bb59c635ea39728482f",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
@@ -126,7 +126,7 @@
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
     "sdk/octabam/modules/synth/upstream/synth/manifest.py": "18762fdc4ea73403c26ad1039fb57b5f7a783fe95fd7fdf5abdb25e031d25d0e",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "d0963ab7f25d8681a85d18d16d47398020d6b7d917a43b8778ead138830e4004",
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "6061a6ce3874c977bf775dd7807ce886b71c256ef7984e6d1edab43c14334049",
     "sdk/runtime/loader/build.py": "cf3e9c5cd48be8292373c228115537febdae5d5015efb176f6f203ba8dc390da"
    },
    "copies": [
@@ -306,91 +306,91 @@
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 21100,
+     "offset": 21124,
      "length": 12,
      "address": 1074060574,
      "sha256": "90c9629c67fce3e7f53f55ad64f7e5a3306a04a3c7dab1c2a21e2f5d6a4d5c53",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 21112,
+     "offset": 21136,
      "length": 16,
      "address": 1074099596,
      "sha256": "0443a9b7913a4441a26b9b47b9b668df5664dcf3d30780e4e9487f7125168303",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 21176,
+     "offset": 21200,
      "length": 12,
      "address": 1074060574,
      "sha256": "90c9629c67fce3e7f53f55ad64f7e5a3306a04a3c7dab1c2a21e2f5d6a4d5c53",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 21495,
+     "offset": 21519,
      "length": 12,
      "address": 1074274063,
      "sha256": "d46710227eb16ca7f895bc1fcc43aac26472d6aa09684a2ec2e999d35729445b",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 23673,
+     "offset": 23697,
      "length": 21,
      "address": 1074301031,
      "sha256": "dc5b5a7b1180e5d35d1338363d2f5c3e4a1e61799f9f3e23027dc17f67996483",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 25052,
+     "offset": 25076,
      "length": 16,
      "address": 1073984446,
      "sha256": "2208dade979a9235783eacb36cdde6fac1f68a1c1e97629678e6ef71eaa7643b",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 25210,
+     "offset": 25234,
      "length": 14,
      "address": 1073984070,
      "sha256": "77fcee373ae8ddb75137053122a312995198e8adddcf8c4c022c87b885b43d35",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 26072,
+     "offset": 26096,
      "length": 32,
      "address": 1074570798,
      "sha256": "4caf830aa333fd8660437b0f320a5e96432a6baa11cefc84b0d99ec099d22731",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 26104,
+     "offset": 26128,
      "length": 32,
      "address": 1074570830,
      "sha256": "4caf830aa333fd8660437b0f320a5e96432a6baa11cefc84b0d99ec099d22731",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 26136,
+     "offset": 26160,
      "length": 32,
      "address": 1074570862,
      "sha256": "e51c8879a1ea0e358e3ab1ed093eb5447cd1187003b8717a70bbb3bff13b4ff6",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 26864,
+     "offset": 26888,
      "length": 20,
      "address": 1074428104,
      "sha256": "96966986164a24f9ca5be84cca807a016a828da2bcc3167b831be52acad2a9a7",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 26914,
+     "offset": 26938,
      "length": 14,
      "address": 1074059128,
      "sha256": "607e18a72c4d065fa82645a12718abdb61e3a4333b631c6832024549a96d66e9",
      "purpose": "synth: authored bytes coinciding with stock (strict scan), reconstructed from the identical bytes of the user's OS; review"
     },
     {
-     "offset": 27012,
+     "offset": 27036,
      "length": 12,
      "address": 1073884530,
      "sha256": "20a84e151dffa9280a9d434c41366eb046609e3eb16c32f7b4c778fe18d1a2de",

@@ -1,6 +1,6 @@
 # FM Synth — 0.1.8 experimental
 
-FM Synth 0.1.8 fixes five reports. It needs base 0.8.6 or later and plays the same on bases 0.8.11 to 0.8.13, and nothing about its pages or saved data changes.
+FM Synth 0.1.8 fixes six reports. It needs base 0.8.6 or later and plays the same on bases 0.8.11 to 0.8.13, and nothing about its pages or saved data changes.
 
 - **The first chord plays the right notes ([#590](https://github.com/repeat98/modwerk/issues/590)).** With a scale on, the first chord of a track could start on other notes than every later one.
 - **The first note after PLAY follows HOLD and REL ([#710](https://github.com/repeat98/modwerk/issues/710)).** It rang on until the next trig. Keys played after STOP could end early for the same reason. Both take the length of a step from the project's tempo and the pattern's scale, so they also follow a tempo, a scale or a pattern you changed while stopped.
@@ -8,6 +8,7 @@ FM Synth 0.1.8 fixes five reports. It needs base 0.8.6 or later and plays the sa
 - **An LFO on PTCH moves as far as on FLEX (#883).** One unit of DEP is 0.2 semitone, as on FLEX; it was a whole semitone. **This changes a saved project that has an LFO on an FM track's PTCH: it now sweeps a fifth as far.** Set DEP five times as high to get the old sweep back, which reaches ±25 semitones at DEP 127. FLEX itself stops at ±12.8. PTCH's knob, trig locks and scene locks stay in semitones.
 - **A muted FM track is silent in Mute Modes' DT-T and OTFX-T ([#777](https://github.com/repeat98/modwerk/issues/777)).** Its trigs, keys and MIDI notes start nothing while it is muted. A note already sounding at the mute plays on to the end of its HOLD, then fades with REL in DT-T and quickly in OTFX-T. With HOLD at INF it sounds until you press STOP or unmute and play the next trig.
 - **The metronome no longer cuts notes ([#3213](https://github.com/repeat98/modwerk/issues/3213)).** With it on, every beat ended every FM note that still sounded. Notes now last as they do with the metronome off, and STOP and pause end them as before.
+- **No click where a note starts over one that still sounds ([#2958](https://github.com/repeat98/modwerk/issues/2958)).** A trig, a key or a MIDI note over a sounding FM note made the wave jump for about a millisecond, in single notes and chords. It showed with the default HOLD and REL when notes follow each other closely, and with a Play Mode that plays them in another order. A note that had ended before the next one was clean already.
 - **A key you let go no longer takes over a later note.** With LEG at POLY, a key pressed over a held one after its note had ended, or on a muted track, could make a later note at the same pitch ring on or end at once.
 - **No note starts after STOP.** When a frame has no time for a note's start, base 0.8.11 starts the note a little late; older bases lose it. If you pressed STOP in between, FM Synth 0.1.7 could still play that note, for up to three quarters of a second. If you let go of the key or the MIDI note in between, a single note with HOLD at INF could ring on until the next trig or STOP. Neither note plays now.
 

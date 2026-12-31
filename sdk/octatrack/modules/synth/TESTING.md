@@ -22,12 +22,41 @@ recorded MAIN over USB and measured the recordings. The crossfader was moved by 
 | LFO 1 on PTCH, DEP 10 | 2.0 semitones each way |
 | STOP, STOP twice, PLAY as a pause, with HOLD INF notes on both tracks | silent 0.7 s after each |
 
-**Clicks.** The recordings have them only where a note starts over one that still sounds, 15 to 32 dB under the take's level: T1 with REL modulated by the LFO, with REL 76, and with HOLD notes that reach the next trig. That is what #2958 describes. 0.1.8 does not change how a note restarts, and 0.1.7 was not recorded on this unit for comparison.
+**Clicks.** The recordings have them only where a note starts over one that still sounds, 15 to 32 dB under the take's level: T1 with REL modulated by the LFO, with REL 76, and with HOLD notes that reach the next trig. That is what #2958 describes. The package named here had them, and so has 0.1.7 in ot_emu. They are cured since: see the next section.
 
 **After a power off and on** the released base brought FM Synth and the project back, both tracks still FM SYNTH. With 90 BPM set before the first PLAY, the first chord was as short as the second and had the same notes, by ear.
 
 **Not run on this unit:** a third FM track, LFOs on track 8, a project saved with 0.1.7, another pattern scale, an external MIDI clock and a MIDI STOP, LEG POLY, LFOs on HOLD and ATK, OTFX-T with a delay in EFFECT 2 or with HOLD INF,
 a full project's CPU reading, and a long run. No MKII was used.
+
+## The click where a note starts over a sounding one (#2958), 31 December 2026
+
+**From the emulator.** Package `f8f82d0189764455d9ac2676cb7723202a3639d3528201feb77c2b18fabecf8f` (32,688 bytes). It differs from `2c3c51bf` above in one place, the answer of `fm_start`.
+
+**Cause.** At a cold start (0x100 in the START word) the DSP holds the last sample it played and fades it out under the new sound, about 130 samples long. That hides the cut where a sample ends. `fm_start` asked for it at
+every START. An FM note that still sounds does not end there, its stream goes on, so the held sample came on top of it: right after the START the wave stood at twice its value (-677 where -343 belongs, for one), and what was added was gone after about 2 ms.
+`fm_start` now answers 0 while a voice of FM Synth sounds on the track, as stock does for a sample that goes on where it was. With nothing of ours sounding it still asks for the cold start.
+
+The same key presses at the same emulated times on `2c3c51bf` and on this package, base 0.8.12, by the stems of T1 (one voice) and T3 (a four-note chord). "Breaks" counts jumps of the wave of more than six times its usual second difference.
+
+| Case | `2c3c51bf` | This package |
+| --- | --- | --- |
+| HOLD INF, a trig on every beat, 120 BPM | a break at every trig that starts over a sounding note, on both tracks | none |
+| REL 90 with HOLD 20, so that tails reach the next trig; INDX 40 with DEC 40; a PTCH lock on each trig | the same | none |
+| A CHROMATIC key over a trig's note, and over a held key while stopped | a break at each | none |
+| VOIC 1, 4, 1 and 3 in turn, by locks, while it sounds | a break at each | none |
+| STOP, STOP three times, a pause, and PLAY after each; nine seconds of HOLD INF | T3 breaks at its trigs | none, and every note after a PLAY is there |
+| Notes that end before the next one starts | none | none, and every sample is the same |
+| LFO 1 on PTCH in its three TRIG modes | restarts with the trig in TRIG mode | the same pitch at the same times |
+| FILTER on FX1 with its envelope at full depth, both ways, on a bright tone | | the brightness 5, 60 and 300 ms after each trig is that of `2c3c51bf` within a few percent |
+| T1 changes from FM to FLEX and back while it plays | | the sample starts as before, and FM comes back |
+| Mute Modes 0.2.5, all four modes, one voice and a chord | | silent while muted, full level at the first trig after the unmute |
+
+An independent run covered three FM tracks with a trig on every step at 137 BPM, INDX and FDBK up, VOIC and CHRD locks on every step, MIDI notes and keys in every LEG mode with GLIDE on and off, and a sample before and after FM on the same track. It found no break.
+
+- A START the CPU guard puts off still clicks, as before: the renders it leaves out cut the sound themselves.
+- FM on a track that another module's machine played in the pattern before: the FM note goes on where it stood, as in 0.1.7, and the cut of the other machine is not hidden. Two samples differ, by at most 27 where the peak is 371.
+- `test_issues.py` has a test for the answer of `fm_start`. It fails on `2c3c51bf`.
 
 ## Five fixes, and bases 0.8.11 and 0.8.12, 24 to 26 December 2026
 

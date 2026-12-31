@@ -417,6 +417,30 @@ class Issues(unittest.TestCase):
             sites = {n.value for n in ast.walk(ast.parse(manifest.read_text())) if isinstance(n, ast.Constant)}
             self.assertNotIn(CLICK, sites, manifest)
 
+    def test_2958_a_start_over_a_sounding_note_asks_for_no_cold_start(self):
+        """At a cold start (0x100) the DSP holds the last sample it played and fades it out under the new sound. The engine's
+        stream goes on through a START, so over a note that still sounds the held sample was a click on top of it. With
+        nothing of ours sounding the cold start stays: a sample may have played there until now."""
+        cold, goes_on = 0x100, 0
+        for voices, chord in ((1, 0), (4, 0), (4, MI72)):
+            m = Track(self.engine, voices, chord, hold=127, release=20)
+
+            def start():
+                answer = m.call("fm_start", T)
+                m.render(0)
+                return answer
+            m.transport(1)
+            m.slot = False
+            m.render()
+            self.assertEqual(start(), cold, voices)
+            for _ in range(3):
+                for _ in range(20):
+                    m.render()
+                self.assertEqual(start(), goes_on, voices)
+            m.transport(0)
+            self.assertLess(m.sounding(60), 60)
+            self.assertEqual(start(), cold, voices)
+
     def test_883_scenes_and_lfos_reach_the_envelope(self):
         """The frame builder puts them into the DSP voice record only; the lane keeps the knob or the lock."""
         for voices in (1, 4):

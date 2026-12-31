@@ -6091,8 +6091,13 @@ fm_source_dispatch:
         lea     sy_render,%a0
         bra.s   .fsd_out
 
-| Dedicated FM START callback. No resource or sample settings are consulted.
-| The native supplier owns its samples; 0x100 requests the DSP's cold start.
+| Dedicated FM START callback. No resource or sample settings are consulted: the native supplier owns its samples.
+| The answer goes into the track's START word. 0x100 requests the DSP's cold start: it holds the last sample it played
+| and fades it out under the new sound, about 130 samples long, which hides the cut where the old sound ends. An FM note
+| that still sounds does not end: the stream goes on through the START (sy_warm, po_fade for a chord). Requested there,
+| the held sample came on top of it and the wave jumped by its own value in one sample, a click at every trig, key or
+| MIDI note over a sounding one (#2958). Stock answers 0 for a sample that goes on where it was; so does this for an FM
+| note. With nothing of ours sounding it stays 0x100: a sample may have played on the track until now.
 | Ordinary FLEX retains the complete stock callback and ABI.
         .global fm_start
 fm_start:
@@ -6107,8 +6112,18 @@ fm_start:
         add.l %d0,%a0
         move.b #0xff,(%a0)             | stock transport/kill owns this active voice
         move.b #1,20(%a0)              | FLEX source kind
+        move.l %d2,%d0
+        lsl.l #7,%d0                   | * ST_STRIDE
+        lea sy_state(%pc),%a0
+        adda.l %d0,%a0
+        tst.w S_GPREV(%a0)             | the mono voice still sounds,
+        bne.s 2f
+        bsr po_any                     | or a voice of a chord: it goes on (clobbers d0, d1, a0)
+        bne.s 2f
         move.l #0x100,%d0
-        movem.l (%sp),%d2/%a0
+        bra.s 3f
+2:      moveq #0,%d0
+3:      movem.l (%sp),%d2/%a0
         lea 8(%sp),%sp
         rts
 1:      movem.l (%sp),%d2/%a0
