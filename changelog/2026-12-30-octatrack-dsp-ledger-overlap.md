@@ -1,0 +1,1 @@
+Fix: the Octatrack base's DSP ledger refuses two features whose X or Y words meet on the same DSP core, unless one of them implies the other, as Sidechain implies the key bus. Before, it checked each feature's words on their own, so two features could both own the same words and, held at once, write over each other. For developers only: nothing changes on a unit.
