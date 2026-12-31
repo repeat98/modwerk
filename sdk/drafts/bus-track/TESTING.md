@@ -25,6 +25,10 @@ compared sample by sample with the six tracks' own output, 32 samples earlier.
 | An LFO on T1's send with T1 muted: the DSP gets 0 throughout | pass |
 | T7 soloed: the bus alone, all six sends. T1 muted but soloed with T7: heard | pass, as stock |
 | T2 cued: off the bus with CUE MUTES TRACK on, still on it with the option off | pass |
+| COMPRESSOR on T7, FX1 and FX2: MIX 0 passes the bus unchanged, MIX 127 compresses it, MIX 64 blends without a comb | pass |
+| DARK REV, SPRING REV and DELAY on T7's FX2: they play the bus; after muting the sources the tail rings and dies away | pass |
+| DELAY's dry sound | passes until DIR is 0 |
+| PLATE REV | not tested: fully wet it is silent in this emulator on a stock track too |
 | T1's LEVEL at 0: gone from the main mix, unchanged on T7 | pass |
 | T1's AMP VOL from 64 to 32: T7 gets exactly the quieter track | pass, within 16-bit rounding |
 | One track direct and through T7 at equal levels, 256 to 896 Hz | a comb: x1.66, 1.31, 0.78, 0.23, 0.35, 0.92; 32 samples predict x1.67, 1.28, 0.79, 0.22, 0.36, 0.91 |
@@ -68,7 +72,27 @@ package (`dfe0ace9`) installed over the emulated USB. 30 December 2026. No engin
 | Save the project, restart from that card: BUS and T1-T5's sends back | pass |
 | The same: T6's send | failed first: 127 instead of 70. Passes since `bus_track_tick` |
 | After the restart, choosing another machine: T7's own AMP values back | pass |
-| Power off without saving (the battery copy) | not tested: the emulator starts from the card |
+
+### Emulator: sound on the real base, beside other modules
+
+The same base with package `e59bcd0a`, installed over the emulated USB, and the base calling BUS itself. Only the mixer was
+placed by the test, behind the base's own code at its two sites. 31 December 2026.
+
+| What | Result |
+| --- | --- |
+| BUS alone: T7 plays all six exactly | pass |
+| The mixer started at random moments: T1-T4 and T5-T6 arrive together, 32 samples late | failed first: 5 of 14 starts had T1-T4 16 samples early. 30 of 30 since each counter follows the frame's marker |
+| Mute Modes, each of its four modes: T7 muted, T1 soloed, T7 soloed, T1 muted, nothing muted | failed first in OTFX, OTFX-T and DT-T; all 20 pass since `bus_closed` covers T7 and `bus_track_keep` |
+| Sidechain Compressor: T7 ducked by T1, which is not on the bus, and by T5; a silent key changes nothing | pass |
+| The same on T5, keyed from T1: the bus gets the ducked T5, exactly; keyed from T7: the bus ducks it | pass |
+| Track Solo: hold T7 for the bus alone, hold T1 for T1 alone, let go for all | pass |
+| Nine Part changes away and back, two pattern changes, playing | pass; other Parts keep their own AMP |
+| T1 muted across a Part change | pass |
+| Copy Part 1, paste on Part 3: every byte the same; leaving BUS there leaves Part 1 alone | pass |
+| Part SAVE, turn every send, RELOAD | pass |
+| Project SAVE, turn every send, RELOAD | failed first: T6's send came back at 127. Passes since `bus_track_load` |
+| T6 turned up to 127 by hand | stays 127 |
+| Power cut without saving: battery memory and card as they were, then the OS's own start | pass: BUS and all six unsaved sends are back |
 
 ### DSP interpreter: the post-FX mixer
 
@@ -80,11 +104,12 @@ package (`dfe0ace9`) installed over the emulated USB. 30 December 2026. No engin
 | At 64 a send is unity, 32 samples late; at 0 it is exactly silent | pass |
 | T7 and T8 never reach the bus | pass |
 | Jumping locks; six full-scale tracks limit and never wrap | pass |
-| 66 start offsets and core skews: always two blocks late, all six together | pass |
+| 110 start offsets and core skews: always two blocks late, all six together | pass; the first version failed 44, wherever the cores ran more than two track slots apart |
+| A frame missed by one core or both | in step again within four blocks |
 | Stock's registers and stack are kept after each track | pass |
 | Five deliberately broken mixers | all caught |
 
-At worst 54 instructions a sample on the T1-T4 core and 45 on the T5-T8 core, counted, not timed.
+At worst 53 instructions a sample on the T1-T4 core and 44 on the T5-T8 core, counted, not timed.
 
 ### DSP interpreter: the pre-FX mixer
 
@@ -100,7 +125,7 @@ solo, mute and cue state of a track against stock's rule.
 
 ## On the unit
 
-Not tested.
+Not tested. The plan for the first session: [UNIT_SESSION.md](UNIT_SESSION.md).
 
 ## Stock flows
 

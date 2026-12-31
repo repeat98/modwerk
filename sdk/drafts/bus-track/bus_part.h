@@ -70,12 +70,16 @@ static inline unsigned bus_keep_f(BusPart *part, BusPart *copy, unsigned t, unsi
     return 0;
 }
 
-/* The tracks stock takes off the main outs, bit t each: muted, or cued with CUE MUTES TRACK outside solo mode, and not
- * soloed itself (0x40004db8). A track that is silent only because another is soloed is left out: soloing T7 plays the bus. */
-static inline unsigned bus_muted(uint32_t state, unsigned solo_mode, uint32_t cue_mutes)
+/* The sends to close, bit t for track t+1. By stock's rule for the main outs (0x40004db8) a track is off them when it
+ * is muted, or cued with CUE MUTES TRACK and CUE CFG NORMAL (`studio` 0), and not soloed itself. A track that is silent
+ * only because another is soloed keeps its send, so soloing T7 plays the bus.
+ * T7 itself, muted or soloed out, closes all six: Mute Modes silences a track through its AMP, which BUS bypasses. It
+ * still plays when it is cued, which stock hears whatever the mute. */
+static inline unsigned bus_closed(uint32_t state, unsigned studio, uint32_t cue_mutes)
 {
-    uint32_t off = state >> 8;
-    if (!solo_mode && cue_mutes) off |= state >> 16;
-    return off & ~state & 0xffu;
+    uint32_t solo = state & 0xffu, mute = state >> 8 & 0xffu, cue = studio ? 0 : state >> 16 & 0xffu;
+    uint32_t t7 = (solo ? ~solo : mute) & ~cue;
+    if (t7 >> BUS_TRACK & 1u) return 0x3fu;
+    return (mute | (cue_mutes ? cue : 0)) & ~solo & 0x3fu;
 }
 #endif

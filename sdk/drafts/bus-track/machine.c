@@ -17,13 +17,14 @@
 #define PART_INDEX 0x100b14cfu
 #define PART_OFF 0x8ed80u
 #define PART_STRIDE 0x18b2u
+#define SAVED_OFF 0x9504au                   /* the four saved Parts */
 #define PART_COPY 0x100a4eceu               /* the battery-backed Parts */
 #define FLEX_DEFAULTS 0x400d320cu           /* stock's 12 */
 #define FLEX_PAGE 0x400d3176u
 #define AMP_PAGE 0x400d3950u
 #define RELEASED 0x8000184au                /* one bit a track: its voice is in release */
 #define MUTES 0x80000008u                   /* bits 0-7 solo, 8-15 mute, 16-23 cue */
-#define SOLO_MODE 0x80000037u               /* a byte: the mixer is in solo mode */
+#define CUE_CFG 0x80000037u                 /* a byte: 0 NORMAL, 1 STUDIO */
 #define CUE_MUTES 0x8000009cu               /* CUE MUTES TRACK */
 #define PING 0x800000e0u                    /* which of its two records this frame fills */
 #define RECORD(ping) (0x80000110u + 512u * (ping) + 64u * BUS_TRACK)
@@ -60,7 +61,7 @@ unsigned bus_track_assign(volatile uint8_t *part, unsigned track, unsigned on)
 void bus_track_leave(unsigned track) { give_back(current_part(), track); }
 
 /* Stock's Part check (project load, battery restore) writes 127 over AMP F, whatever it held: on BUS that is T6's send,
- * wide open. Keep it across the check. A check that ran before this module was back: bus_track_tick. */
+ * wide open. Keep it across the check. A check this does not see: bus_track_tick. */
 int bus_track_validate(uint8_t *part, int (*next)(uint8_t *part))
 {
     unsigned bus = bus_owns(part, BUS_TRACK), at = PART_AMP(BUS_TRACK) + BUS_SENDS - 1u;
@@ -112,13 +113,22 @@ uint32_t bus_track_amp_page(unsigned track, uint32_t stock)
 
 /* T7's own sample never plays: stock's silent source, until the DSP engine replaces it. By now the frame's record holds
  * the six sends as the DSP will read them, locks, scenes and LFOs applied, and stock writes it afresh every frame: a
- * muted track's send is 0 in the record only, and its knob stays. The DSP fades it. */
+ * closed send (bus_closed) is 0 in the record only, and its knob stays. The DSP fades it. */
 int bus_track_render(unsigned track, unsigned ping, unsigned start, unsigned end)
 {
-    unsigned off = bus_muted(U32(MUTES), U8(SOLO_MODE), U32(CUE_MUTES));
+    unsigned off = bus_closed(U32(MUTES), U8(CUE_CFG), U32(CUE_MUTES));
     volatile uint16_t *send = (volatile uint16_t *)(uintptr_t)RECORD(U32(PING) & 1u);
     for (unsigned s = 0; off && s < BUS_SENDS; ++s, off >>= 1) if (off & 1u) send[s] = 0;
     return SILENT(track, ping, start, end);
+}
+
+/* ev_mute_keep: in its modes other than OT, Mute Modes stops the voices of muted and soloed-out tracks, and with T7 soloed
+ * the bus would lose every source. The tracks whose sends are open keep playing under stock's own cut instead, which
+ * acts after the sends. */
+unsigned bus_track_keep(void)
+{
+    if (!bus_owns(current_part(), BUS_TRACK)) return 0;
+    return ~bus_closed(U32(MUTES), U8(CUE_CFG), U32(CUE_MUTES)) & 0x3fu;
 }
 
 /* ev_audio_frame_prepare. On STOP stock marks every voice released, and from then until the track's next trig it writes
@@ -129,14 +139,28 @@ void bus_track_frame(void)
     if ((U8(RELEASED) & (1u << BUS_TRACK)) && bus_owns(current_part(), BUS_TRACK)) U8(RELEASED) &= (uint8_t)~(1u << BUS_TRACK);
 }
 
-/* Every UI tick, on the main side: T6's send put back once after a start (bus_keep_f), for the bank's four Parts. */
+/* T6's send after a load. Stock's Part check opens AMP F in every Part a load brings, the saved copies too: at a start
+ * before this module is back, and on RELOAD PROJECT with it running. So each bank's Parts are put right once after each
+ * load (bus_keep_f). While a load runs, nothing is copied: a 127 there is stock's, not the player's. */
+static volatile uint16_t seen; /* one bit a bank: put right since its last load */
+static volatile uint8_t loading;
+void bus_track_load(unsigned mask, uint32_t caller) { (void)caller; loading = 1; seen &= (uint16_t)~mask; } /* ev_bank_load */
+unsigned bus_track_loaded(void) { loading = 0; return 0; } /* ev_bank_loaded */
+
+/* Every UI tick, on the main side. */
 void bus_track_tick(void)
 {
-    static uint16_t seen; /* one bit a bank since the module started */
-    unsigned bank = U8(BANK_INDEX) & 15u, now = U8(PART_INDEX) & 3u, first = !(seen >> bank & 1u);
-    for (unsigned p = first ? 0u : now; p < (first ? 4u : now + 1u); ++p) {
-        volatile uint8_t *part = AT(U32(BANK) + PART_OFF + p * PART_STRIDE);
-        if (bus_keep_f(part, copy_of(part), BUS_TRACK, first)) reload(part, BUS_TRACK);
+    unsigned bank = U8(BANK_INDEX) & 15u;
+    volatile uint8_t *part = current_part();
+    if (loading) return;
+    if (seen >> bank & 1u) {
+        bus_keep_f(part, copy_of(part), BUS_TRACK, 0);
+        return;
+    }
+    for (unsigned p = 0; p < 4u; ++p) {
+        volatile uint8_t *work = AT(U32(BANK) + PART_OFF + p * PART_STRIDE), *saved = AT(U32(BANK) + SAVED_OFF + p * PART_STRIDE);
+        bus_keep_f(saved, saved, BUS_TRACK, 1);
+        if (bus_keep_f(work, copy_of(work), BUS_TRACK, 1)) reload(work, BUS_TRACK);
     }
     seen |= (uint16_t)(1u << bank);
 }

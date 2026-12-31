@@ -15,8 +15,10 @@
 ; The base zeroes them, and the state below, before it enables either entry.
 ;
 ; Timing: T7 reads both mixes two generations behind its own core's counter, so all six sends arrive
-; together, 32 samples late. The counters follow the key bus's rule (resident_dsp.py, #640): a new core adopts the
-; other's counter at its first track, for good at its third, then steps at its first track.
+; together, 32 samples late. A counter steps at its core's first track. A new core adopts the other's, and an even count
+; always goes with the first half of the host's buffer (bp42). Without that a core could settle one frame out, for good:
+; the other's counter may or may not have stepped yet when it is read. The key bus's rule (resident_dsp.py, #640) reads it
+; again at the third track, which is not enough when the cores run more than two track slots apart.
 ;
 ; Levels: T7's AMP words 0-5 (value << 16; locks, LFOs and scenes applied). With v = value / 128 a send is 4 v^2:
 ; 64 is unity, 127 +11.9 dB, 0 off, exactly. It moves a quarter of the way to its knob each block in 16 even
@@ -37,34 +39,29 @@ bp20:
         add     #<4,a
 bp21:
         sub     #<4,a                   ; its place in the core, 0..3
-        beq     bp22
-        cmp     #<2,a
         bne     bp30
-        move    x1,r1                   ; third track: in step for good
+        move    x1,r1                   ; first track: the next generation
         nop
         move    y:(r1),b
         cmp     #>$10000,b
-        beq     bp30
-        bsr     bp40
-        move    x1,r1
-        move    #>$10000,b
-        move    b1,y:(r1)               ; only after the counter is written
-        bra     bp30
-bp22:                                   ; first track: the next generation
-        move    x1,r1
-        nop
-        move    y:(r1),b
-        cmp     #>$10000,b
-        beq     bp23
-        bsr     bp40
-        bra     bp24
-bp23:
+        bne     bp22
         lua     (r1+1),r1
         nop
         move    y:(r1),b
         add     #>1,b
         and     #>3,b
         move    b1,y:(r1)
+        bsr     bp42
+        beq     bp24                    ; it agrees with the frame, as it does unless a frame was missed
+bp22:
+        bsr     bp40                    ; start, or start again, from the other core's
+        bsr     bp42
+        add     b,a
+        and     #>3,a
+        move    a1,y:(r1)
+        move    x1,r1
+        move    #>$10000,b
+        move    b1,y:(r1)               ; only after the counter is written
 bp24:
         bsr     bp45                    ; starts empty
         clr     a
@@ -147,6 +144,22 @@ bp41:
         lua     (r1+1),r1
         nop
         move    a,y:(r1)
+        rts
+
+; ---- a = 1 when this core's counter disagrees with the frame's marker, else 0, and the flags say which; b = the counter,
+; r1 -> it. X:$207 is $2000 and $4000 in turn: stock writes it at the head of every frame, on each core, for the half of the
+; host's buffer the frame uses, and both cores get the same half in the same frame. An even generation goes with $2000.
+bp42:
+        move    x1,r1
+        lua     (r1+1),r1
+        move    x:>$207,a
+        and     #>$4000,a
+        asr     #14,a,a
+        move    y:(r1),b
+        add     b,a
+        and     #>1,a
+        move    a1,a                    ; drops a0, and sets the flags for the whole of a
+        tst     a
         rts
 
 ; ---- r1 = the mix x1's core is filling. Keeps n1, x1 -----------------------------

@@ -23,6 +23,7 @@ import dsp_gate as G  # noqa: E402
 ORG, ST, WINDOW, WORDS = 0x1000, 0x3700, (0x33d00, 0x3bd00), 136
 REC, FX = 0x900, 0x940                        # T7's two parameter records
 TRACKS = ((4, 5, 6, 7), (0, 1, 2, 3))          # core 0 is T5-T8, core 1 T1-T4
+SKEWS = (-3.5, -2.5, -1.5, -0.5, 0, 0.5, 1.5, 2.5, 3.5)  # in track slots, of four a frame
 WALK = (-1.5, -0.5, 0.5, 1.5, 0.5, -0.5)       # a skew that moves by a track slot every frame
 KEPT = 'r0 r2 r4 r5 r6 r7 n0 n2 n3 n4 n5 n6 n7 m0 m1 m2 m3 m4 m5 m6 m7'.split()
 
@@ -90,13 +91,13 @@ class Bench:
     def __init__(self, work, asm):
         self.exe, self.work, self.asm, self.serial = harness(work), Path(work), asm, 0
 
-    def run(self, audio, levels, enable=(0, 0), skew=lambda n: 0, frames=40, regs=False):
+    def run(self, audio, levels, enable=(0, 0), skew=lambda n: 0, frames=40, regs=False, bank=lambda n: 0x2000 << (n & 1), skip=()):
         """T7's sound per frame, the model's, every call's instruction count, and the registers around bp20."""
         lanes, steps = [], []
         for core in (0, 1):
             steps += ['CORE %d' % core] + ['P %d %d' % (ORG + i, w) for i, w in enumerate(self.asm.words)]
             steps += ['X %d %d' % (0x208, FX), 'X %d %d' % (0x419, REC), 'X %d %d' % (FX + 0x1e, 0x4200), 'X %d %d' % (REC + 0x1e, 0x4200)]
-            lanes.append([(4 * n + (skew(n) if core else 0) + k + part, core, call, t, n) for n in range(enable[core], frames)
+            lanes.append([(4 * n + (skew(n) if core else 0) + k + part, core, call, t, n) for n in range(enable[core], frames) if (core, n) not in skip
                           for k, t in enumerate(TRACKS[core]) for part, call in ((0, 'wp01'), (0.9, 'bp20'))])
         steps += ['SHARE y %d %d' % (w, w + WORDS) for w in WINDOW]
         model, want, calls, at = Model(levels), {}, [], None
@@ -105,6 +106,7 @@ class Bench:
                 steps.append('CORE %d' % core)
                 at = core
             steps.append('X %d %d' % (0x420, t))
+            steps.append('X %d %d' % (0x207, bank(n)))        # stock writes it at the head of each core's frame
             words = audio(t, n)
             if call == 'bp20':
                 steps += ['X %d %d' % (i, w & 0xffffff) for i, w in enumerate(words)]
@@ -180,7 +182,7 @@ def main():
         got, want = bench.run(loud, lambda n: [127] * 6)
         gates('six full-scale tracks limit, never wrap', got == want and max(map(max, got.values())) == 0x7fffff)
         bad, runs = [], 0
-        for name, skew in [(str(s), lambda n, s=s: s) for s in (-1.5, -0.5, 0, 0.5, 1.5)] + [('walking', lambda n: WALK[n % 6])]:
+        for name, skew in [(str(s), lambda n, s=s: s) for s in SKEWS] + [('walking', lambda n: WALK[n % 6])]:
             for offset in range(-5, 6):
                 enable = (max(0, -offset), max(0, offset))
                 got, want = bench.run(play, lambda n: mixed, enable=enable, skew=skew, frames=40)
@@ -189,6 +191,14 @@ def main():
                 if any(got[n] != want[n] for n in got if n >= max(enable) + 30):
                     bad.append('%s/%d' % (name, offset))
         gates(f'{runs} start offsets and core skews: always two blocks late, all six together', not bad, ' '.join(bad))
+        # Both cores miss the same frame, or one core misses one: the marker runs on, the counters do not.
+        miss = [(c, n) for c in ((0, 1), (0,), (1,)) for n in (20, 21)]
+        bad = []
+        for cores, gone in miss:
+            got, want = bench.run(play, lambda n: mixed, frames=48, skip={(c, gone) for c in cores})
+            if any(got[n] != want[n] for n in got if n >= gone + 4):
+                bad.append('%s/%d' % (cores, gone))
+        gates('a frame missed by one core or both: in step again within four blocks', not bad, ' '.join(bad))
         text = (HERE / 'post.asm').read_text()
         for name, old, new in (('reads one block back', 'add     #>2,b', 'add     #>3,b'),
                                ('reads the slot being filled', 'add     #>2,b', 'add     #>0,b'),

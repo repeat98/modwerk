@@ -89,11 +89,16 @@ interpreter only. Where it hooks in and its memory are proposals the owner has n
 - **Between the cores:** 136 words of Y each, seen by both: a mark and a counter, T7's six levels, and four generations of
   the mix. T7's core writes the levels once a block. The base picks the addresses and zeroes them and seven words of X
   before it switches the engine on.
-- **Timing:** all six sends arrive together, 32 samples (0.7 ms) late, as agreed. The two counters fall into step by the
-  key bus's rule (#640), so it does not matter which core starts first. Tested with 66 start offsets and core skews.
+- **Timing:** all six sends arrive together, 32 samples (0.7 ms) late, as agreed. Each core's
+  counter must agree with the marker stock writes at the head of every frame on both cores (`X:$207`), so it does not matter
+  which core starts first or how far apart they run. Tested with 110 start offsets and core skews and with missed frames.
+- **Why not the key bus's rule (#640),** which the first version used: it reads the other core's counter at the third track,
+  and that is one frame out when the cores run more than two track slots apart. In the emulator, with light tracks, T1-T4
+  then arrived 16 samples before T5-T6 in 5 of 14 starts, and stayed so. Sidechain Compressor's key uses that rule; its
+  timing was not measured.
 - **Levels** are as agreed: 64 is unity, 127 is +11.9 dB, 0 is off. A knob moved from 0 to 64 lands within 16 ms.
-- **DSP load, counted and not timed,** in instructions a sample at worst: 54 on the T1-T4 core and 45 on the T5-T8 core with
-  all six open, 19 and 28 with all closed. The pre-FX engine puts 77 on T7's core. The new load falls on both cores.
+- **DSP load, counted and not timed,** in instructions a sample at worst: 53 on the T1-T4 core and 44 on the T5-T8 core with
+  all six open, 19 and 27 with all closed. The pre-FX engine puts 77 on T7's core. The new load falls on both cores.
 - **In the chain** it must run before MON, so a listener's key never reaches the bus. It keeps to the registers the design
   allows.
 
@@ -116,14 +121,20 @@ PRE would read the key bus as `engine.asm` does. POST comes first.
   the track's next trig (`0x4000d0ba`, flags at `0x8000184a`). On BUS those are T2's and T3's sends, and T7 may have no
   trigs: both nearly vanished after a STOP. `bus_track_frame` clears T7's flag just before, through the base's
   `ev_audio_frame_prepare`. That hook's text says "observe", so the owner should agree to the write.
-- **T6's send at power-up:** stock's check runs before the module is back and opens it to 127. BUS keeps the send a second
-  time, in the byte after its signature, and `bus_track_tick` puts it back once per bank after a start.
+- **T6's send after a load:** at power-up stock's check runs before the module is back and opens it to 127. RELOAD PROJECT
+  does the same with BUS running, in the working and the saved Parts; why `bus_track_validate` does not catch that one is
+  not known (it does when the check is called directly). BUS keeps the send a second time, in the byte after its
+  signature. `ev_bank_load` marks the banks a load brings, and `bus_track_tick` puts their eight Parts right once after it.
 - **Mute, LEVEL and AMP VOL.** Decided with the developer: a mute closes a send, LEVEL leaves it alone (LEVEL 0 with the
   send up is a track heard only through the bus), and AMP VOL, which acts before the send, moves both. Stock applies
-  mute and LEVEL after the point where the sends are taken, so `bus_track_render` writes 0 over a muted track's send in
+  mute and LEVEL after the point where the sends are taken, so `bus_track_render` writes 0 over a closed send in
   the frame's DSP record, after locks, scenes and LFOs; stock writes the record afresh every frame. The mixer fades it.
-- **Which tracks count as muted** is stock's own rule (`0x40004db8`): muted, or cued with CUE MUTES TRACK outside solo
-  mode, and not soloed. A track silent only because another is soloed keeps its send, so soloing T7 plays the bus.
+- **Which tracks count as muted** is stock's own rule (`0x40004db8`): muted, or cued with CUE MUTES TRACK in
+  CUE CFG NORMAL, and not soloed. A track silent only because another is soloed keeps its send, so soloing T7 plays the bus.
+- **T7 muted or soloed out closes all six sends.** Stock's cut is enough on its own, but Mute Modes (OTFX, OTFX-T, DT-T)
+  silences a track through its AMP, which BUS bypasses: the bus kept playing until this was added.
+- **`ev_mute_keep`.** Those modes also stop the voices of soloed-out tracks, so soloing T7 silenced the bus.
+  `bus_track_keep` answers with the tracks whose sends are open; they then get stock's cut, which acts after the sends.
 - **If the base skips BUS's render** (its frame guard, on an overloaded project), muted sends open for that frame. The base
   always renders a machine priced for a DSP voice, so BUS must be one once it carries the engine. Not tested.
 - **Dry and bus together comb.** The bus is 32 samples late, so a track heard both ways is multiplied by
@@ -138,7 +149,10 @@ PRE would read the key bus as `engine.asm` does. POST comes first.
 2. Know BUS's signature, `BT` 1, in `known[]` of `machine_registry.c`, and leave the byte after it to BUS. T6's send at
    power-up no longer needs the base (The machine).
 3. The same for LFO SETUP's names: `0x4003bfc0` reads stock's AMP page directly.
-4. Site 2 as a chain, and 136 words a core that both cores see, for the send mixes (The way to post-FX).
+4. Site 2 as a chain, and 136 words a core that both cores see, for the send mixes (The way to post-FX). They cannot go in the
+   tail of an FX2 slot as one block: with Sidechain Compressor in use, `$33dfe-$33eff`, `$33f80-$33fff`, `$37e00-$37fcb`,
+   `$3bdfe-$3bfff` and `$3fe00-$3ffcb` are taken (read in the emulator, base 0.8.13), which leaves 92 and 128 words in the
+   first slot. A test mixer placed over them played the key as noise.
 5. Carry the engine: feature bit, memory region and price on both cores.
 
 ## The pre-FX engine
