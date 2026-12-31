@@ -22,7 +22,7 @@ recorded MAIN over USB and measured the recordings. The crossfader was moved by 
 | LFO 1 on PTCH, DEP 10 | 2.0 semitones each way |
 | STOP, STOP twice, PLAY as a pause, with HOLD INF notes on both tracks | silent 0.7 s after each |
 
-No clicks were found in the recordings. The first 20 ms of a note that starts over one that still sounds were left out of that search.
+**Clicks.** The recordings have them only where a note starts over one that still sounds, 15 to 32 dB under the take's level: T1 with REL modulated by the LFO, with REL 76, and with HOLD notes that reach the next trig. That is what #2958 describes. 0.1.8 does not change how a note restarts, and 0.1.7 was not recorded on this unit for comparison.
 
 **After a power off and on** the released base brought FM Synth and the project back, both tracks still FM SYNTH. With 90 BPM set before the first PLAY, the first chord was as short as the second and had the same notes, by ear.
 
