@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.2.3-experimental",
+    "date": "2026-12-30",
+    "changes": [
+      "New: Xfader Cut. One step past MIN and MAX on a scene's volume there is now MIN* and MAX*: the crossfader cuts the track at its end instead of fading it.",
+      "Set it on AMP XVOL to cut before the track's effects, so delay and reverb tails ring out, or on the track level (XLV) to cut the tails too.",
+      "With no star set in the bank it rests: nothing of it runs in the audio frame."
+    ]
+  }
+]
