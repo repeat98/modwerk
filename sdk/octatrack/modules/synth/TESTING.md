@@ -1,8 +1,37 @@
 # FM Synth 0.1.8 experimental
 
+## On a unit: an MKI on base 0.8.13, 31 December 2026
+
+Package `2c3c51bf3642195d001f37c9b73f6f450760f34661ea521c804b60ffe2b711b9` on an Octatrack MKI, OS 1.40C, base 0.8.13 (identity `027aa40c`) flashed from the card.
+The package was installed with `npm run device -- install` and kept on the card. For the ten checks a development build of the same base (identity `803d71e5`) was started from RAM,
+because the released one takes no key presses over USB. FM Synth and Mute Modes 0.2.5 were on trial there and nothing else.
+
+A new project: T1 is FM SYNTH with VOIC 1 and trigs on 3, 7, 11 and 15, T3 is FM SYNTH with VOIC 4 and a chord on step 1, SCALE C LYDIAN, 120 BPM. A script pressed the keys over USB, sent the MIDI notes,
+recorded MAIN over USB and measured the recordings. The crossfader was moved by hand. In all recordings no render was left out, and the longest frame read 66 to 82 %.
+
+| Check | Result |
+| --- | --- |
+| Trigs, CHROMATIC keys and MIDI notes on T1 and T3 | all sound, within 20 cents of their notes. The first chord and the second are both C D E G |
+| METRONOME on, HOLD INF, REL 40, a chord on T3 on step 1 of each bar for 16 s, then STOP | the chord keeps its level through 32 beats and ends with STOP. USB takes MAIN before stock adds the click, so the beats were read from the click's word (`0x46c80350`) while the pattern played |
+| LFO 1 on REL, DEP 60 | the notes last 190 to 470 ms (470 is as long as the trigs let them); 195 to 205 ms without the LFO |
+| REL 100 in SCENE A and 10 in SCENE B, the crossfader moved over while the pattern plays | the chord sounds for more than 1.7 s at A and 320 to 330 ms at B |
+| VOIC 4 in SCENE A and 1 in B; another CHRD in SCENE B, the crossfader at each end | C D E G and C; C D E G and C E G C |
+| Mute Modes DT-T and OTFX-T: T1 muted while its note sounds, then trigs, CHROMATIC keys and a MIDI note on it | the note rings out and nothing else sounds (1.4 % of a note's level or less). The first trig after the unmute has the level from before |
+| The first chord after 90 and 160 BPM were set while stopped | 345 ms, then 350; 210 ms, then 212 |
+| HOLD 40: a trig while the pattern plays, a CHROMATIC key held 1.3 s after STOP | 440 and 435 ms |
+| LFO 1 on PTCH, DEP 10 | 2.0 semitones each way |
+| STOP, STOP twice, PLAY as a pause, with HOLD INF notes on both tracks | silent 0.7 s after each |
+
+No clicks were found in the recordings. The first 20 ms of a note that starts over one that still sounds were left out of that search.
+
+**After a power off and on** the released base brought FM Synth and the project back, both tracks still FM SYNTH. With 90 BPM set before the first PLAY, the first chord was as short as the second and had the same notes, by ear.
+
+**Not run on this unit:** a third FM track, LFOs on track 8, a project saved with 0.1.7, another pattern scale, an external MIDI clock and a MIDI STOP, LEG POLY, LFOs on HOLD and ATK, OTFX-T with a delay in EFFECT 2 or with HOLD INF,
+a full project's CPU reading, and a long run. No MKII was used.
+
 ## Five fixes, and bases 0.8.11 and 0.8.12, 24 to 26 December 2026
 
-**Not run on a unit.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
+**From the emulator.** Everything in this section comes from the module's own ColdFire tests and from ot_emu on a
 computer. Package `2c3c51bf3642195d001f37c9b73f6f450760f34661ea521c804b60ffe2b711b9` (32,664 bytes), OS 1.40C, MKII panel, on three Modwerk bases built from this repository:
 0.8.12 (identity `369c74e1`, the published one), 0.8.11 (`6c6d1700`, published before it) and 0.8.10 (`0541c8f4`). The package was installed over the
 emulated USB link, the machine picked on the panel, and the eight track stems recorded before the mix. "0.1.7" is the published package `843bae95` on the same base.
@@ -298,7 +327,7 @@ of which is in this release: it stops without them, and both are still to come. 
 
 ### Not tested
 
-- Anything on a unit: the sound, the CPU meter, an MKI, a restart with the module kept, a real keyboard, a real MIDI clock on DIN or USB.
+- On a unit: what the end of "On a unit" above lists, the CPU price of this version, a real keyboard, and a MIDI clock on DIN or USB.
 - A MIDI START whose sender changed the tempo while it sent no clock: the first step then takes the tempo the Octatrack still shows.
 - Pattern Mute, the other module that answers `ev_trig_muted`.
 - LFOs on RATO, FINE, FDBK and DEC. A Part reload on this version.
