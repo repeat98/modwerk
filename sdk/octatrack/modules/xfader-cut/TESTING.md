@@ -30,7 +30,25 @@ Five builds are named here:
 - By its owner: the picture shows as it should and the cut works ("Yes, both work").
 - CPU meter while playing, medians of six readings that spread by up to about 7.5 points: T1 72.0 with no scene held, 74.2 held, 72.3 with LEVEL turning; T2 71.8, 71.8 and 71.8 with encoder F turning. No cost to be seen above that spread.
 
-**Not run yet on the unit with 0.3.0:** the test procedure, `npm run test:procedure -- xfader-cut` with package `8c13de50…`, and the soak with stars.
+**On the unit, 31 December 2026**, the same package, MKII and twin, timed RAM tests, nothing kept:
+
+- **The test procedure**, 314 s, bank B empty: steps 1 to 4 and 6 to 10 pass; step 5 was left out (`--no-emulator`). Step 7: no crash, stall or skipped track in 12 Part switches. Step 8: 2,400 operations in 122 s, 258 pattern changes, passed (seed 474454382). Step 9, no star: 0.0 points of the frame interrupt, -0.3 of the CPU meter.
+- **Cost with stars**, 0.3.0 and 0.2.3 in turn on the bank described under "A stress test and the cost with stars set", three readings of 8 s a state, the fader between the ends:
+
+| Version | Frame interrupt | Longest frame | CPU meter |
+|---|---|---|---|
+| 0.3.0 | 42.7 % to 44.6 %, +1.9 | 91.8 % to 92.7 % | +1.1 |
+| 0.2.3 | 42.7 % to 44.7 %, +2.0 | 92.0 % to 92.7 % | +1.1 |
+| 0.3.0 | 42.6 % to 44.6 %, **+2.0** | 93.0 % to 95.0 % | +1.0 |
+| 0.2.3 | 42.7 % to 44.7 %, +2.0 | 92.4 % to 93.0 % | +1.4 |
+
+- **One reading left out of that table:** taken straight after the soaks, before the Part was reloaded, 0.3.0 added 2.9 points (45.0 % to 47.9 %, longest frame 99.9 % to 102.3 %, no render skipped). The soak had changed levels, effects and mutes by then, and 0.2.3 was not read in that state, so the two cannot be compared there.
+- **The soak with a star on every track** (seed 578402966, 238 pattern changes), twice: passed, no crash, stall, loader error or skipped render. In the second run the eight track levels (XLV) were read 4,782 times together with the fader and the locks: of 4,701 readings in which the fader stood still, none was wrong (688 at the A end, 1,194 at the B end, 2,819 in between). During that run, with its constant reading, the unit noted once that the CPU meter stood at 90 % or more for a second; the soak's own highest reading was 93.3 %. The first run, read once a second, had no such note and reached 88.8 %. There the levels were read apart from the fader, and 1 of 119 did not match it, as in the first run of 0.2.3; the second run was made to settle that.
+- **The same soak without the module:** highest CPU reading 88.0 %. Longest frame 102.2 %, against 116.8 % and 107.0 % in the two runs with it. This peak differs from run to run (111.5 % without the module in an earlier run, further down). Frame interrupt over the run 46.0 % without, 47.9 % and 50.4 % with it.
+- **The picture:** T1 with XVOL MIN* on A shows the line rising after the A end, and with XLV MIN* on B the line falling at the B end, read from the unit's screen while playing.
+- Bank B was put back; it differs from a copy made before in one flag byte at its end. The project was not saved.
+
+Not repeated on 0.3.0: listening to the cut at length, recorders and CUE, two Parts that both cut, and opening a project without the module. The code of the audio frame and the stored values are 0.2.3's.
 
 ## 0.2.3 against 0.2.2 (30 December 2026)
 

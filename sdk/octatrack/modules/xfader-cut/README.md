@@ -66,10 +66,10 @@ Turning past MIN or MAX with a scene held does nothing on stock; here the fourth
 
 ## Tests and measurements
 
-On one MKII with a development twin of base 0.8.13 loaded into RAM (except the opening without the module), and in `ot_emu`. Apart from the picture, the unit's results are from 0.2.3 and 0.2.2. 0.3.0 adds only the picture: the code for the audio frame, the gestures and the text is 0.2.3's, instruction for instruction. [TESTING.md](TESTING.md) has every run and what is still untested.
+On one MKII with a development twin of base 0.8.13 loaded into RAM (except the opening without the module), and in `ot_emu`. The test procedure, the soaks and the cost with stars were run on 0.3.0; listening, recorders and CUE on 0.2.3 and 0.2.2. 0.3.0 adds only the picture: the code for the audio frame, the gestures and the text is 0.2.3's, instruction for instruction. [TESTING.md](TESTING.md) has every run and what is still untested.
 
-- The test procedure passed on the unit, and so did a two-minute soak with a star on all eight tracks: 4,363 readings of the levels with the fader standing still, all as set.
-- Cost on the unit: nothing while no star is set; 2.0 points of the frame interrupt and 1.4 of the CPU meter with PRE and POST stars on all eight tracks. With parameter locks and an LFO on each of them as well it reads the same (2.1 and 1.3).
+- The test procedure passed on the unit, and so did two two-minute soaks with a star on all eight tracks: 4,701 readings of the levels with the fader standing still in the second, all as set.
+- Cost on the unit: nothing while no star is set; 2.0 points of the frame interrupt and 1.1 of the CPU meter with PRE and POST stars on all eight tracks, the same as 0.2.3 measured beside it. With parameter locks and an LFO on each of them as well 0.2.3 read 2.1 and 1.3.
 - Worst case: at most 677 instructions in one audio frame, priced at 10,832 of the frame's 96,505 cycles; the dearest one measured in the emulator took 531.
 - The picture: drawn only when the box is, at most 1,099 instructions (485 on 0.2.3). On the unit the CPU meter showed no difference.
 - Memory: 1,900 bytes of code and data. Nothing new in the project file.
