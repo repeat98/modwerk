@@ -3,7 +3,7 @@
   "id": "midi-nrpn",
   "key": "MIDI NRPN",
   "name": "Midi Nrpn",
-  "version": "0.1.1-experimental",
+  "version": "0.1.2-experimental",
   "category": "midi-usb",
   "author": {
     "github": "huupsel",
@@ -16,9 +16,10 @@
     "label": "MIDI NRPN",
     "family": "MIDI",
     "summary": "Planned NRPN control from MIDI track knobs.",
-    "overview": "An unconnected, host-tested protocol core for MIDI track NRPN control.",
+    "overview": "An unconnected, host-tested protocol core for MIDI track NRPN control, including relative direction messages.",
     "highlights": [
-      "Scale a 7-bit knob across a parameter's own range."
+      "Scale a 7-bit knob across a parameter's own range.",
+      "Prepare relative direction messages."
     ],
     "usage": [
       "The planned controls are not yet available on the Octatrack."

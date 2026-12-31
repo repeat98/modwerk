@@ -1,73 +1,93 @@
 # MIDI NRPN
 
-Version 0.1.1-experimental · by @huupsel · a draft, not tested on a unit.
+Version 0.1.2-experimental · by @huupsel · a draft under private trial.
 
 ## Overview
 
-A MIDI track's CTRL1 and CTRL2 knobs send only CC 0-127. This module adds NRPN: past CC 127 in a knob's SETUP list comes NRPN, and pressing the knob there opens a small page for the NRPN number (MSB, LSB), value size and maximum. A knob set to NRPN sends and receives that parameter instead of a CC.
+A MIDI track's CTRL1 and CTRL2 knobs send only CC 0-127. The intended module adds NRPN after CC 127 in each SETUP list; pressing the knob opens its settings.
 
-**Development draft:** the NRPN core has host tests. It is not connected to the instrument or installable.
+**Development draft:** the protocol, editor and project-data logic have host tests. A private RAM-only probe is
+under test on the author's unit; it is not a complete release. Incoming MIDI feedback is deferred.
 
 ## Controls
 
 Per MIDI track and knob (CTRL1 CC1-CC4, CTRL2 CC5-CC10):
 - Number: CC 0-127 (stock), then NRPN. Default: stock's.
-- NRPN MSB and LSB: 0-127 each. Default 0 and 0.
+- NRPN MSB and LSB: 0-127 each, except 127/127 (the NRPN null selection). Default 0 and 0.
 - Maximum value: set per knob, default 127. Map the Octatrack's 0-127 knob to the parameter's 0-maximum range,
   rounding to the nearest value (0-127 for 7-bit format; 0-16383 for 14-bit format);
   for example, 128 positions span 0-164 for NRPN 34, so 37 values cannot be selected.
-- Value format: choose 7-bit or 14-bit interpretation for the receiving device. The Octatrack knob itself remains 7-bit.
+- Value format: choose 7-bit ABS, 14-bit ABS or 14-bit REL. The Octatrack knob itself remains 7-bit.
+- Relative mode: on a normal CTRL page, send VAL-M 63 and VAL-L 127 for a left turn, or VAL-M 64 and VAL-L 1 for a right turn, independently of maximum. This integration is experimental.
+- In 14 REL, MAX shows `REL` and cannot be changed; the absolute maximum is kept for when you switch back.
+- ABS and REL updates share a 30 ms minimum interval. Fast changes to the same knob are combined into the latest
+  value or direction; intermediate ABS values and REL steps are skipped.
+- Four CC numbers: the number MSB and LSB, and value MSB and LSB controllers default to 99, 98, 6 and 38.
 
 ## Usage
 
-Planned: on a MIDI track open CTRL1 SETUP or CTRL2 SETUP, turn a knob's number past CC 127 until it reads NRPN, press the knob for the NRPN page.
+On the private trial, open CTRL1 SETUP or CTRL2 SETUP, turn a knob past `127 POLY ON` to select `127 NRPN`, then press the knob for the NRPN page. Turning back selects `127 POLY ON` again. The displayed number stays 127 because the stock CC field cannot store a separate number for NRPN; the two choices are distinct.
 
-### Page fit (paper check)
+### Settings page (planned)
 
-A candidate page has four columns: `MSB`, `LSB`, `BITS` and `MAX`, with a value under each. Using a 4-pixel
-character pitch (as used by the Octatrack Repitch widget), the longest values are `127`, `127`, `14` and `16383`:
-12, 12, 8 and 20 pixels. Four 26-pixel cells starting at x=7, 35, 63 and 91 fit inside x=6–121, with gaps between
-them; `BITS` is 16 pixels wide. With labels at y=12 and values at y=22, rows up to 7 pixels high also fit the
-64-pixel screen without overlapping. This is a calculation, not a rendered page. Whether the agreed text hook can
-provide that area, the actual font and spacing, encoder mapping and legibility still need an integrated build and
-unit test.
+The editor has eight fields in two columns: MSB, LSB, mode, MAX and four CC numbers. Arrows move through the
+fields, LEVEL changes the selected value, YES saves and NO cancels. Its host-tested state, key handling and
+framebuffer drawing have adapters for the draft CTRL1/CTRL2 turn, press and text hooks. An earlier private probe
+showed the editor on the author's unit. Absolute MIDI output is wired to an experimental
+shared base service; the complete path is not yet tested.
 
 ### Messages (planned)
 
 | Message | What the module does |
 |---|---|
-| Knob turn on an NRPN knob | The core sends CC 99 and 98 for a changed number, then CC 6 for a 7-bit value; 14-bit format splits the scaled value over CC 6 and CC 38. Choose 14-bit for a receiver that commits only on CC 38, even when its range ends at 127. Integration must serialize output and invalidate the selection cache when another sender changes it or a send fails. |
-| Incoming CC 99, 98, 6, 38 | The core parses each channel separately: CC 6 yields a 7-bit value, and CC 38 completes a 14-bit value. It maps a matching value to the nearest knob position and clamps values above the configured maximum. The instrument's auto channel, both CC DIRECT CONNECT modes, routing and consumption still need integration and testing. |
-| CC 101, 100 (RPN) | Passed through to stock. An incoming RPN select ends a pending NRPN select. |
-| Every other CC, note, clock, start, stop, SysEx | Unchanged, as stock. |
+| Knob turn on an NRPN knob | The host-tested routing selects stock, silence or an NRPN packet for the configured track and slot. The mapping core prepares the configured number selectors and CC 6 for a 7-bit value; 14-bit format adds CC 38. Choose 14-bit for a receiver that commits only on CC 38, even when its range ends at 127. The private value-hook probe can submit an absolute packet to its experimental base; actual MIDI output remains untested. |
+| Relative knob turn (experimental) | The module sends VAL-M=63 and VAL-L=127 for left, or VAL-M=64 and VAL-L=1 for right, rate-limited with ABS. Fast turns skip intermediate steps. It takes only the configured REL knob on the normal MIDI CTRL pages; held trigs, scenes, FUNC and windows stay with stock. The rate-limited REL output is not yet verified on a unit. |
+| Incoming CC and RPN | A host-only parser exists; instrument feedback and routing are deferred. |
 
-A knob set to a CC number between 0 and 127 behaves exactly as stock.
+The intended behaviour for a knob set to a stock CC is unchanged; this has not been tested on the instrument.
+In the host model, turning back from NRPN selects CC 127 without discarding the NRPN settings; turning forward
+selects NRPN again. A retained, inactive mapping still occupies one of the 24 project entries.
 
 ## Quick tutorial
 
-1. Set it up.
-2. Change a control and hear what it does.
-3. Get back to where you started.
+Once integrated, select NRPN on the chosen CTRL SETUP knob, press it and set the number, mode, maximum and
+controller numbers to match the receiving device. YES saves the settings; NO discards the edits.
 
 ## Compatibility and limitations
 
-Not known yet. It needs base hooks that do not exist: the CTRL SETUP knob and draw, the outgoing knob value and the incoming CC. They are proposed on the cumulative Octatrack base draft, together with the shared CC-in hook of #2436, so it shares those sites with CC Map and the Midi Mode 2 draft instead of patching them. Its NRPN settings need the base's module-settings storage, because stock clamps the Part's CC bytes to 0-127.
+Not known yet. Proposed shared CTRL SETUP and output hooks are in a draft base, not a released base. A safe shared
+packet sender is implemented only in a private, unqualified base. Relative turns are taken before stock's value clamp.
+The author reported that ABS rate limiting fixed excessive traffic on their unit; the REL limit still needs unit verification.
+MIDI CTRL context and behavior at both limits still need verification on a unit.
+The draft value-send hook alone does not establish sequencer coverage: MIDI Scenes has a CC loop that calls the
+lower-level MIDI sender directly. Compatibility with that loop and stock sequencer, LFO and lock paths is untested.
+The host-tested output adapter reads the current bank, Part's channel, live CC number and slot-enable bit for the
+draft value-send hook. It is connected to that hook and the private base sender, but has not been tested end to end.
 
 The per-knob maximum and scaled values are implemented in the host-tested core only. Parameters with more than 128
-possible values cannot all be selected individually with one 7-bit knob; MIDI receive feedback also rounds them.
-The four-field page has only a paper fit check; the page, persistence, send and receive hooks have not been
-implemented or tested on the instrument.
+possible values cannot all be selected individually with one 7-bit knob. The project-file adapter has not been tested on the instrument. Relative playback, sequencer and automation paths remain unintegrated.
 
-The proposed `project.work` format stores each configured knob as a versioned `#MODWERK_NRPN=` comment line with
-bank, Part, track, slot, parameter number, size and maximum: for example, `#MODWERK_NRPN=1:0:0:0:0:34:14:164`.
-Bank, Part, track and slot are zero-based. The core validates lines and rejects duplicate slots; the integration
-must stage the full list and refuse to overwrite a malformed or newer-format project.
+The host-only `project.work` format stores up to 24 mappings as versioned `#MODWERK_NRPN=` comment lines with
+bank, Part, track, slot, number, bits, maximum, relative flag and four CC numbers, for example
+`#MODWERK_NRPN=2:0:0:0:0:34:14:164:0:99:98:6:38`. Positions are zero-based. The host logic reads version 1
+with default CCs, validates and stages all rows, and refuses duplicate, malformed or newer data. It also
+reads and writes the earlier checksummed binary sidecar format. Retained inactive mappings use a version-2
+sidecar (and version-3 comment lines); older code cannot read those newer records. The draft device adapter reads and writes
+`nrpn.work`, copies saved settings to `nrpn.strd`, and keeps previous files in `nrpn.bak` and `nrpn.sbak`.
+Write failures and invalid files report `NRPN FILE ERROR`; they do not establish that the main project save failed.
+File operations are model-tested only and have not accessed a card on a unit.
+The adapter rejects sidecars whose file length differs from the expected 370 bytes before reading or overwriting them.
+The adapter serializes task access at interrupt level 4, leaving level-5 frames enabled; its masked time has not
+been measured on the instrument. Lifecycle and snapshot calls must run serially on the card or engine task. The
+adapter starts blocked until a project is loaded; the output integration must silence ambiguous CC 127 slots on
+load errors. The integration must report conflicts and errors and preserve the original data. The base
+already has shared project lifecycle notifications that modules can use for their own `.work` and `.strd` files.
+The proposed comment format instead needs shared access to `project.work`; this draft must not take the existing
+exclusive project hooks from other modules. Migration is not implemented.
 
-The sender's selection cache is per output stream and channel. Integration must serialize each complete packet and
-lifecycle event, invoke `nrpn_tx_playback_start` at playback start and `nrpn_tx_project_load` on project load for
-every output stream, and invalidate the affected stream on other senders' NRPN/RPN selections or failed sends.
-These callbacks are host-tested but not connected to the instrument. Integration must also reset receive state on
-Part or project changes so a partial message cannot set a knob in the new context.
+The mapping preparation always includes selectors. Integration must send each complete packet without interleaving,
+handle backpressure and keep DIN and USB output separate. The lower-level host-only cache is not used by mapping
+preparation.
 
 ## Tests and measurements
 
@@ -83,7 +103,7 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- midi-nrpn` builds it and tries it on your unit over USB; `--watch` does that again on every save.
+- Do not load this scaffold: it does not yet build an integrated NRPN module.
 - Check it: `npm run module:doctor -- --draft midi-nrpn`. Its experimental lines must be green to share the draft; its release lines say what listing it needs.
 - Before you write any code: no heavy ColdFire design. Audio work goes on the DSP, and nothing runs every frame that could run less often (docs/module-guides/README.md, Keep the ColdFire cheap). Measure the first build that plays with npm run device:price.
 - Before you write ColdFire code: the traps in sdk/octabam/AGENTS.md, and docs/OCTATRACK_API.md for the hooks a module can use.

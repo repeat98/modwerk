@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-30",
+    "changes": [
+      "Restore relative direction messages and the eight-field editor in the host-tested core.",
+      "Keep NRPN settings when switching back to CC 127; refresh the SETUP choice immediately.",
+      "Prepare screen and project-file adapters for the Octatrack; they have not been tested on a unit.",
+      "Add experimental 14 REL knob output, show REL for its MAX and use the native menu font.",
+      "Combine fast ABS and REL updates and space them at least 30 ms apart."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-12-05",
     "changes": [
