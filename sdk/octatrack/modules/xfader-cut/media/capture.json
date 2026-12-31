@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "captured": "2026-12-30",
+  "captured": "2026-12-31",
   "moduleId": "xfader-cut",
-  "moduleVersion": "0.2.3-experimental",
+  "moduleVersion": "0.3.0-experimental",
   "firmware": "1.40C",
   "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-  "packageSha256": "a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d",
+  "packageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
   "emulatorSha256": "6920f2385726304a11a699d709d0565afcae8e0a8d5a5ef88546b805d28f1aa7",
   "cardSha256": "5a807e74754f7ef610fee2a7605d7cadec6f30cdf59338c8e180a54c3268af7c",
-  "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited.",
+  "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited.",
   "palette": {
     "on": [
       240,
@@ -21,7 +21,7 @@
       24
     ]
   },
-  "method": "ot_emu --interactive with the package as a timed test, panel keys and encoder clicks one at a time (60 ms apart), then lcd_view.png of the LCD plane while the SCENE key is still held. Not capture-module-ui.py: that one runs an image, not a USB package. The lock was read from memory at each picture: 0, 1, 119 and 1.",
+  "method": "ot_emu --interactive with the package as a timed test, panel keys and encoder clicks one at a time (60 ms apart), then lcd_view.png of the LCD plane while the SCENE key is still held. Not capture-module-ui.py: that one runs an image, not a USB package. The lock was read from memory at each picture: 0, 1, 119, 1 and 1.",
   "plan": [
     {
       "press": [
@@ -117,6 +117,41 @@
       ]
     },
     {
+      "hold": [
+        "SCENE A"
+      ]
+    },
+    {
+      "encoder": {
+        "name": "F",
+        "delta": -4
+      }
+    },
+    {
+      "release": [
+        "SCENE A"
+      ]
+    },
+    {
+      "hold": [
+        "SCENE A"
+      ]
+    },
+    {
+      "encoder": {
+        "name": "F",
+        "delta": -4
+      }
+    },
+    {
+      "capture": "xvol-both-ends.png"
+    },
+    {
+      "release": [
+        "SCENE A"
+      ]
+    },
+    {
       "press": [
         "T2"
       ]
@@ -164,8 +199,9 @@
   ],
   "screenshots": {
     "xvol-min.png": "dba5485d92ba3a8e81051217ab410f869f95b67a66d92071656a18dcc5ccc4d6",
-    "xvol-min-star.png": "4b651bf5a980180146c926fcfb52b009682b64d7a1c4dfd46bd760588ed78810",
-    "xvol-max-star.png": "3e5e71ce0d1867d7f9724b49612a37f5239de1e5d705d0c1251b933ed15ea265",
-    "xlv-min-star.png": "3499dd90b87aae2e48bf192a9b0eebdf01dea287dba29f8046a212a74baf34ef"
+    "xvol-min-star.png": "6c2d53ac845a6230e50e1e4d033ceb315cb3546dc09c7c4c97ed0b932bc50ad3",
+    "xvol-max-star.png": "4aa87354c338a1de1ceaa909d6936c494fd8fa047b8f45d70c066359bb615fa3",
+    "xvol-both-ends.png": "6e0ab9891f84d842c837925e34c3d1d37867de0fdd85a77b5affdbe716a17ecd",
+    "xlv-min-star.png": "a6e03f4fff4e2e05143a892cfd960b07dce2699cdb18d1c6948cd0c2ad66f9ad"
   }
 }

@@ -3,7 +3,7 @@
   "id": "xfader-cut",
   "key": "XFADER CUT",
   "name": "Xfader Cut",
-  "version": "0.2.3-experimental",
+  "version": "0.3.0-experimental",
   "category": "scenes",
   "author": {
     "github": "jonathanwardle1992-beep",
@@ -19,12 +19,13 @@
     "overview": "On stock, a scene volume set to MAX in one scene and MIN in the other fades the track over the whole crossfader. Turn past MIN or MAX to MIN* or MAX* and there is no fade: the track plays at full level until the fader reaches the end that silences it. XVOL cuts before the track's effects, XLV after them.",
     "highlights": [
       "MAX* on A and MIN* on B: silent at the B end, full level everywhere else.",
+      "Hold a scene and the volume's box draws where the track cuts: at A, at B or at both ends.",
       "PRE or POST: cut the amp volume before the effects, or the track level after them.",
       "Set per scene and per track, stored in the Part's own scene locks: nothing new in the project."
     ],
     "usage": [
       "Hold SCENE A, turn LEVEL (or encoder F on the AMP page) up to MAX and four clicks more: MAX*.",
-      "Hold SCENE B, turn the same control down to MIN and four clicks more: MIN*.",
+      "Hold SCENE B, turn the same control down to MIN and four clicks more: MIN*. The box now draws the cut, A on the left and B on the right.",
       "Move the crossfader: the track cuts at the B end and is back as soon as the fader leaves it."
     ]
   },
@@ -42,20 +43,21 @@
     "limitations": [
       "USB only: it needs the Modwerk base, so there is no card-image build.",
       "The inputs AB and CD keep stock's MIN and MAX.",
+      "The picture of the cut shows the scenes as set: a muted scene's cut is still drawn.",
       "Without the module, MIN* and MAX* fade like MIN and MAX, but MIN* is then very quiet, not silent.",
       "The CUE output and a recorder set to the track take the sound before XLV, as on stock: only an XVOL star cuts there."
     ],
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-30",
+    "recorded": "2026-12-31",
     "storage": {
       "label": "ColdFire code",
-      "display": "1,496 bytes of code and data",
+      "display": "1,900 bytes of code and data",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package a52241c2 (ABI 8): 1,450 bytes of code, 44 of data, 2 of padding, no bss. No DSP code, no battery RAM, nothing new in the project file.",
+      "conditions": "The USB package 8c13de50 (ABI 8): 1,848 bytes of code, 52 of data, no bss. No DSP code, no battery RAM, nothing new in the project file.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -84,7 +86,7 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "1,496 bytes of code and data and at most 48 bytes of stack; nothing new in the project file.",
+        "rationale": "1,900 bytes of code and data and at most 48 bytes of stack; nothing new in the project file.",
         "source": "TESTING.md"
       }
     },
@@ -225,16 +227,16 @@
         "page": "AMP page, SCENE B held, encoder F",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.3.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     },
     {
       "path": "media/xvol-min-star.png",
       "captureType": "emulator",
-      "caption": "Four clicks further down is MIN*: the track plays at full level and is cut at the B end. One click up is MIN again.",
-      "alt": "AMP page with SCENE B held: XVOL's box reads MIN with a star, its knob flat to the left.",
+      "caption": "Four clicks further down is MIN*. The box now draws the cut: full level, then silent at the B end on the right.",
+      "alt": "AMP page with SCENE B held: XVOL's box reads MIN with a star, under a line that is high from the left and drops at the right end.",
       "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -242,16 +244,16 @@
         "page": "AMP page, SCENE B held, encoder F",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.3.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     },
     {
       "path": "media/xvol-max-star.png",
       "captureType": "emulator",
-      "caption": "Hold SCENE A and turn up past MAX the same way for MAX*. One star on either side is enough for a cut.",
-      "alt": "AMP page with SCENE A held: XVOL's box reads MAX with a star, its knob flat to the right.",
+      "caption": "Hold SCENE A and turn up past MAX the same way for MAX*. Both scenes show the same picture.",
+      "alt": "AMP page with SCENE A held: XVOL's box reads MAX with a star, under the same line, dropping at the right end.",
       "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -259,16 +261,33 @@
         "page": "AMP page, SCENE A held, encoder F",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.3.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+      }
+    },
+    {
+      "path": "media/xvol-both-ends.png",
+      "captureType": "emulator",
+      "caption": "MIN* on both sides: silent at both ends of the crossfader, full level in between.",
+      "alt": "AMP page with SCENE A held: XVOL's box reads MIN with a star, under a line that is low at both ends and high in between.",
+      "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "AMP page, SCENE A held, encoder F",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     },
     {
       "path": "media/xlv-min-star.png",
       "captureType": "emulator",
       "caption": "Turn LEVEL instead of encoder F to cut after the effects: delay and reverb tails stop with the track.",
-      "alt": "Track 2 with SCENE B held: the XLV box reads MIN with a star beside it.",
+      "alt": "Track 2 with SCENE B held: the XLV box reads MIN across the top, a star under it and the line below, dropping at the right end.",
       "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -276,9 +295,9 @@
         "page": "AMP page, SCENE B held, LEVEL",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
+        "moduleVersion": "0.3.0-experimental",
         "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
-        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package a52241c2 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+        "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
       }
     }
   ],
@@ -293,6 +312,7 @@
       "media/xvol-min.png",
       "media/xvol-min-star.png",
       "media/xvol-max-star.png",
+      "media/xvol-both-ends.png",
       "media/xlv-min-star.png"
     ]
   }
