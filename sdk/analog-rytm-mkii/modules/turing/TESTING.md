@@ -79,3 +79,30 @@ evidence; only what ran on the unit is.
 
 Tested on a unit: package 2a29bb27ca4b (image of d691a9c5), Analog Rytm MKII OS 1.74, test:procedure steps 6, 7, 10; the developer's stage: workflow, screens, a baked melody in a pad scale by ear, a 64-step bake and a power cycle with loops saved, as reported by paulsso.
 Edge cases: the table above.
+
+## The published package, speeds, other modules and a soak (run by the agent, 29 and 30 December 2026)
+
+No code changed: these are the published 0.1.0-experimental package's results. The package is the one the library serves, `vendor/elekloader/catalog/turing-0.1.0-experimental-os1.74.elemod` (d691a9c5…, main at 1addb0f05). It was linked on the voices development base f88f4a32 and RAM-booted on paulsso's MKII (OS 1.74, flash DV01, his scratch project, pattern A01). The rig ran everything with nobody at the unit; nobody listened.
+
+- **TM01**, TURING alone (sha256 0e9a1e11…, CRC 612a355a): `turing-undo`, `turing-func-lck` and the new `turing-speed-alone` pass.
+  - `turing-speed-alone`: with a frozen loop (LCK 64), the pattern plays 4 s at 3/2X and 4 s at 3/4X. Each bake then writes the same locks as at 1X, and NO puts them back.
+- **TM02**, TURING with Track Swing 0.4.3, Euclidean Accents 1.2.0, Dice Lock 0.1.0, Velocity Humanise 1.2.0, Quick Fill Trig Condition 0.2.0, LFO RND 1.2.0, Loop Sync 0.2.0 and Light Taps 0.1.0 (sha256 f70b2fe9…, CRC 0f9f6ddf): the eight linked without a clash.
+  - `turing-beside-pages`, `turing-undo-beside`, `turing-func-lck-beside` and `turing-speed-beside` pass.
+  - Dice Lock's `dice-lock-hold-undo` and `dice-lock-two-params` pass.
+  - With LFO RND installed both modules add a page behind LFO, and the LFO key steps LFO, LFO RND, TURING, LFO. The README now says so.
+- **Soak on TM02**, 20 minutes playing pattern A01: TURING on BD, SD and CH with DST TUN, DEP +63 and LCK turned down by 40 (from 64 on BD), so the loops kept changing. Every 20 s the link was read; every 2 minutes a YES and a NO ran on BD while it played.
+  - 58 readings, none failed. Audio load 46.6 % mean and 46.7 % at most, window peak 56.2 % at most.
+  - 10 bakes wrote locks, and 10 undos put BD's locks back exactly. BD's locks were as before at the end.
+  - No new incident in the base's diagnostics log. The script is outside the repository (`~/modwerk-builds/turing-main/soak.py`).
+- **Fixed in the release cases** (`sdk/machines/analog-rytm-mkii/tools/cases/turing/`): they failed on a second run, not because of TURING.
+  - `turing-undo` picked DST by turning the knob from wherever the last run had left it. It now takes TUN from the top of the list.
+  - Both cases opened TURING by pressing LFO twice from wherever they were, but the LFO key reopens the page it showed last. They now start from the TRIG page.
+
+| Edge case | Result |
+| --- | --- |
+| Track speeds 3/2X and 3/4X | pass (frozen loop: the same bake as at 1X) |
+| Beside LFO RND, which also adds a page behind LFO | pass: LFO, LFO RND, TURING in turn |
+| Beside Dice Lock, Track Swing and five other sequencing modules | pass (TURING's and Dice Lock's cases) |
+| Bake and undo while the pattern plays, 20 minutes | pass, 10 of 10 |
+
+Not tested: the UI tick and drawing time (no tool reads them), live recording at other speeds, Dice Lock and TURING on the same parameter (a documented limitation), anything by ear.
