@@ -90,6 +90,15 @@ With a private test base that lets TRIG 8 to 15 through while this module is in 
 | Widened until just before the modules are reinstalled | 192 values survive in the current bank, and TR1 to TR8 in bank B |
 | The module removed first | as today: 1 value becomes SYNC HALF, 65 make the base refuse the bank |
 
+## Stored values on the stock OS without the module (no DSP cores)
+
+One second of PLAY with eight neighbouring values on the eight tracks' LFO 3, compared with the same run on FREE: the other LFOs' states and the 256 bytes after the LFO area.
+
+| Values | Result |
+|---|---|
+| 8 to 15 (TR1 to TR8) and 16 to 47 (reserved) | nothing else changed, no halt |
+| 71 to 78 (never used) | three bytes after the LFO area differ |
+
 ## Not tested
 
 An Octatrack of either model, anything judged by ear, a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, CPU cost, and long use.

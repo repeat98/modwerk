@@ -33,7 +33,7 @@ After a pattern or bank change, stock gives a track its new Part's LFO settings 
 
 ## Stored values
 
-TRIG is stored where stock stores it, in the Part: 0 to 7 are stock's modes, 8 to 15 TR1 to TR8. 16 to 87 are reserved for a planned audio source with a sensitivity (AU1 to AU8), so saved projects never change meaning.
+TRIG is stored where stock stores it, in the Part: 0 to 7 are stock's modes, 8 to 15 TR1 to TR8. 16 to 47 are reserved for a planned audio source with four sensitivities (AU1 to AU8), so saved projects never change meaning. Values above 51 are never used: without the module, stock can write outside the LFO's own memory for some of them.
 
 ## Limits
 

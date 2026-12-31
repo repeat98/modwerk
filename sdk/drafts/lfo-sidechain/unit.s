@@ -4,7 +4,9 @@
 | Stored TRIG values (the Part's byte, never renumbered: projects carry them):
 |   0..7    stock
 |   8..15   TR1..TR8
-|   16..87  reserved for AU1..AU8 with a sensitivity, 16 + 9 x track + (1..9) - 1
+|   16..47  reserved for AU1..AU8 with a sensitivity, 16 + 4 x track + (0..3)
+|   above 51 never: stock's mode record for some of them sends the LFO loop's
+|   write outside the LFO's own state when the module is gone
 |
 | The frame builder first sets every audio track's trig flags for the frame
 | (0x80004858 + 8 x track), then runs the LFO loop, so a source above or below
