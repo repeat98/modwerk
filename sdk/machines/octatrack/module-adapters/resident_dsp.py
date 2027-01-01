@@ -44,14 +44,18 @@ SOURCES = {
 # SHA-256, ((exact old text, exact new text), ...), the changed text's SHA-256, per-core values of the new markers).
 # Each old text must occur exactly once; any drift stops the build.
 #
-# Sidechain Compressor, key phase (owner-approved 15 Oct 2026). Upstream seeds each core's generation counter (GCNT)
+# Sidechain Compressor, key phase (owner-approved 15 Oct 2026; the marker 1 Jan 2027, #3314). Upstream seeds each core's generation counter (GCNT)
 # to 0 at that core's own first block; scdet reads a foreign key two generations behind its OWN counter. Native
 # octabam boots both cores together, so the counters agree and the key is always two blocks late. The base enables
 # core 0 a tick or more before core 1, so the counters differed by a random number of blocks per enable: the key
 # lagged 1 to 4 blocks, and at 4 the reader read the slot the writer was filling. Here a core that is not yet seeded
-# adopts the OTHER core's counter: provisionally at its local track 0 (its first publishes then never land in the
-# slot the other core reads that block) and for good at its local track 2, half a frame from the other core's own
-# advance at its local track 0, so a skew of under two track slots between the cores cannot change the result.
+# adopts the OTHER core's counter at its local track 0, and an even counter always goes with the frame's marker, X:$207:
+# stock writes it at the head of every frame on both cores, $2000 and $4000 in turn, for the half of the host's bank the
+# frame uses, and core B takes its half from core A's (octabam's FAILURE_MODES.md). So it does not matter whether the
+# other core has advanced yet in this frame when its counter is read, for any skew of less than a frame. The check runs
+# on every block, so a frame missed by one core puts it right at its next one. Until 1 Jan 2027 the counter was adopted
+# for good at local track 2 and never checked: one block out for good when the cores ran two track slots or more apart,
+# as they do with light tracks (the key 16 or 48 samples late in the emulator, by the tracks' layout; #3314).
 # Both counters then agree as on a native boot, on every enable and in either order. Reading the writer's counter
 # at each read instead (XBUS's "rotation read" defect) races the writer's advance every block when the reader is
 # on its core's first track: the key then jumps between two and three blocks late (sdk/tests/test_resident_engines.py).
@@ -86,32 +90,43 @@ _SC_KEY_PHASE = (
         move    b,y:(r1)                ; first-ever block -> generation 0
         bra     zz30
 zz29:
+        move    #>@GCNT@,r1
+        move    y:(r1),b
+        add     #>1,b                   ; b = GCNT + 1 (plain arithmetic add,
+                                        ; not the quirky short move form -- q2
+                                        ; only affects `move #imm,reg`)
+        and     #>3,b                   ; wrap 0..3 (masking risk on b)
+        move    b1,a                   ; (q3) a = clean wrapped value
+        move    a,y:(r1)
 ''', '''sctap:
-; -- generation counter (Modwerk resident change, 15 Oct 2026): advanced at
-; core-local track 0 once seeded; until then it follows the other core's
-; counter, adopted for good at local track 2 (resident_dsp.py has why) --
+; -- generation counter (Modwerk resident change, 1 Jan 2027): advanced at core-local track 0, then checked against
+; the frame's marker; a core that is not seeded, or disagrees, starts again (resident_dsp.py has why) --
         move    x:>$420,a               ; a1 = track index 0..7
         cmp     #>@COREBASE@,a
-        beq     kph1                    ; local track 0 -> advance, or follow
-        cmp     #>@COREMID@,a
-        bne     zz30                    ; local tracks 1 and 3 -> skip
+        bne     zz30                    ; not this core's local index 0 -> skip
         move    #>@GSEED@,r1
         move    y:(r1),b               ; b = seed sentinel word
         cmp     #>$10000,b
-        beq     zz30                    ; seeded -> nothing at local track 2
+        bne     kph1                    ; not seeded -> start
+        move    #>@GCNT@,r1
+        move    y:(r1),b
+        add     #>1,b
+        and     #>3,b                   ; wrap 0..3 (masking risk on b)
+        move    b1,a                   ; (q3) a = clean wrapped value
+        move    a,y:(r1)
+        bsr     kph4
+        beq     zz30                    ; in step, as it is unless this core or the other missed a frame
+kph1:
         bsr     kph2                    ; GCNT = the other core's counter, or 0
+        bsr     kph4                    ; a = 1 when that core has yet to advance in this frame
+        move    y:(r1),b
+        add     a,b
+        and     #>3,b
+        move    b1,a
+        move    a,y:(r1)
         move    #1,b                    ; (q2) stores as $10000, matching the
         move    #>@GSEED@,r1
         move    b,y:(r1)                ; seeded, only after GCNT is written
-        bra     zz30
-kph1:
-        move    #>@GSEED@,r1
-        move    y:(r1),b               ; b = seed sentinel word
-        cmp     #>$10000,b
-        beq     zz29                    ; already seeded -> normal advance
-        bsr     kph2                    ; not yet: follow the other core
-        bra     zz30
-zz29:
 '''),
     ('''        move    x:>$208,r6              ; --- displaced (move #$6,n6 stays stock) ---
         rts
@@ -132,14 +147,25 @@ kph3:
         move    #>@GCNT@,r1
         move    a,y:(r1)
         rts
+; a = 1 when GCNT disagrees with the frame's marker (X:$207), else 0, and the flags of it; r1 -> GCNT. a, b, r1.
+kph4:
+        move    #>@GCNT@,r1
+        move    y:(r1),b
+        move    x:>$207,a               ; $2000 or $4000: the host bank's half this frame
+        asr     #$e,a,a                 ; 0 or 1, and a fraction in a0
+        add     a,b
+        move    b1,a                   ; (q3) drop the fraction
+        and     #>1,a
+        tst     a
+        rts
 '''),
 )
 REVIEWED = {
     'sidechain-compressor': (
         'dd2eb00d061fb2b607a790b1c3eda46100d16aed03bb08eb797563aeb30e285e', _SC_KEY_PHASE,
-        '9b7fd5cb67b30db7f5d16c53a04539633bb7e03b6e7ec114ea668bfd8015bb16',
-        {'A': {'@COREMID@': '6', '@FGSEED@': '$3bdfe', '@FGCNT@': '$3bdff'},
-         'B': {'@COREMID@': '2', '@FGSEED@': '$33dfe', '@FGCNT@': '$33dff'}}),
+        'aeb531cffc79435108ce4ead10b239dcb8d14cebf05f1901d2d50b9cccaf21ee',
+        {'A': {'@FGSEED@': '$3bdfe', '@FGCNT@': '$3bdff'},
+         'B': {'@FGSEED@': '$33dfe', '@FGCNT@': '$33dff'}}),
 }
 
 
@@ -162,14 +188,14 @@ def reviewed_source(name, text, tag):
 
 
 # The key bus (KEYBUS, docs/OCTATRACK_PACKAGE_DSP_HOOKS.md): Sidechain's own publish tap (`sctap` to `zz31`, the
-# displaced instruction and its rts, then #640's `kph2`/`kph3`) is a base feature of its own, which any live package
+# displaced instruction and its rts, then the key phase's `kph2` to `kph4`) is a base feature of its own, which any live package
 # that requires it holds, and a held Sidechain too (dsp-sites.json: SIDECHAIN implies KEYBUS). The reviewed text is
 # split, never edited: the tap, and everything else (the header, `scdet`, `moncommit`), which stays Sidechain's. The
 # permanent block assembles the two in the original order, so its words are the unsplit text's. SHA-256 of each part
 # of the reviewed (key-phase) text before the per-core markers: any drift stops the build.
 KEYBUS_SPLIT = ('\nsctap:\n', '\n; ---- HOOK 2 ',
                 '961b1100bd9b15c7c7ccd40d2ca195b8f2fe45e050ab2c8f39f240dceddc9cbd',
-                '8c6a4ff6eaac6655f499eacf1bfb7a4d3baecc947cf0566c49bf7e8080bc567c')
+                '29c07a3da023ebfecd9ecc9829982522e9d19e978924e781b5e51d5c656af11e')
 
 
 def split_sidechain(text, pinned=True):
@@ -206,13 +232,14 @@ def keybus_executed(tap):
             return at + 1 + 32 * (len(ops) - at - 1)
         return len(ops)
     # 0.2.0's one-pass tap: the counter block opens `sctap`, the slot set-up and the one DO loop are `zz30`, `zz01`
-    # holds the displaced instruction and the rts. A seeded core's local track 0 advances (kph1 -> zz29, falling into
-    # zz30), tracks 1 and 3 skip at the second compare, track 2 also reads the seed mark.
-    if ([segments['sctap'][i] for i in (2, 4, 8)] != ['beq', 'bne', 'beq'] or segments['kph1'][3] != 'beq' or
+    # holds the displaced instruction and the rts. A seeded core's local track 0 advances and checks its counter (kph4)
+    # and goes on at zz30; tracks 1 to 3 go there at once.
+    ops = segments['sctap']
+    if (ops[2] != 'bne' or ops[6] != 'bne' or ops[-2:] != ['bsr', 'beq'] or len(ops) != 15 or segments['kph4'][-1] != 'rts' or
             'do' not in segments['zz30'] or segments['zz01'] != ['move', 'rts']):
         raise ValueError('The key bus tap\'s paths changed: count its cost again')
     common = 2 + run('sctap', 0, 3) + run('zz30') + run('zz01')
-    paths = (run('kph1', 0, 4) + run('zz29'), run('sctap', 3, 5), run('sctap', 3, 9), run('sctap', 3, 5))  # local tracks 0-3
+    paths = (run('sctap', 3) + run('kph4'), 0, 0, 0)  # local tracks 0-3
     return -(-sum(common + extra for extra in paths) // 16)
 
 

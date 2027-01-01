@@ -162,11 +162,10 @@ have no DSP counterpart to reuse.
 **Latency parity and no regression, as they now read.** Sidechain's key latency on main is set by the tap and `scdet`
 alone: a key on the reader's own core is this block's audio (0 samples) when the dispatcher runs the key track first and
 the last block's (16) when after, and a key from the other core is two generations behind (32) on every enable (#640,
-measured 5 of 5 on the owner's MKII). The key bus keeps that by construction: the tap's instructions are Sidechain's
-reviewed text, split and never edited, `scdet` keeps reading its own core's counter, and the board enables the key bus
-on both cores before Sidechain's first enable. The proof is the interpreter's two-core key-phase test run against the
-split units (Sidechain's detector unit plus the key bus unit, placed apart), every enable offset and skew of #640's test,
-plus a reader on each core, and on the unit the same T5-against-T3 lag over repeated removals and reinstalls. No
+measured 5 of 5 on the owner's MKII). The key bus keeps that by construction: the tap is Sidechain's reviewed text, split,
+`scdet` reads its own core's counter, and the board enables the key bus on both cores before Sidechain's first enable. The
+proof is the interpreter's two-core key-phase test run against the split units, placed apart, at every enable offset and
+skew, plus a reader on each core, and on the unit the same T5-against-T3 lag over repeated reinstalls. No
 regression means: Sidechain's package bytes unchanged but for `requiredBase`, its trust row unchanged, its admission
 and charge as on main when no reader is installed, the resident (not on-demand) permanent block's words identical, and
 its existing host and interpreter tests passing.
@@ -349,7 +348,7 @@ if the owner wants RINGMOD SC sooner than the bus can be qualified.
 ## The key bus as implemented first, and its follow-up
 
 **First step (chosen 15 October 2026, local): an unconditional tap.** KEYBUS is Sidechain's resident `sctap`, unchanged,
-with #640's phase rule: it copies every track's FX1 input to the local bus and the window on every block. Sidechain's DSP
+with its phase rule: it copies every track's FX1 input to the local bus and the window on every block. Sidechain's DSP
 stays byte-identical; only its feature split moves (KEYBUS, bit 8, out of SIDECHAIN; a held SIDECHAIN holds KEYBUS).
 
 - KEYBUS is placed only while a reader package or Sidechain is installed, so it costs nothing otherwise. On a base with
@@ -375,15 +374,16 @@ per core, when it is placed: the window first, so the first chunk zeroes the see
 after a run, the board sends that one chunk again (the scrub) while it still holds the window, so a stale mark never
 outlives the bus. Sidechain keeps its exact reset (1,042 words: Y $ff0+$10, the window, Y $7e00+$200), so its contract and
 DSP stay byte-identical; a held Sidechain holds KEYBUS, which the base places, resets and enables first. Side effect:
-installing or reinstalling Sidechain while a reader is live re-zeroes the bus and the window once, so that reader hears
-up to about a block of silent key while the tap re-adopts its counter by #640's rule.
+(re)installing Sidechain while a reader is live re-zeroes the bus and the window once: up to about a block of silent key.
 
 **The reader contract is generic.** Any track can be a key, and a reader may run on either core: a reader on the key
 track's own core reads the local bus (this block's audio if the key track is dispatched before it, the last block's if
-after), a reader on the other core reads the window two generations behind its own core's counter (#640's phase rule:
-32 samples). A reader writes nothing in the bus or the window. Until the bus is live on its core (the tap's seed mark at
-base-2 holds exactly $10000 and the counter at base-1 is 0..3) a reader should treat the key as absent and pass its audio
-(RINGMOD SC ramps its depth to 0): a card image has no key bus, and the words there may be cold memory or another
+after), a reader on the other core reads the window two generations behind its own core's counter (32 samples).
+Each counter is checked against stock's frame marker, X:$207, on every block (#3314). For data that crosses cores, copying
+the other's counter at the start is not enough: it may not have stepped yet. A reader writes
+nothing in the bus or the window. Until the bus is live on its core (the tap's seed mark at base-2 holds exactly $10000
+and the counter at base-1 is 0..3) a reader should treat the key as absent and pass its audio (RINGMOD SC ramps its depth
+to 0): a card image has no key bus, and the words there may be cold memory or another
 effect's buffer. RINGMOD SC is the first reader; CHARACTER 0.1.2's KEY
 (today upstream's bus server at y:$990/$991, or NOBUS_KEY) is planned as the second, once RINGMOD SC's is proven.
 
