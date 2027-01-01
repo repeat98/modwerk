@@ -60,6 +60,7 @@
       "While any trim is on, all drums and their delay and reverb reach the main output 2.6 ms later than on stock; AUDIO IN and EXT IN do not.",
       "A trimmed drum brings more converter noise into the main mix, up to 12 dB more of its own at -12 dB.",
       "The drums share the PRE return pair with the delay and reverb returns while any trim is on, and very loud mixes clip there.",
+      "Comp Preview estimates from the same level words, so its gain reduction is probably off while a trim is on (not tested).",
       "Turning the first trim off 0 dB, or the last one back, switches the routing at once, effect tails included; the author heard no click, but other sounds may.",
       "Tried on one unit only. All eight trims together add about 6 to 8 points of audio load, which a very busy pattern may not have to spare."
     ]

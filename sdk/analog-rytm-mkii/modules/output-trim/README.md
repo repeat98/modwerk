@@ -49,6 +49,7 @@ Tracks that share an output share its trim. The trims are kept with the project,
 - While any trim is on, the drums reach the main output 2.6 ms later than on stock. The delay and reverb returns are held back as long, so an effect keeps its distance from its drum. AUDIO IN and EXT IN are not held back; audio played in over USB probably is (not tested).
 - A trimmed drum brings more converter noise into the main mix: up to 12 dB more of its own at -12 dB.
 - The drums share the PRE return pair with the delay and reverb returns, and very loud mixes clip there.
+- Comp Preview estimates from the same level words, so its gain reduction is probably off while a trim is on (not tested).
 - The first trim off 0 dB, and the last one back, switch the routing at once: the drums and the effect tails jump by 2.6 ms. The author heard no click, in a long reverb tail either; other sounds may.
 - It costs a little audio load at 0 dB, and more with each trimmed output ([TESTING.md](TESTING.md)).
 - The separate drum channels over USB should keep their level. Not tested.
