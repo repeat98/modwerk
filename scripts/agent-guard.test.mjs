@@ -18,6 +18,16 @@ describe('agent guard', () => {
     expect(call(`gh pr create --body "$(cat <<'EOF'\nsleep 300 "quoted" npm run dev\nEOF\n)"`)).toBeNull()
   })
 
+  it('reads each line as a command of its own, and a line a backslash continues as one', () => {
+    expect(call('git log | tail -2\nrm -f /tmp/x')).toBeNull()
+    expect(call('npm run module:dev -- vibrato\nnode other.mjs --seconds 900')).toBeNull()
+    expect(call('echo one\ntail -f /tmp/log')).toMatch(/never ends/)
+    expect(call('tail -n 40 \\\n  -f /tmp/log')).toMatch(/never ends/)
+    expect(call('npm run module:dev -- vibrato \\\n  --seconds 900')).toMatch(/900 s test/)
+    expect(call('npm run device:price\nls out')).toMatch(/every USB package/)
+    expect(call('npm run device:price -- \\\n  vibrato')).toBeNull()
+  })
+
   it('refuses what never ends in the foreground, long sleeps, long tests and an unnamed price sweep', () => {
     expect(call('tail -f /tmp/log')).toMatch(/never ends/)
     expect(call('tail -n 40 -f /tmp/log')).toMatch(/never ends/)
