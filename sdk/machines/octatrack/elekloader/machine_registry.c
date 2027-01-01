@@ -1375,9 +1375,15 @@ static uint32_t entered_late;
 volatile uint16_t mw_late_ring[8];
 volatile uint32_t mw_late_count;
 /* From the frame interrupt's entry, after stock's register save (machine_registry.s): level 5, stock's stack. */
+#ifdef MODWERK_HOST
+volatile uint32_t modwerk_machine_frames; /* the host tests' (runtime.c defines it on the unit) */
+#else
+extern volatile uint32_t modwerk_machine_frames; /* runtime.c: the write lease's frame interrupt number */
+#endif
 void mw_frame_enter(void)
 {
     uint32_t now = DTCN3, gap = now - entry_at, l = 0;
+    modwerk_machine_frames = modwerk_machine_frames + 1u;
     entry_at = now;
     /* The timer already runs before the first audio interrupt. Only a gap between two entries measures lateness. */
     if (!entry_seen) entry_seen = 1;

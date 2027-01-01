@@ -75,6 +75,9 @@ class ControllerWriteLease(unittest.TestCase):
             steady = pcs.index(at['steady_to']) - pcs.index(at['steady_from'])
             print('\na steady Begin and End: %d ColdFire instructions' % steady)
             self.assertLess(steady, 1500)
+            trusted = pcs.index(at['trusted_to']) - pcs.index(at['trusted_from'])
+            print('a later pair in the same frame interrupt: %d ColdFire instructions' % trusted)
+            self.assertLess(trusted, steady)
 
 
 if __name__ == '__main__':
