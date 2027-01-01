@@ -8,7 +8,7 @@ branch lands inside any of the first six sites (only on their first byte, where 
 SOURCES = ('pattern_led.s', 'part_reapply.s', 'trigless_locks.s', 'plays_free.s',
            'cap.s', 'publish.s', 'timer.s', 'clock.s', 'lforeload.s', 'browser.s', 'frame_loops.s',
            'advance.s', 'slide.s',
-           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s')
+           'lock_skip.s', 'lfo_rest.s', 'scene_rest.s', 'part_copy.s', 'card_write.s')
 
 SITES = (
     # Empty-pattern LED (Zac-Kyoti, EMPTY_PATTERN_LED_FIX): the content test 0x4009a464 (pattern, bank).
@@ -69,6 +69,9 @@ STABILITY = (
     (0x40031972, 'e629125e0c97c43ce8b4a6dfc79ccf7e904ba9a278c58b630723db7e985187ef', 'jmp', 'tf_tick'),
     (0x400568be, '0e1e20bbcfdb1e2145fb022224a64acd403c8bdb603e4f3c5f74156afc7940b4', 'jsr', 'tf_tap'),
     (0x40056cb6, '45dc07a8cef6bcd2d75027253eff6bd2f7ab4a770f1570dc358df8ddd3e63bca', 'jsr', 'clk_tick'),  # ed57b9c5
+    # A DMA write to the card (Modwerk): right before its command, and the whole branch pair where it ends.
+    (0x40014f16, 'f54938fe21c779ed7fc56e005a95664127cd0310bbcecd15d5f85fd74c1de534', 'jmp', 'mw_card_start'),
+    (0x4001541e, '4fc6756e877380eb7b9a77453e6e446b59991a46b8e67c79f7f59409c590d93e', 'jmp', 'mw_card_end'),
     (0x40009ec8, '56691818b30a945a361437a71310f1dda107df14d64c9a9bc4aaf3fac3980d9c', 'jmp', 'lr_reload'),
     (0x400a45aa, 'dc56c58d698ad01016b68028572560c25928891d354bd366a5c764881e8fbe98', 'bytes', '22444e714e71'),
     (0x400a45ba, '11268479b38427a941a9ff3ddc1804facff89e5ca78705dfcc1d049ab2752514', 'bytes', '20094e714e71'),
@@ -83,7 +86,7 @@ STABILITY = (
 def stability_sites(stock_at, sha):
     sites = []
     for address, guard, op, value in STABILITY:
-        size = 4 if op == 'ptr' else 8 if value in ('sr_morph', 'sr_aonly') else 6     # whole instructions
+        size = 4 if op == 'ptr' else 8 if value in ('sr_morph', 'sr_aonly', 'mw_card_end') else 6     # whole instructions
         stock = stock_at(address, size)
         if len(stock) != size or sha(stock) != guard:
             raise ValueError('Stock bytes at %#x differ from OS 1.40C.' % address)
