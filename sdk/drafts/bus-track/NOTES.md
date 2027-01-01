@@ -1,7 +1,8 @@
 # Bus Track: brief and findings
 
-Status, 30 December 2026: the mixer engine passes in the DSP interpreter, and the machine and its AMP page work in the
-emulator on the stock OS. The two are not joined: that needs the base part below. Nothing has run on a unit.
+Status, 31 December 2026: the machine, its AMP page and the mixer play together in the emulator, on the stock OS and on
+the Modwerk base, with the mixer placed by the test. Installed, BUS is silent until the base part below exists. Nothing
+has run on a unit.
 
 **Licence:** MIT for the whole module, the author's choice on 30 December 2026.
 
