@@ -117,7 +117,8 @@ Multitrack playback lost MIDI during USB recording. Project recall,
 endurance and [release candidate testing](RELEASE_TESTS.md#rehearse-the-release)
 remain open. Keep the public installer on its qualified package set.
 
-The package uses ABI 9 feature `0x4000`, one SAMPLE stand-in record, the
+The package uses ABI 9 feature `0x4000`, one record standing for SAMPLE or
+[SLICE](elekloader/modwerk/SLICES.md) (older bases refuse SLICE), the
 core UI callbacks and an optional `ev_frame_params` handler. The base owns
 the display strings and reserves two menu positions at startup. An empty
 position says EMPTY and uses SAMPLE. Type 8 reserves 32 KiB starting at

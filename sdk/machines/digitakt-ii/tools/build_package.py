@@ -58,6 +58,7 @@ events = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(events)
 TABLES = ('ev_settings', 'ev_seq_note', 'ev_seq_audio_phrase', 'ev_led_frame')  # the base calls these with the linked handlers' arguments
 RECORDS = ('core_project_archive', 'core_kitdata')               # a contribution: the record's address
+STANDS_FOR = (0, 6)                                           # a USB machine borrows SAMPLE or SLICE
 DEFINE = re.compile(r'-D([A-Za-z_]\w*)(?:=(.*))?$')
 GENERATION = re.compile(r'\bcore_project(?:_kitdata)?_generation\b')
 # The base symbols a package defines for itself. The generation word is the package's own, which the base writes
@@ -135,8 +136,9 @@ def machine_labels(image, record, number, offsets):
         return image[first:end].ljust(size, b'\0')
 
     if (record + 80 > len(image) or record & 1
-            or struct.unpack_from('>II', image, record) != (number, 0)):
-        raise ValueError('USB machine record must match its type and stand for SAMPLE.')
+            or struct.unpack_from('>I', image, record)[0] != number
+            or struct.unpack_from('>I', image, record + 4)[0] not in STANDS_FOR):
+        raise ValueError('USB machine record must match its type and stand for SAMPLE or SLICE.')
     names = [label(record + 8 + 4*i, size) for i, size in enumerate((16, 5, 16))]
     if not names[0][0] or not names[1][0]:
         raise ValueError('Missing machine name.')
@@ -152,7 +154,7 @@ def machine_labels(image, record, number, offsets):
             values = values + 4 if value[0] else None
         if values is not None and pointer(values) is not None:
             raise ValueError('A machine knob has more than 128 values.')
-    return b''.join(names)
+    return b''.join(names) + bytes((struct.unpack_from('>I', image, record + 4)[0], 0))
 
 
 def machine_package(controller, number, player, name):
@@ -177,7 +179,7 @@ def machine_package(controller, number, player, name):
     # Preserve the linked addresses, including the zero-initialized controller
     # state. The footer has offsets, never live pointers.
     offsets = sorted(o for o in offsets if o not in (marker + 4, marker + 8))
-    payload = (image + bytes(bss) + labels + b'\0\0' + player
+    payload = (image + bytes(bss) + labels + player
                + struct.pack('>6I', magic, number, length, bss, frame, marker + 12))
     if len(payload) > 131072 or len(offsets) > 2048:
         raise ValueError('Machine exceeds the runtime image or relocation bounds.')
