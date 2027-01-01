@@ -20,7 +20,7 @@ class PackageTests(unittest.TestCase):
         flags = []
         if name == 'dt2_fx_packages_host':
             flags = ['-DRUNTIME_POOL_BYTES=0xa0000', 'sdk/runtime/loader/loader.c', 'sdk/runtime/upload/sha256.c']
-        if name in ('dt2_fx_voices_host', 'dt2_fx_missing_host'):
+        if name in ('dt2_fx_voices_host', 'dt2_fx_missing_host', 'dt2_fx_short_list_host'):
             flags = ['-ffunction-sections', '-fdata-sections', '-Wl,-dead_strip' if sys.platform == 'darwin' else '-Wl,--gc-sections']
             if sys.platform == 'win32':
                 flags += ['-flto', '-fwhole-program']
@@ -40,6 +40,12 @@ class PackageTests(unittest.TestCase):
     def test_sparse_lists_and_saved_assignments(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self.driver(tmp, 'dt2_fx_persistence_host'), b'ok\n')
+
+    @unittest.skipUnless(shutil.which('node'), 'needs Node')
+    def test_short_lists_take_more_travel_a_choice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_output(['node', 'scripts/digitakt-ii-fx-packages.mjs', 'records', Path(tmp) / 'dt2-usb-records.c'], cwd=APP)
+            self.assertEqual(self.driver(tmp, 'dt2_fx_short_list_host'), b'ok\n')
 
     @unittest.skipUnless(shutil.which('node') and shutil.which('cargo'), 'needs Node and Selache')
     def test_fourteen_images_and_the_controller(self):
