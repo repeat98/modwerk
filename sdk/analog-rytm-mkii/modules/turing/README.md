@@ -16,7 +16,7 @@ This version doesn't move the sound while the pattern plays yet. You hear the lo
 
 ## Controls
 
-The TURING page is behind LFO on a voice track: press LFO, then LFO again.
+The TURING page is behind LFO on a voice track: press LFO, then LFO again. With LFO RND installed both add a page there, and LFO steps through LFO, LFO RND and TURING. The LFO key reopens the page it showed last, so after TURING one press may land on it straight away.
 
 | Do this | And |
 | --- | --- |
@@ -38,7 +38,7 @@ Hunt for a line while LCK is left of 64, lock it, flip a cell or two by hand, th
 
 ### Quick tutorial
 
-1. Pick a voice track with a few trigs, press LFO and then LFO again: the TURING page opens.
+1. Pick a voice track with a few trigs, press LFO and then LFO again (once more with LFO RND installed): the TURING page opens.
 2. Press knob A, choose TUN with UP and DOWN, and press YES. Turn knob B to DEP +12 and knob D to LEN 8.
 3. Press PLAY and turn knob C left of 64: the loop's cells keep changing. Hold FUNC and turn knob C to lock the loop at 64, and hold FUNC and press trig keys to flip cells.
 4. Press STOP, then YES: BAKED. Press PLAY and hear the melody, in the pattern's PAD SCALE, written as p-locks on every step.
@@ -57,7 +57,7 @@ Built for OS 1.74 on the Modwerk base. It patches no stock site: it adds a page 
 - On TUN the scale is counted with the trig playing its own note, so a trig with a note of its own can land outside it.
 - The destination list follows the machine's own parameter order, which isn't always the knob order on SRC.
 - The page header shows TURING when you open it and then the kit name, as on every stock page.
-- Tried on one MKII with 16- and 64-step patterns, through a power cycle, and beside Euclidean Accents. Track speeds other than 1X and other Rytm modules beside it aren't tried yet.
+- Tried on one MKII with 16- and 64-step patterns, through a power cycle, at track speeds 3/2X and 3/4X, beside Euclidean Accents, and in one set with Track Swing, Euclidean Accents, Dice Lock, Velocity Humanise, Quick Fill Trig Condition, LFO RND, Loop Sync and Light Taps, including a 20-minute run while playing.
 
 ## Tests and measurements
 

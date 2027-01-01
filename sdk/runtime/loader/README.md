@@ -175,7 +175,9 @@ detour its native octabam build keeps at that site, and its units assemble with
 `MODWERK_EVENTS`), from an elemod's `subscribe`, or from `--subscribe HOOK:FN:ORDER` for C
 sources. A raised event (no site, such as `ev_trig_muted`) comes from `runtime.json`'s `raise` or, for C
 sources, `--raise EVENT` (a `raise` list in the module's package row): the module defines its zero word
-`raise_EVENT` in initialized data, and the loader points it at the base's entry. `contribute` is refused.
+`raise_EVENT` in initialized data, and the loader points it at the base's entry. `contribute` is refused. `build.py --octabam` also
+refuses `keeps`, as it refuses `tables`: list a stock word the code relies on in the module's import
+record (`stockGuards`) and assert it in your own builder (Sidechain Compressor 0.2.4).
 
 The loader keeps one row per hook: every live module's handler, by (order, module id), then 0.
 Under the stable lock, stage only the changed words up to and including each new terminator.

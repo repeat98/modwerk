@@ -1,0 +1,70 @@
+{
+  "about": "device:price's reading with the module in use: a star on every track in scenes A and B. evidence/cpu-price.json holds the reading at rest, which is what the tool's price means.",
+  "module": "xfader-cut",
+  "version": "0.3.0-experimental",
+  "base": "development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C",
+  "scene": "B01, Part 1, stopped, trigs on all 8 tracks, a star on every track in scenes A and B",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "slot": "T1",
+  "measuredAt": "2026-12-31T19:31:24.670Z",
+  "result": {
+    "id": "xfader-cut",
+    "version": "0.3.0-experimental",
+    "packageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
+    "before": {
+      "frame": 42.6,
+      "frameMax": 93,
+      "frames": 67514,
+      "skipped": 0,
+      "cpu": 67.6,
+      "dsp1to4": 33.9,
+      "dsp5to8": 42.9,
+      "dsp1to4Peak": 41.3,
+      "dsp5to8Peak": 56,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0,
+        "dsp1to4": 3.9,
+        "dsp5to8": 5.4,
+        "frameMax": 2.2,
+        "dsp1to4Peak": 0.3,
+        "dsp5to8Peak": 6.1
+      }
+    },
+    "atRest": {
+      "frame": 44.6,
+      "frameMax": 95,
+      "frames": 67510,
+      "skipped": 0,
+      "cpu": 68.6,
+      "dsp1to4": 37.7,
+      "dsp5to8": 47.6,
+      "dsp1to4Peak": 41.4,
+      "dsp5to8Peak": 49.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.2,
+        "dsp1to4": 4.6,
+        "dsp5to8": 7.6,
+        "frameMax": 3.2,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0
+      }
+    },
+    "atRestAdds": {
+      "frame": 2,
+      "cpu": 1,
+      "dsp1to4": 3.8,
+      "dsp5to8": 4.7,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": -6.1
+    },
+    "rolledBack": true
+  }
+}

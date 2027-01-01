@@ -31,7 +31,7 @@
     {
       "label": "LICHOMAT",
       "url": "https://github.com/isthar/lxr-desktop-app",
-      "note": "Unofficial custom firmware for the Erica Synths LXR-02, built on the published source (GPL-3.0): microtiming, groove and velocity templates, a pattern generator and a reverb, with a desktop emulator and a VST3/AU plugin. In development; not yet tested on hardware."
+      "note": "Unofficial GPL-3.0 firmware for the Erica Synths LXR-02, built on the published source: one-knob tape echo, dark space, dirt and scatter, rhythm page, microtiming, reverb; Mac emulator, VST3/AU plugin. Update file in the releases since 0.12, played on one LXR-02; full hardware checks still open."
     }
   ],
   "art": {

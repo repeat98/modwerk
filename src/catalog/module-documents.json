@@ -10931,6 +10931,434 @@
     },
     {
       "schemaVersion": 2,
+      "id": "bus-comp",
+      "key": "BUS COMP",
+      "name": "Bus Comp",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "access": {
+        "location": "Audio track FX1 or FX2 SETUP, effect chooser row BUS COMP",
+        "steps": [
+          "Select an audio track (T8 when it is the master) and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to BUS COMP and press YES.",
+          "Press the FX key for THRS, MKUP, ATK and REL. Hold FUNC and press it for RAT, SCHP, MIX, SAT and LCMP.",
+          "MIX 0 returns to the dry track, or select NONE."
+        ],
+        "screenshots": [
+          "media/bus-comp-fx1-setup.png",
+          "media/bus-comp-fx1-default.png",
+          "media/bus-comp-fx1-page.png"
+        ]
+      },
+      "author": {
+        "github": "Andrey-Sidorkin",
+        "credits": [
+          "Andrey-Sidorkin"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "BUS COMP",
+        "family": "Dynamics",
+        "summary": "Bus compressor for the master or any track: threshold, ratio, attack, release, a detector high-pass so the bass does not trigger it, parallel mix.",
+        "overview": "A stereo-linked feed-forward compressor. Its detector listens through its own high-pass (SCHP), so the kick and bass do not pump the whole mix. Threshold in dB, four ratios, seven attack times, six release notes at the project tempo and AUTO, make-up gain, soft saturation, a bass compressor (LCMP) and a parallel MIX; MIX 0 is an exact passthrough.",
+        "highlights": [
+          "Detector high-pass: the bass does not trigger the compressor",
+          "Threshold and make-up in dB; release in notes at the tempo, or AUTO",
+          "Parallel MIX and soft SAT"
+        ],
+        "usage": [
+          "On an audio track (T8 as master, or any track), hold FUNC and press FX1 or FX2, turn LEVEL to BUS COMP, press YES.",
+          "Lower THRS until the loud parts are held, bring the level back with MKUP, set ATK and REL. RAT is on the SETUP page: hold FUNC and press the FX key.",
+          "Raise SCHP so the bass stops pumping; lower MIX for parallel compression."
+        ]
+      },
+      "controls": [
+        {
+          "name": "THRS",
+          "default": 30,
+          "count": 41,
+          "doc": "Threshold in dBFS at the effect's input, -40 to 0. At 0 hardly anything is compressed; turn it down until the loud parts are held",
+          "labels": [
+            "-40",
+            "-39",
+            "-38",
+            "-37",
+            "-36",
+            "-35",
+            "-34",
+            "-33",
+            "-32",
+            "-31",
+            "-30",
+            "-29",
+            "-28",
+            "-27",
+            "-26",
+            "-25",
+            "-24",
+            "-23",
+            "-22",
+            "-21",
+            "-20",
+            "-19",
+            "-18",
+            "-17",
+            "-16",
+            "-15",
+            "-14",
+            "-13",
+            "-12",
+            "-11",
+            "-10",
+            "-9",
+            "-8",
+            "-7",
+            "-6",
+            "-5",
+            "-4",
+            "-3",
+            "-2",
+            "-1",
+            "0"
+          ]
+        },
+        {
+          "name": "MKUP",
+          "default": 5,
+          "count": 21,
+          "doc": "Make-up gain after the compressor, -5 to +15 dB",
+          "labels": [
+            "-5",
+            "-4",
+            "-3",
+            "-2",
+            "-1",
+            "0",
+            "+1",
+            "+2",
+            "+3",
+            "+4",
+            "+5",
+            "+6",
+            "+7",
+            "+8",
+            "+9",
+            "+10",
+            "+11",
+            "+12",
+            "+13",
+            "+14",
+            "+15"
+          ]
+        },
+        {
+          "name": "ATK",
+          "default": 4,
+          "count": 7,
+          "doc": "Attack in milliseconds: 0.1, 0.3, 1, 3, 10, 30 or 100",
+          "labels": [
+            "0.1",
+            "0.3",
+            "1",
+            "3",
+            "10",
+            "30",
+            "100"
+          ]
+        },
+        {
+          "name": "REL",
+          "default": 6,
+          "count": 7,
+          "doc": "Release as a note at the project tempo (1/32, 1/16, 1/8, 1/4, 1/2 or a bar), so the compressor lets go in time with the music; or AUTO, which lets go quickly after short peaks and more slowly after long ones",
+          "labels": [
+            "1/32",
+            "1/16",
+            "1/8",
+            "1/4",
+            "1/2",
+            "1BAR",
+            "AUTO"
+          ]
+        },
+        {
+          "name": "RAT",
+          "default": 2,
+          "count": 4,
+          "doc": "Ratio above the threshold: 1.5:1, 2:1, 4:1 or 10:1",
+          "labels": [
+            "1.5",
+            "2",
+            "4",
+            "10"
+          ]
+        },
+        {
+          "name": "SCHP",
+          "default": 0,
+          "count": 5,
+          "doc": "Detector high-pass in Hz (OFF, 60, 150, 250, 500): the bass below it does not trigger the compressor, but is turned down and made up together with the rest",
+          "labels": [
+            "OFF",
+            "60",
+            "150",
+            "250",
+            "500"
+          ]
+        },
+        {
+          "name": "MIX",
+          "default": 127,
+          "count": 128,
+          "doc": "Parallel mix: 0 = the dry track exactly, 127 = the compressed track only",
+          "labels": null
+        },
+        {
+          "name": "SAT",
+          "default": 0,
+          "count": 128,
+          "doc": "Soft saturation after the compressor; 0 = off",
+          "labels": null
+        },
+        {
+          "name": "LCMP",
+          "default": 0,
+          "count": 2,
+          "doc": "Bass compressor for the low band (up to about an octave above SCHP): quickly pulls loud bass notes down, at most 3 dB, and gives the level back slowly, so the bass gets more even without getting quieter. Needs SCHP on; OFF or SCHP OFF passes the signal exactly",
+          "labels": [
+            "OFF",
+            "ON"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 10,
+        "location": "FX1 / FX2",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "Needs base 0.8.11 or later: bases 0.8.7 to 0.8.10 do not accept RAT's switch and leave BUS COMP out of the FX lists. Each BUS COMP takes one of the instrument's eight stream lanes for its gain-reduction bar; with all taken, the base shows STREAM FULL and refuses the pick. A Part load gives the slot its lane back when one is free; with none free it plays, and the bar's outline is dotted."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-28",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "1023 words / 132-word state",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package a82e4022: 1023 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 3392 bytes of ColdFire code and data (the gain-reduction bar), no bss.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP instruction peak",
+          "display": "248 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit record: worst 247.5 executed instructions a sample with a trig split, 208.75 without, against COMPRESSOR 67.44, SPRING REV 257.50 and 293.38 for the dearest stock effect. Executed instructions on the DSP emulator, not chip cycles. On the unit the DSP load of T1-T4 rose 7.6 points with it on T1 FX2.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on ScRATCH, bank F, Part 1, the recorded medium pattern.",
+          "cpu": {
+            "level": "low",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt rose 1.1 points with it on T1 FX2 and did not rise with it installed and unused. The longest frame grew by about 1.5 points for each instance, close to the readings' noise.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "247.5 executed instructions a sample at worst: 3.67 of COMPRESSOR (67.44), 0.96 of SPRING REV (257.50) and 0.84 of the dearest stock effect (293.38). Chip timing is unmeasured.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "9629 bytes at 8 instances, program and ColdFire code included, and no audio buffer (tests.qualification.memory).",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 1.1,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-28",
+          "conditions": "ScRATCH, bank F, Part 1, stopped before each reading; F07 grid-recorded as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13), 80.1 % with stock alone; base official base 0.8.12, development image 7a94a76d, MKII, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 36.4 % before, 36.4 % installed and used nowhere, 37.5 % on T1 FX2; CPU meter 54.2 % before, 54.3 % at rest, 55.3 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On the author's MKII, 28 December 2026, package a82e4022: the test procedure's unit steps passed on the official base 0.8.12 in RAM. Its first soak changed no pattern and does not count; the repeated soak passed with 277 pattern changes. MAIN and CUE were not recorded. 143 offline gates pass; at worst 247.5 instructions a sample.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "2d2d37b24067cd73f0657819a75c03d76e609015",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Put BUS COMP on the master track's FX1 (T8): hold FUNC and press FX1, turn LEVEL to BUS COMP and press YES. Play a full pattern. Leave RAT at 4 and REL at AUTO.",
+                "Turn THRS down until the loudest hits are held and the bar moves, then bring the level back with MKUP. Set SCHP to 150 so the kick stops pushing the mix down, and try REL 1/8 or 1/4 for a compression that breathes with the tempo.",
+                "Turn LCMP ON to even out the bass under SCHP, and add a little SAT for warmth. For parallel compression, lower MIX. MIX 0 is the dry track exactly; selecting NONE removes the effect."
+              ]
+            },
+            "screenshots": [
+              "media/bus-comp-fx1-setup.png",
+              "media/bus-comp-fx1-default.png",
+              "media/bus-comp-fx1-page.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "1febbca1b6dfc602efbdbe1fde558ec62db0176a0272fccbd972e9578623979e",
+          "imageSha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6",
+          "cycles": [
+            {
+              "processor": "dsp",
+              "worstCase": 248,
+              "maxConfiguration": 992,
+              "maxInstances": 8,
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "Measured worst 247.5 a sample, rounded up to 248: the dearest settings (THRS -40, RAT 10, ATK 0.1, REL AUTO, MKUP +15, SCHP 500, MIX 64, SAT 127, LCMP ON) with a trig split, every per-block step included. It is above the static floor of the per-sample loop (174, cycle_count.py). Unsplit it is 208.75, with the defaults and with the dearest settings alike: every block runs the same path whatever the knobs. dsp_host -meter, one instance, 32 renders. Executed instructions, not chip cycles; the package declares 250.",
+                "parameterModulation": "Stress run on dsp_host: all twelve slots locked to random values each sixteenth at 120 BPM and three LFOs a track (THRS, MIX, SAT); no clobber, no hang. LFOs, scenes and locks reach the engine as the knob values it reads every block, so they add no work. In the emulator with sound, step locks, LFO 1 and scene locks on THRS, MKUP, ATK and REL were checked by level.",
+                "modeSwitching": "No modes; RAT, SCHP and LCMP are selects read every block, and the stress run stepped them by lock. Bypass is NONE in the chooser, or MIX 0, the dry track exactly.",
+                "maxLoad": "4 instances a core, 8 on both: 4 x 248 = 992 of the 3120 cycles a core can spend a sample. Stress run: 4 a core on 8 tracks, peak 951.2 a sample on each core.",
+                "inputConditions": "The bound: stereo noise at 0.7 RMS. The stress run: decaying kicks, a full-level chord with the sides inverted, noise bursts and silence, a full-scale square, with eight trig splits. Silence, also after a bass with LCMP ON, comes to exact zeros (verify.py)."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "DSP program, the package's effect on each core it runs on",
+                "space": "dsp-p",
+                "words": 1023,
+                "wordBits": 24,
+                "bytes": 3069,
+                "scope": "shared"
+              },
+              {
+                "name": "DSP state per instance, the package's state words",
+                "space": "dsp-x",
+                "words": 132,
+                "wordBits": 24,
+                "bytes": 396,
+                "scope": "instance"
+              },
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 3392,
+                "wordBits": 8,
+                "bytes": 3392,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 396,
+            "sharedBytes": 6461,
+            "maxInstances": 8,
+            "totalBytes": 9629,
+            "conditions": "From the header of the USB package a82e4022 (ABI 9). The filters, followers and per-sample scratch are inside its 132 state words; it keeps no buffer, reuses no stock block and writes nothing outside its state but its one reading a slot into the base's DSP stream, which the base owns. Stack depth was not measured on the unit.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-28",
+            "tester": "Andrey-Sidorkin",
+            "sourceRevision": "2d2d37b24067cd73f0657819a75c03d76e609015",
+            "imageSha256": "a82e40221cbe5fd850b01b0e01ef82797243979f2e45f0540817597158b09ca6",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 28 December 2026, npm run test:procedure ran on package a82e4022 built from 2d2d37b2, alone on a development image of the official base 0.8.12 in RAM: software checks, DSP cost model, reading the unit, the scripted pass, cost on the unit and put back passed. The soak was repeated the same day on the same base, because the first changed no pattern: 122 s, 2,400 operations, 277 pattern changes, no failure. By hand: both pages on T8 FX1 captured from the LCD, the bar moving between 8 and 13 dB, five track changes and a PART window. The author listened to it together with PUSH PULL and reported that both were fine, with no clicks. Later that day it was kept beside ten other modules on the author's own build of base 0.8.11 (be884ac6), and that set came back after three restarts (reported).",
+            "limitations": [
+              "Not done: MAIN and CUE recorded on the unit and checked for dropouts. The base offered the Mac no USB audio input and no cable ran to the audio interface.",
+              "The soak ran with the module installed but on no track, and the knob CCs it sends did not change the Part: it shows pattern changes, START and STOP, not knobs moved over MIDI.",
+              "Not run by the procedure: the emulator rehearsal (--no-emulator). The emulator runs are recorded separately in TESTING.md.",
+              "The author gave one verdict on the sound, not a result for each listening step (note releases by ear at two tempos, SCHP and LCMP, an LFO on MKUP).",
+              "Beside the ten other modules on the unit: kept and restarted on a personal build of base 0.8.11, not measured there. On the official base 0.8.12 it ran alone, and beside PUSH PULL for listening.",
+              "Two instances with different settings, and a Part saved and reloaded, ran on the unit in an earlier build (e9691c1f, 14 December); with later builds in the emulator only.",
+              "The instance curve on the unit is within the readings' noise; the cost of more than one instance is known from the DSP emulator only.",
+              "Not tested on an MKI."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original code by Andrey-Sidorkin under the MIT licence in LICENSE. No Elektron firmware, routines or tables, and no code from any other compressor."
+      },
+      "media": [
+        {
+          "path": "media/bus-comp-fx1-setup.png",
+          "captureType": "hardware",
+          "caption": "On T8, hold FUNC and press FX1, turn LEVEL to BUS COMP and press YES. The same page holds RAT, SCHP, MIX, SAT and LCMP.",
+          "alt": "Octatrack FX1 SETUP: the effect list with BUS COMP selected at the bottom, and beside it RAT at 4, SCHP, MIX, SAT and LCMP OFF.",
+          "credit": "Modwerk documentation capture (Andrey-Sidorkin's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1 SETUP (effect chooser and page 2)",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
+            "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        },
+        {
+          "path": "media/bus-comp-fx1-default.png",
+          "captureType": "hardware",
+          "caption": "Press FX1 for THRS, MKUP, ATK and REL. The bar on the right is the gain reduction, 0.0 while nothing is compressed.",
+          "alt": "Octatrack FX1 page of BUS COMP: THRS, MKUP, ATK and REL, and an empty gain reduction bar reading 0.0.",
+          "credit": "Modwerk documentation capture (Andrey-Sidorkin's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1, defaults, stopped",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
+            "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        },
+        {
+          "path": "media/bus-comp-fx1-page.png",
+          "captureType": "hardware",
+          "caption": "Play and turn THRS down until the loud parts are held: here the bar reads 11 dB of gain reduction. Then bring the level back with MKUP.",
+          "alt": "Octatrack FX1 page of BUS COMP while playing: THRS fully down, the bar filled to about two thirds of its scale and reading 11.",
+          "credit": "Modwerk documentation capture (Andrey-Sidorkin's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1, playing, THRS -40",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "8029eddb8b8c0789b06e5704e0445d8ea86f269fe0e3ab687a6778c1eb079fae",
+            "setup": "The author's Octatrack MKII, OS 1.40C, RAM-booted on development image 7a94a76d of the official Modwerk base 0.8.12 (imageSha256 is that image's MAIN; nothing flashed). Bus Comp ran alone in a timed RAM trial of package a82e4022, built from 2d2d37b24; the trial rolled back. BUS COMP on track 8 (master) FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
       "id": "analog-bassdrum",
       "key": "ANALOG BD",
       "name": "Analog BD",
@@ -25681,7 +26109,7 @@
       "id": "track-trig-mode",
       "key": "TRACK TRIG MODE",
       "name": "Track Trig Mode",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "machines",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -25691,15 +26119,14 @@
       "access": {
         "location": "Any audio track: FUNC + UP / DOWN (trig mode)",
         "steps": [
-          "On an audio track, hold FUNC and press UP or DOWN to pick CHROMATIC, SLOTS or SLICES: that track keeps it.",
+          "On an audio track, hold FUNC and press UP or DOWN to pick TRACKS, CHROMATIC, SLOTS, SLICES, QUICK MUTE or DELAY CONTROL: that track keeps it.",
           "Change track: the trig keys switch to the new track's own mode. A track you never set takes whatever mode is showing.",
-          "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of one lands on the track's own mode.",
           "SAVE PROJECT keeps the modes; they also come back after a power cycle."
         ],
         "screenshots": [
           "media/track-trig-mode-list.png",
-          "media/track-trig-mode-t1-slots.png",
-          "media/track-trig-mode-t2-chromatic.png",
+          "media/track-trig-mode-t1-quick-mute.png",
+          "media/track-trig-mode-t2-slots.png",
           "media/track-trig-mode-t1-again.png"
         ]
       },
@@ -25713,7 +26140,7 @@
           }
         ],
         "credits": [
-          "Hteah: the module, from Hteah/ot-mods (MIT, (c) 2026 Hteah): per-track trig modes, the project line, the battery-RAM table and its MKI tests.",
+          "Hteah: the module, from Hteah/ot-mods (MIT, (c) 2026 Hteah): per-track trig modes, the project line, the battery-RAM table and its MKI tests; all six modes per track (0.1.1, from ot-mods 7935568).",
           "8thmyth: octabam PR preparation, test remix and the octabam gate (verify_track_trig_mode.py).",
           "Modwerk: port to the Modwerk base's project and bank-load hooks; the SCALE QUANTIZER shim dropped."
         ]
@@ -25722,17 +26149,17 @@
       "presentation": {
         "label": "Trig mode per track",
         "family": "Trig modes",
-        "summary": "Each audio track keeps its own CHROMATIC, SLOTS or SLICES trig mode, saved with the project.",
-        "overview": "Pick CHROMATIC, SLOTS or SLICES on a track and that track keeps it: change track and the trig keys switch to that track's own mode. TRACKS, QUICK MUTE and DELAY CONTROL stay global. The modes are saved with the project as a comment line stock skips, and survive a power cycle.",
+        "summary": "Each audio track keeps its own trig mode, any of the six, saved with the project.",
+        "overview": "Pick a trig mode on a track and that track keeps it: change track and the trig keys switch to that track's own mode. All six modes are kept per track: TRACKS, CHROMATIC, SLOTS, SLICES, QUICK MUTE and DELAY CONTROL. The modes are saved with the project as a comment line stock skips, and survive a power cycle.",
         "highlights": [
-          "Per-track CHROMATIC, SLOTS or SLICES, picked with the stock FUNC + UP / DOWN.",
-          "TRACKS, QUICK MUTE and DELAY CONTROL stay global, as on stock.",
+          "A trig mode for each audio track, picked with the stock FUNC + UP / DOWN.",
+          "All six modes are kept per track, TRACKS, QUICK MUTE and DELAY CONTROL included.",
           "Saved with the project; a saved project still loads on the stock OS."
         ],
         "usage": [
-          "On an audio track, hold FUNC and press UP or DOWN to pick CHROMATIC, SLOTS or SLICES: that track keeps it.",
+          "On an audio track, hold FUNC and press UP or DOWN to pick a trig mode: that track keeps it.",
           "Change track: the trig keys switch to the new track's own mode. A track you never set takes whatever mode is showing.",
-          "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of one lands on the track's own mode.",
+          "QUICK MUTE or DELAY CONTROL picked on one track does not follow you to the next; come back and it is there again.",
           "SAVE PROJECT keeps the modes; they also come back after a power cycle."
         ]
       },
@@ -25745,24 +26172,25 @@
         "uiClaims": [],
         "limitations": [
           "Audio tracks only: MIDI trig modes are untouched.",
-          "OS 1.40C. This Modwerk build has not been run in the emulator or on a unit yet.",
-          "The #TRIG_MODES= line now sits among the settings lines instead of right before [/SETTINGS]; stock skips it either way."
+          "OS 1.40C.",
+          "The #TRIG_MODES= line now sits among the settings lines instead of right before [/SETTINGS]; stock skips it either way.",
+          "A project saved with 0.1.1 and opened with 0.1.0 loses the modes from the first track on TRACKS, QUICK MUTE or DELAY CONTROL onwards."
         ]
       },
       "resources": {
-        "recorded": "2026-12-07",
+        "recorded": "2026-12-29",
         "storage": {
           "label": "ColdFire code",
-          "display": "556 bytes",
+          "display": "492 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package c675513f, as built for the unit run on 7 December 2026: 556 bytes of ColdFire code and data, no bss. Each track's mode takes 8 bytes of battery RAM (0x100f85e8, listed in battery-ram.json) and one #TRIG_MODES line in the project file.",
+          "conditions": "The USB package b8c4ec69, as built for the unit run on 28 and 29 December 2026: 492 bytes of ColdFire code and data, no bss. Each track's mode takes 8 bytes of battery RAM (0x100f85e8, listed in battery-ram.json) and one #TRIG_MODES line in the project file.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "2320 cycles/event",
+          "display": "416 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
@@ -25786,7 +26214,7 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "556 bytes at 1 instances (tests.qualification.memory).",
+            "rationale": "492 bytes at 1 instances (tests.qualification.memory).",
             "source": "TESTING.md"
           }
         },
@@ -25795,16 +26223,16 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-07",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.6 % before, 60.4 % at rest.",
+          "date": "2026-12-29",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 9c07f49a of base 0.8.13 (RAM boot, nothing flashed), MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 19.5 % before, 19.5 % installed and used nowhere; CPU meter 32.8 % before, 32.7 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 7 December 2026: steps 6 to 10 passed; step 11 by hand on 8 December with LCD captures; perf:audit worst event 2320 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
+        "summary": "Test procedure on the submitter's MKI (development twin 9c07f49a of base 0.8.13, RAM-booted, OS 1.40C), 29 December 2026: steps 6 to 10 passed on package b8c4ec69; step 11 by hand on 28 December on the same twin and package, with LCD captures; step 12 by the submitter on the flashed base 0.8.13: five tracks' modes kept through SAVE PROJECT, a power cycle and a project reload. perf:audit worst event 2320 cycles (emulator flood, 29 December).",
         "hardwareStatus": "reported",
-        "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+        "evidenceRevision": "a2fa7acb534d1fad83cfd76f1c2707b073a62ccd",
         "gates": [
           "sdk/drafts/track-trig-mode/verify.py"
         ],
@@ -25815,36 +26243,36 @@
               "steps": [
                 "On T1 hold FUNC and press DOWN until SLOTS shows. On T2 pick SLICES the same way.",
                 "Press T1, then T2: the trig keys switch between SLOTS and SLICES.",
-                "Pick QUICK MUTE on T1, change to T2: QUICK MUTE stays. Step out of it with FUNC + UP / DOWN: T2's own SLICES comes back.",
+                "Pick QUICK MUTE on T1, change to T2: T2 shows its own SLICES. Back on T1, QUICK MUTE is there again.",
                 "SAVE PROJECT, power-cycle, and the modes are still there. To go back to stock, remove the module: the saved line is a comment stock skips."
               ]
             },
             "screenshots": [
               "media/track-trig-mode-list.png",
-              "media/track-trig-mode-t1-slots.png",
-              "media/track-trig-mode-t2-chromatic.png",
+              "media/track-trig-mode-t1-quick-mute.png",
+              "media/track-trig-mode-t2-slots.png",
               "media/track-trig-mode-t1-again.png"
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "7eda2cf61c4262784f2ab4449b4fe081d6b54aacbd71fc9d7780ede7cc2c927e",
-          "imageSha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982",
+          "moduleVersion": "0.1.1-experimental",
+          "sourceSha256": "b3aa97d89681f664a9f6bbec1dd012eae248104a2dd679504f75d8073ab90a67",
+          "imageSha256": "b8c4ec691e6ce5fbe63a35724109bc613c324bb2f70d70e58e4203a26365fbd0",
           "cycles": [
             {
               "processor": "coldfire",
               "worstCase": 2320,
               "maxConfiguration": 2320,
               "maxInstances": 1,
-              "budget": 26600000,
+              "budget": 96505,
               "unit": "cycles/event",
-              "method": "emulator",
+              "method": "static",
               "conditions": {
-                "parameterExtremes": "Track Trig Mode works only on the UI task and the card task: the trig-mode pick (FUNC + UP / DOWN), the track select and the project file's line, never in the frame interrupt. The dearest event is the project write's claim (tm_wr_claims: eight tracks' modes and the #TRIG_MODES line), at most 145 module instructions by the static count of the assembled unit (tm_line about 85, tm_ln_claims 65, tm_up 55, tm_trk 27); priced at 16 cycles an instruction: 2,320 cycles, under 0.01 ms. An upper bound from the code, not an instruction count of a save in ot_emu. Measured in the flood below: 218 track selects through tm_trk, at most 8 module instructions each. The FUNC + UP / DOWN presses there opened stock's trig-mode list without moving it, so tm_up and tm_down did not run; on the unit (8 December 2026, step 11) picks moved the list and each track kept its own mode.",
+                "parameterExtremes": "Track Trig Mode works only on the UI task and the card task: the trig-mode pick (FUNC + UP / DOWN), the track select and the project file's line, never in the frame interrupt. The dearest event is the project write's claim (tm_wr_claims: eight tracks' modes and the #TRIG_MODES line), at most 145 module instructions counted by hand from trigmode.s of 0.1.1; priced at 16 cycles an instruction: 2,320 cycles, under 0.01 ms. An upper bound from the code, not an instruction count of a save in ot_emu. Measured in the emulator flood (29 December 2026): 523 runs of module code, the longest 26 instructions (a track select through tm_trk); the 8 picks ran tm_up and tm_down 4 times each, at most 21 instructions, and moved the list.",
                 "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
-                "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
+                "modeSwitching": "All six trig modes go through the same store (tm_pick) and the same track select (tm_trk). A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
                 "maxLoad": "One instance: a ColdFire module installs once and serves every track. It does no frame-interrupt work; its dearest event is 2320 cycles on the UI or card task, of a 26600000-cycle deadline.",
-                "inputConditions": "The DRUMS fixture pattern playing, FUNC + UP and DOWN on tracks 1-4 with track changes between (218 module events), under the MIDI flood."
+                "inputConditions": "Emulator: a pattern with trigs on T1-T4 playing (no sample sounded there), 9 track selects and 8 FUNC + DOWN / UP picks on tracks 1-4, under the MIDI flood, whose notes select tracks too (425 runs of tm_trk)."
               },
               "report": "evidence/performance.json"
             }
@@ -25854,35 +26282,36 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 556,
+                "words": 492,
                 "wordBits": 8,
-                "bytes": 556,
+                "bytes": 492,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 556,
+            "sharedBytes": 492,
             "maxInstances": 1,
-            "totalBytes": 556,
-            "conditions": "From the header of the USB package c675513f (ABI 8). It has no DSP code; it runs on the stack of the task that calls it and reuses no stock block. Outside the package: 8 bytes of battery RAM at 0x100f85e8 (battery-ram.json) and one #TRIG_MODES line in the project file.",
+            "totalBytes": 492,
+            "conditions": "From the header of the USB package b8c4ec69 (ABI 8). It has no DSP code; it runs on the stack of the task that calls it and reuses no stock block. Outside the package: 8 bytes of battery RAM at 0x100f85e8 (battery-ram.json) and one #TRIG_MODES line in the project file.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
-            "model": "MKII",
-            "testedOn": "2026-12-07",
-            "tester": "repeat98",
-            "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
-            "imageSha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982",
-            "summary": "On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package c675513f built from 8d29d5e3: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026): track 1 kept SLOTS and track 2 CHROMATIC across track changes, then track 2 SLICES while track 1 kept SLOTS; a track with no mode of its own took the one showing.",
+            "model": "MKI",
+            "testedOn": "2026-12-29",
+            "tester": "Hteah",
+            "sourceRevision": "a2fa7acb534d1fad83cfd76f1c2707b073a62ccd",
+            "imageSha256": "b8c4ec691e6ce5fbe63a35724109bc613c324bb2f70d70e58e4203a26365fbd0",
+            "summary": "On an Octatrack MKI, 2026-12-29, npm run test:procedure ran on package b8c4ec69 (development twin 9c07f49a of base 0.8.13, RAM boot): Software checks, Beside every other module, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (28 December 2026, same twin and package): T1 TRACKS, T2 SLOTS, back to T1 showed TRACKS (#2842); QUICK MUTE on T1, SLOTS on T2 and DELAY CONTROL on T3 were kept across track changes; the first FUNC + UP / DOWN after a track change opened on that track's mode; MIDI mode and back kept them. Step 12 by the submitter (28 December 2026, package installed on the flashed base 0.8.13): T1 CHROMATIC, T2 SLOTS, T3 SLICES, T4 QUICK MUTE and T5 DELAY CONTROL were kept through SAVE PROJECT, a power cycle and a project reload.",
             "limitations": [
-              "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
               "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
-              "Not run on the unit: QUICK MUTE and DELAY CONTROL by hand, SAVE PROJECT, a reload and a power cycle.",
-              "Not done: how it plays, by ear (the owner's step 12).",
+              "The procedure ran on a checkout with uncommitted evidence, media and manifest changes; the package is the one named by its SHA-256, built from f15885d6's module source.",
+              "One device:test run of 28 December 2026 failed on a single DSP core peak (984 per mille); the next run and the procedure's run of 29 December passed. Not explained.",
+              "Not run: TRACKS through a power cycle; a project saved with 0.1.0; beside Play Modes.",
+              "Not done: MAIN and CUE recorded over USB; the module makes and changes no sound.",
               "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
-              "Not done: it beside other modules installed on a unit.",
+              "Not done: it beside other modules installed on a unit; it was the only module installed.",
               "Not applicable: it is not an effect; one copy serves every track."
             ],
             "report": "TESTING.md"
@@ -25898,69 +26327,69 @@
         {
           "path": "media/track-trig-mode-list.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick stays with that track.",
-          "alt": "Octatrack trig mode list over track 1: TRACKS, CHROMATIC and SLOTS, TRACKS selected.",
-          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+          "caption": "Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick, QUICK MUTE here, stays with that track.",
+          "alt": "Octatrack trig mode list over track 1: SLOTS, SLICES and QUICK MUTE, QUICK MUTE selected.",
+          "credit": "Modwerk documentation capture (Hteah's MKI); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Trig mode list (FUNC + DOWN)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Hteah's Octatrack MKI, OS 1.40C, RAM-booted on development twin 9c07f49a of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a timed RAM trial of package b8c4ec69, the shipped 0.1.1 package; the trial rolled back. Pattern A04, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
-          "path": "media/track-trig-mode-t1-slots.png",
+          "path": "media/track-trig-mode-t1-quick-mute.png",
           "captureType": "hardware",
-          "caption": "Track 1 set to SLOTS: the trig keys play sample slots.",
-          "alt": "Octatrack pattern screen on track 1 with the SLOTS 1-16 strip.",
-          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+          "caption": "Track 1 set to QUICK MUTE: the trig keys mute and unmute tracks.",
+          "alt": "Octatrack pattern screen on track 1 with the QUICK MUTE strip.",
+          "credit": "Modwerk documentation capture (Hteah's MKI); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Pattern screen, track 1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Hteah's Octatrack MKI, OS 1.40C, RAM-booted on development twin 9c07f49a of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a timed RAM trial of package b8c4ec69, the shipped 0.1.1 package; the trial rolled back. Pattern A04, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
-          "path": "media/track-trig-mode-t2-chromatic.png",
+          "path": "media/track-trig-mode-t2-slots.png",
           "captureType": "hardware",
-          "caption": "Select track 2: its own mode, CHROMATIC, comes back.",
-          "alt": "Octatrack pattern screen on track 2 with the CHROMATIC keyboard strip.",
-          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+          "caption": "Select track 2: its own mode, SLOTS, comes back.",
+          "alt": "Octatrack pattern screen on track 2 with the SLOTS 1-16 strip.",
+          "credit": "Modwerk documentation capture (Hteah's MKI); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Pattern screen, track 2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Hteah's Octatrack MKI, OS 1.40C, RAM-booted on development twin 9c07f49a of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a timed RAM trial of package b8c4ec69, the shipped 0.1.1 package; the trial rolled back. Pattern A04, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/track-trig-mode-t1-again.png",
           "captureType": "hardware",
-          "caption": "Back on track 1, SLOTS again: each track keeps the mode you gave it.",
-          "alt": "Octatrack pattern screen on track 1 with the SLOTS 1-16 strip again.",
-          "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+          "caption": "Back on track 1, QUICK MUTE again: since 0.1.1 every track keeps any of the six modes.",
+          "alt": "Octatrack pattern screen on track 1 with the QUICK MUTE strip again.",
+          "credit": "Modwerk documentation capture (Hteah's MKI); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "Pattern screen, track 1",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Hteah's Octatrack MKI, OS 1.40C, RAM-booted on development twin 9c07f49a of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a timed RAM trial of package b8c4ec69, the shipped 0.1.1 package; the trial rolled back. Pattern A04, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -26236,7 +26665,7 @@
       "id": "pattern-mute",
       "key": "PATTERN MUTE",
       "name": "Pattern Mute",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "system",
       "access": {
         "location": "Front panel: double-tap FUNC, then FUNC + TRACK",
@@ -26299,10 +26728,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-08",
+        "recorded": "2026-12-29",
         "storage": {
           "label": "ColdFire code",
-          "display": "8260 bytes",
+          "display": "8384 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -26344,8 +26773,8 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-08",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 30.4 % before, 30.4 % installed and used nowhere; CPU meter 43.8 % before, 43.7 % at rest.",
+          "date": "2026-12-29",
+          "conditions": "scratch project, pattern B01 playing, Part 1, no pattern mutes in the project; base development twin 2db94123 of base 0.8.13, the owner's MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 28.3 % before, 28.3 % installed and used nowhere; CPU meter 42.5 % before, 42.6 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -26353,7 +26782,7 @@
         "report": "TESTING.md",
         "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed with LCD captures; perf:audit worst event 5408 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "evidenceRevision": "39a3bb9fa59c2e80c00b04a3e64ad04b402413f8",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -26380,9 +26809,9 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "898130ed08438aab9a2416475ba8a5e6f0d2ece8cd44b08e7c43e5e8f9580beb",
-          "imageSha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517",
+          "moduleVersion": "0.1.1-experimental",
+          "sourceSha256": "ff52f2b0e864a8e21c341e6953c4f94b9778777e236d932a6bcdc18b8770c5cc",
+          "imageSha256": "f36e943a6fc0610a6c00e26fab2ba742a987c6fcfbf81febdf015ca6da52ed47",
           "cycles": [
             {
               "processor": "coldfire",
@@ -26393,11 +26822,11 @@
               "unit": "cycles/event",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "One event is one frame interrupt's module work: the voice-bind test (pm_voice_bind) for each voice the sequencer binds in that frame. Static: pm_voice_bind's dearest path is 26 instructions plus the site's jmp (27); the flood saw one call at 32 module instructions, so the bound takes 32 a call, 16 calls a frame: 512 instructions. Measured under the flood below, watching every instruction of the module image in five 3 s windows of five identical runs (ot_emu caps the watches per run): at most 338 module instructions in one frame, 343649 voice-bind calls, at most 32 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (pm_key) at most 93 instructions (86 entries; static bound 1,378) and the screen (pm_draw) at most 6283 (static bound about 6,606).",
-                "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses and on the sequencer's steps. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
-                "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
-                "maxLoad": "One instance: a ColdFire module installs once and serves every track. Worst frame 5408 cycles (bound 8192) of the 96505-cycle frame; in the emulator the longest frame read 178.1 us with stock alone and 179.6 us with it, of 362.8 us.",
-                "inputConditions": "The DRUMS fixture pattern playing in the PATTERN mute layer, FUNC + T1 and T2 toggled 17 times and FUNC held 4 times to show the strip, under the MIDI flood; its frame hooks were watched in five 3 s windows, since the emulator keeps 2,000,000 instruction hits a session."
+                "parameterExtremes": "Counted on 0.1.0-experimental (package bd8bdfa3, 8 December 2026) and carried over: pm_voice_bind, pm_trig_muted, pm_in_use, pm_key and pm_draw compile to the same instructions in 0.1.1, compared function by function on 28 December 2026; only the project load and reload code outside the frame interrupt changed. One event is one frame interrupt's module work: the voice-bind test (pm_voice_bind) for each voice the sequencer binds in that frame. Static: pm_voice_bind's dearest path is 26 instructions plus the site's jmp (27); the flood saw one call at 32 module instructions, so the bound takes 32 a call, 16 calls a frame: 512 instructions. Measured under the flood of 0.1.0, watching every instruction of the module image in five 3 s windows of five identical runs (ot_emu caps the watches per run): at most 338 module instructions in one frame, 343649 voice-bind calls, at most 32 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (pm_key) at most 93 instructions (86 entries; static bound 1,378) and the screen (pm_draw) at most 6283 (static bound about 6,606).",
+                "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses and on the sequencer's steps. The flood of 0.1.0 (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
+                "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood of 0.1.0; on the unit the soak (step 8) sent program changes with 0.1.1 installed.",
+                "maxLoad": "One instance: a ColdFire module installs once and serves every track. Worst frame 5408 cycles (bound 8192) of the 96505-cycle frame, counted on 0.1.0; in the emulator with 0.1.1, eight FLEX tracks and a trig on every step, the longest frame read 54.5 % of the 362.8 us frame with stock alone and 54.6 % with it.",
+                "inputConditions": "The count of 0.1.0: the DRUMS fixture pattern playing in the PATTERN mute layer, FUNC + T1 and T2 toggled 17 times and FUNC held 4 times to show the strip, under the MIDI flood; its frame hooks were watched in five 3 s windows, since the emulator keeps 2,000,000 instruction hits a session."
               },
               "report": "evidence/performance.json"
             }
@@ -26407,9 +26836,9 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 2568,
+                "words": 2692,
                 "wordBits": 8,
-                "bytes": 2568,
+                "bytes": 2692,
                 "scope": "shared"
               },
               {
@@ -26422,30 +26851,28 @@
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 8260,
+            "sharedBytes": 8384,
             "maxInstances": 1,
-            "totalBytes": 8260,
-            "conditions": "From the header of the USB package bd8bdfa3 (ABI 8). It has no DSP code. Its 5692 bytes of bss hold the table (256 patterns, one byte each) and its working state; it runs on the stack of the task that calls it and reuses no stock block. Outside the package: its own files patmute.work and patmute.strd in the project folder.",
+            "totalBytes": 8384,
+            "conditions": "From the header of the USB package f36e943a (ABI 8). It has no DSP code. Its 5692 bytes of bss hold the table (256 patterns, one byte each) and its working state; it runs on the stack of the task that calls it and reuses no stock block. Outside the package: its own files patmute.work and patmute.strd in the project folder.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-08",
+            "testedOn": "2026-12-29",
             "tester": "repeat98",
-            "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
-            "imageSha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517",
-            "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package bd8bdfa3 built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026, the fixed build bd8bdfa3): FUNC FUNC said PATTERN MUTE, FUNC held showed the P strip, FUNC + T2 filled cell 2 while stock's global mutes stayed T3 only, C01 showed an empty strip and C02 again cell 2, FUNC + T2 cleared it and FUNC FUNC said GLOBAL MUTE. The first build (aaf42343) fell to stock's global mute when installed into a running project; fixed, with a host check.",
+            "sourceRevision": "39a3bb9fa59c2e80c00b04a3e64ad04b402413f8",
+            "imageSha256": "f36e943a6fc0610a6c00e26fab2ba742a987c6fcfbf81febdf015ca6da52ed47",
+            "summary": "On an Octatrack MKII, 2026-12-29, npm run test:procedure ran on package f36e943a built from 39a3bb9f: Software checks, Beside every other module, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. By hand the same day, as RAM trials in two scratch projects: PROJECT > CHANGE to a new empty project showed no pattern mutes, CHANGE between two projects showed each one's own, SAVE PROJECT kept them and RELOAD PROJECT brought back the saved ones; 0.1.0 showed the last project's mute after the same CHANGE. The five screens were read from the LCD. At rest it adds 0.0 points of a frame with no pattern mutes in the project, and 0.4 points while the project has some.",
             "limitations": [
-              "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
-              "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
-              "Not observed: the muted track going silent (nobody listened), SAVE PROJECT, RELOAD PROJECT and a power cycle.",
+              "Not run on the unit beside other modules; the compatibility gate (npm run modules:compat) judged it beside every active module and the base.",
+              "Not run: the procedure's emulator rehearsal (step 5); the emulator comparison of 0.1.0 and 0.1.1 is in TESTING.md.",
+              "Not observed: the muted track going silent (nobody listened), a power cycle with it kept, and RELOAD PROJECT in a project saved without pattern mutes (host checks only).",
               "Not done: how it plays, by ear (the owner's step 12).",
-              "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
-              "Not done: it beside other modules installed on a unit.",
-              "Not applicable: it is not an effect; one copy serves every track.",
-              "Not done: a project save and reload, and a power cycle with it installed (the Keep and the power cycle are the owner's step 12)."
+              "Not done by hand: scenes and recording with it on the unit; the soak sent it MIDI.",
+              "Not applicable: it is not an effect; one copy serves every track."
             ],
             "report": "TESTING.md"
           }
@@ -26469,15 +26896,15 @@
             "page": "Message box (double-tap FUNC)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 90-second RAM trial of package f36e943a; the trial rolled back. A scratch project, patterns B02 and B01, playing. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/pattern-mute-strip.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC: a strip of eight cells shows this pattern's mutes. FUNC + T2 fills cell 2: track 2 is muted in C02.",
+          "caption": "Hold FUNC: a strip of eight cells shows this pattern's mutes. FUNC + T2 fills cell 2: track 2 is muted in B02.",
           "alt": "Octatrack pattern screen with FUNC held: a P strip of eight cells at the top right, cell 2 filled.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -26486,16 +26913,16 @@
             "page": "Pattern screen, FUNC held",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 90-second RAM trial of package f36e943a; the trial rolled back. A scratch project, patterns B02 and B01, playing. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/pattern-mute-other-pattern.png",
           "captureType": "hardware",
-          "caption": "On pattern C01 the strip is empty: the mute belongs to C02.",
-          "alt": "Octatrack pattern screen on C01 with FUNC held: the P strip, all eight cells empty.",
+          "caption": "On pattern B01 the strip is empty: the mute belongs to B02.",
+          "alt": "Octatrack pattern screen on B01 with FUNC held: the P strip, all eight cells empty.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -26503,16 +26930,16 @@
             "page": "Pattern screen, FUNC held",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 90-second RAM trial of package f36e943a; the trial rolled back. A scratch project, patterns B02 and B01, playing. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
           "path": "media/pattern-mute-back.png",
           "captureType": "hardware",
-          "caption": "Back on C02, cell 2 is filled again.",
-          "alt": "Octatrack pattern screen on C02 with FUNC held: the P strip with cell 2 filled.",
+          "caption": "Back on B02, cell 2 is filled again.",
+          "alt": "Octatrack pattern screen on B02 with FUNC held: the P strip with cell 2 filled.",
           "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -26520,9 +26947,9 @@
             "page": "Pattern screen, FUNC held",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 90-second RAM trial of package f36e943a; the trial rolled back. A scratch project, patterns B02 and B01, playing. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         },
         {
@@ -26537,9 +26964,9 @@
             "page": "Message box (double-tap FUNC)",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+            "moduleVersion": "0.1.1-experimental",
+            "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+            "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 90-second RAM trial of package f36e943a; the trial rolled back. A scratch project, patterns B02 and B01, playing. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
           }
         }
       ]
@@ -28559,6 +28986,335 @@
             "moduleVersion": "0.2.0-experimental",
             "imageSha256": "b4523eab6112c2205f7095c9ff7c5a01a97d489411c98744034f5a77a6575c40",
             "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 618011e0 of Modwerk base 0.8.12 (imageSha256 is that twin's MAIN image; nothing flashed). Threshold Slices ran alone as a timed RAM trial of package b6e297c6, built from 29262c6fd; the trial rolled back. Track 1, a Flex sample of 16.5 MB with no slices, its pattern playing, 27 December 2026. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "xfader-cut",
+      "key": "XFADER CUT",
+      "name": "Xfader Cut",
+      "version": "0.3.0-experimental",
+      "category": "scenes",
+      "access": {
+        "location": "Hold SCENE A or B, then LEVEL, or encoder F on the AMP page",
+        "steps": [
+          "Hold SCENE A and turn LEVEL, or encoder F on the AMP page, up to MAX and four clicks more: MAX*.",
+          "Hold SCENE B and turn the same control down to MIN and four clicks more: MIN*.",
+          "Turn one click back for plain MIN or MAX."
+        ],
+        "screenshots": [
+          "media/xvol-min.png",
+          "media/xvol-min-star.png",
+          "media/xvol-max-star.png",
+          "media/xvol-both-ends.png",
+          "media/xlv-min-star.png"
+        ]
+      },
+      "author": {
+        "github": "jonathanwardle1992-beep",
+        "credits": [
+          "jonathanwardle1992-beep: idea, code, tests and documentation."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "Xfader Cut",
+        "family": "Scenes",
+        "summary": "Adds MIN* and MAX* to the scenes' track level (XLV) and amp volume (XVOL): the crossfader cuts a track at its end instead of fading it.",
+        "overview": "On stock, a scene volume set to MAX in one scene and MIN in the other fades the track over the whole crossfader. Turn past MIN or MAX to MIN* or MAX* and there is no fade: the track plays at full level until the fader reaches the end that silences it. XVOL cuts before the track's effects, XLV after them.",
+        "highlights": [
+          "MAX* on A and MIN* on B: silent at the B end, full level everywhere else.",
+          "Hold a scene and the volume's box draws where the track cuts: at A, at B or at both ends.",
+          "PRE or POST: cut the amp volume before the effects, or the track level after them.",
+          "Set per scene and per track, stored in the Part's own scene locks: nothing new in the project."
+        ],
+        "usage": [
+          "Hold SCENE A, turn LEVEL (or encoder F on the AMP page) up to MAX and four clicks more: MAX*.",
+          "Hold SCENE B, turn the same control down to MIN and four clicks more: MIN*. The box now draws the cut, A on the left and B on the right.",
+          "Move the crossfader: the track cuts at the B end and is back as soon as the fader leaves it."
+        ]
+      },
+      "controls": [],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Audio tracks",
+        "conflicts": [],
+        "uiClaims": [
+          "key:SCENEA+LEVEL",
+          "key:SCENEB+LEVEL",
+          "key:SCENEA+F@AMP",
+          "key:SCENEB+F@AMP"
+        ],
+        "limitations": [
+          "USB only: it needs the Modwerk base, so there is no card-image build.",
+          "The inputs AB and CD keep stock's MIN and MAX.",
+          "The picture of the cut shows the scenes as set: a muted scene's cut is still drawn.",
+          "Without the module, MIN* and MAX* fade like MIN and MAX, but MIN* is then very quiet, not silent.",
+          "The CUE output and a recorder set to the track take the sound before XLV, as on stock: only an XVOL star cuts there."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-31",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "1,900 bytes of code and data",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package 8c13de50 (ABI 8): 1,848 bytes of code, 52 of data, no bss. No DSP code, no battery RAM, nothing new in the project file.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "CPU load",
+          "display": "0 at rest, 2.0 points of the frame with stars on all eight tracks",
+          "value": null,
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "Measured on an MKII: 0 points of the frame interrupt with no star in the bank, 2.0 with PRE and POST stars on all eight tracks. In the emulator the dearest frame took 531 instructions (static bound 677, 11 % of a frame at 16 cycles each).",
+          "source": "evidence/cpu-price-stars.json"
+        },
+        "impact": {
+          "conditions": "One module for all eight tracks. The unit's readings are in evidence/cpu-price.json (no star) and evidence/cpu-price-stars.json (a star on every track in scenes A and B).",
+          "cpu": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt read 42.6 % without the module and 44.6 % with PRE and POST stars on all eight tracks, the CPU meter 67.6 % and 68.6 %. With no star in the bank it adds 0.0.",
+            "source": "evidence/cpu-price-stars.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP code: the package carries no DSP words.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "1,900 bytes of code and data, at most 48 bytes of stack in the audio frame and 64 while a box is drawn; nothing new in the project file.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-31",
+          "conditions": "B01, Part 1, stopped; base development twin 9c07f49a of base 0.8.13 (main 1addb0f05), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 22.2 % before, 22.2 % installed and used nowhere; CPU meter 36 % before, 35.7 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "0.3.0 on its owner's MKII (development twin 9c07f49a of base 0.8.13, from RAM), 31 December 2026: the test procedure passed, two two-minute soaks with a star on all eight tracks passed, with 4,701 readings of the levels as set in the second, and the cost with stars is 0.2.3's. The picture was seen on the unit by its owner. In ot_emu: 147 checks of the gestures, the cut, scenes, Parts and saving pass; worst frame 531 instructions (bound 677).",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "6e9695af8acdcf03790db282f1c5472fc8a76c6b",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Play two tracks, the first with a delay on it.",
+                "Select the first track, open the AMP page, hold SCENE B and turn encoder F down to MIN, then four clicks more: MIN*.",
+                "Select the second track, hold SCENE A and set encoder F to MIN* the same way.",
+                "Move the crossfader end to end: the two tracks swap at the ends, both play in between, and the delay rings out after its track is cut.",
+                "Set the same on LEVEL instead, and the delay is cut with the track.",
+                "To go back, turn one click up: MIN fades again as on stock."
+              ]
+            },
+            "screenshots": [
+              "media/xvol-min.png",
+              "media/xvol-min-star.png",
+              "media/xvol-max-star.png",
+              "media/xvol-both-ends.png",
+              "media/xlv-min-star.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.3.0-experimental",
+          "sourceSha256": "9be89a004edf71038bf2b9d11b6a87ace73b581746c0b8374bdc56330805f00f",
+          "imageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 10832,
+              "maxConfiguration": 10832,
+              "maxInstances": 1,
+              "budget": 96505,
+              "unit": "cycles/event",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "Its only values are the locks: none, MIN, MAX, MIN* and MAX* on XLV (10 slots) and XVOL (8 tracks). All 25 pairs were run on every slot in ot_emu, with either, both and neither scene muted: dearest 531 instructions a frame (MAX* on A, MAX on B, fader at the A end). The bound, 677, is the longest path through the assembled code with its loops at their fixed counts, priced at 16 cycles an instruction.",
+                "parameterModulation": "It reads only the scenes' stored locks, which no LFO or parameter lock writes; what moves is the crossfader. All 256 raw positions were run both ways with the dearest pair, and in the flood it moved every 5 ms between both ends and the middle.",
+                "modeSwitching": "It has no modes. It goes in and out of the frame when a star comes or goes: the check for that runs in the UI tick, at most 703 instructions. The flood held STOP and PLAY, Part 2, Part 1 and both scenes muted; on the unit each soak ran 238 pattern changes with stars set.",
+                "maxLoad": "One instance serves all eight tracks, and the loops always run over every slot, so eight tracks with a star on each side is the maximum. Under a flood of 1,000 MIDI messages a second and a 250 BPM clock, with a trig on every step of eight tracks, and the picture drawn twice, the longest frame was 50.8 % of a frame, 50.0 % without the module. On the unit, stars on all eight tracks: longest frame 95.0 %, 93.0 % without.",
+                "inputConditions": "Audio does not reach it: it writes levels, 18 at most, once a frame. MIDI does not either, other than through stock's crossfader and scene values."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 1900,
+                "wordBits": 8,
+                "bytes": 1900,
+                "scope": "shared"
+              },
+              {
+                "name": "Stack in the audio frame while it runs",
+                "space": "cpu-ram",
+                "words": 48,
+                "wordBits": 8,
+                "bytes": 48,
+                "scope": "shared"
+              },
+              {
+                "name": "Stack in the UI task while a box is drawn",
+                "space": "cpu-ram",
+                "words": 64,
+                "wordBits": 8,
+                "bytes": 64,
+                "scope": "shared"
+              },
+              {
+                "name": "Stock code replaced by jumps at nine sites, put back on removal",
+                "space": "cpu-flash",
+                "words": 82,
+                "wordBits": 8,
+                "bytes": 82,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 2094,
+            "maxInstances": 1,
+            "totalBytes": 2094,
+            "conditions": "From the header of the USB package 8c13de50 (ABI 8): 1,848 bytes of code, 52 of data, no bss. The stack is counted in unit.s: in the audio frame 44 saved in xc_join and one return address; for the XLV box 28 saved, 24 of arguments and three return addresses, without what stock's own drawing routines use. The nine guarded sites are listed in manifest.py. No DSP memory and no saved data of its own: a star is a value in the Part's own scene lock.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-31",
+            "tester": "jonathanwardle1992-beep",
+            "sourceRevision": "6e9695af8acdcf03790db282f1c5472fc8a76c6b",
+            "imageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
+            "summary": "Its owner's MKII, OS 1.40C, development twin 9c07f49a of base 0.8.13 loaded into RAM, package 8c13de50 as timed tests, 31 December 2026. The test procedure passed (314 s; 2,400 soak operations with 258 pattern changes; no crash, stall or skipped track). Two soaks also passed with a star on all eight tracks; in the second, 4,701 readings of the track levels with the fader standing still were all as set. Its owner had seen the picture and the cut on the unit with this package on 30 December. The code of the audio frame is 0.2.3's; by ear on 0.2.3: a PRE and a POST track each cut at their own end only, and two Parts that both cut. On 0.2.2, which stores the same values: a project with stars saved, power cycled and opened without the module on the released base.",
+            "limitations": [
+              "Not run on a released base: it takes no development requests, so everything ran on that base's development twin, from RAM.",
+              "The procedure's own bank held no star, so the module rested through it; the soaks and the price with stars were separate runs.",
+              "Not on the unit: Part Save with stars and scene clear. Part and project save and reload were checked in the emulator.",
+              "The emulator rehearsal inside the procedure was left out; the emulator checks were run on their own.",
+              "Not by ear: the CUE output and a recording played back.",
+              "Not beside other modules on the unit; module:doctor's compatibility check covers the listed ones.",
+              "The cost with stars under parameter locks and LFOs was measured on 0.2.3 only, whose code in the audio frame is the same.",
+              "Not tried on a MKI."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original module by jonathanwardle1992-beep, MIT. No firmware, extracted stock code or built images are included."
+      },
+      "media": [
+        {
+          "path": "media/xvol-min.png",
+          "captureType": "emulator",
+          "caption": "On the AMP page, hold SCENE B and turn encoder F down to MIN. So far this is stock: the crossfader fades.",
+          "alt": "AMP page with SCENE B held: XVOL's box reads MIN, its knob tilted to the left.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE B held, encoder F",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xvol-min-star.png",
+          "captureType": "emulator",
+          "caption": "Four clicks further down is MIN*. The box now draws the cut: full level, then silent at the B end on the right.",
+          "alt": "AMP page with SCENE B held: XVOL's box reads MIN with a star, under a line that is high from the left and drops at the right end.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE B held, encoder F",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xvol-max-star.png",
+          "captureType": "emulator",
+          "caption": "Hold SCENE A and turn up past MAX the same way for MAX*. Both scenes show the same picture.",
+          "alt": "AMP page with SCENE A held: XVOL's box reads MAX with a star, under the same line, dropping at the right end.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE A held, encoder F",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xvol-both-ends.png",
+          "captureType": "emulator",
+          "caption": "MIN* on both sides: silent at both ends of the crossfader, full level in between.",
+          "alt": "AMP page with SCENE A held: XVOL's box reads MIN with a star, under a line that is low at both ends and high in between.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE A held, encoder F",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xlv-min-star.png",
+          "captureType": "emulator",
+          "caption": "Turn LEVEL instead of encoder F to cut after the effects: delay and reverb tails stop with the track.",
+          "alt": "Track 2 with SCENE B held: the XLV box reads MIN across the top, a star under it and the line below, dropping at the right end.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE B held, LEVEL",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
           }
         }
       ]

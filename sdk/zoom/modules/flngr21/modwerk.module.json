@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "flngr21",
   "name": "FLNGR-21",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "machine": "zoom-ms-70cdr",
   "category": "effects",
   "exclusive": false,
@@ -19,19 +19,19 @@
   ],
   "source": {
     "repository": "https://github.com/repeat98/ZoomMultistompZDL",
-    "revision": "e79ed1507ed71b80411489712760c5afe09d0d03",
+    "revision": "515e6dd19840acfcc531194b32309583c5abb3f1",
     "path": "src/custom/flngr21"
   },
   "presentation": {
     "label": "FLNGR-21",
     "family": "Flanger",
     "summary": "A light BBD flanger and double tracker voiced after the Dynacord TAM-21, with sweeps that follow the tapped tempo.",
-    "overview": "FLNGR-21 is a stereo BBD flanger and double tracker, voiced after the Dynacord TAM-21. Two flangers and two double trackers are joined by JET, where the two delay lines move against each other. It costs less than a third of the DSP of the pedal's TapeEcho3.",
+    "overview": "FLNGR-21 is a stereo BBD flanger and double tracker, voiced after the Dynacord TAM-21. Two flangers and two double trackers are joined by JET, where the two delay lines move against each other.",
     "highlights": [
       "Two flangers, two double trackers and JET",
       "Sweeps in Hz or in fifteen note values that follow the tapped tempo",
       "Long or short delay line, added or subtracted",
-      "2.2 % average DSP load at the defaults"
+      "29 DSP units per slot"
     ],
     "usage": [
       "Add FLNGR-21 to a patch from the Delay group and play a chord: it sweeps slowly.",
@@ -149,14 +149,14 @@
       "gid": 8,
       "fxid": 444
     },
-    "effectVersion": "1.00",
-    "dspCost": 30,
+    "effectVersion": "1.02",
+    "dspCost": 29,
     "binary": {
-      "sha256": "5cc11fc3f1d595e2d96d8582a0e2416ffc57a980612c260ab0eda2ca596f5a21",
+      "sha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
       "bytes": 14420,
       "release": {
         "repository": "https://github.com/repeat98/ZoomMultistompZDL",
-        "tag": "flngr21-1.00",
+        "tag": "flngr21-1.02",
         "asset": "FLNGR21.ZDL"
       }
     },
@@ -174,36 +174,35 @@
     "memoryBytes": 14420,
     "fastBytes": null,
     "load": {
-      "display": "DSP 30 of 225 per patch",
+      "display": "DSP 29 of 225 per patch",
       "method": "static",
-      "conditions": "The cost FLNGR-21 declares, ten times its measured load rounded up: 2.2 % on average at the defaults, 2.8 % at worst on an MS-70CDR with MIDISTOMP 2.0.5, measured on this file."
+      "conditions": "MIDISTOMP 2 allows 300 units. On an MS-70CDR with MIDISTOMP 2.0.5, FLNGR-21 averaged 4.11% CPU in slot 4 of SweepFlt → Ferric → Gloaming → FLNGR-21. Order and settings affect the load."
     }
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "1.0.0",
-    "sourceSha256": "5cc11fc3f1d595e2d96d8582a0e2416ffc57a980612c260ab0eda2ca596f5a21",
+    "moduleVersion": "1.2.0",
+    "sourceSha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Zoom MS-70CDR",
       "release": "2.10+MIDISTOMP 2.0.5",
-      "testedOn": "2026-12-28",
+      "testedOn": "2026-12-29",
       "tester": "Jannik Aßfalg",
       "durationMinutes": null,
-      "summary": "The release file was installed over USB, read back identical and loaded after a power cycle. DSP load, tone and the sweep on MIDI clock were measured on the pedal.",
+      "summary": "The USB readback matched the release. The 260-unit chain ran at 63.37% total CPU with no new late blocks during the check. The author played the effect and reported that saved patches survived a power cycle.",
       "limitations": [
-        "MIDISTOMP 2.0.5 on Zoom's 2.10, not Zoom's 2.10 alone.",
-        "The tempo was tested on MIDI clock; tapping it with the footswitch is not tested on this effect.",
-        "A saved patch after a power cycle is not tested."
+        "Tested with MIDISTOMP 2.0.5. Unmodified Zoom 2.10 was not tested.",
+        "The timing check covers one short interval at the stated settings. Other combinations can still overload the processor."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The release file was installed over USB, read back identical and loaded after a power cycle. DSP load, tone and the sweep on MIDI clock were measured on the pedal. The file has no code from Zoom's effects and passes Ziddle's loader check.",
+    "summary": "The compiled audio matched 1.00 in all tested settings. On the MS-70CDR, the USB readback matched and the edit buffer and 50 saved patches were restored byte for byte. The author confirmed playing 1.02 and checking saved patches after a restart.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -237,7 +236,7 @@
     {
       "path": "media/flngr21-screen.png",
       "kind": "screenshot",
-      "caption": "FLNGR-21's screen",
+      "caption": "Raise DEPTH to make the sweep wider.",
       "alt": "Pedal screen of FLNGR-21: its name beside a comb of notches, and the RATE, DEPTH and F.B dials",
       "credit": "Jannik Aßfalg",
       "license": "MIT",
@@ -245,8 +244,8 @@
       "capture": {
         "type": "emulator",
         "release": "2.10",
-        "moduleVersion": "1.0.0",
-        "imageSha256": "5cc11fc3f1d595e2d96d8582a0e2416ffc57a980612c260ab0eda2ca596f5a21",
+        "moduleVersion": "1.2.0",
+        "imageSha256": "38365a67d271a5db1069b11647268c7e9c6a00586e58b6b761f308bd08c04c97",
         "setup": "zoom-ms-emulator running MIDISTOMP 2.0.5 with this file and FLNGR-21 alone in the patch at its defaults, page 1."
       }
     }

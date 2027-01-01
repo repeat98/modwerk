@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "module": "xfader-cut",
+  "version": "0.3.0-experimental",
+  "sourceSha256": "2f7c21c79985b169d9a77e07e92bbef0ac9b59ef0823a142ae3c0e02001d3e29",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 10832,
+    "measured": 8496,
+    "budget": 96505,
+    "method": "One event is one audio frame's module work: the jump at 0x4000cf40, xc_join and what it calls, stock's two instructions it replays included. Static: the longest path through the assembled unit.s, counted mechanically (every branch the dearer way, loops at their fixed counts: 10 XLV slots, 8 XVOL slots, 8 passes in xc_star_now), 676 instructions plus the jump, 677. It adds paths that exclude each other, so it is an upper bound. Measured in ot_emu on development twin 9c07f49a with package 8c13de50, as the instruction count between 0x4000cf40 and 0x4000cf4a: 16,835 frames over all 25 pairs of XLV and XVOL lock values (none, MIN, MAX, MIN*, MAX*) on every slot, scenes A and B muted or not, 8 fader positions, then all 256 raw fader positions both ways with the dearest pair. Dearest 531 (MAX* on A and MAX on B on every slot, fader at the A end); no other interrupt fell inside. Traced instruction by instruction on 0.2.3 with stars everywhere: 347 at the A end, 248 in the middle, 345 at the B end. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. With no star the module is out of the frame. The assembled code of the frame, of ev_in_use and of the gestures is the one of 0.2.3, instruction for instruction, so the static count is unchanged. Outside the frame: ev_in_use in the UI tick at most 703 instructions, one encoder click at most 55 (static), one drawing of the box while a scene is held at most 1,099 (measured in ot_emu)."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 181.4,
+    "moduleLongestUs": 184.3,
+    "stockIdlePercent": 56.32,
+    "moduleIdlePercent": 55.71,
+    "method": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 9c07f49a of base 0.8.13 (main 1addb0f05), 31 December 2026, package 8c13de50 installed as a timed test over the emulated USB link. Eight tracks with a trig on every step, transport playing, a star in every XLV and XVOL lock of all 64 scenes of the bank (MIN* and MAX* in turn). The same 15 s on a run without the module and one with it: one three-byte message every emulated ms (note on, note off, CC in turn on channels 1-8), a clock byte every 10 ms (250 BPM), the crossfader moved every 5 ms between both ends and the middle, a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s, Part 1 chosen at 10 s and playing from about 11.2 s, scene A then both scenes muted from 12 to 13 s, SCENE B held on the AMP page from 8.5 to 9.8 s and from 10.5 to 11.8 s so that the picture is drawn. Longest frame interrupt: the base's guard read after the flood (50.0 % of the frame without the module, 50.8 % with it; mean 27.2 % and 27.6 %). Idle: 100 x (1 - executed instructions / (3,990 x samples)) over the flood."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 15,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 9c07f49a of base 0.8.13 (main 1addb0f05), 31 December 2026, package 8c13de50 installed as a timed test over the emulated USB link. Eight tracks with a trig on every step, transport playing, a star in every XLV and XVOL lock of all 64 scenes of the bank (MIN* and MAX* in turn). The same 15 s on a run without the module and one with it: one three-byte message every emulated ms (note on, note off, CC in turn on channels 1-8), a clock byte every 10 ms (250 BPM), the crossfader moved every 5 ms between both ends and the middle, a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s, Part 1 chosen at 10 s and playing from about 11.2 s, scene A then both scenes muted from 12 to 13 s, SCENE B held on the AMP page from 8.5 to 9.8 s and from 10.5 to 11.8 s so that the picture is drawn. Sent 5,001 note on, 5,001 note off, 5,000 CC and 1,500 clock bytes; PC watches on stock's MIDI handlers counted the same four numbers with the module (one CC more without it). Every note on has its note off. No hang: 47,907 frames in the flood, none skipped, no stall recorded. The module has no MIDI path of its own."
+  }
+}
