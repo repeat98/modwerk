@@ -30,7 +30,7 @@ const UNCONFIRMED = 'The live modules differ from the saved list. Finish the syn
 
 const RECONNECT = { tone: 'error', text: 'Reconnect to check which modules are running.' } as const
 const MISSED_READ = { tone: 'error', text: 'Reconnect reply unconfirmed. Try again to check which modules are running.' } as const
-type Dt2Change = { before: Dt2SetModule[]; after: Dt2SetModule[]; base: Dt2Identity }
+type Dt2Change = { before: Dt2SetModule[]; after: Dt2SetModule[]; base: Dt2Identity; trial: boolean }
 
 // Keep the MIDI line through the save and the final inventory read. Ordinary reads
 // take a short turn so two visible tabs cannot overwrite each other's pending request.
@@ -157,7 +157,7 @@ export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModul
     const raw = await call(IDENT), read = raw && parseDt2Ident(raw)
     if (!read?.stored || read.set?.crc !== base.set?.crc || read.set?.bytes !== base.set?.bytes ||
         dt2Build(read) !== dt2Build(base)) throw new Error('Lost contact with the Digitakt II during verification. Reconnect and check the installed modules.')
-    const { result, modules } = read.stored
+    const { result, modules, generation } = read.stored
     if (read.fx?.machines) {
       machine = true
       if (read.fx.failed) throw new Error(dt2RestoreMessage(read))
@@ -167,7 +167,8 @@ export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModul
     if (read.fx?.failed) throw new Error('The sound chip could not restore the effects. Check the installed modules.')
     if (!read.fx?.pending && result !== 'waiting' && result !== 'not saved') {
       if (dt2RestoreState(read)) throw new Error(dt2RestoreMessage(read))
-      if ((save && result !== 'saved') || modules !== expected.length || !dt2Matches(await dt2Set(call), expected))
+      if ((save ? result !== 'saved' : generation !== base.stored?.generation) ||
+          modules !== expected.length || !dt2Matches(await dt2Set(call, save ? undefined : generation), expected))
         throw new Error('The modules on your Digitakt II don’t match the expected set. Check the installed list before syncing again.')
       return
     }
@@ -438,7 +439,7 @@ export class Dt2Link {
   /** Identity and load every poll, between syncs only.
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
-  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; restored?: boolean; recovery?: Dt2Change }) {
+  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; restoredGeneration?: number; recovery?: Dt2Change }) {
     // A missed reply can leave both MIDI ports connected. Verify even the first read.
     if (result?.recovery) this.interrupted = result.recovery
     // Only the sync itself may refresh the inventory before returning to ready.
@@ -480,7 +481,8 @@ export class Dt2Link {
             this.setRead?.key === key && now - this.setRead.at < SET_MS)
           return { identity, set: last.set, modules: last.modules, load, notice: undefined }
         const supportsSet = atLeast(versionOf(identity), FIRST_SYNCING)
-        const set = supportsSet ? await dt2Set(call, recovery ? identity.stored?.generation : undefined) : null
+        const verifyRestore = result?.restoredGeneration !== undefined
+        const set = supportsSet ? await dt2Set(call, recovery || verifyRestore ? identity.stored?.generation : undefined) : null
         if (recovery && !set) return null
         if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
         const modules = await optional(() => dt2Modules(call, set))
@@ -494,8 +496,10 @@ export class Dt2Link {
         if (notice?.tone === 'success' && (!set || dt2RestoreState(identity) || unconfirmed(identity, set) ||
             (result?.expected && (previous?.crc !== identity.set?.crc || previous?.bytes !== identity.set?.bytes ||
               !dt2Matches(set, result.expected))) ||
-            (!result?.restored && identity.stored?.result !== 'saved')))
-          notice = { tone: 'error', text: 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
+            (verifyRestore ? identity.stored?.generation !== result?.restoredGeneration : identity.stored?.result !== 'saved')))
+          notice = { tone: 'error', text: verifyRestore
+            ? 'Couldn’t confirm Undo. Check the installed set on your Digitakt II.'
+            : 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
         if (result && !result.skipDisplay && this.displayOpen && identity.syncDisplay && this.state.syncItem) {
           const saved = notice?.tone === 'success'
           // A lost display acknowledgement cannot reverse or invalidate a confirmed save.
@@ -549,10 +553,11 @@ export class Dt2Link {
           recovery.base.set.bytes === read.identity.set?.bytes && recovery.base.baseVersion === read.identity.baseVersion
         const live = read.set.filter(module => module.live)
         const proposed = recovery.after.filter(module => module.live)
-        if (sameBase && !transient && dt2Matches(read.set, recovery.before)) {
+        const sameGeneration = read.identity.stored?.generation === recovery.base.stored?.generation
+        if (sameBase && (!recovery.trial || sameGeneration) && !transient && dt2Matches(read.set, recovery.before)) {
           dt2Recovery = 'restored'
           notice = result?.notice ?? { tone: 'error', text: 'Previous set restored.' }
-        } else if (sameBase && read.identity.stored?.generation === recovery.base.stored?.generation &&
+        } else if (sameBase && sameGeneration &&
             (dt2Matches(read.set, recovery.after) || (transient && live.length === proposed.length &&
               live.every(module => proposed.some(candidate => candidate.id === module.id))))) {
           dt2Recovery = 'unsaved'
@@ -653,11 +658,13 @@ export class Dt2Link {
               dt2Build(read) !== identity.dt2Build) throw new Error('The connected base changed. Read the unit again before syncing.')
           const restore = dt2RestoreState(read)
           if (restore === 'incomplete') throw new Error(dt2RestoreMessage(read))
-          const installed = await dt2Set(call)
+          if (trial && (read.stored?.generation !== base.stored?.generation || read.counts.ticks < base.counts.ticks))
+            throw new Error('The Digitakt II changed. Check the installed set before trying a module.')
+          const installed = await dt2Set(call, trial ? read.stored?.generation : undefined)
           if (restore || unconfirmed(read, installed) || !dt2Matches(installed, previous))
             throw new Error('The installed modules changed or are still loading. Check the list and try again.')
           // The previous package may have advanced the +Drive generation within this sync.
-          this.pending = { before: previous, after: afterChange(previous, change), base: read }
+          this.pending = { before: previous, after: afterChange(previous, change), base: read, trial }
           abort.signal.throwIfAborted()
           // The FX release shares its display across saves. Check ownership before opening it.
           const source = (trial || read.release && read.fx && read.syncDisplay) && read.set ? await idleUpload(call, read.set.crc) : call
@@ -743,7 +750,7 @@ export class Dt2Link {
     try {
       await this.completeChange(false, sound, machines)
       const expected = await this.verifyChange(false)
-      await this.read({ expected, restored: true, notice: { tone: 'success', text: 'Previous set restored.' } })
+      await this.read({ expected, restoredGeneration: recovery?.base.stored?.generation, notice: { tone: 'success', text: 'Previous set restored.' } })
     } catch (error) {
       if (error instanceof UploadDeviceError && error.status.command === 'enter' && error.status.result === 'unsafe' && error.status.phase === 'trial') {
         this.set({ ...active, notice: { tone: 'error', text: 'Stop playback, then try again.' } })

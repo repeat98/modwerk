@@ -27,7 +27,7 @@ import { OctatrackSidebarStatus } from './OctatrackStatus'
 import { LoadChart, Meter } from './OctatrackLoad'
 import { DT2_DSP_BLOCK_CYCLES, type McLoad } from '../engine/elektron/mc-link'
 import { LoadWidget } from './LoadWidget'
-import { DT2_SYNC } from './sync-machine'
+import { DT2_SYNC, dt2AdditionTrialTarget } from './sync-machine'
 import './octatrack-load.css'
 
 export type Dt2HubView = 'status' | 'setup' | 'set'
@@ -97,7 +97,7 @@ function localStepProblem(unit: Dt2Link, { status, identity }: ReturnType<Dt2Lin
  */
 export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSelect, onSync, onInstall, onNew, onImport, onSetAction }: {
   view: Dt2HubView; link: Dt2Link | null; sets: Configuration[]; selectedId?: string; header: ReactNode; grid: ReactNode
-  onSelect: (id: string) => void; onSync: (id?: string) => void; onInstall: () => void
+  onSelect: (id: string) => void; onSync: (id?: string, trialOnly?: boolean) => void; onInstall: () => void
   onNew: () => void; onImport?: () => void; onSetAction: (id: string, action: SetAction) => void
 }) {
   const paused = useHiatus()
@@ -166,6 +166,8 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
     : cycles == null ? 'Waiting for the sound chip.' : kilocycles(cycles) + ' of ' + kilocycles(DT2_DSP_BLOCK_CYCLES) + ' cycles ' + what
   const offCell = <p className="hub-empty">{status === 'stock' ? 'It runs Elektron’s OS. Install the base to sync modules.' : 'Connect your Digitakt II to read it.'}</p>
   const review = canSync && inventory && selected ? DT2_SYNC.review(selected, inventory, identity) : undefined
+  const trialTarget = selected && kept && review?.problem && !needsBase && !unconfirmed && !unsaved
+    ? dt2AdditionTrialTarget(selected, kept, identity) : undefined
 
   return <HubShell device={DEVICES_BY_ID['digitakt-ii']} model="Digitakt II" header={header} led={led} line={line} hint={hint} action={action}
     facts={(connected || syncing) && <div><dt>Base</dt><dd>{version}</dd></div>}
@@ -244,7 +246,10 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
             : review.problem ? <span role="alert">{review.problem.message}</span>
             : review.needsSync ? [review.changes?.add.length && 'Adds ' + review.changes.add.length, review.changes?.remove.length && 'Removes ' + review.changes.remove.length, review.updates?.length && 'Updates ' + review.updates.length].filter(Boolean).join(' · ')
             : selected.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Digitakt II</span> : 'Nothing to sync.')}
-          action={paused ? null : localProblem ? <a className="button button-quiet" href="#digitakt-ii/setup">Setup</a> : <button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>} />
+          action={paused ? null : localProblem ? <a className="button button-quiet" href="#digitakt-ii/setup">Setup</a> : <>
+            {trialTarget && <button type="button" className="button button-quiet" onClick={() => onSync(selected.id, true)}>Try a module</button>}
+            <button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>
+          </>} />
         {grid}
       </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>,
     }} />
@@ -261,12 +266,15 @@ export function Dt2SetGrid({ set, link, onToggle }: { set: Configuration; link: 
 }
 
 /** The Octatrack's sync dialog for a Digitakt II set: what the unit keeps, and the site's packages for the rest. */
-export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }: { link: Dt2Link; set?: Configuration; onClose: () => void; onEdit: () => void; onInstallBase: () => void; onReport?: () => void }) {
+export function Dt2Sync({ link, set, trialOnly = false, onClose, onEdit, onInstallBase, onReport }: { link: Dt2Link; set?: Configuration; trialOnly?: boolean; onClose: () => void; onEdit: () => void; onInstallBase: () => void; onReport?: () => void }) {
   const { identity } = useOctatrackLink(link)
   const kept = link.kept(), inventory = kept && dt2Inventory(kept, identity?.dt2Build)
   const target = set ? { name: set.name, moduleIds: set.moduleIds } : dt2InstalledTarget(inventory ?? dt2Inventory([]))
-  return <LoadDialog link={link} machine={DT2_SYNC} trialLink={link} prepareTrial={prepareDt2Trial} set={target} installedOnly={!set} inventory={inventory}
-    prepareUpdate={(target, signal) => prepareDt2Set(target, inventory ?? dt2Inventory([]), undefined, signal)} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
+  const trialTarget = trialOnly && kept && dt2AdditionTrialTarget(target, kept, identity)
+  return <LoadDialog link={link} machine={DT2_SYNC} trialLink={link} prepareTrial={!trialOnly || trialTarget ? prepareDt2Trial : undefined}
+    set={trialTarget || target} trialOnly={trialOnly} installedOnly={!set} inventory={inventory}
+    prepareUpdate={trialOnly ? undefined : (target, signal) => prepareDt2Set(target, inventory ?? dt2Inventory([]), undefined, signal)}
+    onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
 }
 
 /** The Digitakt II in the sidebar, as the Octatrack's card (the same InstrumentItem and OctatrackSidebarStatus): the

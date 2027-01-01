@@ -20,19 +20,19 @@ export function trialPackage(id: string): SetChange {
   return { module: id, data }
 }
 
-export function simulatedDt2Trial(drop?: 'before' | 'after') {
+export function simulatedDt2Trial(drop?: 'before' | 'after', savedGeneration = 1) {
   const unit = controller(0), name = 'Digitakt II'
   const access = Object.assign(new EventTarget(), { inputs: new Map<string, MidiIn>(), outputs: new Map<string, MidiOut>() })
-  const uploads: number[] = [], kept = new Map<number, string>()
+  const uploads: number[] = [], kept = new Map<number, string>(), off = new Set<number>()
   const version = DT2_BASE_VERSION.split('.').reduce((n, digit) => n * 256 + Number(digit), 0)
-  let module = 0, ticks = 100, generation = 1, missIdent = false
+  let module = 0, ticks = 100, generation = savedGeneration, missIdent = false
 
   function attach(firstIdentMissing = false, firstSetStale = false) {
     missIdent = firstIdentMissing
     const input: MidiIn = { id: 'in', name, onmidimessage: null }
     const output: MidiOut = { id: 'out', name, async send(data) {
       const cmd = data[7]
-      const active = new Map(kept), trial = ['pending', 'trial'].includes(unit.state.phase)
+      const active = new Map([...kept].filter(([id]) => !off.has(id))), trial = ['pending', 'trial'].includes(unit.state.phase)
       if (trial && module) active.set(module, unit.state.digest)
       const stored = (generation << 16) | (kept.size << 8) | (kept.size ? 6 : 1)
       let body: number[] | undefined
@@ -49,15 +49,16 @@ export function simulatedDt2Trial(drop?: 'before' | 'after') {
       }
       if (cmd === 0x35) {
         const first = get32(Uint8Array.from(data), 8)
-        const rows = [...active].slice(first, first + 3)
+        const listed = trial ? active : kept
+        const rows = [...listed].slice(first, first + 3)
         const bytes = new Uint8Array(8 + rows.length * 24), view = new DataView(bytes.buffer)
-        view.setUint32(0, active.size)
+        view.setUint32(0, listed.size)
         view.setUint32(4, firstSetStale ? stored - 0x10000 : stored)
         firstSetStale = false
         rows.forEach(([id, digest], i) => {
           const offset = 8 + i * 24
           view.setUint32(offset, id)
-          bytes.set([1, 1], offset + 4)
+          if (!off.has(id) || trial) bytes.set([1, 1], offset + 4)
           if (!trial) bytes.set(digestBytes(digest).subarray(0, 16), offset + 8)
         })
         body = pack7(bytes)
@@ -74,6 +75,7 @@ export function simulatedDt2Trial(drop?: 'before' | 'after') {
         }
         if (action === UploadCommand.accept) {
           kept.set(module, unit.state.digest)
+          off.delete(module)
           generation++
           unit.state.phase = 'ready'
         }
@@ -95,7 +97,12 @@ export function simulatedDt2Trial(drop?: 'before' | 'after') {
   function expire() { unit.state.phase = 'normal' }
   attach()
   const link = new Dt2Link(async () => access, async () => false, () => {})
-  return { link, uploads, attach, detach, expire, saved: kept, seed(change: SetChange) {
+  return { link, uploads, attach, detach, expire, saved: kept, seedSaved(id: string, digest: string, enabled = true) {
+    const code = parseInt(id, 16)
+    kept.set(code, digest)
+    if (enabled) off.delete(code)
+    else off.add(code)
+  }, seed(change: SetChange) {
     kept.set(new DataView(change.data.buffer).getUint32(28), sha(change.data))
   } }
 }

@@ -8,7 +8,8 @@ import type { Inventory, InventoryChanges, InventoryTarget } from '../config/inv
 import { USB_AUDIO_MODULE } from '../config/usb-audio'
 import type { VendorIdentity } from '../engine/elekloader/upload-usb'
 import { baseOutdated, moduleSetReview, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
-import { DT2_PACKAGES, dt2Review } from '../engine/elektron/dt2-module-set'
+import { DT2_PACKAGES, dt2Inventory, dt2ModuleId, dt2Review } from '../engine/elektron/dt2-module-set'
+import type { Dt2SetModule } from '../engine/elektron/dt2-link'
 import { dt2Preview } from '../engine/elektron/dt2-preview'
 import { dt2BaseOutdated, dt2CanSyncFx, dt2CanSyncMachines } from '../engine/elektron/dt2-base'
 
@@ -75,4 +76,20 @@ export const DT2_SYNC: SyncMachine = {
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
   syncNote: 'Stop playback on the Digitakt II before you sync. Each change is saved to the +Drive.',
   setHref: '#digitakt-ii/set',
+}
+
+/** This target is only for auditioning an addition. A site's set cannot name a package
+ * kept outside its catalog, so explicitly retain those switched-off rows for this review.
+ * The normal sync still reviews the original target, including explicit removals. */
+export function dt2AdditionTrialTarget(set: InventoryTarget, kept: readonly Dt2SetModule[], identity?: VendorIdentity): InventoryTarget | undefined {
+  if (!identity?.canSubmit || identity.dt2Restore ||
+      !['current', 'compatible', 'preview'].some(build => build === identity.dt2Build) ||
+      DT2_SYNC.needsBase(identity) || kept.some(row => !row.sha || row.on !== row.live)) return undefined
+  const unlisted = kept.filter(row => !set.moduleIds.includes(dt2ModuleId(row)))
+  if (!unlisted.length || unlisted.some(row => row.live || DT2_SYNC.hasPackage(dt2ModuleId(row)))) return undefined
+  const target = { ...set, moduleIds: [...set.moduleIds, ...unlisted.map(dt2ModuleId)] }
+  const review = DT2_SYNC.review(target, dt2Inventory(kept, identity.dt2Build), identity)
+  if (review.problem || review.changes?.add.length !== 1 || review.changes.remove.length ||
+      review.updates?.length || review.refreshes?.length) return undefined
+  return target
 }
