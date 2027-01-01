@@ -30,9 +30,9 @@ ALLOWED = {tag: sum(f['bit'] for f in LEDGER['features'] if tag in f['cores']) f
 if FEATURES[:4] != (SIDECHAIN, MATRIX, ANALOG_BD, KEYBUS) or ALLOWED['A'] & 15 != 15 or ALLOWED['B'] & 15 != 13:
     raise ValueError('dsp-sites.json: the base features moved')
 SOURCES = {
-    'modules/sidechain-compressor/manifest.py': 'ad3a66d0644a61a8b388f4ca75cd59987e61f527c26c603c71e96bd1ecce7418',
-    'modules/sidechain-compressor/patch_sc_dsp3.asm': '11022dbd84e1fffa71946aa19e8d8f0a51b1f25371c5b6b794066c855012ddf8',
-    'modules/sidechain-compressor/sc_tables.py': 'cf4bba489c652fca75021f9d81a8aa8ecf0247ce6edc36b01420903c74324054',
+    'modules/sidechain-compressor/manifest.py': '3396bf58c8181e5b8d3f7512aaece08cd7ea65bef432af55972e416a9588d057',
+    'modules/sidechain-compressor/patch_sc_dsp3.asm': 'dd2eb00d061fb2b607a790b1c3eda46100d16aed03bb08eb797563aeb30e285e',
+    'modules/sidechain-compressor/sc_tables.py': '5f6acb60c5c332b5a32be6458a389fbddf5b27bae76e6e18e45102b6143af178',
     'modules/sidechain-compressor/sc_keyfilt.py': '8e68216a2ec8ec366c686fd7d6ab0690776b66065de58ab2aa807a5e88438edb',
     'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',
     'modules/output-matrix/matrix_mix.asm': '7d82d9b9ca4f974d8ac6f39d1d63d1cf8a54af3b8f80bb4f78ff8530f38d1483',
@@ -136,8 +136,8 @@ kph3:
 )
 REVIEWED = {
     'sidechain-compressor': (
-        '11022dbd84e1fffa71946aa19e8d8f0a51b1f25371c5b6b794066c855012ddf8', _SC_KEY_PHASE,
-        '3c8e1aa02e880099488788d94f568648aefa18f2427db92262108f6bf5df5c8d',
+        'dd2eb00d061fb2b607a790b1c3eda46100d16aed03bb08eb797563aeb30e285e', _SC_KEY_PHASE,
+        '9b7fd5cb67b30db7f5d16c53a04539633bb7e03b6e7ec114ea668bfd8015bb16',
         {'A': {'@COREMID@': '6', '@FGSEED@': '$3bdfe', '@FGCNT@': '$3bdff'},
          'B': {'@COREMID@': '2', '@FGSEED@': '$33dfe', '@FGCNT@': '$33dff'}}),
 }
@@ -168,7 +168,7 @@ def reviewed_source(name, text, tag):
 # permanent block assembles the two in the original order, so its words are the unsplit text's. SHA-256 of each part
 # of the reviewed (key-phase) text before the per-core markers: any drift stops the build.
 KEYBUS_SPLIT = ('\nsctap:\n', '\n; ---- HOOK 2 ',
-                '2a79b3cd53cb4bf33989a7b6b6c6b1c09e5d0002a9c2559c87693b8a1fc0c2cc',
+                '961b1100bd9b15c7c7ccd40d2ca195b8f2fe45e050ab2c8f39f240dceddc9cbd',
                 '8c6a4ff6eaac6655f499eacf1bfb7a4d3baecc947cf0566c49bf7e8080bc567c')
 
 

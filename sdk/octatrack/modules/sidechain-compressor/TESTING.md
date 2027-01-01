@@ -1,6 +1,182 @@
 # Sidechain Compressor verification
 
-Version **0.2.2-experimental**, recorded **3 November 2026** (0.2.1: 30 October 2026; 0.2.0: 25 October 2026). Built by Modwerk's shared firmware builder, beside any other module that fits, and over USB part of the beta base. The DSP figures are emulator measurements, not chip timing; the hardware record is below. The 0.1.2 and 0.1.1 records follow as history.
+Version **0.2.4-experimental**, recorded **29 December 2026** (0.2.3, never released: 18 December 2026; 0.2.2: 3 November 2026; 0.2.1: 30 October 2026; 0.2.0: 25 October 2026). Over USB part of the beta base. The DSP figures are emulator measurements, not chip timing; the hardware record is below. Earlier records follow as history.
+
+## 0.2.4-experimental
+
+### What changed
+
+KEY RANGE, the owner's choice on [#3216](https://github.com/repeat98/modwerk/issues/3216) (0.2.3 skipped). The author's sources: octatrack-kyoti-fw `b6a2eac`, `modwerk-modules/sidechain-compressor`, the KEY RANGE final of 28 December 2026 without its `SC_MUTEKEY` block.
+
+- **A KEY above 8 is OFF wherever it comes from.** KEY's count is stock's 128 again; `key_fmt`, the KEY switch, `key_step` and the DSP's detector (one guard, `cmp #<$9,a` / `bcc`, after KEY 0's test, which also covers a key kept through a MON fade, so the KEY declick's own range check is gone) read a KEY above 8 as OFF. A COMPRESSOR set up on stock firmware (KEY 127, MON 1) loads as saved and plays KEY OFF; only MON 3 is ON, as in 0.2.3.
+- **`sc_norm` is gone,** with the base's precheck and both frame detours. Nothing rewrites a stored setting.
+- **KEY's first turn.** `key_step` steps a KEY above 8 from OFF and, only when called by stock's FX1 or FX2 page-2 handler (return address `0x4003ac68` / `0x4003aa60`), writes KGN 64 and KWID 127 where they still hold 0: the working Part, the battery-SRAM bank copy and the lane, as those handlers write KEY. Elsewhere a turn only steps.
+- **The base:** the two writes are the Sidechain controller's leased entry `key_first_turn` (write lease, UI task), a proposal for the owner's trust row; a refused lease writes nothing and the turn still steps. `sc_mute_keep` (`ev_mute_keep`) counts only KEY 1..8: `bset` takes its bit number modulo 32, so KEY 33..40 would have marked T1..T8. `SOURCE_PINS`, `SC_REFERENCES` (`sc_cf` 590 B, `sc_ui` 624 B) and the resident engine's pins follow the sources; DSP 677 → 673 words a core.
+- **No `keeps`.** Modwerk refuses them in a package, so the eight stock handler words `key_step` relies on are guard notes in the import record (the author's builder asserts the same words).
+
+### Results
+
+- **Native probe** (`probe_stock_hook_controllers.py`, stock MAIN, ColdFire V4e under Unicorn): Sidechain original PASS (2,016 calls); scoped fixture PASS (10,592 calls; KEY 0, 1, 8, 9, 33, 127 and 255, turns +1, -1, +3, -9, FX1, FX2 and another caller, KGN/KWID held or 0, the lease held or refused at every gate; the lease held at most 43 instructions). `sc_mute_keep` seeded with KEY 33..43. Output Matrix's original fixture aborts at `read(page,128)==expected` on this image, and the base tip's own fixture fails the same way on both octabam builds: not this change.
+- **Packages:** rebuilt in the isolated toolchain twice, byte-identical, imported; Tape Echo and Euclid rebuild identical with their recipe pins moved.
+- **USB package:** base-bound; kept at 0.2.2 by a declared lag until the base release that trusts `key_first_turn`.
+
+### DSP load and stress (`evidence/performance.json`, 29 December 2026)
+
+Emulator figures, not hardware. The same harness and commands as 0.2.3's (below), at octatrack-kyoti-fw `b6a2eac`, on a private native image `de1aa411…`; `sdk/cycle-scan/build-tools.sh`'s tools for the scan.
+
+| check | 0.2.4 | 0.2.3 |
+|---|---|---|
+| worst, moving knobs with a trig split | 153.38 | 153.38 |
+| worst unsplit | 147.31 | 147.44 |
+| KEY OFF (split) | 68.81 (74.81) | 68.81 (74.81) |
+| keyed, filters off / on / on with MON ON (split) | 100.06 / 140.69 / 144.88 (106.12 / 146.75 / 150.94) | 100.19 / 140.81 / 145.00 (same) |
+| cycle scan, keyed with the filters on, MON ON (audio at X:0) | 206.0 cycles, 135.4 instructions, 35.2 stalls a sample | 210.38, 139.50, 35.38 |
+| cycle scan record, dearest default sweep | 107.13 (MON=OFF/max) | 106.69 |
+| stress, 16 instances 32 s | 0 clobbers, no hang, peak 627.8 / 627.8 | 627.5 / 627.2 |
+| stray writes, 2 s, against stock COMPRESSOR | 476,925 vs 476,922, both Y:$61..$e7 | 472,582 vs 461,523 |
+
+Executed instructions a sample in dsp_host unless marked as cycles. `npm run perf:audit -- check … --stamp`: no check failed, stamped on source `b7517194…`.
+
+### On the author's MKI (29 December 2026)
+
+The author's Octatrack MKI (OS 1.40C) with base `369c74e1…` flashed. Development twin of this branch at `5d44d11d3` (MAIN `bb38118f…`, identity `c8d0cbed…`; `--dev`, the Sidechain and Output Matrix controller rows, no `--sample-editor`), RAM-booted. Package `f39d2adf…`, always in trials that rolled back (each ending "no crash, stall, freeze or skipped track logged"); nothing kept, nothing flashed. The author's project, bank A, Part 1 at its saved copy, A01 (16 steps, a trig every four steps on T1-T6) with a kick on T1 and a sustained sound on T5; bytes read with the session's `mem:` step from the lanes and the Part's working store.
+
+- **A stock-set COMPRESSOR plays as saved.** Picked with no package on T5 FX2, it stores `00 01 7f 00 00 00` (RMS, MON 1, KEY 127, KGN, KBAS, KWID); with the package in, the lane still reads that and page 2 shows MON OFF and the KEY switch at OFF. A pick on FX1 inside a trial stores the same bytes (T1, T5); a pick on FX2 inside a trial stored the module's defaults, `00 02 00 40 00 7f`.
+- **KEY's first turn.** From KEY 127, one detent gives T1 with KGN 64 and KWID 127: `00 01 01 40 00 7f`, on FX1 (T1, T5) and FX2 (T5). The working store changes in exactly those three bytes (T1 FX1 at Part +0x300..+0x303, T5 FX2 at +0x37e..+0x381). The battery-SRAM copy is outside the session's readable range: not read. A second turn gives T2 and writes nothing else; turning back gives T1.
+- **A KGN set by hand is kept:** KGN raised to 74 (0x4a) before the first turn stays 74.
+- **KEY's ends:** turned down past OFF it stays OFF; turned up 12 and 2 more it stops at T8.
+- **MON:** ON writes 3, the switch moves and reads ON; OFF writes 2. As a 4-value parameter it takes about four detents a step; a small turn from stock's 1 writes 2 (OFF stays OFF).
+- **Listening** (the author, reported): with T5 FX1 keyed from T1 by the first turn, THRS down and RAT up, T5 ducks on each kick; MON ON plays the kick on T5; MON OFF brings T5's own ducked sound back; both switches smooth. A driver error then switched MON on and off about every 1.5 s for 50 s (16 more pairs) before the trial ended: no crash, stall or skipped track.
+- **CPU price** (`device:price`, 3 readings of 8 s each state, playing; the in-use state read with the same measure, since the package declares no slot): `evidence/cpu-price.json`, `resources.cpuPrice` 0.
+
+| state | frame interrupt | longest frame | CPU meter | DSP T1-4 | DSP T5-8 | skipped |
+|---|---|---|---|---|---|---|
+| before | 28.8 % | 74.6 % | 45.5 % | 12.6 % | 21.8 % | 0 |
+| installed, used nowhere | +0.0 | | +0.1 | -0.2 | +0.1 | 0 |
+| on T5 FX1, keyed from T1 | +0.0 | | +0.0 | +1.5 | +4.7 | 0 |
+
+  At rest under the 0.2 limit with no rest declaration: 0.2.3's +0.8 was the precheck's frame work, which is gone.
+- **Scripted pass** (`npm run device:test`): passed; self-test passed, 12 of 12 Part switches ran their own effects, the inventory as before.
+- **Soak** (`device test --seconds 420` with `octatrack-soak.mjs --seconds 120 --programs 0-3`): passed, 2,400 operations, 770 pattern changes (PROG CH RECEIVE on), health at most 24 ms, CPU at most 47.3 %; no crash or stall record afterwards; the Part reloaded to its saved copy. A first soak with program change off passed with no pattern changes. The test's USB refusal counter rose with the soak's requests (489 → 7,737 in 420 s), as on other modules' panel tests.
+- **Test procedure** (`npm run test:procedure -- sidechain-compressor --package … --no-emulator --share /tmp/modwerk-share.sock`, on the committed tree `6c83ff7d`): steps 1-4, 6, 7, 8 and 10 passed (the soak: 2,400 operations, 727 pattern changes, health at most 19 ms, CPU at most 46.0 %); step 5 left out (no emulator session); step 9 leaves a base-bound package out, so the price above was read with `device:price` and the same measure by hand. Steps 11-12 are the hand checks in this list; MAIN/CUE were not recorded over USB (the author asked not to).
+- **Captures** retaken on this twin (`media/capture.json`): the SETUP page straight after the pick (stock's values), after KEY's first turn (T1), and the main page.
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A COMPRESSOR set up on stock firmware (KEY 127, MON 1) | 0.2.4 no longer rewrites it; every reader must take KEY 127 as OFF | picked with no package on T5 FX2, then the package's trial over it; picked inside trials on T1 and T5 FX1 | bytes kept, page shows KEY and MON OFF; the author heard no side-chain until KEY was set |
+| KEY's first turn on FX1 and FX2, both cores | the writes depend on the caller's return address and the current track | T1 FX1 (core A), T5 FX1 and T5 FX2 (core B) | KGN 64 and KWID 127 written to the lane and the working store, exactly three bytes each |
+| A KGN or KWID set before the first turn | the turn must not overwrite a setting | KGN raised to 74 first, then KEY turned | KGN stays 74 |
+| KEY's ends and values above 8 | `key_step` must keep a turn on 0..8 from any stored value | turns down past OFF, up past T8; the native probe on KEY 0..255 | stops at OFF and T8; probe PASS |
+| `ev_mute_keep` with KEY 33..40 | `bset` takes the bit number modulo 32 | the native probe's `sc_mute_keep` seeds | no track marked |
+| The base's lease refused | the turn must still step and write nothing | the native probe at every gate | PASS |
+| MON from stock's hidden 1 | only 3 is ON; a turn must step from OFF | encoder B turns | 2 (OFF), then 3 and 2 |
+| Pattern loads under the package | KEY/MON and the first turn's state across pattern changes | soak with program changes A01-A04 | 727 and 770 pattern changes, no crash or stall |
+| Install and rollback | the controller row is new | every trial (seven) | each rolled back, inventory empty afterwards |
+| Persistence with the module kept, a power cycle | the package is base-bound and the twin is not a release | not run (trials only, no power cycle on the owner's set) | not tested |
+- **Not tested on the Modwerk base:** a released base with this trust row; Keep, a power cycle and a project reload with the module kept; a stock-saved COMPRESSOR loaded from the card with the module kept; two instances on both cores; an MKII.
+
+## 0.2.3-experimental (not released)
+
+Skipped on the owner's word (#3216): 0.2.4 carries all of it but the KEY-8 reset. Kept as history.
+
+### What changed
+
+[#2789](https://github.com/repeat98/modwerk/issues/2789): a COMPRESSOR set up on stock firmware stores stock's hidden `1` in the MON slot and KEY 127. Loading it with the module installed pulls KEY to 8 before the first frame, and Modwerk's precheck ran `sc_norm` only for a KEY above 8, so the `1` stayed and read as MON ON: a silent master on the reporter's unit. The author's sources (octatrack-kyoti-fw `324399e`, the final SIDECHAIN_COMPRESSOR of 10 December 2026):
+
+- **MON:** only 3 is ON, on the page, the switch, the step handler and in the DSP (one instruction: `and #>$ff` / `cmp #<$3` / `bne` in place of `and #>$1` / `tst` / `beq`; same size and cycles).
+- **MON's switch label:** the switch prints its label through the formatter it is handed; `mon_widget` now hands stock's ON/OFF, so the label shows ON again.
+- **`sc_norm`:** it also resets the set a stock-saved COMPRESSOR arrives as after loading (bytes KEY 8, KGN 0, KBAS 0, KWID 0; on the page KEY T8, KGN -64, KBAS OFF, KWID 0.5) to the side-chain defaults, as it does a KEY above 8. Its scan compares each FX id straight from memory (cheaper).
+- **The base:** `SOURCE_PINS`, `SC_REFERENCES` (`sc_cf` 682 B since the trim below; 730 B before) and the resident engine's pins (`resident_dsp.py`) follow the sources. The precheck that runs `sc_norm` exactly when it would write (KEY above 8, the KEY 8 set above, or a MON other than 2 or 3) is the owner's call for the cumulative base, `base/octatrack-next`, not this release (owner, #2932, 13 December 2026). On base 0.8.6's precheck (KEY above 8 only), 0.2.3 still fixes #2789: only MON 3 is ON, so the hidden `1` reads OFF without a rewrite. What waits for the new precheck is the KEY-8 reset: until then a stock-saved COMPRESSOR still arrives keyed from T8 with KGN -64, as with 0.2.2. The unit run below used a twin with this branch's precheck (a macro per slot; the base PR's form is smaller and equivalent).
+- `patch_sidechain.s` is the author's final file without its `SC_MUTEKEY` block (MUTED SC KEY, KYOTI and octabam only), which includes another file.
+
+### Results
+
+- **Precheck against `sc_norm` (Unicorn, ColdFire V4e):** the precheck and the module's own `sc_norm` linked together, run on 4,000 random fixtures of the working store, the live FX ids and the lane: the precheck says "write" exactly when `sc_norm` changes a byte (1,951 write, 2,049 nothing), and on the nothing path every register and the CCR are as on entry (a3 = `0x80000a50`, the displaced instruction). The precheck on main fails the same check at the second fixture.
+- **Packages:** rebuilt in the isolated toolchain and imported; the DSP package keeps 677 words.
+- **Test procedure:** `npm run test:procedure -- sidechain-compressor --no-emulator` stops at step 1: `module:doctor`'s red lines are this run's own outputs (price, captures) and the base rebuild (USB package version, cost at rest). The unit steps below ran by hand with the same tools, as Mute Modes 0.2.5's USB run did.
+
+### DSP load and stress (`evidence/performance.json`, 12 December 2026; re-measured 18 December 2026)
+
+Emulator figures (dsp_host's executed instructions and the cycle scan's model), not hardware. Harness: Zac-Kyoti/octatrack-kyoti-fw `a560838` `tools/modwerk_sc_perf.py`, after RINGMOD SC's `perf.py`, run from this branch's `sdk/octabam` with the author's OS 1.40C extraction and `sdk/cycle-scan/build-tools.sh`'s tools:
+
+```
+python3 <octatrack-kyoti-fw>/tools/modwerk_sc_perf.py bench  OUT
+python3 <octatrack-kyoti-fw>/tools/modwerk_sc_perf.py stress OUT --seconds 32
+python3 <octatrack-kyoti-fw>/tools/modwerk_sc_perf.py stress OUT --seconds 2 --stock   # the control
+npm run perf:audit -- check sdk/octatrack/modules/sidechain-compressor/evidence/performance.json --stamp
+node scripts/cycle-scan.mjs record sidechain-compressor
+```
+
+| check | result |
+|---|---|
+| record | dsp record for sidechain-compressor@0.2.3-experimental |
+| cycles | 8 x 211 = 1,688 of 3,120 per sample per core (54 %), measured 153.38 per instance: over half a core (below) |
+| stock benchmark | 153.38 vs COMPRESSOR 72.06 (2.13x); the dearest stock effect is 330.94 (below) |
+| stress | 8 per core, eight tracks, 3 LFOs and 12 locked slots, 32 s, no clobber, no hang |
+
+- **Per setting** (executed instructions a sample, worst block, unsplit / with a trig split): KEY OFF 68.81 / 74.81 (stock COMPRESSOR 67.44 / 72.06); keyed, filters off 100.19 / 106.12; keyed with KBAS and KWID on 140.81 / 146.75; the same with MON ON 145.00 / 150.94; the moving-knob pattern 147.44 / 153.38. A key on the same core and on the other core cost the same.
+- **What the extra cost buys:** reading another track's audio from the key bus or the cross-core window (+31), the key's 18 dB/oct high-pass and 12 dB/oct low-pass (+41) and MON (+4). With KEY OFF the module costs stock COMPRESSOR plus about 1.4.
+- **Over half a core:** only with all eight slots of a core keyed with their filters on. What stays free, 1,432 a sample, is more than eight stock COMPRESSORs (577) or four DJ EQs, the dearest stock effect (1,324), need.
+- **Stress:** 16 guarded instances, 0 clobbers, per-core peak 627.5 / 627.2. dsp_host's stray write regions all fall in Y:$61..$e7, stock COMPRESSOR's own scratch; the same load with stock COMPRESSOR on the original image writes the same span (461,523 regions in 2 s, against 472,582).
+- **Not in these figures:** the base's key bus tap (`sctap`, 25 executed instructions a sample a core, 42.2 chip cycles on an MKII, `dsp-sites.json`) and MON's per-track commit (`moncommit`), which run in the dispatcher.
+- **Cycle scan** (`sdk/cycle-scan/records/sidechain-compressor.json`): 106.69 cycles a sample, 73 instructions, at MON=OFF/def. The scan's sweep never reaches the keyed path: it runs a module with dsp_host's default audio location, where SIDECHAIN COMPRESSOR, stock COMPRESSOR's code, reads no key. With the audio block at X:0, as the scan runs stock effects, the dearest steady setting (KEY T1, filters on, MON ON) models 210.38 cycles and 139.50 instructions: `static` above.
+- **Found on the way:** Modwerk's static-stock build (`OCTABAM_STATIC_STOCK=1`) writes null stubs for ids 0x20-0x22 past each payload's 64-word dispatch record, the last three over the next record's header, so `send_probe.dump_mem` stops there and no module's `perf.py` finds its entry (Ring SC's image fails the same way). The harness restores those 18 bytes to stock's before dumping.
+
+### The trimmed `sc_cf` (14 December 2026)
+
+On `base/octatrack-next` the beta base with this version's SC trust row packed to 851,736 bytes, 24 over the 851,712-byte flash slot (that branch's tip: 851,708). The author trimmed `sc_cf` from 730 to 682 B with the same behaviour (Zac-Kyoti/octatrack-kyoti-fw `bab177b`, the manifest's text `9d3d5b2`, its link reference `2fdce9c`), and the base packs to 851,708 again, 4 under:
+
+- `mon_step` drops its clamp (the branches already give 2 or 3); `key_list_fix` sets the flag bit with `bset` on the stack; `sn_fix` reads KEY, KGN, KBAS and KWID as one long; the KBAS and KWID formatters use `mvz.w` (ColdFire V4e) for four `andi.l #0xffff`.
+- **Equivalence** (the author's `tools/verify_sc_cf_trim.py`, Unicorn ColdFire V4e, both versions linked at `0x400d7000`, stock calls stubbed): `mon_step` for every value and tally, `key_list_fix` on 2,000 random argument sets, both formatters on every value 0-255 (the printed text compared), `sc_norm` on 4,000 random parts: 6,622 cases, every result, register and written byte identical.
+- **Sizes:** SC's ColdFire package object 2,284 to 2,216 B; on a twin its controller image 2,108 to 2,060 B, as 0.2.2's. The DSP is unchanged.
+- **Packages:** rebuilt in the isolated toolchain and imported; Tape Echo and Euclid rebuild identically (their recipes re-pinned). `2fdce9c` changes only the manifest's link reference and leaves the package bytes as they were.
+- **DSP record:** `tools/modwerk_sc_perf.py` bench, stress and the stock control again on `2fdce9c`'s source (private image `5c79dcb8…`): every figure equals the 12 December run; `performance.json` stamped on it.
+
+### USB package with the trimmed `sc_cf` (MKI, 18 December 2026)
+
+The author's MKI (OS 1.40C) with the release base 0.8.7 flashed. Development twins of this branch (`--dev`, no `--sample-editor`, the Sidechain and Output Matrix controller rows), RAM-booted: `f2d33153…` (identity `e582376f…`, at `35c59521b`) and, after the manifest's link reference, `0822f8e3…` (identity `90797d42…`). Package `7c61a3cf…` on both, always as a trial that rolled back (four trials, each "no crash, stall, freeze or skipped track logged"); nothing kept, nothing flashed. Bytes read with the session's `mem:` step from the Part's working store and the live lanes.
+
+- **#2789.** With no module, a COMPRESSOR picked on T5 FX1 (and on the second twin on T4) stores `00 01 7f 00 00 00`; with the package installed both read `00 02 00 40 00 7f`, store and lane. A pick made with the package installed lands there at once (T1).
+- **A real setting is kept.** KEY turned to T8 with KGN 64: `00 02 08 40 00 7f`, unchanged after track changes ran the page-2 copiers; the knob shows T8. The project's own COMPRESSOR (T2, KEY T6, KBAS 15, KWID 29: `00 02 06 40 0f 1d`) untouched. KEY 8 with KGN 0 and KBAS/KWID set (`00 02 08 00 14 61`) is left as it is, as it is not the stock-load set.
+- **MON switch.** MON ON writes 3, the label reads ON and the switch's hatching moves to the left; OFF writes 2 and reads OFF.
+- **The trimmed formatters on the unit.** KBAS 20 shows 57 (Hz) and KWID 97 shows 7.8 (octaves), as `sc_keyfilt.py` gives (56.5 Hz, 7.77 octaves).
+- **Listening** (the author, reported, all passing): with SC on T5 FX1 keyed from T3 and A01 playing, T5 ducks with T3's hits; MON ON plays the key, OFF restores the track.
+- **CPU price** (`device:price`, 3 readings of 8 s each state, playing; the in-use state read with the same measure by hand): `evidence/cpu-price.json`, `resources.cpuPrice` 1.0 unchanged.
+
+| state | frame interrupt | longest frame | CPU meter | DSP T1-4 | DSP T5-8 | skipped |
+|---|---|---|---|---|---|---|
+| before (T5 FX1 CHORUS) | 61.3 % | 100.9 % | 74.9 % | 56.8 % | 52.9 % | 0 |
+| installed, used nowhere | 62.1 % | 101.7 % | 75.4 % | 56.9 % | 55.2 % | 0 |
+| on T5 FX1, keyed from T3 | 62.3 % | 100.5 % | 76.0 % | 56.9 % | 50.7 % | 0 |
+
+  At rest +0.8 frame and +0.5 CPU, in use +1.0 frame: as on 12 December with the untrimmed `sc_cf` (the trim does not touch the at-rest path, the base's precheck). Still above the 0.2 at-rest limit: the release needs the owner's release-cost waiver (asked on #2932).
+- **Captures** retaken on the first twin (`media/capture.json`): the setup and KEY pictures byte-identical to 12 December's, the main page different only in one row of T1's LEV bar.
+- **Seen, not explained:** between the KWID reading and the second twin's start (the capture steps, a rollback, a RAM boot, all but the captures without the module) T5's KGN went from 64 to 0 (KEY, KBAS and KWID unchanged; T1 and T2 kept theirs). A rollback alone leaves it (checked after the second trial). Not seen with the module running.
+- **Not tested on the Modwerk base:** as below (Keep, power cycle, project reload with the module kept; FX2; both cores; MKII; a released base with this trust row).
+
+### USB package on the Modwerk base (MKI, 12 December 2026)
+
+The author's Octatrack MKI (OS 1.40C) with the release base 0.8.6 flashed (identity `e05aee5b…`). Development twin `d293ee75` (identity `5b44d8c5…`, this branch's Sidechain and Output Matrix controller rows, `--dev`, no `--sample-editor`) RAM-booted. Package `f85bb987…`, always as a trial (`device try`) that was rolled back; nothing kept, nothing flashed. Scene: the author's project, bank A, Part 1 reloaded to its saved copy, pattern A01 with trigs on all 8 tracks, T5 FX1 CHORUS.
+
+- **#2789 on this package.** With no module, picking COMPRESSOR on T5 FX1 stores page 2 as `00 01 7f 00 00 00` (RMS, MON 1, KEY 127, KGN, KBAS, KWID 0): the reported bytes. With the package installed over it, the Part store and the live lane both read `00 02 00 40 00 7f`: MON OFF, KEY OFF, the side-chain defaults. The SETUP page shows MON OFF and KEY OFF.
+- **A real setting is kept.** KEY turned to T8 with KGN 64: `00 02 08 40 00 7f`, unchanged, the page showing T8. KEY T3 and KEY T2 likewise.
+- **MON switch.** MON byte 3: the switch shows ON; byte 2: OFF.
+- **Trials.** Four trials, each ending "no crash, stall, freeze or skipped track logged" and rolled back cleanly. During one, the author listened (reported, every check passing): ducking from a playing KEY track, MON ON playing the key and OFF restoring the track, and a COMPRESSOR set up on stock firmware loading KEY OFF / MON OFF with the track not silent. The author then power-cycled the unit, with that trial still open; it came back on the flashed base (the trial not kept) with no crash record in the diagnostic log.
+- **CPU price** (`device:price`, 3 readings of 8 s each state, playing; the in-use and stock-COMPRESSOR states read by hand with the same measure, since the package declares no slot): `evidence/cpu-price.json`, `resources.cpuPrice` 1.0.
+
+| state | frame interrupt | longest frame | CPU meter | DSP T1-4 | DSP T5-8 | skipped |
+|---|---|---|---|---|---|---|
+| before (T5 FX1 CHORUS) | 61.7 % | 102.4 % | 75.2 % | 55.7 % | 53.4 % | 0 |
+| stock COMPRESSOR on T5 FX1, no module | 61.7 % | 99.1 % | 75.0 % | 56.8 % | 47.5 % | 0 |
+| installed, used nowhere | 62.5 % | 99.3 % | 75.7 % | 58.2 % | 54.2 % | 0 |
+| on T5 FX1, keyed from T3 | 62.7 % | 100.3 % | 75.8 % | 57.5 % | 50.1 % | 0 |
+
+- **Cost at rest against 0.2.2, same unit and scene.** 0.2.2 read +0.4 frame at rest on the owner's MKII (32.6 % baseline). To tell the version from the conditions, 0.2.2's released package (`ba32f3bb…`) was priced on a twin of this branch's base commit (`4cbb5b63f`, twin `01f817f8`), then this package again on `d293ee75`, back to back after the power cycle: 0.2.2 58.2 % before, 58.8 % at rest (+0.6 frame, +0.3 CPU); 0.2.3 58.1 % before, 58.9 % at rest (+0.8 frame, +0.8 CPU). At rest, both run the same 155 instructions a frame in the precheck with no COMPRESSOR anywhere (Unicorn, both prechecks; 0.2.3's code is longer only on the COMPRESSOR path). The difference to the MKII reading is the unit and the scene; both versions are above the 0.2 limit.
+- **Captures.** The three OT UI pictures retaken from this unit's LCD with this package in a trial (`media/capture.json`); they replace 0.2.2's ot_emu captures (MKII panel).
+- **A musician's own KEY T8 with KGN -64, KBAS OFF and KWID 0.5** (the review, 12 December; bytes 8/0/0/0): after a load it has the same bytes as stock's KEY 127, so the KEY-8 reset resets it too. Documented in the README's Limitations. With base 0.8.6's precheck it cannot happen. The exact fix resets KEY 127 at the stock Part validator's clamp, before it becomes 8, and drops the KEY-8 rule: final in the author's KYOTI and standalone images and in octabam since 13 December 2026, confirmed on the author's MKI. Here it needs a base hook on the validator (follow-up, proposed on #2932).
+- **Not tested on the Modwerk base.** The package kept through Keep, a power cycle and a project reload (every check above ran in trials); FX2; two instances on both cores; the rebuilt base with this controller row; an MKII.
 
 ## 0.2.2-experimental
 

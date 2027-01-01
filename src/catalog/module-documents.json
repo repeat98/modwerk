@@ -13610,11 +13610,11 @@
       "id": "sidechain-compressor",
       "key": "SIDECHAIN_COMPRESSOR",
       "name": "Sidechain Compressor",
-      "version": "0.2.2-experimental",
+      "version": "0.2.4-experimental",
       "category": "effects",
       "source": {
         "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-        "revision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
+        "revision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
         "path": "modwerk-modules/sidechain-compressor"
       },
       "access": {
@@ -13726,8 +13726,8 @@
         {
           "name": "KEY",
           "default": 0,
-          "count": 9,
-          "doc": "OFF restores self-keyed stock detection; T1-T8 selects that track, including tracks on the other DSP core. A rotary switch on the LCD that moves one position per detent, also with the encoder pressed. A KEY change made while MON is audible waits for MON to fade, then takes the new key.",
+          "count": 128,
+          "doc": "OFF restores self-keyed stock detection, and every stored value above T8 (stock's own KEY 127 among them) reads and plays OFF; T1-T8 selects that track, including tracks on the other DSP core. A rotary switch on the LCD that moves one position per detent, also with the encoder pressed. A KEY change made while MON is audible waits for MON to fade, then takes the new key.",
           "labels": [
             "OFF",
             "T1",
@@ -13737,7 +13737,126 @@
             "T5",
             "T6",
             "T7",
-            "T8"
+            "T8",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF",
+            "OFF"
           ]
         },
         {
@@ -13783,31 +13902,31 @@
         ]
       },
       "resources": {
-        "recorded": "2026-10-24 (0.2.1 runs the same code): emulator load, static ColdFire bound, exact memory",
+        "recorded": "2026-12-29: unit price, emulator bench and stress, static ColdFire bound, exact memory",
         "storage": {
           "label": "Declared DSP reservation",
-          "display": "26,288 logical bytes / 16 instances",
-          "value": 26288,
+          "display": "26,124 logical bytes / 16 instances",
+          "value": 26124,
           "unit": "bytes",
           "method": "static",
-          "conditions": "Full reservation of the module's own contribution including inherited stock state/scratch and complete hardware DSP stack capacity; no new heap, SDRAM or delay buffer. The key filters' state sits inside stock COMPRESSOR's instance block. Two ColdFire units (600 B + 616 B) and 612 DSP code words and 65 table words per core. See TESTING.md.",
+          "conditions": "Full reservation of the module's own contribution including inherited stock state/scratch and complete hardware DSP stack capacity; no new heap, SDRAM or delay buffer. The key filters' state sits inside stock COMPRESSOR's instance block. Two ColdFire units (590 B + 624 B) and 608 DSP code words and 65 table words per core. See TESTING.md.",
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "Busiest core, eight keyed instances",
-          "display": "1,743 cycles/sample peak (emulator)",
-          "value": 1743,
-          "unit": "cycles/sample",
+          "label": "DSP instruction peak",
+          "display": "153 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
           "method": "emulator",
-          "conditions": "ot_emu load meter on the OT DEMO project: every FX1 and FX2 slot of one core holding a keyed COMPRESSOR (filters on, MON ON), the whole core loop in modelled cycles a sample, peak over 300 frames including the filters' glides and the MON fade; stock firmware with stock COMPRESSORs peaks at 1,298. Budget 4,535 a sample.",
+          "conditions": "dsp_host bench (octatrack-kyoti-fw tools/modwerk_sc_perf.py bench, one instance a core, 4,096 blocks): one instance keyed with both filters on and MON ON, moving knobs and a trig split, peaks at 153.38 executed instructions a sample (stock COMPRESSOR 72.06, SPRING REV 314.19); the cycle scan models 206 cycles a sample keyed. Emulator figures, not chip timing.",
           "source": "TESTING.md"
         },
         "impact": {
           "conditions": "Sixteen keyed compressors (eight per core); emulator figures, not chip timing.",
           "cpu": {
-            "level": "low",
-            "basis": "source-estimate",
-            "rationale": "sc_norm, a per-frame check of the sixteen FX slots: 144 instructions with no compressor, 752 when sixteen stale compressors reset in one frame (static frame bound 8,192 of a 9,577-cycle allowance). UI callbacks (formatters and the KEY switch) run at the 30 Hz redraw, at most 174 authored instructions each.",
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "Nothing runs in the frame interrupt: 0.2.3's sc_norm, its precheck and its frame detours are gone. On the author's MKI the frame interrupt read +0.0 points installed and used nowhere and +0.0 with a keyed COMPRESSOR on T5 FX1 (CPU meter +0.1 and +0.0; evidence/cpu-price.json). KEY's step handler runs on the UI task at a KEY turn: at most 59 authored instructions, two of them calls that write two bytes in three copies under the base's write lease, and only on the first turn from a stock-set KEY. UI callbacks (formatters and the switches) run at the 30 Hz redraw.",
             "source": "TESTING.md"
           },
           "dsp": {
@@ -13819,33 +13938,34 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "26,288 bytes at sixteen instances including inherited stock buffers; no new heap/SDRAM delay storage.",
+            "rationale": "26,124 bytes at sixteen instances including inherited stock buffers; no new heap/SDRAM delay storage.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0.5,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-21",
-          "conditions": "Octatrack MKII, owner scratch A01 and saved Part 4 with trigs on tracks 1–7. T5 FX1 NONE at baseline, COMPRESSOR on T5 FX1 keyed from T1 in use. The stock-compressor reading is also retained.; base 8850f5399c453b9c (development twin, ef6099b0a); 8 s per reading. Frame interrupt 32.6 % before, 33 % installed and used nowhere, 33.1 % on T5 FX1; CPU meter 45 % before, 45.7 % at rest, 45.3 % in use.",
+          "date": "2026-12-30",
+          "conditions": "Octatrack MKI, the author's project, bank A, Part 1 at its saved copy, pattern A01 (16 steps, a trig every four steps on T1-T6; a kick on T1, a sustained sound on T5, loaded by the author), playing; stock effects as saved, no COMPRESSOR in the Part at baseline; in use: COMPRESSOR on T5 FX1, its KEY turned once (to T1) during the trial, read with device:price's readings (the package declares no slot); base Modwerk flashed base 369c74e1 + development twin c8d0cbed of sc-024-next 5d44d11d (RAM boot), MKI; 3 readings of 8 s a state. Frame interrupt 28.8 % before, 28.8 % installed and used nowhere, 28.8 % on T5 FX1; CPU meter 45.5 % before, 45.6 % at rest, 45.5 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.2.1 moves the key bus to Y $7e00..$7fff and the MON words to Y $ff0..$fff; the DSP code is 0.2.0's, so 0.2.0's load, static ColdFire bound and memory inventory carry over (the image differs from 0.2.0's in the 12 address bytes only). Native octabam builds 0.2.1 alone and in 933 of the suites' selections (618 of 1,024 visible, 169 of 512 historical, 146 of 212 with Analog BD: the same selections build as with 0.2.0 on the same main); the beta base's resident engine passes the resident-engine checks at the new addresses (the key two blocks late whatever the enable order). On his MKI (30 October 2026) the author flashed the native image of this version alone and beside BBD Delay and reported both working.",
+        "summary": "0.2.4 (KEY RANGE): a KEY above 8 reads and plays OFF, sc_norm and its frame detours are gone, and KEY's first turn from a stock-set KEY writes KGN and KWID under the base's write lease. On the author's MKI (twin c8d0cbed, package f39d2adf, trials): the test procedure's unit steps passed, the stock-set load, the first turn on FX1 and FX2, MON and ducking by ear, frame interrupt +0.0 at rest and in use. DSP figures from dsp_host and the cycle scan; see TESTING.md.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
+        "evidenceRevision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
         "gates": [
           "Native octabam and browser composition compared on the module's coverage set, with and without stock FX2",
           "Native suites regenerated: 512 selections of the original eight modules, 1,024 of the nine visible modules and 212 Analog BD selections",
-          "ColdFire units byte-identical to the author's references (sc_cf 600 B 4984aba2..., sc_ui 616 B 157f883f...)",
+          "ColdFire units byte-identical to the author's references (sc_cf 590 B 9fcf3156..., sc_ui 624 B b207104a...)",
           "Beta base: resident engine (key phase two blocks late on every enable order, MON ends with its COMPRESSOR, split and placed engines bit-exact), the scinit site and COMPRESSOR bridges, controller stock-free scans, power-up check for 0.2.0's page 2",
           "Resource ledger: declared DSP ranges, source literals and stock shared-window tenants",
           "Source-only reproducible package build in the pinned toolchain",
-          "Emulator load (eight keyed instances a core), static sc_norm bound, exact memory inventory"
+          "Emulator load (eight keyed instances a core), static bound of the KEY step handler and the UI callbacks, exact memory inventory",
+          "MKI, development twin c8d0cbed: test:procedure steps 6, 7, 8 and 10 on package f39d2adf; trials of a stock-set COMPRESSOR, KEY's first turn on FX1 and FX2, MON, the price and listening"
         ],
         "qualification": {
           "documentation": {
@@ -13866,41 +13986,41 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.2.2-experimental",
-          "sourceSha256": "6ad5997cd57ab8b188a9680bea2c970b4a44ed6b777912026d9eff27ea04ddfe",
-          "imageSha256": "e77ec14bd2f8f4d1586a3d2366207835485521cc6ce3ee941dc353a66963548a",
+          "moduleVersion": "0.2.4-experimental",
+          "sourceSha256": "6a4a15e7910a45b48e0af74fd555e495c93513d6009e137db447214afd524462",
+          "imageSha256": "f39d2adfe75c6a01d419d40568de278eb52632895dc30239d5508b38545b5f68",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 890,
-              "maxConfiguration": 27887,
+              "worstCase": 206,
+              "maxConfiguration": 1648,
               "maxInstances": 16,
-              "budget": 72560,
-              "unit": "cycles/block",
-              "method": "emulator",
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "static",
               "conditions": {
-                "parameterExtremes": "KEY on every compressor, keyed from the other core; KGN 64, KBAS 40, KWID 30 (both filters on) and MON ON; filters OFF and MON OFF measured for comparison.",
-                "parameterModulation": "All parameters set at once at frame 3: the filters' glides (coefficients recomputed each block a position moves) and MON's 256-sample fade fall inside the measured window.",
-                "modeSwitching": "MON switched on and KEY taken while the transport plays; scinit runs when the effect is assigned.",
-                "maxLoad": "Eight COMPRESSORs on one core (FX1 and FX2 on four tracks), the OT DEMO project playing. The figure is the whole core loop (stock dispatcher, every effect, this module), so it is not summed with other modules.",
-                "inputConditions": "Emulator (ot_emu, datasheet cycles, no memory stalls), not chip timing. worstCase: one keyed instance's added cost over a stock COMPRESSOR, its share of the always-on tap and MON commit included: (1,742.9 - 1,298.3) / 8 = 55.6 cycles a sample, x 16, rounded up. maxConfiguration: the eight-instance core loop's peak, 1,742.9 x 16, everything on the core included."
+                "parameterExtremes": "Static: the cycle scan's model (Table A-1 and the A.2/3.5 stalls) of one steady block keyed from T1 with KBAS 64, KWID 40, KGN 127 and MON ON, the audio block at X:0: 206.0 cycles a sample. Measured in dsp_host: every MON x KEY (OFF, T1, T5) x filter setting, worst 153.38 instructions a sample with moving knobs and a trig split at frame 1 (147.31 unsplit).",
+                "parameterModulation": "The bench's moving-knob pattern and the stress run's three LFOs a track on THRS, KGN and KWID with a new random value on all twelve slots every sixteenth (KEY and MON included); the filters' glides and MON's 256-sample fade fall inside both.",
+                "modeSwitching": "KEY and MON switched under load in the stress run; scinit runs when the effect is assigned; a trig split at every position 1-15 in the bench.",
+                "maxLoad": "8 instances a core, 16 on both: 8 x 206 = 1,648 of the 3,120 cycles a core can spend a sample; the stress run (8 a core on 8 tracks, 32 s, dsp_host -guard -dirty) had 0 clobbers and no hang, peak 627.8 instructions a sample a core with all sixteen.",
+                "inputConditions": "Eight different 32 s stems plus a 2 s tail in the stress run; the bench's audio block at X:0. The base's key bus tap and MON commit are outside these figures (dsp-sites.json). Emulator and model, not chip timing."
               },
-              "report": "TESTING.md"
+              "report": "evidence/performance.json"
             },
             {
               "processor": "coldfire",
-              "worstCase": 2800,
-              "maxConfiguration": 8192,
+              "worstCase": 3936,
+              "maxConfiguration": 3936,
               "maxInstances": 16,
               "budget": 9577,
               "unit": "cycles/event",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "sc_norm: every FX slot holding COMPRESSOR (id 0x18) with KEY 0..8 (left alone, but a MON other than 2/3 set OFF) and KEY 9..255 (reset to MON OFF, KEY OFF, KGN 64, KBAS OFF, KWID OFF), in the Part working store and the live lane; the MON/KEY/KBAS/KWID formatters and the KEY switch through the stock widget, knob and sprintf.",
-                "parameterModulation": "LFO, p-lock, scene and CC changes write the same page-2 bytes the stock editor writes; sc_norm reads them once per frame and never calls the kernel or UI. A KEY inside 0..8 is never rewritten, so modulation inside the control range costs only the compare path.",
-                "modeSwitching": "Part change, Part reload, project load and transport start bring stored page-2 bytes into the working store or the lane; each copy is judged only against its own FX id. The worst frame is sixteen stale compressors reset at once (both copies of all eight tracks' FX1 and FX2), priced cold.",
-                "maxLoad": "Sixteen COMPRESSOR slots (FX1 and FX2 on eight tracks), both detour sites (0x4000cae8 every frame; 0x40003d1c has no static caller and never ran in a 600-frame coverage run, priced as if it also ran every frame). Budget: 10% of a 362.8 us frame at 264 MHz (9,577 of 95,779 cycles), Modwerk's ColdFire allowance; the other 90% is reserved for stock frame work. UI formatters run in the UI task at the 30 Hz redraw, outside the frame path (TESTING.md).",
-                "inputConditions": "Signal-independent: sc_norm reads only FX ids and page-2 bytes. Stock-saved compressors (slots 8..11 = 0x7f/0/0/0), in-range keys and arbitrary byte values were exercised in the emulator; the bound covers every branch."
+                "parameterExtremes": "KEY's step handler on every value 0..255 from both stock page-2 handlers and another caller, with KGN and KWID held or at 0 (the native probe's sweep); the MON/KEY/KBAS/KWID formatters and the two switches through the stock widget, knob and sprintf.",
+                "parameterModulation": "LFO, p-lock, scene and CC changes write page-2 bytes as stock does; the module reads them only to draw them and never rewrites them. KEY's step handler runs only on an encoder turn.",
+                "modeSwitching": "Part change, Part reload, project load and transport start run no module code: a stored KEY above 8 stays as stored and reads OFF. The first KEY turn from such a KEY writes KGN and KWID once, under the base's write lease on the UI task.",
+                "maxLoad": "One UI event at a time (a redraw callback or a KEY turn); sixteen instances do not add up, since nothing runs per slot or per frame. Bound: the longest callback executes at most 312 instructions (sc_ui's 624 B, loop-free) x 4 cycles, plus every authored code line cold (1,214 B: 76 lines) and 8 data lines at 32 cycles: 1,248 + 2,432 + 256 = 3,936. Budget for comparison: Modwerk's ColdFire allowance of 10% of a 362.8 us frame at 264 MHz (9,577 cycles), although this work runs on the UI task, not in the frame.",
+                "inputConditions": "Signal-independent: the code reads page-2 bytes, the current track and the caller's return address only. Model as in 0.1.2's bound (4 cycles an instruction, 32 a cold 16-byte line fill, MCF547x reference manual); not a chip measurement."
               },
               "report": "TESTING.md"
             }
@@ -13918,9 +14038,9 @@
               {
                 "name": "Two authored DSP code blocks",
                 "space": "dsp-p",
-                "words": 1224,
+                "words": 1216,
                 "wordBits": 24,
-                "bytes": 3672,
+                "bytes": 3648,
                 "scope": "shared"
               },
               {
@@ -13972,11 +14092,11 @@
                 "scope": "shared"
               },
               {
-                "name": "ColdFire authored code (sc_cf 698 B, sc_ui 616 B; in the DRAM runtime instead when the set carries one)",
+                "name": "ColdFire authored code (sc_cf 590 B, sc_ui 624 B; in the DRAM runtime instead when the set carries one)",
                 "space": "cpu-flash",
-                "words": 1314,
+                "words": 1214,
                 "wordBits": 8,
-                "bytes": 1314,
+                "bytes": 1214,
                 "scope": "shared"
               },
               {
@@ -13985,14 +14105,6 @@
                 "words": 128,
                 "wordBits": 8,
                 "bytes": 128,
-                "scope": "shared"
-              },
-              {
-                "name": "Additional ColdFire caller stack (sc_norm peak, frame)",
-                "space": "cpu-ram",
-                "words": 40,
-                "wordBits": 8,
-                "bytes": 40,
                 "scope": "shared"
               },
               {
@@ -14013,27 +14125,28 @@
               }
             ],
             "perInstanceBytes": 768,
-            "sharedBytes": 14000,
+            "sharedBytes": 13836,
             "maxInstances": 16,
-            "totalBytes": 26288,
-            "conditions": "Full reservation of the module's own contribution including inherited stock state/scratch and complete hardware DSP stack capacity; no new heap, SDRAM or delay buffer. Measured on Modwerk's native image of this source (MAIN OS 131142e1...); see TESTING.md.",
+            "totalBytes": 26124,
+            "conditions": "Full reservation of the module's own contribution including inherited stock state/scratch and complete hardware DSP stack capacity; no new heap, SDRAM or delay buffer. Sizes from 0.2.4's source and packages (sc_cf 590 B, sc_ui 624 B, 673 DSP words a core); the USB package's own header counts 1,804 B of ColdFire code and data. See TESTING.md.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKI",
-            "testedOn": "2026-11-03",
+            "testedOn": "2026-12-30",
             "tester": "Zac Kyoti",
-            "sourceRevision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
-            "imageSha256": "e77ec14bd2f8f4d1586a3d2366207835485521cc6ce3ee941dc353a66963548a",
-            "summary": "The author flashed two images of this source composed by Modwerk's builder with the stock FX2 effects kept, both with the module's ColdFire code in the DRAM runtime: beside Direct Jump (MAIN OS e77ec14b, OS VERSION MWSCDJ) and with the six modules of #1175, FM Synth, Play Modes, Mute Modes, Apply Scene and Direct Jump (ebaf5116, MW1175), on an Octatrack MKI, and reported all tests passing: the FX2 chooser lists every stock FX2 effect; COMPRESSOR on FX1 and FX2 draws page 2 (MON, KEY, KGN, KBAS, KWID); a same-core and a cross-core key duck; MON's switch, KEY's pressed turn, KBAS and KWID; a direct jump; project reload and a power cycle keep the settings. The module alone (cave placement) builds the image 0.2.1's hardware report covers (fb7c5e31, 30 October 2026), byte for byte.",
+            "sourceRevision": "b6a2eac619fa25f3e4516ecf70ad5e7587b8cec2",
+            "imageSha256": "f39d2adfe75c6a01d419d40568de278eb52632895dc30239d5508b38545b5f68",
+            "summary": "On the author's Octatrack MKI (base 369c74e1 flashed, development twin c8d0cbed of this branch RAM-booted), package f39d2adf in trials that rolled back: test:procedure's unit steps (read, scripted pass with self-test and 12 Part switches, a 2-minute soak with 727 pattern changes inside a 7-minute test, put back) passed with no crash, stall, freeze or skipped track. By hand: a stock-set COMPRESSOR loaded as saved and played KEY OFF on FX1 and FX2; KEY's first turn wrote KGN 64 and KWID 127 to the lane and the working Part; KEY stopped at OFF and T8; MON wrote 3 and 2; the author heard T5 duck from a T1 kick and MON play the key; frame interrupt +0.0 at rest and in use.",
             "limitations": [
-              "A functional report: duration, project, material and tempo were not reported, and the checklist was confirmed as a whole.",
-              "No measured chip timing, memory canary, recording, recovery or stress test.",
-              "The images were composed from this source before the isolated package build. The published packages compose MAIN OS c025c706 beside Direct Jump, which differs from the flashed one only in the core logger's identity text (the module's version label and build hashes); every OS write and runtime unit is the same. The #1175 set (f82e5ada) also carries Mute Modes 0.2.2, released after the run (TESTING.md). The USB beta base and Sidechain Ringmod were not run on a unit."
+              "A development twin, not a released base: a released base with the key_first_turn trust row is not tested.",
+              "Every run was a trial: Keep, a power cycle and a project reload with the module kept, and a stock-saved COMPRESSOR loaded from the card with it kept, are not tested.",
+              "The battery-SRAM copy of the first turn's writes is outside the session's readable range: not read.",
+              "Not run: the emulator rehearsal, MAIN/CUE recorded over USB (the author asked not to record), two instances on both cores, MIDI and scenes with it, an MKII."
             ],
-            "report": "evidence/hardware.md"
+            "report": "TESTING.md"
           }
         }
       },
@@ -14045,53 +14158,53 @@
       "media": [
         {
           "path": "media/ot-compressor-selection.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Select the track to duck, hold FUNC and press FX1, turn LEVEL to COMPRESSOR and press YES.",
-          "alt": "Actual Octatrack FX1 SETUP chooser with COMPRESSOR selected: RMS, MON OFF, the KEY switch, KGN, KBAS and KWID with its link clip.",
-          "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
+          "alt": "Actual Octatrack MKI EFFECT 1 SETUP chooser with COMPRESSOR selected, straight after the pick with stock's page-2 values: RMS, the MON switch at OFF (stock's hidden MON 1 reads OFF), the KEY switch at OFF (stock's KEY 127), KGN, KBAS and KWID with its link clip.",
+          "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.2-experimental",
-            "imageSha256": "fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6. Empty scratch card; no project loaded."
+            "moduleVersion": "0.2.4-experimental",
+            "imageSha256": "bb38118fbcc94c47b14d85061e0ba3133d8e081782d68dfedd50ffb40edff6c9",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C) on 29 December 2026: a development twin (MAIN bb38118f) of the Modwerk base built from this branch at 5d44d11d3 with its Sidechain controller row (key_first_turn), RAM-booted beside the flashed base 369c74e1, this version's package f39d2adf in a trial (rolled back) on the author's project, bank A, Part 1. 256x128, the LCD at scale 2, not edited. Steps: pick:T1:FX1:COMPRESSOR (stock's page-2 values, KEY 127, drawn OFF); T1, FUNC + FX1; encoder C one detent (KEY's first turn: T1, KGN 64, KWID OFF); NO, FX1."
           }
         },
         {
           "path": "media/ot-compressor-main.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Press FX1, then raise RAT and lower THRS for more compression. MIX 0 is dry.",
-          "alt": "Actual Octatrack COMPRESSOR FX1 main page showing the six retained stock compression controls.",
-          "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
+          "alt": "Actual Octatrack MKI COMPRESSOR FX1 main page showing the six retained stock compression controls.",
+          "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1 main",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.2-experimental",
-            "imageSha256": "fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6. Empty scratch card; no project loaded."
+            "moduleVersion": "0.2.4-experimental",
+            "imageSha256": "bb38118fbcc94c47b14d85061e0ba3133d8e081782d68dfedd50ffb40edff6c9",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C) on 29 December 2026: a development twin (MAIN bb38118f) of the Modwerk base built from this branch at 5d44d11d3 with its Sidechain controller row (key_first_turn), RAM-booted beside the flashed base 369c74e1, this version's package f39d2adf in a trial (rolled back) on the author's project, bank A, Part 1. 256x128, the LCD at scale 2, not edited. Steps: pick:T1:FX1:COMPRESSOR (stock's page-2 values, KEY 127, drawn OFF); T1, FUNC + FX1; encoder C one detent (KEY's first turn: T1, KGN 64, KWID OFF); NO, FX1."
           }
         },
         {
           "path": "media/ot-sidechain-key-selected.png",
-          "captureType": "emulator",
-          "caption": "Back in SETUP, set KEY with encoder C: T2, shown here, ducks this track whenever T2 plays.",
-          "alt": "Actual Octatrack COMPRESSOR FX1 SETUP showing the KEY switch at T2 beside MON, KGN, KBAS and KWID.",
-          "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
+          "captureType": "hardware",
+          "caption": "Back in SETUP, set KEY with encoder C: T1, shown here, ducks this track whenever T1 plays. On a COMPRESSOR set up on stock firmware, that first turn also centres KGN and turns KWID OFF.",
+          "alt": "Actual Octatrack MKI COMPRESSOR EFFECT 1 SETUP after KEY's first turn: the KEY switch at T1 beside the MON switch at OFF, KGN, KBAS and KWID.",
+          "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
             "page": "FX1 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.2-experimental",
-            "imageSha256": "fb7c5e31ce9535f86b3bcc86830df75eba409bb4c5570f48cd9da3bd6545d2cc",
-            "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6. Empty scratch card; no project loaded."
+            "moduleVersion": "0.2.4-experimental",
+            "imageSha256": "bb38118fbcc94c47b14d85061e0ba3133d8e081782d68dfedd50ffb40edff6c9",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C) on 29 December 2026: a development twin (MAIN bb38118f) of the Modwerk base built from this branch at 5d44d11d3 with its Sidechain controller row (key_first_turn), RAM-booted beside the flashed base 369c74e1, this version's package f39d2adf in a trial (rolled back) on the author's project, bank A, Part 1. 256x128, the LCD at scale 2, not edited. Steps: pick:T1:FX1:COMPRESSOR (stock's page-2 values, KEY 127, drawn OFF); T1, FUNC + FX1; encoder C one detent (KEY's first turn: T1, KGN 64, KWID OFF); NO, FX1."
           }
         }
       ]

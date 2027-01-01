@@ -66,7 +66,7 @@ ACTIVE = {resident_dsp.SIDECHAIN: ('X 1056 3', 'X %d %d' % (0x628d, 0x30000), 'Y
 # Each on-demand unit's words. Sidechain 0.2.0's 710 before the key bus split: its detector, MON commit, init and table
 # now, and the one-pass tap (with #640's phase rule) as the key bus's own unit.
 # Analog BD's engine is 1,004 words since 0.1.7 (#1413; 1,009 in 0.1.6).
-UNIT_WORDS = {1: 613, 2: 675, 4: 1004, 8: 97, 16: 911}  # 613 + 97 = 710: no word added or lost; 16: BlackPyramids' engine
+UNIT_WORDS = {1: 609, 2: 675, 4: 1004, 8: 97, 16: 911}  # 609 + 97 = 706: no word added or lost; 16: BlackPyramids' engine
 
 
 def read(name, path):
