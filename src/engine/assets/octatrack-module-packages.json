@@ -338,7 +338,9 @@
       "bytes": 2652,
       "sha256": "ce7a39fff1a81a28b0812123d0c474c9fbe8943c89eb999884dccad565115ca3",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "6c6d1700b69096dc79df56ad1f33d2aef368b248d4a677c59070f218fc1243a1"
+      "requiredBase": "6c6d1700b69096dc79df56ad1f33d2aef368b248d4a677c59070f218fc1243a1",
+      "lagsBehind": "0.2.4-experimental",
+      "lagReason": "base-bound (requiredBase): 0.2.4's package is bound to the base release that trusts its key_first_turn row, the owner's step (#3216); tested on the MKI as a twin-bound package"
     },
     {
       "id": "output-matrix",

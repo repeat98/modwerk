@@ -68,6 +68,30 @@ class DspSites(unittest.TestCase):
                                    'words': '0x8', 'about': 'test'})
             self.assertFalse(any('dispatch tables' in p for p in dsp_sites.check(reg)), space + hex(start))
 
+    def test_two_features_meeting_on_a_core_are_refused(self):
+        # Output Matrix owns Y $c00-$cc0 on core 0 (payload A). Another feature's words there, on that core, are refused.
+        for start, size in ((0xc00, 0xc1), (0xbff, 2), (0xcc0, 1)):
+            reg = copy.deepcopy(self.reg)
+            reg['regions'].append({'feature': 4, 'space': 'y', 'cores': ['A', 'B'], 'start': '0x%x' % start,
+                                   'words': '0x%x' % size, 'about': 'test'})
+            clashes = [p for p in dsp_sites.check(reg) if 'neither feature implies' in p]
+            # Output Matrix runs on core 0 only: the same words on core 1 are no clash.
+            self.assertEqual([p.split(':')[0] for p in clashes], ['matrix and analog-bd'], hex(start))
+            self.assertTrue(clashes[0].endswith('meet on core 0, and neither feature implies the other'), clashes[0])
+        # In X, or just past them, is no clash.
+        for space, cores, start in (('x', ['A', 'B'], 0xc00), ('y', ['A', 'B'], 0xcc1), ('y', ['A', 'B'], 0xbf8)):
+            reg = copy.deepcopy(self.reg)
+            reg['regions'].append({'feature': 4, 'space': space, 'cores': cores, 'start': '0x%x' % start,
+                                   'words': '0x8', 'about': 'test'})
+            self.assertFalse(any('neither feature implies' in p for p in dsp_sites.check(reg)), space + hex(start))
+
+    def test_sidechain_and_the_key_bus_share_by_implication_only(self):
+        # Their regions meet in the window and at Y $7e00: allowed because a held Sidechain holds the key bus.
+        self.assertFalse(any('neither feature implies' in p for p in dsp_sites.check(self.reg)))
+        reg = copy.deepcopy(self.reg)
+        next(f for f in reg['features'] if f['bit'] == 1)['implies'] = []
+        self.assertTrue(any(p.startswith('sidechain and keybus:') for p in dsp_sites.check(reg)))
+
     def test_the_bus_sits_inside_what_sidechain_always_claimed(self):
         # Sidechain stays byte-identical: splitting the bus out must not widen what a held Sidechain owns.
         spans = dsp_sites.spans(self.reg)

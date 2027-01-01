@@ -259,6 +259,18 @@ def check(reg):
         if space == 'x' and address < home + words and home < address + n:
             problems.append('%s: X:$%x-$%x on core %d meets the base\'s FX dispatch tables X:$%x-$%x'
                             % (names[f], address, address + n - 1, core, home, home + words - 1))
+    # One owner per word: two features' regions on one core meet only where one feature implies the other (a held
+    # Sidechain holds the key bus, whose words it has always claimed). Anything else would let both features, held at
+    # once, write the same words.
+    held = {f['bit']: implied(reg, f['bit']) for f in reg['features']}
+    every = spans(reg)
+    for i, (f, core, space, address, n) in enumerate(every):
+        for g, other, sp, start, m in every[i + 1:]:
+            if f != g and other == core and sp == space and address < start + m and start < address + n and \
+                    not (held[f] & g or held[g] & f):
+                problems.append('%s and %s: %s:$%x-$%x and %s:$%x-$%x meet on core %d, and neither feature implies the other'
+                                % (names[f], names[g], space.upper(), address, address + n - 1, space.upper(), start,
+                                   start + m - 1, core))
     hooks = _manifest_hooks()
     for s in reg['sites']:
         if s['module'] == 'analog-bassdrum':
