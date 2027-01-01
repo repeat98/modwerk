@@ -622,6 +622,8 @@ int main(void)
     make(4, 0xd1a58510u, 1); accept(4, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574200u);
     make(3, 0x2b06a392u, 0); accept(3, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574204u); /* lfo-sidechain */
     make(3, 0x2b06a392u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574200u);
+    make(3, 0xcd8a0e36u, 0); accept(3, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574208u); /* slow-lfo */
+    make(3, 0xcd8a0e36u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574200u);
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "
          "a Keep joined only as the trial's identity and reported unsaved until saved, a start that crashed or stopped while restoring guarded, "

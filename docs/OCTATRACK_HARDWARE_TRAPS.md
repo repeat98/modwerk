@@ -584,7 +584,7 @@ that holds the value brings it back for the next power-up (#2201). From base
 load does (`diag.c` `modwerk_boot_restore`); more than 64 fixes is still
 refused; a start that fixed anything logs a RESTORE incident. A machine whose Part bytes stock would fix needs the base's
 `known[]` (beta findings 24, 47); a module that widens a stock check needs
-`modset.c` `bounds()` (Trig Mute, RLEN PLEN, LFO Sidechain). The validator caps stock fields, holds XVOL at 127,
+`modset.c` `bounds()` (it names them). The validator caps stock fields, holds XVOL at 127,
 runs on every bank read
 ([register](../sdk/octabam/docs/remixer/FAILURE_MODES.md#the-part-validator-caps-stock-fields-and-runs-on-every-bank-read)).
 To test, RAM-boot with the module set up in a scratch bank, or in ot_emu poke

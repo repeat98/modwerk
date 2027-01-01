@@ -723,13 +723,13 @@ static void restore_pass(void)
     modwerk_diag_set(); /* diag.c: the set this boot runs, in the unit's log */
 }
 /* Which of stock's checks a module of the card's set widens while installed, under "MWB": 1 Trig Mute (a muted trig's
- * condition, 65-127), 2 RLEN PLEN (RLEN 65), 4 LFO Sidechain (LFO TRIG 8-15). diag.c's power-up restore runs those checks widened the same way, seconds
+ * condition, 65-127), 2 RLEN PLEN (RLEN 65), 4 LFO Sidechain (LFO TRIG 8-15), 8 Slow LFO (LFO MULT 7-9). diag.c's power-up restore runs those checks widened the same way, seconds
  * before the set is back, so its fixes do not undo them; stock's checks run unchanged for everyone else. */
 static void bounds(void)
 {
     uint32_t b = 0x4d574200u;
     for (uint32_t at = HEADER, n = used(); at < n; at += 8u + ((be32(set + at + 4) + 3u) & ~3u))
-        b |= be32(set + at) == 0x50ec7151u ? 1u : be32(set + at) == 0xd1a58510u ? 2u : be32(set + at) == 0x2b06a392u ? 4u : 0u; /* trig-mute, rlen-plen, lfo-sidechain */
+        b |= be32(set + at) == 0x50ec7151u ? 1u : be32(set + at) == 0xd1a58510u ? 2u : be32(set + at) == 0x2b06a392u ? 4u : be32(set + at) == 0xcd8a0e36u ? 8u : 0u; /* trig-mute, rlen-plen, lfo-sidechain, slow-lfo */
     BOUNDS = b;
 }
 /* After a boot: the newest whole set, each package installed as a USB install would be. */

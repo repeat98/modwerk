@@ -1,0 +1,1 @@
+With Trig Mute or Slow LFO installed, muted trigs and LFO speeds of 1/2X, 1/4X and 1/8X stay as saved when the Octatrack is switched off and on, in every bank. Before, muted trigs in banks that were not open came back as 8:8 and played again, and the slow speeds came back as 64X.
