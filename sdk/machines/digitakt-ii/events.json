@@ -25,6 +25,12 @@
      "walker": "base/runtime-rows.c mw_runtime_sync: a package's own copy of core_project_generation (and core_project_kitdata_generation, the same word), written by the base when the counter moves and when the package arrives, before any of its callbacks runs"},
     {"event": "ev_led_frame", "index": 11, "kind": "table", "room": 4,
      "prototype": "void f(const struct dt2_led_frame *frame, struct dt2_led_colours *proposal)",
-     "walker": "modwerk/led-frame.c, after linked handlers, first valid colour per logical LED wins"}
+     "walker": "modwerk/led-frame.c, after linked handlers, first valid colour per logical LED wins"},
+    {"event": "ev_seq_midi_phrase", "index": 12, "kind": "table", "room": 4,
+     "prototype": "uint32_t f(const struct dt2_seq_grid_window *window, const struct dt2_seq_midi_trig *trig, struct dt2_seq_phrase_note *notes)",
+     "walker": "modwerk/seq-midi.c, after the linked handlers: every step of a playing MIDI track, trig 0 on a step without a note"},
+    {"event": "ev_midi_key_note", "index": 13, "kind": "table", "room": 4,
+     "prototype": "int f(const struct dt2_key_note *note)",
+     "walker": "modwerk/key-note.c, after the linked handlers: a note played on a MIDI track's trig keys and its release, in the UI task"}
   ]
 }

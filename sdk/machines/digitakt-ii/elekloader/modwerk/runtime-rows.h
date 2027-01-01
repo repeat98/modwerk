@@ -13,6 +13,8 @@ enum {
     MW_ROW_KITDATA = 8,
     MW_ROW_GENERATION_MIRROR = 10,
     MW_ROW_LED_FRAME = 11,
+    MW_ROW_SEQ_MIDI_PHRASE = 12,
+    MW_ROW_MIDI_KEY_NOTE = 13,
 };
 const uintptr_t volatile *mw_runtime_row(unsigned index);
 #endif

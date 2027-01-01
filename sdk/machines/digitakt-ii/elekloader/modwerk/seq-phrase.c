@@ -59,7 +59,7 @@ static int32_t micro_offset(const uint8_t *pattern, unsigned int track,
     return ((int32_t)product >> 16) * 1500;
 }
 
-static void bound_next(struct dt2_seq_grid_window *window, const uint8_t *pattern)
+void core_seq_phrase_bound(struct dt2_seq_grid_window *window, const uint8_t *pattern)
 {
     const unsigned int step = window->step + 1u == window->length ? 0 : window->step + 1u;
     const int32_t offset = micro_offset(pattern, window->track, step, window->pulses_per_step);
@@ -150,7 +150,7 @@ int core_seq_phrase_commit(uint8_t *source, const struct dt2_seq_phrase_note *no
     return 1;
 }
 
-static int notes_fit(const struct dt2_seq_grid_window *window,
+int core_seq_phrase_fits(const struct dt2_seq_grid_window *window,
                      const struct dt2_seq_phrase_note *notes, unsigned int count)
 {
     if (!count || count > DT2_SEQ_PHRASE_MAX_NOTES) {
@@ -226,7 +226,7 @@ void core_seq_phrase_empty(unsigned int track)
         notes[i].velocity = 0;
     }
     window.flags |= DT2_SEQ_GRID_EMPTY;
-    bound_next(&window, stock_track - track * TRACK_STRIDE);
+    core_seq_phrase_bound(&window, stock_track - track * TRACK_STRIDE);
     if ((int32_t)(window.next - window.onset) <= 0) {
         return;
     }
@@ -237,7 +237,7 @@ void core_seq_phrase_empty(unsigned int track)
     const uint32_t count = result & ~DT2_SEQ_PHRASE_CARRY;
     if (!result) {
         carry->handler = 0;
-    } else if (count && notes_fit(&window, notes, count)) {
+    } else if (count && core_seq_phrase_fits(&window, notes, count)) {
         uint32_t source[EVENT_STRIDE / sizeof(uint32_t)];
         fw_memcpy(source, carry->event, EVENT_STRIDE);
         core_seq_phrase_atomic((uint8_t *)source, notes, count);
@@ -295,7 +295,7 @@ int core_seq_phrase_replace(uint8_t *source, uint32_t deadline)
         return 0;
     }
     window.onset = deadline;
-    bound_next(&window, (const uint8_t *)stock_pattern);
+    core_seq_phrase_bound(&window, (const uint8_t *)stock_pattern);
     if ((int32_t)(window.next - window.onset) <= 0) {
         return 0;
     }
@@ -310,7 +310,7 @@ int core_seq_phrase_replace(uint8_t *source, uint32_t deadline)
         const int keep = result != DT2_SEQ_PHRASE_REST && (result & DT2_SEQ_PHRASE_CARRY);
         const uint32_t count = result & ~DT2_SEQ_PHRASE_CARRY;
         const int rest = result == DT2_SEQ_PHRASE_REST || (keep && !count);
-        if (rest || notes_fit(&window, notes, count)) {
+        if (rest || core_seq_phrase_fits(&window, notes, count)) {
             struct phrase_carry *const carry = &carries[track];
             carry->handler = 0;
             if (keep) {

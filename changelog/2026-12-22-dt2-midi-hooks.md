@@ -1,0 +1,1 @@
+- Digitakt II base: modules can now change the notes a MIDI track's trigs play (`ev_seq_midi_phrase`), and follow or take the notes played by hand on a MIDI track's trig keys (`ev_midi_key_note`), for arpeggiators. Not yet tested on a unit.
