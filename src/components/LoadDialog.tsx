@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CardSetButton } from './UnitPanel'
 import { loadStep, staysOff, type Inventory, type InventoryTarget } from '../config/inventory'
 import { recordSync, rememberSuccessfulSync } from '../config/octatrack-progress'
@@ -65,6 +65,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const list = (ids: string[], type: 'conjunction' | 'disjunction' = 'conjunction', names: Record<string, string> = {}) => new Intl.ListFormat('en', { type }).format(ids.map(id => moduleName(id) ?? names[id] ?? id))
   const { session, preview } = useCommunity()
   const betaAccess = hasBetaAccess(session)
+  const trialAccess = useRef(betaAccess)
+  useLayoutEffect(() => { trialAccess.current = betaAccess }, [betaAccess])
   const state = useOctatrackLink(link), { status, progress = 0 } = state
   // Unplugging after a confirmed save clears the link notice. Keep the advice until the player acknowledges it.
   const [savedStudio, setSavedStudio] = useState<{ ids: string[]; off: string[]; notice: typeof state.notice }>()
@@ -197,7 +199,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     finally { setSubmitting(false) }
   }
   async function tryModule(id: string) {
-    if (!trialLink || !prepareTrial || !connected || blocked || downloads.current || trialIntent.current ||
+    if (!trialAccess.current || !trialLink || !prepareTrial || !connected || blocked || downloads.current || trialIntent.current ||
         (trialOnly && !changes?.add.includes(id))) return
     const download = new AbortController(), preparedFor = link.getState()
     downloads.current = download
@@ -208,10 +210,11 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       if (!preview && updates.includes(id) && await siteUpdated(download.signal))
         throw new Dt2DownloadError('Modwerk has changed. Reload this page before updating modules.')
       if (!mounted.current || download.signal.aborted) return
+      if (!trialAccess.current) throw new Error('Trying a module requires beta access.')
       if (latestReview.current !== reviewKey || link.getState() !== preparedFor)
         throw new Error('The set or connection changed. Review again.')
       setPreparing(false)
-      await trialLink.tryModule(change)
+      await trialLink.tryModule(change, () => trialAccess.current && mounted.current)
       if (link.getState() === preparedFor) setError('Couldn’t start the trial. Check the Digitakt II.')
     } catch (failure) {
       if (!download.signal.aborted) setError(failure instanceof Error ? failure.message : 'Couldn’t start the trial.')
@@ -262,8 +265,9 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       <div className="load-change">
         <DigitaktArtwork id={trialModule} />
         <span className="load-change-name"><strong>{trialName}</strong>
-          <small>{state.dt2Trial ? 'On trial' : trialBusy ? undoRequested ? 'Restoring…' : 'Starting trial…' : 'Trial'}</small></span>
+          <small>{state.dt2TrialChecking ? 'Checking trial…' : state.dt2Trial ? 'On trial' : trialBusy ? undoRequested ? 'Restoring…' : 'Starting trial…' : 'Trial'}</small></span>
       </div>
+      {state.dt2Trial && <p className="link-hint">The Digitakt II may end the trial if your browser pauses this tab.</p>}
       {trialBusy && <ProgressBar value={undoRequested ? undefined : progress} label={undoRequested ? 'Undo' : 'Starting trial'} busy />}
       {!trialBusy && (error || notice || trialRecovering) && <p className={error || trialRecovering || notice?.tone === 'error' ? 'file-error' : 'base-install-intro'} role="status">
         {error || (trialRecovering ? (undoRequested ? 'Undo' : 'Try') + ' result unknown. ' : '')}{!error && notice?.text}
@@ -321,7 +325,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
                 {label !== 'Removes' && label !== 'Base' && usbLagNote(id) && <small>{usbLagNote(id)}</small>}
               </span>
               <StateChip state={state}>{label}</StateChip>
-              {trialLink && prepareTrial && (label === 'Adds' || !trialOnly && label === 'Updates') && !blocked &&
+              {betaAccess && trialLink && prepareTrial && (label === 'Adds' || !trialOnly && label === 'Updates') && !blocked &&
                 <button type="button" className="button button-quiet load-try" aria-label={'Try ' + (module ?? id)} onClick={() => void tryModule(id)}>Try</button>}
             </li>
           }))}</ul>
@@ -356,8 +360,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         ? <p className="link-hint">{machine.syncNote}</p> : null)}
       <div className={state.dt2Trial ? "base-install-actions load-trial-actions" : "base-install-actions"}>
         {trialModule ? state.dt2Trial ? <>
-          <button type="button" className="button button-quiet" onClick={() => { setUndoRequested(true); void trialLink?.undoModuleTrial() }}>Undo</button>
-          <button type="button" className="button button-primary" disabled>Keep</button>
+          <button type="button" className="button button-quiet" disabled={state.dt2TrialChecking} onClick={() => { setUndoRequested(true); void trialLink?.undoModuleTrial() }}>Undo</button>
         </> : trialBusy ? (!undoRequested && <button type="button" className="button button-quiet" onClick={cancel}>Cancel</button>)
           : trialRecovering ? <button type="button" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>
           : <button type="button" className="button button-primary" onClick={backFromTrial}>{trialOnly ? 'Back to review' : 'Back to sync'}</button> : <>

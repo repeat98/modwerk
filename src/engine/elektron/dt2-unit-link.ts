@@ -10,7 +10,7 @@ import { sha } from './bytes'
 import { localInstall, localInstallProblem } from './dt2-local-install'
 import { dt2BaseHasFx, dt2Build, dt2CanSyncFx, dt2CanSyncMachines } from './dt2-base'
 import { machineReadyLayout, DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, dt2SyncDisplay, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
-import { McRefused, McTransferChanged, mcFinish, mcPublish, mcSameTransaction, mcUploadBase, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
+import { McRefused, McTransferChanged, mcFinish, mcPublish, mcSameTransaction, mcUploadBase, mcUploadSession, mcUploadSessionForBase, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
 
@@ -18,6 +18,8 @@ const IDENT = 0x01, LOAD = 0x23, BAD_REQUEST = 2, HISTORY = 150
 /** The first base with `set` (link.c CMD_SET): the site can tell what is kept, so it can sync. */
 const FIRST_SYNCING = [0, 2, 0]
 const POLL_MS = 2000, TIMEOUT_MS = 2000, TRIAL_PING_MS = 3000
+// The device expires a quiet trial in about ten seconds. Leave time for transfer latency.
+const TRIAL_LEASE_MS = 8000
 /** The set and the live modules are read again at least this often; between, only when the identity says they changed. */
 const SET_MS = 30000
 class OtherTab extends Error {
@@ -30,7 +32,7 @@ const UNCONFIRMED = 'The live modules differ from the saved list. Finish the syn
 
 const RECONNECT = { tone: 'error', text: 'Reconnect to check which modules are running.' } as const
 const MISSED_READ = { tone: 'error', text: 'Reconnect reply unconfirmed. Try again to check which modules are running.' } as const
-type Dt2Change = { before: Dt2SetModule[]; after: Dt2SetModule[]; base: Dt2Identity; trial: boolean }
+type Dt2Change = { before: Dt2SetModule[]; after: Dt2SetModule[]; base: Dt2Identity; trial: boolean; ended?: boolean }
 
 // Keep the MIDI line through the save and the final inventory read. Ordinary reads
 // take a short turn so two visible tabs cannot overwrite each other's pending request.
@@ -201,6 +203,7 @@ export class Dt2Link {
   private timer?: ReturnType<typeof setTimeout>
   private candidate?: UploadStatus
   private trialTimer?: ReturnType<typeof setTimeout>
+  private trialPingAt = 0
   /** Requests go out one at a time: the base answers one line. */
   private queue: Promise<unknown> = Promise.resolve()
   private abort?: AbortController
@@ -274,7 +277,11 @@ export class Dt2Link {
     clearTimeout(this.timer)
     if (hidden() || !this.users) return
     this.setRead = undefined
-    if (this.access) void this.read()
+    if (this.state.dt2Trial) {
+      clearTimeout(this.trialTimer)
+      void this.checkModuleTrial(true)
+    }
+    else if (this.access) void this.read()
     else this.autoConnect()
   }
   // Web MIDI also fires statechange when an unrelated port opens. Only a
@@ -556,7 +563,8 @@ export class Dt2Link {
         const sameGeneration = read.identity.stored?.generation === recovery.base.stored?.generation
         if (sameBase && (!recovery.trial || sameGeneration) && !transient && dt2Matches(read.set, recovery.before)) {
           dt2Recovery = 'restored'
-          notice = result?.notice ?? { tone: 'error', text: 'Previous set restored.' }
+          notice = recovery.ended ? { tone: 'success', text: 'The trial ended. Previous set restored.' }
+            : result?.notice ?? { tone: 'error', text: 'Previous set restored.' }
         } else if (sameBase && sameGeneration &&
             (dt2Matches(read.set, recovery.after) || (transient && live.length === proposed.length &&
               live.every(module => proposed.some(candidate => candidate.id === module.id))))) {
@@ -610,12 +618,14 @@ export class Dt2Link {
     return this.transferModules(module, changes, reviewed)
   }
 
-  tryModule(change: SetChange) {
+  tryModule(change: SetChange, canTry: () => boolean = () => true) {
     if (change.removes) throw new Error('Choose a module to try.')
-    return this.transferModules(change.module, [change], undefined, true)
+    if (hidden() || !canTry()) return
+    return this.transferModules(change.module, [change], undefined, canTry)
   }
 
-  private async transferModules(module: string, changes: readonly SetChange[], reviewed?: UploadStatus, trial = false) {
+  private async transferModules(module: string, changes: readonly SetChange[], reviewed?: UploadStatus, canTry?: () => boolean) {
+    const trial = !!canTry
     if (this.held || !changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit) return
     if (this.state.identity.dt2Restore === 'incomplete') {
       this.set({ ...this.state, notice: { tone: 'error', text: this.state.identity.dt2RestoreMessage ?? 'Check the installed modules before syncing.' } })
@@ -674,11 +684,14 @@ export class Dt2Link {
             this.displayOpen = true
             abort.signal.throwIfAborted()
           }
+          abort.signal.throwIfAborted()
+          if (canTry && (hidden() || !canTry())) throw new Error('Return to the trial with beta access before trying a module.')
           const result = await mcPublish(source, change.data, (received, length) => {
             const progress = (i + received / length / 2) / total
             if (progress - (this.state.progress ?? 0) >= 0.01) this.set({ ...this.state, progress })
           }, i === 0 ? reviewed : undefined, abort.signal)
           this.candidate = result ?? undefined
+          if (trial && result) this.trialPingAt = Date.now() - TIMEOUT_MS
           if (result && sound) await awaitDt2Fx(call, abort.signal, 'transfer', machines)
           abort.signal.throwIfAborted()
           return result
@@ -713,42 +726,81 @@ export class Dt2Link {
     }
   }
   private keepModuleTrialAlive() {
-    this.trialTimer = setTimeout(async () => {
-      try {
-        const candidate = this.candidate
-        if (!candidate || !this.state.dt2Trial) return
-        await this.syncCall(async call => {
-          if (!this.state.dt2Trial || this.candidate !== candidate) return true
-          const current = (await mcUploadSession(call))?.status
-          if (!current || current.phase !== 'trial' || !mcSameTransaction(current, candidate) ||
-              current.active !== candidate.active || current.generation !== candidate.generation) throw new McTransferChanged()
-          return true
-        })
-        if (this.state.dt2Trial) this.keepModuleTrialAlive()
-      } catch {
-        await this.abandonModuleTrial()
-      }
-    }, TRIAL_PING_MS)
+    clearTimeout(this.trialTimer)
+    this.trialTimer = setTimeout(() => void this.checkModuleTrial(false), TRIAL_PING_MS)
   }
 
-  async abandonModuleTrial() {
+  private trialLeaseOpen() {
+    const quiet = Date.now() - this.trialPingAt
+    return quiet >= 0 && quiet < TRIAL_LEASE_MS
+  }
+
+  private async checkModuleTrial(resuming: boolean) {
+    const candidate = this.candidate, change = this.pending
+    if (!candidate || !change || !this.state.dt2Trial || this.state.dt2TrialChecking) return
+    if (resuming) this.set({ ...this.state, dt2TrialChecking: true })
+    const ownsTrial = () => !!this.state.dt2Trial && this.candidate === candidate
+    try {
+      const phase = await this.syncCall(async call => {
+        if (!ownsTrial() || (!resuming && this.state.dt2TrialChecking)) return 'deferred'
+        // HELLO itself refreshes the device timeout. After a long browser pause,
+        // reconcile with read-only commands without extending an uncertain trial.
+        if (!this.trialLeaseOpen()) return 'expired'
+        const raw = await call(IDENT), identity = raw && parseDt2Ident(raw)
+        const generation = change.base.stored?.generation
+        if (!identity?.set || dt2RestoreState(identity) || identity.set.crc !== change.base.set?.crc ||
+            identity.set.bytes !== change.base.set?.bytes || identity.baseVersion !== change.base.baseVersion ||
+            identity.stored?.generation !== generation || identity.counts.ticks < change.base.counts.ticks) throw new McTransferChanged()
+        const rows = await dt2Set(call, generation)
+        if (dt2Matches(rows, change.before)) return 'ended'
+        const live = rows?.filter(row => row.live), expected = change.after.filter(row => row.live)
+        if (!live || live.length !== expected.length || live.length !== identity.loader.live ||
+            !live.every(row => row.on && expected.some(module => row.id === module.id))) throw new McTransferChanged()
+        if (!ownsTrial() || (!resuming && this.state.dt2TrialChecking)) return 'deferred'
+        if (!this.trialLeaseOpen()) return 'expired'
+        this.reviewedAccess()
+        const pingedAt = Date.now()
+        const current = (await mcUploadSessionForBase(call, identity.set.crc))?.status
+        if (!current || current.session !== candidate.session || current.base !== candidate.base) throw new McTransferChanged()
+        if (current.phase === 'normal') return 'ended'
+        if (current.phase !== 'trial' || !mcSameTransaction(current, candidate) ||
+            current.active !== candidate.active || current.generation !== candidate.generation) throw new McTransferChanged()
+        if (ownsTrial()) this.trialPingAt = pingedAt
+        return 'active'
+      })
+      if (!ownsTrial() || phase === 'deferred') return
+      if (!phase) throw new McTransferChanged()
+      if (phase === 'expired' && hidden()) return
+      if (phase === 'ended' || phase === 'expired') await this.abandonModuleTrial(true)
+      else if (!this.state.dt2TrialChecking || resuming) this.keepModuleTrialAlive()
+    } catch {
+      if (ownsTrial()) await this.abandonModuleTrial()
+    } finally {
+      if (resuming && ownsTrial() && this.state.dt2TrialChecking)
+        this.set({ ...this.state, dt2TrialChecking: undefined })
+    }
+  }
+
+  async abandonModuleTrial(ended = false) {
     if (!this.state.dt2Trial) return
     clearTimeout(this.trialTimer)
     const recovery = this.pending
     this.pending = this.candidate = undefined
     this.set({ status: 'finishing', identity: this.state.identity })
-    await this.failed(new Error('Trial result unknown. Reconnect to check what’s running.'), 0, recovery)
+    await this.failed(new Error('Trial result unknown. Reconnect to check what’s running.'), 0,
+      recovery && { ...recovery, ended })
   }
 
   async undoModuleTrial() {
-    if (!this.state.dt2Trial) return
+    if (!this.state.dt2Trial || this.state.dt2TrialChecking || hidden()) return
+    if (!this.trialLeaseOpen()) return this.checkModuleTrial(true)
     clearTimeout(this.trialTimer)
     const recovery = this.pending
     const sound = !!this.last?.identity.fx, machines = dt2CanSyncMachines(this.state.identity?.dt2Build)
     const active = this.state
     this.set({ status: 'finishing', identity: active.identity })
     try {
-      await this.completeChange(false, sound, machines)
+      await this.completeChange(false, sound, machines, true)
       const expected = await this.verifyChange(false)
       await this.read({ expected, restoredGeneration: recovery?.base.stored?.generation, notice: { tone: 'success', text: 'Previous set restored.' } })
     } catch (error) {
@@ -774,10 +826,11 @@ export class Dt2Link {
     await this.read({ recovery, skipDisplay: error instanceof McTransferChanged || error instanceof OtherTransfer, notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })
   }
   cancel() { this.abort?.abort() }
-  private async completeChange(save: boolean, sound: boolean, machines: boolean) {
+  private async completeChange(save: boolean, sound: boolean, machines: boolean, undo = false) {
     const candidate = this.candidate
     if (!candidate) throw new McTransferChanged()
     const result = await this.syncCall(async call => {
+      if (undo && !this.trialLeaseOpen()) throw new McTransferChanged()
       if (sound && save) await awaitDt2Fx(call, undefined, 'transfer', machines)
       const finished = await mcFinish(call, save, candidate)
       if (finished) this.candidate = undefined

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CommunityContext, emptySession } from '../community/context'
+import { CommunityContext } from '../community/context'
 import { LoadDialog } from '../components/LoadDialog'
 import { DT2_SYNC } from '../components/sync-machine'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { dt2Inventory, prepareDt2Set } from '../engine/elektron/dt2-module-set'
-import { simulatedDt2Trial, trialIds, trialPackage } from '../engine/test-fixtures/dt2-module-trial'
+import { dt2TrialTester, simulatedDt2Trial, trialIds, trialPackage } from '../engine/test-fixtures/dt2-module-trial'
 
-const community = { session: emptySession, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {}, preview: true }
+const community = { session: dt2TrialTester, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {}, preview: true }
 const target = { name: 'Live set', moduleIds: [...trialIds] }
 
 export default function Dt2SyncTryPreview() {

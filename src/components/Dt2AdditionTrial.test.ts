@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { readFileSync } from 'node:fs'
-import { act, createElement as h } from 'react'
+import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CommunityContext, emptySession } from '../community/context'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { newConfiguration } from '../config/workspace'
 import { DT2_PACKAGES } from '../engine/elektron/dt2-module-set'
 import { UploadCommand } from '../engine/elekloader/upload-wire'
-import { simulatedDt2Trial } from '../engine/test-fixtures/dt2-module-trial'
+import { dt2TrialTester, simulatedDt2Trial } from '../engine/test-fixtures/dt2-module-trial'
 import { Dt2Hub, Dt2Sync } from './Dt2Hub'
 import { dt2AdditionTrialTarget } from './sync-machine'
 
@@ -20,6 +21,13 @@ function fixture(drop?: 'before' | 'after') {
   unit.seedSaved(local, sha, false)
   return unit
 }
+
+function asMember(child: ReactNode, session = dt2TrialTester) {
+  return h(CommunityContext.Provider, { value: {
+    session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {},
+  } }, child)
+}
+
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', '') }
@@ -35,10 +43,13 @@ it('offers a separate trial on the set page while keeping ordinary Sync blocked'
   const container = document.createElement('div'), root = createRoot(container)
   document.body.append(container)
   try {
-    await act(async () => root.render(h(Dt2Hub, {
+    const hub = h(Dt2Hub, {
       view: 'set', link, sets: [configuration], selectedId: configuration.id, header: null, grid: null, onSync,
       onSelect() {}, onInstall() {}, onNew() {}, onSetAction() {},
-    })))
+    })
+    await act(async () => root.render(asMember(hub, emptySession)))
+    expect(container.textContent).not.toContain('Try a module')
+    await act(async () => root.render(asMember(hub)))
     const buttons = Array.from(container.querySelectorAll('button'))
     expect(buttons.find(button => button.textContent?.trim() === 'Sync to Digitakt II')?.disabled).toBe(true)
     buttons.find(button => button.textContent?.trim() === 'Try a module')!.click()
@@ -84,13 +95,13 @@ it.each(['clean', 'before', 'after', 'changed'] as const)('preserves the off row
   const button = (label: string) => Array.from(container.querySelectorAll('button'))
     .find(el => (el.getAttribute('aria-label') ?? el.textContent?.trim()) === label)
   try {
-    await act(async () => root.render(h(Dt2Sync, {
+    await act(async () => root.render(asMember(h(Dt2Sync, {
       link, set: set(), trialOnly: true, onClose() {}, onEdit() {}, onInstallBase() {},
-    })))
+    }))))
     expect(button('Sync to Digitakt II')).toBeUndefined()
     await act(async () => button('Try Mute Latch')!.click())
     expect(container.textContent).toContain('On trial')
-    expect(button('Keep')?.disabled).toBe(true)
+    expect(button('Keep')).toBeUndefined()
     expect(fetch).toHaveBeenCalledTimes(1)
     await act(async () => {
       button('Undo')!.click()

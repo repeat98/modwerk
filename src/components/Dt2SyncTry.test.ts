@@ -1,13 +1,21 @@
 // @vitest-environment jsdom
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { act, createElement as h } from 'react'
+import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CommunityContext, emptySession } from '../community/context'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { UploadCommand } from '../engine/elekloader/upload-wire'
 import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
-import { simulatedDt2Trial, trialIds, trialPackage } from '../engine/test-fixtures/dt2-module-trial'
+import { dt2TrialTester, simulatedDt2Trial, trialIds, trialPackage } from '../engine/test-fixtures/dt2-module-trial'
 import { DT2_SYNC } from './sync-machine'
 import { LoadDialog } from './LoadDialog'
+
+
+function asMember(child: ReactNode, session = dt2TrialTester) {
+  return h(CommunityContext.Provider, { value: {
+    session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {},
+  } }, child)
+}
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -92,20 +100,19 @@ it('uses one row for Try and sends the full reviewed set on plain Sync', async (
     .find(button => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === label)!
   try {
     vi.spyOn(link, 'start').mockReturnValue(() => {})
-    await act(async () => root.render(h(LoadDialog, {
+    await act(async () => root.render(asMember(h(LoadDialog, {
       link, trialLink: link, machine: DT2_SYNC, set: target, inventory: dt2Inventory([]),
       prepareTrial: async id => trialPackage(id),
       prepareUpdate: (next, signal) => prepareDt2Set(next, dt2Inventory([]), async row => trialPackage(row.id).data, signal),
       onEdit() {}, onClose() {}, onInstallBase() {},
-    })))
+    }))))
     expect(choose('Try Chord Arp')).toBeDefined()
     expect(choose('Try Track Names')).toBeDefined()
     await act(async () => choose('Try Track Names').click())
     expect(container.textContent).toContain('On trial')
     expect(choose('Try Chord Arp')).toBeUndefined()
     expect(choose('Sync to Digitakt II')).toBeUndefined()
-    expect(choose('Keep').disabled).toBe(true)
-    await act(async () => choose('Keep').click())
+    expect(choose('Keep')).toBeUndefined()
     expect(uploads).not.toContain(UploadCommand.accept)
     expect(saved.size).toBe(0)
     await act(async () => choose('Undo').click())
@@ -132,11 +139,11 @@ it.each(['before', 'after'] as const)('shows the confirmed readback in Sync afte
     .find(button => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === label)!.click()
   try {
     vi.spyOn(link, 'start').mockReturnValue(() => {})
-    await act(async () => root.render(h(LoadDialog, {
+    await act(async () => root.render(asMember(h(LoadDialog, {
       link, trialLink: link, machine: DT2_SYNC, set: { name: 'Fixture set', moduleIds: [...trialIds] },
       inventory: dt2Inventory(link.kept()!), prepareTrial: async id => trialPackage(id),
       onEdit() {}, onClose() {}, onInstallBase() {},
-    })))
+    }))))
     await act(async () => click('Try Chord Arp'))
     expect(container.textContent).toContain('On trial')
     await act(async () => {
@@ -182,11 +189,11 @@ it('keeps the last confirmed set on screen when USB drops during an active Try',
   const container = document.createElement('div'), root = createRoot(container)
   document.body.append(container)
   try {
-    await act(async () => root.render(h(LoadDialog, {
+    await act(async () => root.render(asMember(h(LoadDialog, {
       link, trialLink: link, machine: DT2_SYNC, set: { name: 'Fixture set', moduleIds: [...trialIds] },
       inventory: dt2Inventory(link.kept()!), prepareTrial: async id => trialPackage(id),
       onEdit() {}, onClose() {}, onInstallBase() {},
-    })))
+    }))))
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Try Chord Arp"]')!.click())
     expect(container.textContent).toContain('On trial')
     const sent = [...uploads]
@@ -199,4 +206,129 @@ it('keeps the last confirmed set on screen when USB drops during an active Try',
     await act(async () => root.unmount())
     container.remove()
   }
+})
+
+function trialDialog() {
+  const unit = simulatedDt2Trial()
+  const container = document.createElement('div'), root = createRoot(container)
+  document.body.append(container)
+  const button = (label: string) => [...container.querySelectorAll('button')]
+    .find(el => (el.getAttribute('aria-label') ?? el.textContent?.trim()) === label)
+  async function render(session = dt2TrialTester, prepareTrial = async (id: string) => trialPackage(id)) {
+    await act(async () => root.render(asMember(h(LoadDialog, {
+      link: unit.link, trialLink: unit.link, machine: DT2_SYNC, set: { name: 'Fixture trial', moduleIds: [...trialIds] },
+      inventory: dt2Inventory(unit.link.kept() ?? []), prepareTrial,
+      prepareUpdate: (next, signal) => prepareDt2Set(next, dt2Inventory(unit.link.kept() ?? []),
+        async row => trialPackage(row.id).data, signal),
+      onEdit() {}, onClose() {}, onInstallBase() {},
+    }), session)))
+  }
+  async function close() {
+    await act(async () => root.unmount())
+    container.remove()
+    await unit.link.abandonModuleTrial()
+  }
+  return { ...unit, render, close, button, container }
+}
+const member = { ...dt2TrialTester, user: { ...dt2TrialTester.user!, betaTester: false } }
+
+it('gates starting a trial by the verified beta session while leaving ordinary Sync available', async () => {
+  const ui = trialDialog()
+  try {
+    await ui.link.connect()
+    for (const visitor of [emptySession, member, { ...dt2TrialTester, user: { ...dt2TrialTester.user!, verified: false } }]) {
+      await ui.render(visitor)
+      expect(ui.button('Try Chord Arp')).toBeUndefined()
+      expect(ui.button('Sync to Digitakt II')?.disabled).toBe(false)
+    }
+    await ui.render(member)
+    await act(async () => ui.button('Sync to Digitakt II')!.click())
+    expect(ui.uploads.filter(command => command === UploadCommand.accept)).toHaveLength(2)
+    expect(ui.link.kept()?.map(dt2ModuleId)).toEqual(trialIds)
+  } finally { await ui.close() }
+})
+
+it('does not start an upload if beta access changes while fetching the package', async () => {
+  const ui = trialDialog()
+  let resolvePackage!: (change: ReturnType<typeof trialPackage>) => void
+  const pending = new Promise<ReturnType<typeof trialPackage>>(resolve => { resolvePackage = resolve })
+  const prepare = vi.fn(() => pending)
+  try {
+    await ui.link.connect()
+    await ui.render(dt2TrialTester, prepare)
+    await act(async () => ui.button('Try Chord Arp')!.click())
+    expect(prepare).toHaveBeenCalledTimes(1)
+    await ui.render(member, prepare)
+    await act(async () => resolvePackage(trialPackage('chord-arp')))
+    expect(ui.uploads).toEqual([])
+    expect(ui.container.textContent).toContain('Trying a module requires beta access')
+  } finally { await ui.close() }
+})
+
+it.each(['running', 'expired', 'late but still running'] as const)('returns after one minute in a background tab with the trial %s', async mode => {
+  vi.useFakeTimers()
+  let visibility: DocumentVisibilityState = 'visible'
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+  const changeVisibility = (next: DocumentVisibilityState) => {
+    visibility = next
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  const ui = trialDialog()
+  ui.seed(trialPackage('track-names'))
+  try {
+    await ui.link.connect()
+    await ui.render()
+    await act(async () => ui.button('Try Chord Arp')!.click())
+    const original = [...ui.saved]
+    const before = [...ui.uploads]
+    await act(async () => {
+      changeVisibility('hidden')
+      if (mode === 'running') await vi.advanceTimersByTimeAsync(60_000)
+      else {
+        // Simulate a timer throttled beyond the device lease while the tab is hidden.
+        vi.setSystemTime(Date.now() + 57_000)
+        if (mode === 'expired') ui.expire()
+        await vi.advanceTimersByTimeAsync(3000)
+      }
+    })
+    const hiddenCommands = ui.uploads.slice(before.length)
+    if (mode === 'running') {
+      expect(hiddenCommands.length).toBeGreaterThan(0)
+      expect(hiddenCommands.every(command => command === UploadCommand.hello)).toBe(true)
+    } else expect(hiddenCommands).toEqual([])
+
+    const beforeReturn = [...ui.uploads]
+    act(() => changeVisibility('visible'))
+    expect(ui.button('Undo')?.disabled).toBe(true)
+    await act(async () => ui.link.undoModuleTrial())
+    expect(ui.uploads.filter(command => command === UploadCommand.rollback)).toHaveLength(0)
+
+    if (mode === 'running') {
+      expect(ui.button('Undo')?.disabled).toBe(false)
+      expect(ui.container.textContent).toContain('On trial')
+      expect(ui.uploads.slice(beforeReturn.length)).toEqual([UploadCommand.hello])
+      await ui.render(member)
+      await act(async () => {
+        ui.button('Undo')!.click()
+        await ui.link.undoModuleTrial()
+      })
+      expect(ui.uploads.filter(command => command === UploadCommand.rollback)).toHaveLength(1)
+      expect(ui.container.textContent).toContain('Previous set restored.')
+    } else {
+      expect(ui.button('Undo')).toBeUndefined()
+      expect(ui.uploads).toEqual(beforeReturn)
+      if (mode === 'late but still running') {
+        expect(ui.container.textContent).toContain('Running now: Track Names and Chord Arp')
+        expect(ui.container.textContent).toContain('Last confirmed set: Track Names')
+        expect(ui.container.textContent).not.toContain('Previous set restored.')
+        ui.expire()
+        await act(async () => ui.link.retry())
+      }
+      expect(ui.container.textContent).toContain('The trial ended. Previous set restored.')
+      expect(ui.link.kept()?.map(dt2ModuleId)).toEqual(['track-names'])
+      expect(ui.uploads).toEqual(beforeReturn)
+    }
+    expect([...ui.saved]).toEqual(original)
+    expect(ui.uploads).not.toContain(UploadCommand.accept)
+  } finally { await ui.close() }
 })

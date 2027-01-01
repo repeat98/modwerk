@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import type { Session } from '../../community/api'
 import { UploadCommand, digestBytes } from '../elekloader/upload-wire'
 import type { SetChange } from '../elekloader/octatrack-link'
 import { DT2_BASE_VERSION, DT2_RUN } from '../elektron/dt2-base'
@@ -10,6 +11,10 @@ import { mcUploadBase } from '../elektron/mc-link'
 import type { MidiIn, MidiOut } from '../elektron/os-upgrade-midi'
 import { controller } from './upload-controller'
 
+export const dt2TrialTester: Session = {
+  available: true, admin: false,
+  user: { id: 'tester', username: 'tester', displayName: 'Tester', verified: true, betaTester: true },
+}
 export const trialIds = ['track-names', 'chord-arp'] as const
 export function trialPackage(id: string): SetChange {
   const pkg = DT2_PACKAGES.find(row => row.id === id)

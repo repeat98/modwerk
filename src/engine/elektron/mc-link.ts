@@ -286,7 +286,12 @@ export async function mcUploadSession(call: McCall, timeoutMs = 20000): Promise<
   if (!payload) return null
   const set = call.setOf ? call.setOf(payload) : parseMcIdent(payload).set
   if (!set) throw new Error('This base reports no set identity: build a newer one.')
-  return UploadSession.connect(mcUploadTransport(call), mcUploadBase(set.crc), { timeoutMs })
+  return mcUploadSessionForBase(call, set.crc, timeoutMs)
+}
+
+/** HELLO after the caller has just verified IDENT on this same link. */
+export function mcUploadSessionForBase(call: McCall, crc: number, timeoutMs = 20000) {
+  return UploadSession.connect(mcUploadTransport(call), mcUploadBase(crc), { timeoutMs })
 }
 
 /** A package that removes the module built as `name` (build.py: its id is the first four bytes of the SHA-256 of the
