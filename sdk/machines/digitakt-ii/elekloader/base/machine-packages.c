@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Private machine loader. No package address is retained by the OS's knob tables.
  * A slot is named by the module id, never by an address supplied over USB.
- * The two fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
+ * The fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
  */
 #include "machine-packages.h"
 #include "fx-packages.h"
@@ -10,17 +10,20 @@ struct slot { uint32_t id, type, start, bytes; };
 static const struct slot slots[DT2_USB_PLAYERS] = {
     {0x7ddd6c41u, 8, 0x200e0000u, 0x8000u},
     {0x98605138u, 9, 0x200e8000u, 0x9000u},
+#ifdef MODWERK_DT2_SHARED_MACHINE_SLOTS
+    {0xe029c123u, 10, 0x200f1000u, 0x2000u},
+    {0x4b2a29dcu, 7, 0x200f3000u, 0x5000u},
+#endif
 };
 struct labels {
     char name[16], brief[5], menu[16];
-    struct { char name[16], label[5], values[128][6]; } knob[DT2_MACHINE_KNOBS];
+    struct { char name[16], label[5]; dt2_player_value values[DT2_PLAYER_VALUES]; } knob[DT2_MACHINE_KNOBS];
     uint8_t reserved[2];
 };
 _Static_assert(sizeof(struct labels) == 3984, "machine_labels in build_package.py");
 struct resident {
     struct dt2_machine record;
     struct labels labels;
-    const char *names[DT2_MACHINE_KNOBS][129];
     void (*frame)(int16_t *, int);
     volatile uint32_t *views;
 };
@@ -83,7 +86,7 @@ int dt2_player_admit(const struct runtime_dsp *to)
         if (!label(p->knob[k].name, 16) || !label(p->knob[k].label, 5) ||
             (!p->knob[k].name[0] && p->knob[k].label[0])) return RUNTIME_MALFORMED;
         int ended = !p->knob[k].name[0];
-        for (unsigned i = 0; i < 128; ++i) {
+        for (unsigned i = 0; i < DT2_PLAYER_VALUES; ++i) {
             const char *v = p->knob[k].values[i];
             if (!label(v, 6) || (ended && v[0])) return RUNTIME_MALFORMED;
             if (!v[0]) ended = 1;
@@ -97,7 +100,8 @@ static int ready(unsigned i) { return !!(dt2_fx_ready & (1u << (DT2_FX_SLOTS + i
  * select an unacknowledged player. As on kit load, use SAMPLE if absent. */
 unsigned dt2_player_wire_type(unsigned type)
 {
-    if (type >= 8 && type <= 9 && !ready(type - 8)) return 0;
+    for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i)
+        if (type == slots[i].type && !ready(i)) return 0;
     return type;
 }
 
@@ -130,11 +134,6 @@ const uint8_t *dt2_player_switch(unsigned i, const struct runtime_dsp *to, uint3
         struct dt2_machine_knob *knob = r->record.knobs + k;
         knob->name = r->labels.knob[k].name[0] ? r->labels.knob[k].name : 0;
         knob->label = r->labels.knob[k].label[0] ? r->labels.knob[k].label : 0;
-        for (unsigned j = 0; j < 128; ++j) {
-            const char *v = r->labels.knob[k].values[j];
-            r->names[k][j] = *v ? v : 0;
-        }
-        knob->values = r->names[k][0] ? r->names[k] : 0;
     }
     if (read32(f + 16)) r->frame = (void (*)(int16_t *, int))(uintptr_t)(to->image + read32(f + 16));
     r->views = (volatile uint32_t *)(uintptr_t)(to->image + read32(f + 20));
@@ -177,8 +176,25 @@ const struct dt2_machine *dt2_player_record(uint32_t type)
     static const struct dt2_machine empty[DT2_USB_PLAYERS] = {
         { .type = 8, .stands_for = 0, .strings = {"USB 8 EMPTY", "----", 0} },
         { .type = 9, .stands_for = 0, .strings = {"USB 9 EMPTY", "----", 0} },
+#ifdef MODWERK_DT2_SHARED_MACHINE_SLOTS
+        { .type = 10, .stands_for = 0, .strings = {"USB 10 EMPTY", "----", 0} },
+        { .type = 7, .stands_for = 0, .strings = {"USB 7 EMPTY", "----", 0} },
+#endif
     };
     for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i)
         if (slots[i].type == type) return ready(i) ? &resident[i].record : &empty[i];
+    return 0;
+}
+
+/* Value strings stay in the resident's bounded copy. The SRC formatter
+ * reads them in place, saving a second table of 129 pointers per knob. */
+const dt2_player_value *dt2_player_values(const struct dt2_machine *record, unsigned knob)
+{
+    if (knob >= DT2_MACHINE_KNOBS) return 0;
+    for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i) {
+        const struct resident *r = resident + i;
+        if (record == &r->record && r->labels.knob[knob].values[0][0])
+            return r->labels.knob[knob].values;
+    }
     return 0;
 }

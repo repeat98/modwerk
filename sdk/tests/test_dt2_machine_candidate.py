@@ -19,6 +19,8 @@ class MachineCandidate(unittest.TestCase):
             self.assertEqual(json.loads(file.read_text()), {'release': {}})
             CANDIDATE['machine_recipe'](file, '0.4.0')
             self.assertEqual(json.loads(file.read_text()), {'release': {}, 'usbMachines': 1})
+            CANDIDATE['machine_recipe'](file, '0.4.0', 2)
+            self.assertEqual(json.loads(file.read_text()), {'release': {}, 'usbMachines': 2})
 
     def test_both_halves_and_no_development_tools(self):
         symbols = ['dt2_fx_packet', 'dt2_fx_status', 'core_fx_setup_tick', 'mw_spiral', 'dt2_transfer_draw']
@@ -39,6 +41,10 @@ class MachineCandidate(unittest.TestCase):
         for hook in ('mw_link_ramboot_go', 'dt2_test_machine', 'mw_link_enc', 'mw_link_key'):
             with self.subTest(hook=hook), self.assertRaises(ValueError):
                 verify(dict(package, symbols=symbols + [hook]), True)
+        with self.assertRaises(ValueError):
+            verify(package, 2)
+        build['dt2_machine_preview'] = 2
+        verify(package, 2)
         del build['dt2_machine_preview']
         with self.assertRaises(ValueError):
             verify(package, True)

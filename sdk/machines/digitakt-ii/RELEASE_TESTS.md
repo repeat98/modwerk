@@ -35,6 +35,7 @@ release number. Base 0.4.0 includes the USB machine loader.
 Use `--usb-machines --preview-module /path/to/module` to build the standalone package for
 `vite --mode dt2-preview` in a checkout with a free preview cache. The preview
 matches only that candidate’s version, controller CRC and length. It serves no OS.
+Use `--shared-usb-machines` for the four-slot candidate with Granello and ONESHOT XF.
 After promotion, omit these flags and compare package and image hashes with the rehearsal. It leaves out the test machine, remote controls
 and RAM boot, checks the slot contract, and writes the package, image and
 digests. After installation, compare the controller reported over USB with

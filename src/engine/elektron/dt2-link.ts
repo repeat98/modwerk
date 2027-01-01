@@ -6,6 +6,7 @@
 // module list, load and upload code the Model:Cycles' (mc-link.ts); this file keeps the Digitakt II's identity layout,
 // its log parts and its port name. The set identity of a built image is rytm-link.ts's rytmSetIdentity(…, 'digitakt-ii').
 import { DEVICE_LOG_IMAGE_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, parseDeviceLog, type DeviceLog } from '../elekloader/device-log'
+import { DT2_SHARED_MACHINE_FEATURE } from './dt2-machine-slots'
 import { get32, linkExchange, u32 as put32, unpack7 } from './link-wire'
 import { McRefused, mcModules, parseMcLoad, type McCall, type McLoad, type McModules } from './mc-link'
 import { findUnit, midiLine, type MidiAccessLike } from './os-upgrade-midi'
@@ -65,10 +66,13 @@ export class Dt2Refused extends McRefused {
   }
 }
 
-// The 14-effect layout returns after the last USB machine acknowledgement.
+// An effect layout returns after the last USB machine acknowledgement.
 export function machineReadyLayout(payload: Uint8Array) {
   const offset = FIELDS.indexOf('fxState') * 5
-  return payload.length >= offset + 5 && get32(payload, offset) >>> 28 === 0xe
+  if (payload.length < offset + 5) return false
+  const state = get32(payload, offset), featuresAt = FIELDS.indexOf('features') * 5
+  return state >>> 28 === 0xe || (state >>> 30 === 2 && payload.length >= featuresAt + 5 &&
+    !!(get32(payload, featuresAt) & DT2_SHARED_MACHINE_FEATURE))
 }
 
 /** ident's payload as named fields. */
@@ -76,6 +80,8 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
   if (payload.length < 5 * 4) throw new Error('The Digitakt II link sent a short identity.')
   const n = Math.min(FIELDS.length, Math.floor(payload.length / 5))
   const v = Object.fromEntries(FIELDS.map((name, i) => [name, i < n ? get32(payload, 5 * i) : 0])) as Record<typeof FIELDS[number], number>
+  const sharedMachineSlots = !!(v.features & DT2_SHARED_MACHINE_FEATURE)
+  const pendingMask = sharedMachineSlots ? 0xf : 0x3
   return {
     linkVersion: v.linkVersion, armed: v.armed === 1, personAtUnit: v.personAtUnit === 1,
     counts: { received: v.received, dropped: v.dropped, posted: v.posted, refused: v.refused, personPresses: v.personPresses, ticks: v.ticks, replyDrops: v.replyDrops },
@@ -89,8 +95,8 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     // Layout D is emitted only while a machine is pending or failed. A
     // zero mask, reserved bits or any failure cannot acknowledge a transfer.
     ...(v.fxState >>> 28 === 0xd ? { fx: {
-      machines: true as const, pending: v.fxState & 3,
-      failed: (v.fxState & 0x0ffffffc) || !(v.fxState & 3) ? 1 : 0,
+      machines: true as const, pending: v.fxState & pendingMask,
+      failed: (v.fxState & (0x0fffffff ^ pendingMask)) || !(v.fxState & pendingMask) ? 1 : 0,
     } } : v.fxState >>> 28 === 0xe || v.fxState >>> 30 === 2 ? { fx: {
       ...(v.fxState >>> 30 === 2
         ? { pending: v.fxState & 0x7fff, failed: v.fxState >>> 15 & 0x7fff }

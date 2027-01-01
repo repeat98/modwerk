@@ -15,12 +15,17 @@ diff --git a/base/link.c b/base/link.c
 +    if (source == USB || source == AUTO_USB) dt2_transfer_rx(msg, len);
      if (len < HEADER + 1 || msg[0] != 0xF0 || msg[1] != 0x7D || msg[2] != 'M' || msg[3] != 'W' || msg[4] != 'L')
          return;
-@@ -571,6 +575,13 @@
+@@ -571,6 +575,18 @@
          p = put32(p, mw_set_state());              // the stored set: result | modules << 8 | generation << 16 (setstore.h)
          p = put32(p, mw_base_version_word);        // the base's version: major << 16 | minor << 8 | patch (version.c)
 +        p = put32(p, dt2_fx_status());
 +        p = put32(p, dt2_fx_progress());
-+        p = put32(p, 1);              // one progress display across a batch of packages
++        p = put32(p,
++            1u                          // one progress display across a batch of packages
++#ifdef MODWERK_DT2_SHARED_MACHINE_SLOTS
++            | 8u                        // four USB machine status positions
++#endif
++        );
          send(p);
          return;
 +    case CMD_SYNC_DISPLAY:
@@ -29,7 +34,7 @@ diff --git a/base/link.c b/base/link.c
 +        return;
      case CMD_DIAG:
          p = begin(seq, cmd, ST_OK);
-@@ -621,5 +632,6 @@
+@@ -621,5 +637,6 @@
          uint32_t largest, free = modwerk_runtime_free(&largest);
          uint32_t w[4] = {free, largest, (uint32_t)modwerk_runtime_refusal(), modwerk_runtime_active()};
 -        uint8_t out[16 + 24 * MODS_MOST];
@@ -37,7 +42,7 @@ diff --git a/base/link.c b/base/link.c
 +        uint8_t out[16 + 4 + 24 * MODS_MOST];
          uint32_t first = n >= 5 ? get32(m + HEADER) : 0;
          int i;
-@@ -825,4 +837,9 @@
+@@ -825,4 +842,9 @@
      else {
          int frame = unpack(m + HEADER, len - HEADER - 1, upload_frame, sizeof upload_frame);
 +        /* A delayed or failed engine must never become part of the kept set. Undo stays available. */
@@ -47,14 +52,14 @@ diff --git a/base/link.c b/base/link.c
 +        }
          const enum mu_phase was = controller.phase;
          n = frame < 0 ? 0 : (int)mu_request(&controller, upload_frame, (uint32_t)frame, upload_out, sizeof upload_out);
-@@ -854,5 +871,5 @@
+@@ -854,5 +876,5 @@
  }
 
 -void mw_link_tick(void)
 +void mw_link_tick(uint8_t *ctrl)
  {
      int done;
-@@ -894,4 +911,5 @@
+@@ -894,4 +916,5 @@
      upload_tick();
      mw_set_tick();                      // the stored set: its restore after a start, a Keep's save (setstore.c)
 +    dt2_transfer_tick(ctrl, &controller, UPLOAD_STATE == 3);

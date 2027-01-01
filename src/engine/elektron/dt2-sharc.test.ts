@@ -7,7 +7,7 @@ import {
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
 import { FX_CACHE_ADDRESS, FX_CACHE_PC, fxCacheBlock } from './dt2-fx-receiver'
-import { machineReady, machineSlots } from './dt2-machine-slots'
+import { machineReady, machineSlots, sharedMachineSlots } from './dt2-machine-slots'
 import { FX_START, FX_BYTES, FX_TAGS, FX_WIDE, FX_VOICES, fxSlot } from './dt2-fx-slots'
 import { assembleSharc, sharcProgramCounter } from './sharc-asm'
 
@@ -797,7 +797,8 @@ describe('independent Digitakt II FX packages', () => {
     expect(() => combineDt2Plans({ allocations: [{ ...cache, address: cache.address - 64 }] })).toThrow()
   })
 
-  it('keeps USB machine dispatch shut until the entire fixed slot is acknowledged', () => {
+  it.each([{ name: 'legacy', slots: machineSlots }, { name: 'shared', slots: sharedMachineSlots }])(
+    'keeps USB machine dispatch shut until the entire fixed slot is acknowledged ($name)', ({ slots }) => {
     const code = 0x20020000, data = 0x20024000, frame = 0x264000
     const entries = new Map<number, Effect>()
     const effects = FX_TAGS.map((_, i) => {
@@ -806,7 +807,7 @@ describe('independent Digitakt II FX packages', () => {
       return { c, init, state, stateBytes: sendOnly || i === FX_WIDE ? 0 : capacity }
     })
     const plan = dt2InsertDispatcher(new Uint8Array(6), code, data, effects,
-      { sends: true, timing: true, packages: true, usbMachines: true, stack: { address: 0x2eb000, bytes: 4096 } }, ['g0', 'g1', 'g2'])
+      { sends: true, timing: true, packages: true, usbMachines: slots, stack: { address: 0x2eb000, bytes: 4096 } }, ['g0', 'g1', 'g2'])
     const m = new Machine(plan.allocations, [code], entries)
     m.mem.set(4 * 0x3e000, 0x414141)
     const receive = (token: number, offset: number, total: number, valid = true) => {
@@ -826,7 +827,7 @@ describe('independent Digitakt II FX packages', () => {
       expect(m.word(replies[0])).toBe(m.word(replies[1]))
       return !!m.word(replies[0])
     }
-    for (const [i, slot] of machineSlots.entries()) {
+    for (const [i, slot] of slots.entries()) {
       const token = 50 + i, offset = slot.start - FX_START, length = slot.end - slot.start
       const ready = machineReady + 4 * i
       expect(m.word(ready)).toBe(0)
@@ -850,7 +851,7 @@ describe('independent Digitakt II FX packages', () => {
       expect(receive(token + 2, offset, 0)).toBe(true)
       expect(m.word(ready)).toBe(0)
     }
-    expect(receive(99, 0x200f1000 - FX_START, 0)).toBe(false)
+    expect(receive(99, slots.at(-1)!.end - FX_START, 0)).toBe(false)
     expect(receive(99, 0x200c0fc0 - FX_START, 0)).toBe(false)
     expect(receive(99, 0, 0)).toBe(true)
     expect(receive(99, 0, 32)).toBe(true)

@@ -273,7 +273,11 @@ def held_header(ranges):
 def usb_machines(config, dev):
     # The private candidate opts in through its archived recipe only. A
     # developer's environment must never change the normal release package.
-    return os.environ.get('MODWERK_DT2_MACHINE_PREVIEW') == '1' if dev else config.get('usbMachines') == 1
+    if dev:
+        preview = os.environ.get('MODWERK_DT2_MACHINE_PREVIEW')
+        return int(preview) if preview in ('1', '2') else 0
+    layout = config.get('usbMachines')
+    return layout if layout in (1, 2) else 0
 
 
 def dev_fx_slots(dev):
@@ -322,9 +326,16 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
     if dt2_effects:
-        if usb_machines(config, dev):
+        preview = usb_machines(config, dev)
+        if preview:
             add['sources'].append('../base/machine-packages.c')
             add['cflags'].append('-DMODWERK_MACHINE_PACKAGES')
+            if preview == 2:
+                add['cflags'].append('-DMODWERK_DT2_SHARED_MACHINE_SLOTS')
+            if preview == 2 and dev:
+                add['sources'].remove('../base/machines-fixture.c')
+                add['contribute'] = [row for row in add['contribute']
+                                     if not any(r[2] == 'sym:dt2_test_machine' for r in row.get('relocs', []))]
             add['subscribe'].append(dict(event='ev_frame_params', fn='dt2_player_frame', order=50))
         # Only the slot metadata goes in the base. Engines are installed over USB.
         records = subprocess.check_output(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'records',
@@ -386,7 +397,7 @@ def sizes(package):
     return {name: section.get('len', section.get('size', 0)) for name, section in package['sections'].items()}
 
 
-def with_effects(data, roots, dev=False, machines=False):
+def with_effects(data, roots, dev=False, machines=0):
     """The dispatcher and fixed slot contract only. Each module builds its own sound code separately."""
     if roots != ['sdk/effects']:
         raise ValueError('base.json effects: only sdk/effects is supported, not %s.' % roots)
@@ -401,7 +412,7 @@ def with_effects(data, roots, dev=False, machines=False):
     package = json.loads(data)
     package.setdefault('build', {})['dt2_inserts'] = part
     if machines:
-        package['build']['dt2_machine_preview'] = 1
+        package['build']['dt2_machine_preview'] = machines
     return (json.dumps(package, indent=1) + '\n').encode()
 
 
