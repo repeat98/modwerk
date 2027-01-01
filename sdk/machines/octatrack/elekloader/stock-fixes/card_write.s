@@ -15,7 +15,13 @@
 | bytes or more count, and a smaller loss would pass.
 | Every wait is bounded: this may run in the card's interrupt. A write that stays short after all tries goes out as on
 | stock. Cards without DMA use other routines (0x40014c48) and never come here.
-| The counters at the end are for a test on a unit: symbols.json names them, a development base reads them.
+| Stock refuses a write of more than 255 sectors, but a request keeps its count in one byte, so 256 would arrive as 0,
+| and a card takes 0 as 256. So does the check at the end. No write of 0 has been seen on a unit.
+| Registers: after 0x40014f1c stock loads d1 and d3 anew, reads d0 (the SR) and d2 (kept here), and uses no address
+| register; neither caller reads anything but d0 afterwards. When a command ends stock still reads d3 and d4 (kept here)
+| and loads d0 anew; its interrupt handler saves d0-d4 and a0-a2 itself, and d5 is saved here.
+| The counters at the end are for a test on a unit: symbols.json names them. They are in .data, not .bss, because a
+| development base's MEM read (dev.c) ends before .bss.
         .text
         .globl  mw_card_start, mw_card_end
 
@@ -70,7 +76,9 @@ mw_card_end:
 1:      tst.l   %d4                     | an error: stock's own business
         bne.s   9f
         mvz.b   COUNT,%d1
-        moveq   #9,%d0
+        bne.s   2f
+        move.l  #256,%d1                | 0 sectors: the card takes 256
+2:      moveq   #9,%d0
         lsl.l   %d0,%d1
         add.l   BUFFER,%d1
         bsr.s   missing
@@ -162,7 +170,7 @@ new_setup:
         move.b  %d0,SERQ
         rts
 
-        .section .bss
+        .data
         .balign 4
 repeats:            .space 4
 mw_card_writes:     .space 4            | writes checked

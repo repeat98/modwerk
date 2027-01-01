@@ -258,7 +258,7 @@ class SourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             obj, elf, out = (Path(tmp) / name for name in ('card.o', 'card.elf', 'card.bin'))
             subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'card_write.s'), '-o', str(obj)], check=True)
-            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-Tbss=0x11000', '-e', '0x10000', '-o', str(elf), str(obj)],
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-Tdata=0x11000', '-e', '0x10000', '-o', str(elf), str(obj)],
                            check=True)
             subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
             symbols = {line.split()[2]: int(line.split()[0], 16) for line in
@@ -320,6 +320,11 @@ class SourceTests(unittest.TestCase):
         self.assertEqual((run('mw_card_end', {again, done, other}), count('gave_up')), (again, 2))   # the next write tries anew
         self.assertEqual(run('mw_card_end', {again, done, other}, error=1), done)   # an error, and any other command: stock's
         self.assertEqual(run('mw_card_end', {again, done, other}, zero=False), other)
+        write(0x46c8656c, 0, 1)                                                     # the card takes 0 sectors as 256
+        queue(0x20000, 8)
+        self.assertEqual((run('mw_card_end', {again, done, other}), count('lost_end')), (done, 5))
+        queue(0x20000, 32)
+        self.assertEqual(run('mw_card_end', {again, done, other}), again)
 
     def test_only_waves_that_read_the_phase_alone_may_rest(self):
         """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
