@@ -72,7 +72,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const [started, setStarted] = useState(false), [preparing, setPreparing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [trialModule, setTrialModule] = useState<string>()
-  const [trialDecision, setTrialDecision] = useState<'Keep' | 'Undo'>()
+  const [undoRequested, setUndoRequested] = useState(false)
   const trialIntent = useRef(false)
   const [error, setError] = useState('')
   const [preparationError, setPreparationError] = useState<{ review: string; error: ModuleSetError }>()
@@ -201,7 +201,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     const download = new AbortController(), preparedFor = link.getState()
     downloads.current = download
     trialIntent.current = true
-    setTrialModule(id); setTrialDecision(undefined); setError(''); setPreparing(true)
+    setTrialModule(id); setUndoRequested(false); setError(''); setPreparing(true)
     try {
       const change = await prepareTrial(id, download.signal)
       if (!preview && updates.includes(id) && await siteUpdated(download.signal))
@@ -222,7 +222,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
 
   function backFromTrial() {
     trialIntent.current = false
-    setTrialModule(undefined); setTrialDecision(undefined); setError('')
+    setTrialModule(undefined); setUndoRequested(false); setError('')
   }
 
   // The modules this sync removes: the base refuses the whole sync while a track uses one (refusal 7), the most common
@@ -261,11 +261,11 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       <div className="load-change">
         <DigitaktArtwork id={trialModule} />
         <span className="load-change-name"><strong>{trialName}</strong>
-          <small>{state.dt2Trial ? 'On trial' : trialBusy ? trialDecision ? trialDecision === 'Keep' ? 'Saving…' : 'Restoring…' : 'Starting trial…' : 'Trial'}</small></span>
+          <small>{state.dt2Trial ? 'On trial' : trialBusy ? undoRequested ? 'Restoring…' : 'Starting trial…' : 'Trial'}</small></span>
       </div>
-      {trialBusy && <ProgressBar value={trialDecision ? undefined : progress} label={trialDecision ?? 'Starting trial'} busy />}
+      {trialBusy && <ProgressBar value={undoRequested ? undefined : progress} label={undoRequested ? 'Undo' : 'Starting trial'} busy />}
       {!trialBusy && (error || notice || trialRecovering) && <p className={error || trialRecovering || notice?.tone === 'error' ? 'file-error' : 'base-install-intro'} role="status">
-        {error || (trialRecovering ? (trialDecision ?? 'Try') + ' result unknown. ' : '')}{!error && notice?.text}
+        {error || (trialRecovering ? (undoRequested ? 'Undo' : 'Try') + ' result unknown. ' : '')}{!error && notice?.text}
       </p>}
       {running && <p className="link-hint">Running now: {list(running.filter(row => row.live).map(dt2ModuleId)) || 'No modules'}</p>}
       {lastConfirmed && <p className="link-hint">Last confirmed set: {list(lastConfirmed.filter(row => row.live).map(dt2ModuleId)) || 'No modules'}</p>}
@@ -352,9 +352,9 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         ? <p className="link-hint">{machine.syncNote}</p> : null)}
       <div className={state.dt2Trial ? "base-install-actions load-trial-actions" : "base-install-actions"}>
         {trialModule ? state.dt2Trial ? <>
-          <button type="button" className="button button-quiet" onClick={() => { setTrialDecision('Undo'); void trialLink?.finishModuleTrial(false) }}>Undo</button>
-          <button type="button" className="button button-primary" onClick={() => { setTrialDecision('Keep'); void trialLink?.finishModuleTrial(true) }}>Keep</button>
-        </> : trialBusy ? (!trialDecision && <button type="button" className="button button-quiet" onClick={cancel}>Cancel</button>)
+          <button type="button" className="button button-quiet" onClick={() => { setUndoRequested(true); void trialLink?.undoModuleTrial() }}>Undo</button>
+          <button type="button" className="button button-primary" disabled>Keep</button>
+        </> : trialBusy ? (!undoRequested && <button type="button" className="button button-quiet" onClick={cancel}>Cancel</button>)
           : trialRecovering ? <button type="button" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>
           : <button type="button" className="button button-primary" onClick={backFromTrial}>Back to sync</button> : <>
         {ot && state.reconnecting && state.offerPairing && <button type="button" className="button button-primary" onClick={() => void link.connect()}>Select Octatrack</button>}

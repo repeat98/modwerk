@@ -27,7 +27,7 @@ export function simulatedDt2Trial(drop?: 'before' | 'after') {
   const version = DT2_BASE_VERSION.split('.').reduce((n, digit) => n * 256 + Number(digit), 0)
   let module = 0, ticks = 100, generation = 1, missIdent = false
 
-  function attach(firstIdentMissing = false) {
+  function attach(firstIdentMissing = false, firstSetStale = false) {
     missIdent = firstIdentMissing
     const input: MidiIn = { id: 'in', name, onmidimessage: null }
     const output: MidiOut = { id: 'out', name, async send(data) {
@@ -52,7 +52,8 @@ export function simulatedDt2Trial(drop?: 'before' | 'after') {
         const rows = [...active].slice(first, first + 3)
         const bytes = new Uint8Array(8 + rows.length * 24), view = new DataView(bytes.buffer)
         view.setUint32(0, active.size)
-        view.setUint32(4, stored)
+        view.setUint32(4, firstSetStale ? stored - 0x10000 : stored)
+        firstSetStale = false
         rows.forEach(([id, digest], i) => {
           const offset = 8 + i * 24
           view.setUint32(offset, id)

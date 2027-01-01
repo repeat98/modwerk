@@ -480,7 +480,8 @@ export class Dt2Link {
             this.setRead?.key === key && now - this.setRead.at < SET_MS)
           return { identity, set: last.set, modules: last.modules, load, notice: undefined }
         const supportsSet = atLeast(versionOf(identity), FIRST_SYNCING)
-        const set = supportsSet ? await dt2Set(call) : null
+        const set = supportsSet ? await dt2Set(call, recovery ? identity.stored?.generation : undefined) : null
+        if (recovery && !set) return null
         if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
         const modules = await optional(() => dt2Modules(call, set))
         if (recovery) {
@@ -732,7 +733,7 @@ export class Dt2Link {
     await this.failed(new Error('Trial result unknown. Reconnect to check what’s running.'), 0, recovery)
   }
 
-  async finishModuleTrial(keep: boolean) {
+  async undoModuleTrial() {
     if (!this.state.dt2Trial) return
     clearTimeout(this.trialTimer)
     const recovery = this.pending
@@ -740,9 +741,9 @@ export class Dt2Link {
     const active = this.state
     this.set({ status: 'finishing', identity: active.identity })
     try {
-      await this.completeChange(keep, sound, machines)
-      const expected = await this.verifyChange(keep)
-      await this.read({ expected, restored: !keep, notice: { tone: 'success', text: keep ? 'Module kept.' : 'Previous set restored.' } })
+      await this.completeChange(false, sound, machines)
+      const expected = await this.verifyChange(false)
+      await this.read({ expected, restored: true, notice: { tone: 'success', text: 'Previous set restored.' } })
     } catch (error) {
       if (error instanceof UploadDeviceError && error.status.command === 'enter' && error.status.result === 'unsafe' && error.status.phase === 'trial') {
         this.set({ ...active, notice: { tone: 'error', text: 'Stop playback, then try again.' } })
@@ -750,7 +751,7 @@ export class Dt2Link {
         return
       }
       this.pending = this.candidate = undefined
-      await this.failed(new Error(keep ? 'Keep result unknown.' : 'Undo result unknown.'), 0, recovery)
+      await this.failed(new Error('Undo result unknown.'), 0, recovery)
     }
   }
 

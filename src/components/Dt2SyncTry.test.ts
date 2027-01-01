@@ -17,7 +17,7 @@ beforeEach(() => {
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-it.each([false, true])('uses the selected module and verifies the Try decision (Keep: %s)', async keep => {
+it('uses only the selected module and verifies Undo before another trial', async () => {
   const { link, uploads, saved } = simulatedDt2Trial()
   await link.connect()
   await link.tryModule(trialPackage('chord-arp'))
@@ -26,21 +26,21 @@ it.each([false, true])('uses the selected module and verifies the Try decision (
   expect(uploads).not.toContain(UploadCommand.accept)
   await link.tryModule(trialPackage('track-names'))
   expect(uploads.filter(command => command === UploadCommand.begin)).toHaveLength(1)
-  await link.finishModuleTrial(keep)
-  expect(link.getState().notice?.text).toBe(keep ? 'Module kept.' : 'Previous set restored.')
-  expect(link.kept()?.map(dt2ModuleId)).toEqual(keep ? ['chord-arp'] : [])
+  await link.undoModuleTrial()
+  expect(link.getState().notice?.text).toBe('Previous set restored.')
+  expect(link.kept()?.map(dt2ModuleId)).toEqual([])
   await link.tryModule(trialPackage('track-names'))
   expect(link.getState().dt2Trial).toBe('track-names')
-  await link.finishModuleTrial(false)
+  await link.undoModuleTrial()
 })
 
-it.each(['before', 'after'] as const)('reads hardware state after losing the Undo acknowledgment (%s restore)', async when => {
+it.each(['before', 'after'] as const)('reads the simulated unit after losing the Undo acknowledgment (%s restore)', async when => {
   vi.useFakeTimers()
   const { link, uploads, seed, attach, expire } = simulatedDt2Trial(when)
   seed(trialPackage('track-names'))
   await link.connect()
   await link.tryModule(trialPackage('chord-arp'))
-  const undo = link.finishModuleTrial(false)
+  const undo = link.undoModuleTrial()
   await vi.advanceTimersByTimeAsync(2100)
   await undo
   expect(link.getState().dt2Recovery).toBe('unconfirmed')
@@ -104,6 +104,9 @@ it('uses one row for Try and sends the full reviewed set on plain Sync', async (
     expect(container.textContent).toContain('On trial')
     expect(choose('Try Chord Arp')).toBeUndefined()
     expect(choose('Sync to Digitakt II')).toBeUndefined()
+    expect(choose('Keep').disabled).toBe(true)
+    await act(async () => choose('Keep').click())
+    expect(uploads).not.toContain(UploadCommand.accept)
     expect(saved.size).toBe(0)
     await act(async () => choose('Undo').click())
     expect(container.textContent).toContain('Previous set restored.')
@@ -151,6 +154,13 @@ it.each(['before', 'after'] as const)('shows the confirmed readback in Sync afte
     })
     expect(container.textContent).toContain('Reconnect reply unconfirmed')
     expect(container.textContent).toContain('Last confirmed set: Track Names')
+
+    attach(false, true)
+    await act(async () => click('Reconnect'))
+    expect(container.textContent).toContain('Undo result unknown')
+    expect(container.textContent).toContain('Reconnect reply unconfirmed')
+    expect(container.textContent).toContain('Last confirmed set: Track Names')
+    expect(uploads).toEqual(sent)
 
     await act(async () => click('Reconnect'))
     expect(container.textContent).toContain(when === 'before'
