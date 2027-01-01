@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PROFILES, generate, landed, monitor, parsePrograms, random, readHealth, shrink, summarize } from './octatrack-soak.mjs'
+import { PROFILES, generate, ignored, landed, monitor, parsePrograms, random, readHealth, shrink, summarize } from './octatrack-soak.mjs'
 
 describe('fast soak', () => {
   it('makes the same run from the same seed, and a different one from another', () => {
@@ -79,6 +79,18 @@ describe('fast soak', () => {
     expect(tried.length).toBeLessThanOrEqual(12)
     expect(await shrink(1, fails(1))).toBe(1)
     expect(await shrink(10, fails(1))).toBe(1)
+  })
+  it('fails a healthy run whose program changes the unit ignored, and says what to switch on', () => {
+    const pc = (...programs) => ({ op: 'pc', send: programs.map((p, i) => [i * 15, 'c0' + p.toString(16).padStart(2, '0')]) })
+    const stop = { op: 'stop', send: [[0, 'fc']] }, still = [[5, 0, 5, 0], [5, 0, 5, 0]] // F01, program 80
+    const why = ignored([pc(81), stop, pc(80, 82)], still)
+    expect(why).toMatch(/^no program change landed: 3 sent on MIDI channel 1,.*switch on RECV under PROG CH/)
+    expect(why.length).toBeLessThan(400) // test:procedure keeps 400 characters of a reason
+    expect(ignored([pc(81)], still, 11)).toContain('MIDI channel 11')
+    expect(ignored([pc(81)], [...still, [5, 1, 5, 1]])).toBeNull() // one landed
+    expect(ignored([stop], still)).toBeNull() // none sent
+    expect(ignored([pc(80)], still)).toBeNull() // only the pattern it is on: nothing to see
+    expect(ignored([pc(81)], [])).toBeNull() // the pattern was never read
   })
   it('summarizes pace, landed pattern changes and health-read times', () => {
     const patterns = [[0, 0, 0, 0], [0, 0, 0, 2], [0, 2, 0, 2], [0, 2, 0, 2], [1, 0, 1, 0], [1, 0, 1, 0]] // a queue alone is no change

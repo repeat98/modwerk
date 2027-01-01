@@ -1,0 +1,68 @@
+{
+  "module": "xfader-cut",
+  "version": "0.3.0-experimental",
+  "base": "development twin 9c07f49a of base 0.8.13 (main 1addb0f05), MKII, OS 1.40C",
+  "scene": "B01, Part 1, stopped",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-31T19:09:19.855Z",
+  "result": {
+    "id": "xfader-cut",
+    "version": "0.3.0-experimental",
+    "packageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
+    "before": {
+      "frame": 22.2,
+      "frameMax": 31.7,
+      "frames": 67586,
+      "skipped": 0,
+      "cpu": 36,
+      "dsp1to4": 40.5,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 41.6,
+      "dsp5to8Peak": 50.4,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.1,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 22.2,
+      "frameMax": 31.9,
+      "frames": 67554,
+      "skipped": 0,
+      "cpu": 35.7,
+      "dsp1to4": 40.5,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 41.7,
+      "dsp5to8Peak": 50.4,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.2,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": -0.3,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}

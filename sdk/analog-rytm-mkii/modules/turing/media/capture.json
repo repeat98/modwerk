@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "turing",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-23T15:20:00Z",
+  "imageSha256": "2a29bb27ca4bec82350b797d6cfbe17ca6e4dd08a57df565f5333b4ee9852970",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk development base (plain variant, modwerk-base-analog-rytm-mkii-dev-8d4f3002.elemod) + this folder's TURING 0.1.0-experimental, materialised against stock OS 1.74, --version TU09",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "boot": "RAM boot over the development link (rytm_link.py ramboot); the flash held the development base DV01",
+    "owner": "paulsso"
+  },
+  "conditions": "The author's unit, a scratch project on pattern A01, track 1 (BD, machine BD SILKY) selected, then the link's key steps below. Frames are the unit's own 128x64 screen read over the link (rytm_link.py screen) at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/turing-list.png",
+      "frame": "list-tun.png",
+      "plan": "rytm_link.py steps \"NO w300 NO w300 +TRK w200 BD w200 -TRK w800 SRC w1000 LFO w1200 LFO w1500 PUSH_A w600 UP w400 UP w400 UP w400 DOWN w600 png:list-tun.png\"",
+      "sha256": "41b5f485d265280e59e1a83e92815a62a18fa96ea98014f73a103cf5253368f4"
+    },
+    {
+      "path": "media/turing-page.png",
+      "frame": "page.png",
+      "plan": "rytm_link.py steps \"YES w600 encB-20 w400 encC-80 w400 encD-2 (x16, w150 apart) w300 PLAY w6000 LFO w1200 LFO w900 png:page.png\"",
+      "sha256": "9edc7bd74326518c23dff2be8de6786d9a3df0789aa36dded596de48573a58c4"
+    },
+    {
+      "path": "media/turing-baked.png",
+      "frame": "baked.png",
+      "plan": "rytm_link.py steps \"STOP w800 YES w500 png:baked.png\"",
+      "sha256": "07f9f797739a1be7d4f42f89cb38b13c22311fb0956472a3d47b43c06cc89f36"
+    },
+    {
+      "path": "media/turing-undone.png",
+      "frame": "undone.png",
+      "plan": "rytm_link.py steps \"NO w400 png:undone.png\"",
+      "sha256": "193a343ebb5a828caa27c446203e01558566d5b8199bef0a2f381dbdb309783f"
+    }
+  ]
+}

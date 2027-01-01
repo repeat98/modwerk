@@ -1,0 +1,55 @@
+{
+  "module": "push-pull",
+  "version": "0.1.0-experimental",
+  "base": "development twin 7a94a76d of the released base 0.8.12, booted from RAM",
+  "scene": "ScRATCH, F06, Part 1, stopped",
+  "seconds": 8,
+  "measuredAt": "2026-12-28T11:54:54.199Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    84.3,
+    78.5,
+    78.5,
+    81.2,
+    78.3
+  ],
+  "adds": [
+    -5.8,
+    -5.8,
+    -3.1,
+    -6
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 6,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 40,
+      "frame": 28.9,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 3,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 80.3,
+      "frame": 38.9,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

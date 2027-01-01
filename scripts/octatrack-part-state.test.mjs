@@ -32,8 +32,11 @@ function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceB
       else if ((m = /^mem:0x([0-9a-f]+):(\d+)$/.exec(step))) out.push(memory(parseInt(m[1], 16), Number(m[2])))
       else if (step === 'MIDI' && !unit.ignoreMidi) unit.midi = !unit.midi
       else if (step === 'STOP') unit.stopped = true
-      else if ((m = /^FUNC\+T([1-8])$/.exec(step))) unit[unit.midi ? 'midiMute' : 'mute'] ^= 1 << (Number(m[1]) - 1)
-      else if ((m = /^T([1-8])$/.exec(step))) unit.track = Number(m[1]) - 1
+      else if ((m = /^(FUNC\+)?T([1-8])$/.exec(step))) {
+        // Track Mutes with TRACK MUTES ON (unit.trackMutes) swaps the two: T mutes and FUNC+T focuses
+        if (Boolean(m[1]) !== Boolean(unit.trackMutes)) unit[unit.midi ? 'midiMute' : 'mute'] ^= 1 << (Number(m[2]) - 1)
+        else unit.track = Number(m[2]) - 1
+      }
       else if (step === 'BANK') chooseBank = 'bank'
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'bank') { unit.bank = Number(m[1]) - 1; chooseBank = 'pattern' }
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'pattern') { unit.pattern = Number(m[1]) - 1; chooseBank = false }
@@ -204,6 +207,19 @@ describe('the tracks', () => {
       return unit.send(line)
     }, start)).rejects.toThrow('transfer failed')
     expect(unit.midi).toBe(true)
+  })
+
+  it('puts the mutes and the focused track back when the track keys mute and FUNC focuses (Track Mutes, 27 December 2026)', async () => {
+    const unit = fakeUnit({ track: 1, mute: 0b100 })
+    Object.assign(unit, { trackMutes: true, midi: true, midiMute: 0x45 })
+    const start = await readStart(unit.send)
+    Object.assign(unit, { mute: 0b11010110, track: 5 })
+    const back = await restore(unit.send, start)
+    expect(back).toMatchObject({ ok: true, actions: ['mutes back to T3', 'T2 focused again'] })
+    expect(unit).toMatchObject({ mute: 0b100, track: 1, midi: true, midiMute: 0x45 })
+    unit.track = 7 // only the focus differs, so nothing has shown yet which key focuses
+    expect((await restore(unit.send, start)).ok).toBe(true)
+    expect(unit).toMatchObject({ mute: 0b100, track: 1, midiMute: 0x45 })
   })
 
   it('names a solo it cannot put back, and leaves tracks alone for a start file without them', async () => {

@@ -13,6 +13,7 @@ static unsigned failures;
 static uint8_t stock_voices[8 * 168]; /* stock's voice records (0x800049d8 + 168 * track): byte 0 is "playing" */
 static uint32_t render_states[8 * 10]; /* stock's render states (0x80004898 + 40 * track): +4 the RTRG count */
 static uint8_t live_fx[16]; /* what each slot runs (0x80000ec4): FX1 T1-T8, then FX2 */
+static uint8_t events[8];    /* the frame builder's byte a track: bit 4, a voice starts this frame */
 static uint8_t playing[16];  /* 0x800065b8: +5 the current bank, +6 its pattern, +7 and +8 the queued ones */
 
 /* Synthetic memory: a few segments at the addresses the registry reads. */
@@ -27,7 +28,7 @@ static struct segment segments[] = {
     {0x40079240u, 0x10, code}, {0x400585f0u, 0x10, code + 0x10}, {0x4003c950u, 4, code + 0x20}, {0x40078678u, 4, code + 0x24},
     {0x400786ccu, 4, code + 0x28}, {0x40079904u, 4, code + 0x2c}, {0x40065c7cu, 4, code + 0x30}, {0x40078c20u, sizeof clamps, clamps},
     {0x800049d8u, sizeof stock_voices, stock_voices}, {0x80004898u, sizeof render_states, (uint8_t *)render_states},
-    {0x80000ec4u, sizeof live_fx, live_fx}, {0x800065b8u, sizeof playing, playing},
+    {0x80000ec4u, sizeof live_fx, live_fx}, {0x800065b8u, sizeof playing, playing}, {0x46104d0cu, sizeof events, events},
 };
 static uint8_t *host_at(uint32_t a)
 {
@@ -70,7 +71,6 @@ static unsigned rest_polls; /* the loader's resting poll, checked by sdk/runtime
 static int project_loading; /* fxmap.c's: a project load runs */
 int modwerk_fxmap_loading(void);
 int modwerk_fxmap_loading(void) { return project_loading; }
-volatile uint32_t modwerk_project_loaded; /* fxmap.c's: each completed project load */
 /* fxmap.c's effect ids: the ids the project names (bit id of project_fx), and module 700 + id holds id. */
 #include "fxids.h"
 static uint32_t project_fx;
@@ -125,6 +125,7 @@ static uint32_t owner_epoch;
 uint32_t modwerk_runtime_owner_epoch(void) { return owner_epoch; }
 static int test_stopped; /* runtime.c: the transport */
 int modwerk_machine_stopped(void) { return test_stopped; }
+#define MODWERK_HOST /* with the stretch test */
 #include "machine_registry.c"
 #undef modwerk_runtime_event_row
 
@@ -176,13 +177,16 @@ static unsigned box_calls, box_track = 99; static const char *box_label;
 void modwerk_status_machine_refused(unsigned track, const char *label) { ++box_calls, box_track = track, box_label = label; }
 static unsigned cpu_boxes, cpu_box_track = 99; static uint32_t cpu_box_booked, cpu_box_add;
 static uint32_t cpu_box_allowed;
+static int box_free = 1; /* no page or other box on the screen */
+int modwerk_status_box_free(void) { return box_free; }
 void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed)
 { (void)label; ++cpu_boxes, cpu_box_track = track, cpu_box_booked = booked, cpu_box_add = add, cpu_box_allowed = allowed; }
 /* status.c's frame judge: the share now (cpu_now) with the pick on top and what it replaces off, against the line. */
 static uint32_t cpu_now, hot_line = 500u; static unsigned hot_boxes, hot_box_track = 99; static uint32_t hot_box_cpu, hot_box_add, hot_box_gone;
-int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp)
+static uint32_t hot_box_rest, pick_add; /* every judge's, taken or not */
+int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp, uint32_t rest)
 {
-    (void)label; (void)dsp; CHECK(machine == 1u || machine == 2u); /* 2: a further instance of a machine the Part runs */
+    hot_box_rest = rest, pick_add = add; (void)label; (void)dsp; CHECK(machine == 1u || machine == 2u); /* 2: a further instance of a machine the Part runs */
     extern volatile uint32_t mw_cpu_refusals;
     if (cpu_now + add < hot_line + gone) return 0;
     mw_cpu_refusals = mw_cpu_refusals + 1u, ++hot_boxes, hot_box_track = slot, hot_box_cpu = cpu_now, hot_box_add = add, hot_box_gone = gone; return 1;
@@ -206,9 +210,6 @@ uint32_t modwerk_status_costs_key(void) { return (costs_listed ? 2u : 1u) + (pri
 static uint32_t test_hush; /* status.c's predicted brake */
 uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
 { fx[0] = fx[1] = (fx_set){{0}}; id[0] = (uint16_t)(test_hush >> 24), id[1] = 0xffffu; return test_hush; }
-static uint32_t cpu_in, cpu_out; /* what picks reported adding to the meter and exits taking away (status.c counts them) */
-void modwerk_status_cpu_entered(uint32_t mille) { cpu_in += mille; }
-void modwerk_status_cpu_left(uint32_t mille) { cpu_out += mille; }
 void modwerk_dsp_source_release(unsigned track) { voices &= (uint8_t)~(1u << track); voice_of[track] = 0; ++releases; }
 void modwerk_dsp_source_engine_off(uint32_t module)
 {
@@ -223,7 +224,8 @@ static unsigned admit_a(const volatile uint8_t *p, unsigned t) { (void)p; (void)
 static uint32_t page_a(const volatile uint8_t *s) { (void)s; return 0x1234u; }
 static int render_a(unsigned t, unsigned p, unsigned s, unsigned e) { (void)t; (void)p; (void)s; (void)e; return ++a_renders; }
 static uint32_t f_cost;
-static int render_f(unsigned t, unsigned p, unsigned s, unsigned e) { (void)t; (void)p; (void)s; (void)e; host_timer += f_cost; return 100 + ++f_renders; }
+static unsigned f_starts; /* the notes it saw start (EVENTS, the frame's second call) */
+static int render_f(unsigned t, unsigned p, unsigned s, unsigned e) { (void)p; (void)s; f_starts += e == 16u && events[t & 7u] & 16u; host_timer += f_cost; return 100 + ++f_renders; }
 static void leave_a(unsigned t) { left = (int)t + 1; }
 static unsigned assign_v(volatile uint8_t *part, unsigned t, unsigned on)
 { unsigned s = 60 + 30 * t; part[s] = on ? 'S' : 0; part[s + 1] = on ? '2' : 0; part[s + 2] = on ? 2 : 0; return on ? 1 : 0; }
@@ -263,8 +265,8 @@ static const Part *slot(unsigned t) { return part0() + 0x22 + t; }
 static void fresh(void)
 {
     late = timed = before = 0; made = 0; credit = 0; frame_seen = 0; mw_frame_max = mw_frame_late_max = mw_frame_busy = mw_frame_count = 0;
-    starting = start_prev = 0; entered_late = 0;
-    for (unsigned k = 0; k < 16u; ++k) cost[k] = after[k] = end_at[k] = start_cost[k] = start_after[k] = 0, skipped[k] = 0, place[k] = next[k] = 0;
+    starting = start_prev = 0; entered_late = 0; widths = 0; step_width = 0; gone = 0; dearest = 0;
+    for (unsigned k = 0; k < 16u; ++k) cost[k] = after[k] = end_at[k] = step_cost[0][k] = step_cost[1][k] = step_after[0][k] = step_after[1][k] = 0, skipped[k] = 0, place[k] = next[k] = 0;
 }
 /* The track's render in a later frame than the last one: the lookup reads the Part again (mw_frame_exit ends a frame). */
 static int later(unsigned track) { frame_seen = 0; return mw_source_render_impl(track, 0, 0, 1); }
@@ -274,6 +276,25 @@ static int frame(unsigned track, uint32_t pre, uint32_t tail)
     mw_frame_t0 = host_timer; host_timer += pre;
     int r = mw_source_render_impl(track, 0, 0, 1);
     host_timer += tail; mw_frame_exit();
+    return r;
+}
+/* A frame with two machine renders, tracks 2 and 3 (costs c2 and c3), between `pre` and `tail` of other work; `step`: a
+ * note starts in it, on the first `step` tracks. Bit 0: track 2's render ran, bit 1: track 3's. */
+static unsigned pair(uint32_t pre, uint32_t c2, uint32_t c3, uint32_t tail, unsigned step)
+{
+    for (unsigned t = 0; t < 8u; ++t) events[t] = t < step ? 0x10u : 0u;
+    mw_frame_t0 = host_timer; host_timer += pre;
+    if (step) mw_source_start_select(0, 0);
+    f_cost = c2; unsigned ran = mw_source_render_impl(2, 0, 0, 1) > 100;
+    f_cost = c3; ran |= (unsigned)(mw_source_render_impl(3, 0, 0, 1) > 100) << 1;
+    host_timer += tail; mw_frame_exit();
+    return ran;
+}
+/* A frame whose second call renders the track, `event` the frame builder's byte for it. */
+static int second(unsigned track, uint32_t pre, unsigned event)
+{
+    events[track] = (uint8_t)event; mw_frame_t0 = host_timer; host_timer += pre;
+    int r = mw_source_render_impl(track, 0, 0, 16); mw_frame_exit();
     return r;
 }
 static unsigned counts_now(void) { return (unsigned)code[0x0b] << 24 | (unsigned)code[0x1d] << 16 | (unsigned)code[0x21] << 8 | code[0x33]; }
@@ -313,6 +334,14 @@ static void check_source_starts(void)
             CHECK(selected_start(t, 127u, f, fallback_start) == (int)(1127u + t + f));
     }
     CHECK(start_calls == 16u && !fallback_calls && !fm_calls);
+    /* The Part changes between two frames and a note starts first thing in the next: the new Part's track answers. */
+    part0()[PART_STRIDE + 0x22] = 1; fresh();
+    CHECK(selected_start(0, 127u, 0xc0u, fallback_start) == 1319); mw_frame_exit();
+    misc[0x0f] = 1; /* Part 2: T1 is plain FLEX there */
+    CHECK(selected_start(0, 127u, 0xc0u, fallback_start) == 2319 && fallback_calls == 1u); mw_frame_exit();
+    misc[0x0f] = 0;
+    CHECK(selected_start(0, 127u, 0xc0u, fallback_start) == 1319); mw_frame_exit();
+    start_calls = 16u, fallback_calls = 0;
     /* A trig gate can skip the selected call: selection has no START effects. */
     CHECK(mw_source_start_select(0, fallback_start) != fallback_start);
     CHECK(start_calls == 16u && !fallback_calls && !fm_calls);
@@ -550,7 +579,7 @@ static void check_flex_pool(void)
 }
 
 /* The CPU budget: a Part carries mw_cpu_allowance percent of a frame in machine renders. An unpriced machine costs
- * CPU_DEFAULT a track, a priced one its reserved[0]; a DSP voice that names none costs nothing. */
+ * CPU_DEFAULT a track, a priced one its reserved[0]; a DSP-only voice that names none costs nothing. */
 static const struct modwerk_machine P = {MODWERK_MACHINE_ABI, {'P', 'C'}, 1, 1, "DEAR", MODWERK_MACHINE_PROTECT, 0, a_defaults,
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, render_a, 0, 0, 0, 0, {30}};
 /* Priced 30, measured at 5 points of the meter (reserved[1]). */
@@ -558,6 +587,18 @@ static const struct modwerk_machine L = {MODWERK_MACHINE_ABI, {'L', 'T'}, 1, 1, 
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, render_a, 0, 0, 0, 0, {30, 5}};
 static void check_cpu_budget(void)
 {
+    /* These distinct descriptors exercise the same price cache as a pick. */
+    static struct modwerk_machine hybrid, dsp_only, measured;
+    hybrid = A;
+    hybrid.flags |= MODWERK_MACHINE_NATIVE_FLEX;
+    hybrid.source_kind = 1;
+    dsp_only = hybrid;
+    dsp_only.flags &= ~MODWERK_MACHINE_NATIVE_FLEX;
+    measured = hybrid;
+    measured.reserved[0] = 17;
+    CHECK(cpu_price(&hybrid) == CPU_DEFAULT);
+    CHECK(cpu_price(&dsp_only) == 0);
+    CHECK(cpu_price(&measured) == 17);
     const void *both[] = {&A, &P};
     rows(both, 2, 0, 0);
     for (unsigned t = 0; t < 8; ++t) { part0()[0x22 + t] = 1; for (unsigned k = 0; k < 3; ++k) part0()[60 + 30 * t + k] = 0; }
@@ -581,24 +622,25 @@ static void check_cpu_budget(void)
       CHECK(mw_assign(part0(), 7, 1) == 1 && hot_boxes == 4);                    /* back to stock: never refused */
       cpu_now = 0; mw_ui_tick(); }
     /* A pick adds what the site measured one track of the machine to add to the frame, else its measured meter cost
-     * (reserved[1]), else its price; it reports what it adds and an exit what it takes away (owner's MKII, 21 November
-     * 2026: Grain priced 35 added 8.9). A swap is judged with the one it replaces gone. */
-    { const void *three[] = {&A, &P, &L}; rows(three, 3, 0, 0); fresh(); a_admit = 1; cpu_in = cpu_out = 0;
+     * (reserved[1]), else its price (owner's MKII, 21 November 2026: Grain priced 35 added 8.9); from then on the Part
+     * books it, and an exit takes it off again. */
+    { uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
+#define BOOKED() modwerk_machine_frame_booked(8, 0)
+      const void *three[] = {&A, &P, &L}; rows(three, 3, 0, 0); fresh(); a_admit = 1;
       cpu_now = hot_line - 100u;
-      CHECK(mw_assign(part0(), 7, 6) == (unsigned)-1 && !cpu_in);               /* the dear one by its price: 30 */
-      CHECK(mw_assign(part0(), 7, 7) == 1 && cpu_in == 50u);                    /* priced 30, adds 5: admitted */
-      CHECK(mw_assign(part0(), 7, 1) == 1 && cpu_out == 50u);                   /* back to stock: its cost comes off */
+      CHECK(mw_assign(part0(), 7, 6) == (unsigned)-1 && pick_add == 300u && !BOOKED()); /* the dear one by its price: 30 */
+      CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 50u && BOOKED() == 50u); /* priced 30, adds 5: admitted */
+      CHECK(mw_assign(part0(), 7, 1) == 1 && !BOOKED());                        /* back to stock: its cost comes off */
       cpu_now = 0;
-      CHECK(mw_assign(part0(), 6, 5) == 1 && cpu_in == 170u);                   /* unmeasured: its price, 12 */
-      CHECK(mw_assign(part0(), 6, 6) == 1 && cpu_out == 170u && cpu_in == 470u); /* a swap: one out, one in */
-      CHECK(mw_assign(part0(), 6, 6) == 1 && cpu_in == 470u);                   /* its own track again: nothing */
-      CHECK(mw_assign(part0(), 6, 1) == 1 && cpu_out == 470u);
+      CHECK(mw_assign(part0(), 6, 5) == 1 && pick_add == 120u && BOOKED() == 120u); /* unmeasured: its price, 12 */
+      CHECK(mw_assign(part0(), 6, 6) == 1 && BOOKED() == 300u);                 /* a swap: one out, one in */
+      pick_add = 0; CHECK(mw_assign(part0(), 6, 6) == 1 && !pick_add && BOOKED() == 300u); /* its own track again: not judged */
+      CHECK(mw_assign(part0(), 6, 1) == 1 && !BOOKED());
       /* Measured by the site: the first track of the Part by its first (2 % + 1 %), a further one by its each (2 %), and
        * the reserve's booking of the Part's machines the same way. */
-      costs_listed = 1, cpu_in = cpu_out = 0, mw_cpu_allowance = 100; /* room for two LIGHTs at 30 */
-      CHECK(mw_assign(part0(), 7, 7) == 1 && cpu_in == 30u);
-      CHECK(mw_assign(part0(), 6, 7) == 1 && cpu_in == 50u);                    /* a second LIGHT: each */
-      uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
+      costs_listed = 1, mw_cpu_allowance = 100; /* room for two LIGHTs at 30 */
+      CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 30u);
+      CHECK(mw_assign(part0(), 6, 7) == 1 && pick_add == 20u);                  /* a second LIGHT: each */
       CHECK(modwerk_machine_frame_booked(8, 0) == 50u && modwerk_machine_frame_booked(7, 0) == 30u && modwerk_machine_frame_booked(6, 0) == 30u);
       CHECK(modwerk_machine_frame_booked(8, 25u) == 25u);                        /* the first less a sample's share, a further one whole */
       /* A track playing silent (hushed) is booked at what it costs silent where the site measured it, else whole. */
@@ -620,11 +662,44 @@ static void check_cpu_budget(void)
         CHECK(modwerk_machine_silent_tracks() == 0x1ffu);                     /* braked: all, and bit 8 */
         mw_frame_brake = 0, mw_cpu_refused = 0; }
       paused_listed = 0;
-      CHECK(mw_assign(part0(), 6, 1) == 1 && cpu_out == 20u);                   /* one of two leaves: each */
-      cpu_now = hot_line - 89u;
-      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 30u);  /* the last LIGHT out, unpriced A in: 120 */
-      cpu_now = hot_line - 91u;
-      CHECK(mw_assign(part0(), 7, 5) == 1 && cpu_out == 50u && cpu_in == 170u);
+      /* A swap that takes the last track of a machine is judged with its module's rest gone too (LIGHT: 1.5 %), which it
+       * gives back a few seconds later; not while another track of the Part, or another Part, a saved one too, is that
+       * machine's, whose module then stays awake. */
+      { Part *saved = AT(0x46000000u + SAVED_OFF + 2u * PART_STRIDE + SIG + 30u * 4u), was[3]; const char *modwerk_machine_rest_label(void);
+        CHECK(modwerk_machine_rest_label() && !strcmp(modwerk_machine_rest_label(), L.label)); /* the box's name for it */
+        cpu_now = hot_line - 105u;
+        CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);       /* T7 is LIGHT too */
+        CHECK(mw_assign(part0(), 6, 1) == 1 && BOOKED() == 30u);                /* one of two leaves: each */
+        CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u); /* the last LIGHT out, unpriced A in: 120 */
+        cpu_now = hot_line - 106u;
+        for (unsigned k = 0; k < 3u; ++k) was[k] = saved[k], saved[k] = (part0() + SIG + 30u * 7u)[k];
+        CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);       /* a saved Part names it */
+        for (unsigned k = 0; k < 3u; ++k) saved[k] = was[k]; }
+      CHECK(mw_assign(part0(), 7, 5) == 1 && BOOKED() == 120u);
+      CHECK(mw_assign(part0(), 7, 1) == 1 && !hot_box_rest);
+      /* LIGHT left its last track two picks ago and its module still runs: another machine is judged without it, LIGHT
+       * itself with it. Awake past its idle scans it has a use of its own, and counts. */
+      cpu_now = hot_line - 105u;
+      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u);
+      cpu_now = hot_line - 10u;
+      CHECK(mw_assign(part0(), 7, 7) == (unsigned)-1 && !hot_box_gone);
+      cpu_now = hot_line - 105u, use_n = 1, use_who[0] = &L, use_idle[0] = 200u, use_since[0] = mc_refreshes; /* many picks, each with its scan, in little time */
+      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 15u);
+      cpu_now = hot_line - 106u, use_since[0] = mc_refreshes - LEAVING;
+      CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && !hot_box_gone);
+      /* ... and from the pick on, not from the next scan, the predicted brake leaves out what it was judged without. */
+      { uint32_t modwerk_machine_rest_leaving(void);
+        cpu_now = 0, use_idle[0] = 0, use_epoch = modwerk_runtime_owner_epoch();
+        CHECK(mw_assign(part0(), 7, 7) == 1 && !modwerk_machine_rest_leaving());
+        CHECK(mw_assign(part0(), 7, 5) == 1 && modwerk_machine_rest_leaving() == 15u && use_idle[0] == 1u);
+        mc_refreshes += LEAVING; CHECK(!modwerk_machine_rest_leaving()); mc_refreshes -= LEAVING;
+        CHECK(mw_assign(part0(), 7, 1) == 1); }
+      use_n = 0, cpu_now = 0;
+      judged_n = 1, judge(0, &L), resting_rec[0] = (uintptr_t)&L; masked = 1; modwerk_machine_tables_changed(); masked = 0;
+      { const char *modwerk_machine_rest_label(void); CHECK(!modwerk_machine_rest_label()); } /* resting: it takes nothing */
+      CHECK(mw_assign(part0(), 7, 7) == 1 && pick_add == 30u && hot_box_rest == 15u); /* resting: its own price, and its rest apart */
+#undef BOOKED
+      judged_n = 0, resting_rec[0] = 0, pick_who = 0; masked = 1; modwerk_machine_tables_changed(); masked = 0;
       CHECK(mw_assign(part0(), 7, 1) == 1); costs_listed = 0, cpu_now = 0, mw_cpu_allowance = 45;
       rows(both, 2, 0, 0); fresh(); a_admit = 1; mw_ui_tick(); }
     unsigned boxes = cpu_boxes;
@@ -655,22 +730,22 @@ static void check_cpu_budget(void)
     for (unsigned t = 0; t < 8; ++t) for (unsigned k = 0; k < 3; ++k) part0()[60 + 30 * t + k] = 0;
     mw_ui_tick();
     CHECK(!mw_cpu_refused);
-    /* A paste the frame line refuses, as it refuses the pick: the track renders the silent source with the box, and
-     * stays so until its machine changes. The same bytes after a project load are not judged (the predicted brake's). */
+    /* Two machines past the allowance: each is named, the second once the first one's box is gone; none while a page is open. */
+    mw_cpu_allowance = 10, boxes = cpu_boxes, box_free = 0;
+    memcpy((void *)(part0() + SIG), "AB\1", 3), memcpy((void *)(part0() + SIG + 30), ((const Machine *)both[1])->sig, 2), part0()[SIG + 32] = 1;
+    mw_ui_tick(); CHECK(mw_cpu_refused == 3u && cpu_boxes == boxes);
+    box_free = 1; mw_ui_tick(); CHECK(cpu_boxes == boxes + 1 && cpu_box_track == 0);
+    box_free = 0; mw_ui_tick(); CHECK(cpu_boxes == boxes + 1);
+    box_free = 1; mw_ui_tick(); CHECK(cpu_boxes == boxes + 2 && cpu_box_track == 1);
+    mw_ui_tick(); CHECK(cpu_boxes == boxes + 2);
+    mw_cpu_allowance = 45; for (unsigned t = 0; t < 2; ++t) for (unsigned k = 0; k < 3; ++k) part0()[SIG + 30 * t + k] = 0;
+    mw_ui_tick(); CHECK(!mw_cpu_refused);
+    /* A machine that comes back with a Part reload is not judged against the frame line, as with a Part change: past the
+     * ceiling the predicted brake silences what it must (status.c). A paste was judged whole before it was written. */
     unsigned judged = hot_boxes;
-    cpu_now = hot_line; part0()[60 + 120] = 'A', part0()[61 + 120] = 'B', part0()[62 + 120] = 1;
+    cpu_now = hot_line, pick_add = 0; part0()[60 + 120] = 'A', part0()[61 + 120] = 'B', part0()[62 + 120] = 1;
     mw_ui_tick(); mw_ui_tick();
-    CHECK(mw_cpu_refused == 1u << 4 && hot_boxes == judged + 1 && hot_box_track == 4 && !hot_box_gone);
-    silent = silent_renders; CHECK(later(4) == -9 && silent_renders == silent + 1);
-    cpu_now = 0; mw_ui_tick(); CHECK(mw_cpu_refused == 1u << 4 && hot_boxes == judged + 1); /* room alone does not lift it */
-    part0()[60 + 120] = 0; mw_ui_tick(); CHECK(!mw_cpu_refused);
-    cpu_in = 0; part0()[60 + 120] = 'A'; mw_ui_tick(); CHECK(!mw_cpu_refused && cpu_in && hot_boxes == judged + 1); /* fits: counted as a pick */
-    part0()[60 + 120] = 0; mw_ui_tick();
-    cpu_now = hot_line; part0()[60 + 120] = 'A'; ++modwerk_project_loaded; mw_ui_tick();
-    CHECK(!mw_cpu_refused && hot_boxes == judged + 1);
-    part0()[60 + 120] = 0; mw_ui_tick();
-    part0()[60 + 120] = 'A'; ++owner_epoch; mw_ui_tick(); /* nor once an install brings the machine the Part names */
-    CHECK(!mw_cpu_refused && hot_boxes == judged + 1);
+    CHECK(!mw_cpu_refused && !pick_add && hot_boxes == judged);
     cpu_now = 0; for (unsigned k = 0; k < 3; ++k) part0()[60 + 120 + k] = 0;
     mw_ui_tick(); rows(0, 0, 0, 0);
     CHECK(!mw_cpu_refused);
@@ -842,6 +917,10 @@ static void check_rest_booked(void)
     costs_listed = 1;                                      /* another cost table: booked again */
     CHECK(modwerk_machine_rest_booked() == 15u);
     CHECK(modwerk_machine_rest_booked() == 15u);           /* kept */
+    judge(0, 0); judged_n = 1; resting_rec[0] = (uintptr_t)&engine_module; masked = 1; modwerk_machine_tables_changed(); masked = 0;
+    CHECK(!modwerk_machine_rest_booked());                 /* resting: its hooks are out of the frame */
+    resting_rec[0] = 0; masked = 1; modwerk_machine_tables_changed(); masked = 0; judged_n = 0;
+    CHECK(modwerk_machine_rest_booked() == 15u);           /* awake again */
     costs_listed = 0, engine_installed = 0, engine_module.id = 0, owner_epoch += 2u;
     CHECK(!modwerk_machine_rest_booked());
 }
@@ -950,7 +1029,9 @@ static void check_resting_machines(void)
 
     /* A pick wakes its module before it commits; the other stays at rest. */
     unsigned polls = rest_polls;
+    CHECK(use_who[0] == &A && use_idle[0] > REST_AFTER);
     CHECK(mw_assign(part0(), 2, 5) == 1 && rest_polls == polls + 1u && !resting(0) && resting(1) && pick_who == &A);
+    CHECK(!use_idle[0]);                                                 /* not the idle scans it slept through */
     a0 = a_renders; CHECK(later(2) == a0 + 1);                           /* A renders its own track at once */
     scan_tick(); CHECK(!resting(0) && resting(1) && !pick_who);          /* the scan finds it used */
     scan_tick(); scan_tick(); CHECK(!resting(0) && resting(1));
@@ -1042,9 +1123,11 @@ static void check_resting_machines(void)
  * test's. */
 #define US 132u
 #define TICK 12u
+#define OVER (GRID - FRAME)
 static uint32_t entered;
 static void late_fresh(uint32_t at)
 {
+    entry_seen = 0;
     entry_at = entry_late = wait_run = 0, entered = at, host_tick = TICK;
     mw_late_max = mw_late_hits = mw_late_waits = mw_late_wait_max = 0, mw_late_wait_on = 1;
 }
@@ -1073,18 +1156,48 @@ static unsigned late_by(uint32_t us)
 static uint32_t deadline_seen; static unsigned deadline_calls;
 static unsigned deadline_rest;
 static unsigned take_deadline(uint32_t deadline, unsigned rest) { deadline_seen = deadline, deadline_rest = rest, ++deadline_calls; return 0; }
+/* Dearer renders still to come make up an overrun together, though none does alone; past the dearest, nothing does. */
+static void check_dearer_later(void)
+{
+    fresh();
+    before = 7u; for (unsigned k = 0; k < 3u; ++k) place[k] = (uint8_t)k;
+    cost[0] = 10u, cost[1] = 20u, cost[2] = 25u, dearest = 25u;
+    CHECK(dearer_later(0, 25u) && dearer_later(0, 45u) && !dearer_later(0, 46u) && dearer_later(1, 25u) && !dearer_later(2, 1u));
+    timed = 4u; CHECK(dearer_later(0, 20u) && !dearer_later(0, 21u)); /* that one has rendered already */
+    fresh();
+}
 static void check_late_entry(void)
 {
+    /* MKII RAM boot. Frame 1 saw timer 86522 without a predecessor. Counting it from zero
+     * reported 159 late entries, even though the next gaps were normal, until the timer reset. */
+    late_fresh(0);
+    uint32_t boot_over = mw_late_over;
+    CHECK(!entry(86522u) && !entry_late);
+    CHECK(!entry(47897u) && !entry(47842u) && !entry(47874u));
+    for (unsigned i = 4; i < 159u; ++i) CHECK(!entry(FRAME));
+    CHECK(!mw_late_hits && !mw_late_waits && mw_late_over == boot_over);
+    CHECK(!entry(3964u - entered) && !entry_late); /* the timer restarted */
+    /* A first stamp in the wait window is an origin too. A real second interval still counts,
+     * even when a previous stamp or the diagnostic frame counter happens to be zero. */
+    late_fresh(0);
+    CHECK(!entry(GRID + 149u * US) && !entry_late && !mw_late_waits);
+    CHECK(entry(FRAME + 149u * US) && mw_late_waits == 1u);
+    late_fresh(0);
+    CHECK(!entry(0));
+    mw_late_count = 0;
+    CHECK(entry(FRAME + 149u * US) && mw_late_waits == 1u);
+    late_fresh(0);
+    CHECK(!entry(1u) && !entry(FRAME + 250u * US) && mw_late_over == boot_over + 1u);
     /* On the grid nothing waits and nothing counts as late; the first entry after the start is on time. */
     late_fresh(5000000u);
     for (unsigned i = 0; i < 6u; ++i) CHECK(!entry(FRAME));
     CHECK(!mw_late_max && !mw_late_hits && !mw_late_waits && !mw_late_wait_max);
     /* Below the window (70, 75 and 80 µs) and past it (190, 195, 200 and 250 µs) an entry goes straight on. The
-     * lateness is 0.5 µs under the interval's excess: GRID. */
+     * lateness is GRID's excess (OVER) under the interval's. */
     static const uint16_t outside[] = {1, 60, 70, 75, 80, 191, 195, 200, 250, 340};
     for (unsigned i = 0; i < sizeof outside / sizeof *outside; ++i) {
         uint32_t over = mw_late_over;
-        CHECK(!late_by(outside[i]) && entry_late == outside[i] * US - 66u && mw_late_max == entry_late);
+        CHECK(!late_by(outside[i]) && entry_late == outside[i] * US - OVER && mw_late_max == entry_late);
         CHECK(!mw_late_hits && !mw_late_waits);
         /* Past the window it is counted since boot (octabam's two such entries, 205 and 209 µs, both stalled); below, not. */
         CHECK(mw_late_over - over == (outside[i] > 190u ? 1u : 0u));
@@ -1097,7 +1210,7 @@ static void check_late_entry(void)
     mw_frame_last = LATE_LONG - 1u;
     for (unsigned i = 0; i < sizeof inside / sizeof *inside; ++i) {
         uint32_t over = mw_late_over;
-        CHECK(late_by(inside[i]) && entry_late == inside[i] * US - 66u && mw_late_max == entry_late);
+        CHECK(late_by(inside[i]) && entry_late == inside[i] * US - OVER && mw_late_max == entry_late);
         CHECK(mw_late_hits == 1u && mw_late_waits == 1u && mw_late_wait_max >= LATE_HI - entry_late && mw_late_over == over);
     }
     /* Of those eight waits, the two under 110 µs late count as barely late, and none came after a long frame; one after
@@ -1118,6 +1231,14 @@ static void check_late_entry(void)
       late_fresh(5000000u); mw_late_wait_on = 0;
       CHECK(!entry(FRAME) && !entry(FRAME + 149u * US) && mw_late_over == over + 1u);
       late_fresh(5000000u); }
+    /* Late entries in a row, none on time between them (octabam #1522): after 40 at 60 µs, one 90 µs late still waits, and
+     * no longer than 5 µs past LATE_HI. A unit whose audio clock runs 200 ppm slow is never late on time. */
+    late_fresh(5000000u);
+    CHECK(!entry(FRAME) && !entry(FRAME + 60u * US));
+    for (unsigned i = 1; i < 40u; ++i) CHECK(!entry(FRAME));
+    CHECK(entry(FRAME + 30u * US) && 90u * US + mw_late_wait_max < LATE_HI + 5u * US);
+    late_fresh(5000000u);
+    for (unsigned i = 0; i < 5000u; ++i) CHECK(!entry(FRAME + 10u) && !entry_late);
     /* The DSP skips the frame after a waited entry: the next comes two frames less the lateness later, on the grid. */
     CHECK(late_by(149) && !entry(2u * FRAME - 149u * US) && !entry_late && !entry(FRAME) && mw_late_waits == 1u);
     /* A chain of held entries, each frame ending in the window again: WAIT_RUN in a row brake the module machines. */
@@ -1129,31 +1250,46 @@ static void check_late_entry(void)
       mw_frame_brake = 0;
       late_fresh(5000000u);
       CHECK(!entry(FRAME) && entry(FRAME + 149u * US) && !entry(2u * FRAME - 149u * US) && !wait_run && !mw_frame_brake); }
+    /* STRETCH TEST: one entry made 100 µs late, then two in a row, the second against the frame after the skipped one. */
+    for (unsigned n = 1; n <= 2u; ++n) {
+        late_fresh(5000000u);
+        CHECK(!entry(FRAME));
+        mw_frame_stretch = n << 8 | 100u;
+        for (unsigned i = 0; i < n; ++i) {
+            host_timer = mw_frame_t0 + 200u * US;
+            mw_frame_exit();
+            CHECK(entry(host_timer - entered) && entry_late >= 100u * US && entry_late < 100u * US + 4u * TICK && wait_run == i + 1u);
+        }
+        CHECK(!mw_frame_stretch && mw_late_waits == n);
+        host_timer = mw_frame_t0 + 200u * US;
+        uint32_t at = host_timer; mw_frame_exit();
+        CHECK(host_timer - at <= 2u * TICK && !entry(2u * FRAME - 100u * US));
+    }
     /* Lateness carries from one entry to the next: 60 µs twice is 120 µs. A frame that came early takes it back. */
     late_fresh(5000000u);
-    CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 132u);
+    CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && entry(FRAME + 60u * US) && entry_late == 120u * US - 2u * OVER);
     CHECK(mw_late_ring[(mw_late_count - 1u) & 7u] == entry_late && !mw_late_ring[(mw_late_count - 3u) & 7u]); /* kept for a stall */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 60u * US) && !entry(FRAME - 60u * US) && !entry(FRAME + 60u * US));
     /* It is taken modulo a frame (three frames and 150 µs: the DSP skipped two), and four frames or more without an
      * entry start it again at 0, whatever it was. */
     late_fresh(5000000u);
-    CHECK(!entry(FRAME) && entry(3u * FRAME + 150u * US) && entry_late == 150u * US + 2u * FRAME - 2u * GRID - 66u);
+    CHECK(!entry(FRAME) && entry(3u * FRAME + 150u * US) && entry_late == 150u * US + 2u * FRAME - 2u * GRID - OVER);
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(5u * FRAME + 150u * US) && !entry_late && !entry(FRAME));
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 70u * US) && entry_late && !entry(IDLE) && !entry_late && !mw_late_hits);
-    /* After a skipped frame the sum is a frame less 0.5 µs: it counts as that frame. Left standing it decays 0.5 µs a
-     * frame into the window, and about 150 entries on the grid wait:
+    /* After a skipped frame the sum is a frame less OVER: it counts as that frame. Left standing it decays OVER a
+     * frame into the window, and entries on the grid wait:
      * 800 entries after a waited entry and its skipped frame, and after one 250 µs late and its skipped frame. */
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && entry(FRAME + 149u * US) && !entry(2u * FRAME - 149u * US) && !entry_late);
     for (unsigned i = 0; i < 800u; ++i) CHECK(!entry(FRAME));
-    CHECK(mw_late_waits == 1u && mw_late_hits == 1u && mw_late_max == 149u * US - 66u);
+    CHECK(mw_late_waits == 1u && mw_late_hits == 1u && mw_late_max == 149u * US - OVER);
     late_fresh(5000000u);
     CHECK(!entry(FRAME) && !entry(FRAME + 250u * US) && !entry(2u * FRAME - 250u * US) && !entry_late);
     for (unsigned i = 0; i < 800u; ++i) CHECK(!entry(FRAME));
-    CHECK(!mw_late_waits && !mw_late_hits && mw_late_max == 250u * US - 66u);
+    CHECK(!mw_late_waits && !mw_late_hits && mw_late_max == 250u * US - OVER);
     /* The same with the unit's frame a little off the nominal one, either way: no entry on its grid waits. */
     for (uint32_t off = 0; off < 3u; ++off) {
         late_fresh(5000000u);
@@ -1171,7 +1307,7 @@ static void check_late_entry(void)
     /* Switched off (development bases) it counts the entry and does not wait; the lateness is kept the same way. */
     CHECK(late_by(149) && mw_late_hits == 1u);
     late_fresh(5000000u); mw_late_wait_on = 0;
-    CHECK(!entry(FRAME) && !entry(FRAME + 149u * US) && entry_late == 149u * US - 66u && mw_late_max == entry_late);
+    CHECK(!entry(FRAME) && !entry(FRAME + 149u * US) && entry_late == 149u * US - OVER && mw_late_max == entry_late);
     CHECK(mw_late_hits == 1u && !mw_late_waits && !mw_late_wait_max && !entry(2u * FRAME - 149u * US) && !entry_late);
     /* The budget times the frame from the wait's end: a waited frame is charged what it ran, not the wait. */
     fresh(); CHECK(late_by(149));
@@ -1485,6 +1621,7 @@ int main(void)
     f_cost = 45000;
     CHECK(frame(3, 10000, 10000) > 100 && mw_frame_max == 65000 && mw_frame_late_max == 17109 && !mw_frame_sheds);
     CHECK(frame(3, 10000, 10000) == -9 && frame(3, 10000, 10000) == -9 && mw_frame_sheds == 2u && mw_frame_shed_tracks == 1u << 3);
+    CHECK(mw_frame_dropped == (2u << 8 | 1u << 3));                       /* two frames, T4 */
     CHECK(frame(3, 10000, 10000) == -9 && silent_renders == s0 + 3);
     /* Sustained: each render's frame runs 87.6 % of a frame and the skipped ones 62.6 %. Renders and skips mix so the
      * frame interrupt's average stays at its share, and no frame starts late. */
@@ -1528,9 +1665,9 @@ int main(void)
     for (unsigned i = 0; i < 12u; ++i) CHECK(frame(3, 10000, 0) > 100);
     mw_frame_t0 = host_timer; host_timer += 30000; mw_source_start_select(3, 0); f_cost = 30000;
     CHECK(mw_source_render_impl(3, 0, 0, 1) == -9); mw_frame_exit();     /* 30,000 + its start's 30,000: held */
-    CHECK(skipped[3] && start_cost[3] >= 30000u);
+    CHECK(skipped[3] && step_cost[1][3] >= 30000u);
     test_stopped = 1; mw_ui_tick(); test_stopped = 0; mw_ui_tick();      /* STOP: its step figures afresh too */
-    CHECK(!cost[3] && !start_cost[3] && !start_after[3]);
+    CHECK(!cost[3] && !step_cost[1][3] && !step_after[1][3]);
     f_cost = 2000; frame(3, 0, 0), frame(3, 0, 0);
     CHECK(frame(3, 30000, 0) > 100);                                     /* no start: the steady cost fits */
     /* A machine that starts its own notes past the base (FM Synth): a step's frame is one where any track started, so
@@ -1543,12 +1680,23 @@ int main(void)
     mw_frame_t0 = host_timer; host_timer += 30000; mw_source_start_select(0, 0); f_cost = 30000;
     CHECK(mw_source_render_impl(3, 0, 0, 1) == -9); mw_frame_exit();
     f_cost = 2000; frame(3, 0, 0), frame(3, 0, 0);
+    /* A note start the ceiling drops is made up in the next frame that has room: the render sees it there, once, and the
+     * packer's byte is as it was after; a STOP or another machine on the track drops it for good. */
+    fresh(); f_cost = 10000; f_starts = 0;
+    for (unsigned i = 0; i < 4u; ++i) CHECK(second(3, 10000, 0) > 100);
+    CHECK(second(3, 50000, 0x13) == -9 && second(3, 50000, 3) == -9 && !f_starts);
+    CHECK(second(3, 10000, 3) > 100 && f_starts == 1u && events[3] == 3u);
+    CHECK(second(3, 10000, 3) > 100 && f_starts == 1u);
+    CHECK(second(3, 50000, 0x13) == -9); test_stopped = 1; mw_ui_tick(); test_stopped = 0; mw_ui_tick();
+    CHECK(second(3, 10000, 3) > 100 && second(3, 50000, 0x13) == -9); guard_forget(3);
+    CHECK(second(3, 10000, 3) > 100 && f_starts == 1u);
+    events[3] = 0;
     /* Two machine tracks, T3 (3,000) before T4 (20,000). When the frame would overdraw and skipping T4 alone makes
      * the room, T3 runs and T4 is skipped when it comes; when T4's cost would not make it, T3 is skipped at once. */
     CHECK(mw_assign(part0(), 2, 5) == 1);
     fresh();
     for (unsigned i = 0; i < 7u; ++i) {
-        uint32_t pre = i < 4u ? 10000u : i < 6u ? 20000u + 25000u * (i - 4u) : 70000u;
+        uint32_t pre = i < 4u ? 10000u : i < 6u ? 20000u + 15000u * (i - 4u) : 70000u;
         mw_frame_t0 = host_timer; host_timer += pre;
         f_cost = 3000; int light = mw_source_render_impl(2, 0, 0, 1);
         f_cost = 20000; int dear = mw_source_render_impl(3, 0, 0, 1);
@@ -1556,9 +1704,67 @@ int main(void)
         CHECK(i < 4u ? light > 100 && dear > 100 : i < 6u ? light > 100 && dear == -9 : light == -9 && dear == -9);
     }
     CHECK(mw_frame_shed_tracks == (1u << 2 | 1u << 3) && cost[2] == 3000 && cost[3] == 20000);
-    start_cost[3] = start_after[11] = 7u, skipped[11] = 3u;
+    step_cost[1][3] = step_after[1][11] = 7u, skipped[11] = 3u;
     guard_forget(3);                                                     /* another machine on T4: timed afresh */
-    CHECK(!cost[3] && !start_cost[3] && !start_after[11] && !skipped[11] && cost[2] == 3000);
+    CHECK(!cost[3] && !step_cost[1][3] && !step_after[1][11] && !skipped[11] && cost[2] == 3000);
+    /* A dearer render the ceiling drops at every step makes no room twice: T3 (4,800) goes too where T4's 12,000 alone
+     * do not, so only the first step passes the ceiling. */
+    fresh();
+    for (unsigned n = 0; n < 6u; ++n) {
+        for (unsigned i = 0; i < 8u; ++i) pair(10000, 4800, 12000, 8000, 0);
+        if (n == 1u) mw_frame_max = 0;
+        pair(36000, 4800, 12000, 19000, 1);
+    }
+    CHECK(mw_frame_max <= FRAME_CEILING);
+    /* Stopped, a render past the ceiling (72,000) is not timed afresh at every UI tick, 60 times a second. */
+    fresh(); test_stopped = 1; mw_ui_tick();
+    for (unsigned i = 0; i < 8u; ++i) CHECK(pair(20000, 2000, 2000, 5000, 0) == 3u);
+    mw_frame_dropped = 0; CHECK(!pair(FRAME_CEILING + 1u, 2000, 2000, 0, 0) && mw_frame_dropped == (1u << 8 | 3u << 2)); /* a frame counts once */
+    fresh(); for (unsigned i = 0; i < 8u; ++i) CHECK(pair(20000, 2000, 2000, 5000, 0) == 3u);
+    unsigned over_long = 0;
+    for (unsigned i = 0; i < 2000u; ++i) { over_long += pair(20000, 2000, 45000, 5000, 0) >> 1; if (i % 46u == 45u) mw_ui_tick(); }
+    CHECK(over_long == 1u);
+    /* One the share alone skips is, though: after one dear frame T4 (then 6,000 in frames the rest fills to the share) is
+     * back within a few ticks, not after up to PROBE frames. */
+    fresh(); unsigned quiet = 0, longest = 0;
+    for (unsigned i = 0; i < 2000u; ++i) {
+        quiet = pair(31000, 2000, i == 100u ? 14000 : 6000, 5300, 0) >> 1 ? 0 : quiet + 1u;
+        if (quiet > longest) longest = quiet;
+        if (i % 46u == 45u) mw_ui_tick();
+    }
+    CHECK(longest && longest < 100u);
+    test_stopped = 0; mw_ui_tick();
+    /* The frame after a heavy step (56,800, so it enters 8,900 late) is judged by the last such frame, not by the step's. */
+    fresh();
+    for (unsigned n = 0; n < 4u; ++n) {
+        for (unsigned i = 0; i < 8u; ++i) CHECK(pair(14000, 2000, 4800, 12000, 0) == 3u);
+        CHECK(pair(14000, 2000, 4800, 36000, 1) == 3u);
+        entered_late = 8900u; CHECK(pair(14000, 2000, 4800, 12000, 0) == 3u); entered_late = 0;
+    }
+    /* A bar's one heavy step (four tracks, 63,000) passes the ceiling once, not in every bar after its lighter ones. */
+    fresh();
+    for (unsigned bar = 0; bar < 4u; ++bar) {
+        if (bar == 1u) mw_frame_max = 0;
+        CHECK(pair(20000, 2000, 7000, 34000, 4) == (bar ? 1u : 3u));
+        for (unsigned s = 0; s < 7u; ++s) {
+            for (unsigned i = 0; i < 6u; ++i) pair(10000, 2000, 7000, 8000, 0);
+            CHECK(pair(20000, 2000, 7000, 20000, 1) == 3u || s < 2u); /* the heavy step's figure fades over two */
+        }
+        for (unsigned i = 0; i < 6u; ++i) pair(10000, 2000, 7000, 8000, 0);
+    }
+    CHECK(mw_frame_max <= FRAME_CEILING);
+    /* A heavy machine (T4) that kept T3 out of each step gives way to FLEX on the same pattern: steps as wide fit now, and
+     * T3 is back after a few, not left out until the pattern changes. */
+    fresh(); unsigned left_out = 0;
+    for (unsigned s = 0; s < 104u; ++s) {
+        for (unsigned i = 0; i < 6u; ++i) pair(10000, 2000, 5000, 8000, 0);
+        unsigned out = !(pair(24000, 9000, s < 4u ? 22000 : 2000, 9000, 4) & 1u);
+        if (s < 4u) CHECK(out == (s > 0)); else left_out += out;
+        if (s == 3u) CHECK(mw_assign(part0(), 3, 1) == 1);
+    }
+    CHECK(left_out && left_out < 16u);
+    CHECK(mw_assign(part0(), 3, 5) == 1);
+    memset(events, 0, sizeof events);
     CHECK(mw_assign(part0(), 2, 1) == 1);
     /* A track's second render in a frame has its own estimate: once measured, the heavy second render skips and the
      * light first one runs (also in the frame after the first long one, which starts 25,109 late: skipping the heavy
@@ -1595,6 +1801,18 @@ int main(void)
     fresh(); f_cost = 1000;
     mw_cpu_refused = 1u << 3; CHECK(mw_foreign_render(3, 0, 0, 1) == -9 && mw_foreign_render(6, 0, 0, 1) > 100);
     mw_cpu_refused = 0; CHECK(mw_foreign_render(3, 0, 0, 1) > 100);
+    /* FM Synth's track, silent before a dropped note start, comes with stock's silent supplier in the next frame: the
+     * renderer the start was dropped from plays it there, once; on any other frame the supplier keeps the track. */
+    fresh(); f_cost = 10000; f_starts = 0; mw_stock_fn = stock_silent;
+    for (unsigned i = 0; i < 8u; ++i) {
+        unsigned heavy = i == 4u, owed = i > 4u;
+        events[3] = heavy ? 0x13u : 0u; mw_frame_t0 = host_timer; host_timer += heavy ? 50000u : 10000u;
+        CHECK((owed ? mw_owed_render(3, 0, 0, 16) : mw_foreign_render(3, 0, 0, 16)) == (heavy || i > 5u ? -9 : 100 + f_renders));
+        CHECK(f_starts == owed && events[3] == (heavy ? 0x13u : 0u)); mw_frame_exit();
+    }
+    /* Not across a change of the module set: that renderer may be gone. */
+    events[3] = 0x13; mw_frame_t0 = host_timer; host_timer += 50000; CHECK(mw_foreign_render(3, 0, 0, 16) == -9); mw_frame_exit();
+    events[3] = 0; ++owner_epoch; mw_frame_t0 = host_timer; CHECK(mw_owed_render(3, 0, 0, 16) == -9 && f_starts == 1u); mw_frame_exit();
     f_cost = 1000;
     /* A track only stock renders always renders, however late the frame. */
     const void *v_only2[] = {&V};
@@ -1641,6 +1859,14 @@ int main(void)
         CHECK(mw_source_render_impl(6, 0, 0, 1) > 100);
         rows(a_only, 1, 0, 0);
         CHECK(mw_source_render_impl(6, 0, 0, 1) == -7 && mw_source_render_impl(3, 0, 0, 1) == a0 + 7);
+        /* A track stock's render alone serves is marked until its frame ends or the rows change (machine_registry.s then
+         * skips the lookup): never a machine's track, nor one a RENDER_FLEX machine takes. */
+        CHECK(mw_frame_plain == 1u << 6);
+        rows(f_only2, 1, 0, 0);
+        CHECK(!mw_frame_plain && mw_source_render_impl(6, 0, 0, 1) > 100 && !mw_frame_plain);
+        rows(a_only, 1, 0, 0); CHECK(mw_source_render_impl(6, 0, 0, 1) == -7 && mw_frame_plain == 1u << 6);
+        mw_frame_exit(); CHECK(!mw_frame_plain);
+        CHECK(mw_assign(part0(), 6, 5) == 1 && later(6) > 0 && !mw_frame_plain && mw_assign(part0(), 6, 1) == 1); /* a pick between frames */
         CHECK(mw_assign(part0(), 3, 1) == 1);
         rows(0, 0, 0, 0);
     }
@@ -1691,6 +1917,7 @@ int main(void)
     check_busiest_step(); check_rest_booked();
     check_brake();
     check_resting_machines();
+    check_dearer_later();
     check_late_entry();
     check_stock_only(); /* last: it leaves VECTOR's rows */
     if (failures) { fprintf(stderr, "%u registry checks failed\n", failures); return 1; }

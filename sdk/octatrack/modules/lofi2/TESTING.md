@@ -1,12 +1,73 @@
 # LOFI2: testing record
 
-Module version `0.1.1-experimental`. Source: octabam `modules/lofi2` at commit `7795adf0dff8c650968ff53ab5ab47babaf00ffe` on upstream `main`, the merge of the author's pull request 843 (re-pinned 21 October 2026; see [0.1.1](#011-re-pin-to-octabam-7795adf0-here-21-october-2026)). 0.1.0-experimental was pinned at `8250be0c23ca0a0a953cb7e5721e3bdb98dadfe5` (re-pinned 20 October 2026; see [the re-pin](#re-pin-to-octabam-8250be0c-here-20-october-2026)). Until then it was pinned at `21f6de905df71c2d7e4faba6cc7b5c7f7fb53de7`, on upstream `main` since pull request 704 ("LOFI2: 654 -> 414 cycles/sample in SHIFT; eight instances fit", Bryan T) was merged on 13 October 2026 as `fb5daa9766f1af1f61207c6baae056347a2edcd5`. It is the merged LOFI2 (`a6f41a1dff922be622e2e8a7d93bc5a5958c90ab`, pull request 657) plus the author's optimisation and its review fixes. The Modwerk adaptations are listed in README.md.
+Module version `0.1.2-experimental`: Modwerk's new engine layout on the author's arithmetic ([0.1.2](#012-the-engine-pass-by-pass-here-26-december-2026)). Its source until 0.1.1: octabam `modules/lofi2` at commit `7795adf0dff8c650968ff53ab5ab47babaf00ffe` on upstream `main`, the merge of the author's pull request 843 (re-pinned 21 October 2026; see [0.1.1](#011-re-pin-to-octabam-7795adf0-here-21-october-2026)). 0.1.0-experimental was pinned at `8250be0c23ca0a0a953cb7e5721e3bdb98dadfe5` (re-pinned 20 October 2026; see [the re-pin](#re-pin-to-octabam-8250be0c-here-20-october-2026)). Until then it was pinned at `21f6de905df71c2d7e4faba6cc7b5c7f7fb53de7`, on upstream `main` since pull request 704 ("LOFI2: 654 -> 414 cycles/sample in SHIFT; eight instances fit", Bryan T) was merged on 13 October 2026 as `fb5daa9766f1af1f61207c6baae056347a2edcd5`. It is the merged LOFI2 (`a6f41a1dff922be622e2e8a7d93bc5a5958c90ab`, pull request 657) plus the author's optimisation and its review fixes. The Modwerk adaptations are listed in README.md.
 
 Pin history of this import: `a6f41a1d`, then `e8665fae` (pull request 704's head while it was open), then `21f6de90`, then `8250be0c` (0.1.0), then `7795adf0` (0.1.1). `21f6de90` differs from `e8665fae` in one instruction form in `lofi2.asm` (the Hilbert parity toggle, `eor #$20,a` became `move #>$20,x0` / `eor x0,a`), comments, the README and ten new SHIFT checks in the verifier. 36 `dsp_host` renders of the two builds (2 s each, both payloads, 16- and 13-sample blocks, eight fixed settings and a moving-knob schedule with MODE switches) are bit-identical. The build, gates, cycle count, benchmark, stress run, fit probes and screenshots below were rerun on `21f6de90`; the fx:audit, idle and master-track renders were made on `e8665fae` and rest on that bit-identity.
 
 Recorded 12 and 13 October 2026. The import is based on `main` at `e9186eb3`, which contains the Elekloader migration (pull request 464).
 
 Everything below marked **here** was run for this import, in the emulator and `dsp_host` on a computer. 0.1.1 ran once over USB on the contributor's MKII (22 October 2026, by ear); it and the earlier sources' hardware runs are in [evidence/hardware.md](evidence/hardware.md) and [Hardware report](#hardware-report-13-october-2026). Everything marked **upstream** is the author's own report, quoted with attribution, and applies to his octabam images, not to this build.
+
+### Test procedure: lofi2 0.1.2-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `5eaddb92d606aad2c5bec35eabafaa657a0b50ac8bbdfb8b356644ccccc27b15`. `npm run test:procedure -- lofi2 --package public/octatrack-modules/lofi2/0.1.2-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.2, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 36 % on T1-T4 and 45 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (lofi2 and loopbox) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.1, two takes of each | closest pair of bars 27 dB below the signal; two takes of the old version: 15.9 dB (its oscillator runs freely); no gap, no skipped frame |
+| A Part set up with 0.1.1 and still in memory when 0.1.2 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.1; a power cycle with it installed; an MKI | not tested |
+
+## 0.1.2: the engine, pass by pass (here, 26 December 2026)
+
+**What changed.** `lofi2.asm` only. 0.1.1 computed one sample after the other through one loop. 0.1.2 runs each stage over the block in turn (duck and MIX depth, modulator with the MIX crossfade, SRR, BRR, LPF), in place in the track's buffer, with its values in registers. Every sample's arithmetic is unchanged, so are the controls, ids, defaults, latency (none) and tables. The Hilbert state went from 64 words to a ring of 40; SRR's hold keeps a pointer into the buffer; BRR is skipped at 0 and the duck when idle. State stays 132 words. `manifest.py`: a comment and the new gate.
+
+Everything up to the unit table ran in `dsp_host` on a computer. Every section below is an earlier version's record.
+
+| Item | SHA-256 |
+| --- | --- |
+| `lofi2.asm` | `b3ac00b119e6c706598dc6960bc55d6347de090fcce851c8e74a302af1613198` |
+| `upstream/modules/lofi2/lofi2.asm` (0.1.1's, the reference) | `bcd479e7426a27176e57bab5f4f0bb1d32f53dac3a9c58bcc462820946c930ac` |
+| `manifest.py` | `24989ab5186e6e6843ea050653dd93c95a0ebd728812f4373443a44e51ed1ccf` |
+| `verify_engine.py` (new) | `c5906d870f325f47ebe449bb85bf7cb8c16537c3a332010f4abe1c8f8c0f9c9d` |
+| `verify_lofi2.py` (unchanged) | `ae21568a5fc225bae8bbbaa8eab61803a437375792241e2d43c769458bc5d10d` |
+| `sdk/octatrack/tools/dsp_gate.py` | `4c33a6acb89b845b9d90e4ff324f326791716ddb2ddb371cea2f38f33870cb96` |
+
+**Sample for sample.** `python3 verify_engine.py` renders both engines and compares every 24-bit output sample: RING, DOWN and UP with each knob at 0 and 127 and at random corners; a trig split at every position 1 to 15 in each mode with the knobs moving; MODE and RNGE switching; whole knob words with an LFO's fraction; silence, a full-scale square and noise that stops; 13-sample blocks. Eight copies at once, four a core, each case from two state seeds: 181 renders a seed, all identical. A changed glide constant and a changed GAIN constant (one LSB each) in a copy are caught. Beside it a random search, not committed: 640 renders of 0.15 to 0.18 s in eight-copy runs (moving knobs, split positions, block lengths 1, 2, 13, 15 and 16, LFO fractions, dirty state), 0 different. A second harness, written for the review of this version and not committed either, puts both engines behind a wrapper that fills every free register, address register, offset and modifier with garbage before each call, splits each block at its own position, re-runs init in the middle over another effect's leavings, and compares the output and the registers handed back: 1,312 renders, 6.9 million frames, 0 different. Eight renders of 12 s with the input stopped after 2 s are identical too. So there is no sound difference to measure.
+
+**The author's gate.** `verify_lofi2.py`: all 73 checks pass on the new source, against stock LO-FI from the tester's own image.
+
+**Native build.** A private image of the author's test remix (static stock, never committed): 796 + 516 words on both payloads, 345 words free in PLATE REV + SPRING REV's room (303). `verify_dirtystate` (8 renders, 0 failed), `verify_initregs`, `verify_replaces` and `verify_menu` pass on it. `verify_labels` and `verify_modenames` were not run: they need the emulator, and the names did not change. After those four, the 640 random renders and the two planted faults, two tests at the head of the BRR stage changed places (221.1 instructions became 220.9 with BRR gliding to 0); everything else in this section ran on the final source.
+
+**Memory guards.** `dsp_host -guard`, eight copies, all three modes with mode changes, blocks of 16 with splits, 13 and 1: 0 stray write regions, 0 clobbers. With all of X filled with a pattern first, eight copies change nothing in X:$1000-$7fff but their own `$00-$83`. The module uses blocks of at most 16 samples, the OS's frame.
+
+**Cost.** Executed instructions a sample, the host's own meter, the worst block:
+
+| Case | 0.1.1 | 0.1.2 |
+| --- | --- | --- |
+| SHIFT, every knob at its dearest, MODE changing, trig split | 434.2 | 220.6 |
+| the same with BRR just turned to 0, its step still gliding there | 434.2 | 220.9 |
+| without a split, the dearer of the two | 410.6 | 199.2 |
+| RING, trig split / without | 278.5 / 255.2 | 157.8 / 136.1 |
+| `perf.py bench`, null stub subtracted: worst of all LOFI2 cases | 430.06 | 216.69 |
+
+The bench's stock figures repeat the record below to the hundredth. The cycle model of `sdk/cycle-scan` prices SHIFT at 283.9 cycles a sample with a split of 1 + 15 and 246.4 without (0.1.1: 701.5 with its dearest split and 654.2), RING at 215.9 and 176.9. Those are steady blocks; while a MODE change fades, SHIFT is 289.5 and 252.2. A model, not a measurement: 0.1.1 read 637 on the unit without a split. The code is 796 words (838), 1,312 with the table (1,354).
+
+**The figure to declare.** 221 executed instructions, 132 state words: `npm run module:dev -- lofi2 --cycles 221 --cycles-kind executed --state 132`. The base books executed instructions at 7/4, 387 cycles, so eight copies book 3,096 of 3,120. The built package ran on the unit on 28 December 2026 (above).
+
+**Stress.** `perf.py stress --seconds 32` (four copies a core on FX2 behind DJ EQ on every FX1, LFOs, every slot redrawn each sixteenth, splits, `-guard -guard-shared -dirty`): host exit 0, no hang, 16 guarded instances, LOFI2 0 stray write regions, 0 clobbers; per-core peak 2,164.1 and 2,163.2 instructions a sample with all sixteen effects (3,013.9 and 3,014.1 with 0.1.1).
+
+**Instruction forms.** 46 forms in the new source occur neither in stock's DSP code nor in a shipped module's source (compared with register numbers folded, the sign of a displacement kept). Most pair a known operation with a known parallel move. The parts no one has run: `x:(rN-d),y1` and `x:(rN-d),y0`, the one-word move with a negative displacement (stock has it with positive ones; r1 is the modulo register of the Hilbert ring there, and neither address crosses the ring's end), `y0,x:(rN)+nN` as a parallel move (stock has it with a, b, x0 and x1), `tge rN,rN` (stock has `tne rN,rN`) and four pairs of two parallel moves whose halves are known one by one. Each decodes as written; all of them ran on the unit in the knob sweep below.
+
+**Left for later:** a cycle reading and any listening on a unit; `fx:audit` was not rerun.
 
 ## 0.1.1: re-pin to octabam 7795adf0 (here, 21 October 2026)
 
@@ -40,7 +101,7 @@ Bryan T's pull request 843 (merged 21 October 2026 as `7795adf0dff8c650968ff53ab
 
 **After the input stops: the feedback scan.** 0.1.0's scan repeated on `cd0f7d5a…` with a scratch copy of the verifier's harness (not committed): a 0.3 s, 440 Hz, 0.125 FS burst, then silence, MIX 127; the louder channel's RMS 3.5-4.0 s after the input stops. 232 renders: FDBK 96, 112, 120, 124 and 127 against FREQ 0, 32, 64, 96 and 127 in both ranges and both directions, then FDBK 127 against FREQ 0, 4, … 124 and 127 in both ranges and both directions. No setting sustains: the loudest tail is -68.4 dBFS (DOWN, RNGE HIGH, FREQ 68), two settings are above -70 (DOWN HIGH at FDBK 127, FREQ 68 and 64: -68.4 and -69.2), the next is DOWN HIGH FREQ 64 at FDBK 124 (-71.6), and the rest are lower. Worst per range and direction: DOWN HIGH -68.4, UP HIGH -84.5, DOWN LOW -85.5 (FREQ 127, where the earlier coefficients sustained), UP LOW -85.0. The faint SHIFT residue at FDBK 0 to 64 (about -83 to -94 dBFS, 0.1.0 re-pin table below) was not re-measured. fx:audit was not rerun.
 
-**Screens.** `scripts/capture-module-ui.py` with `media/capture.json`'s plan on `cd0f7d5a…` (`ot_emu` `23ba6f6c…`): the five PNGs are byte-identical to the 0.1.0 captures; `media/capture.json` and the manifest name the new image and version.
+**Screens (up to 0.1.1; the pictures now are from the unit).** `scripts/capture-module-ui.py` with `media/capture.json`'s plan on `cd0f7d5a…` (`ot_emu` `23ba6f6c…`): the five PNGs are byte-identical to the 0.1.0 captures; `media/capture.json` and the manifest name the new image and version.
 
 **Hardware.** On 22 October 2026 0.1.1's USB package `a2ab2732…` ran on the contributor's MKII over USB (RAM-booted development twin `53ddaf60…` of the beta base, one instance on FX2 beside RINGMOD SC 0.2): the issue 825 setting died away and the tester reported LOFI2's other functions passing, by ear ([evidence/hardware.md](evidence/hardware.md)). `tests.qualification` names that report and the twin's MAIN.raw `712666cb…`. One instance, by ear; no reload, power cycle, FX1 or second instance with 0.1.1. **Upstream** (Bryan T, pull request 843; his MKII, his own octabam build `_bt_oct` 16, not this build): the issue 825 repro (DOWN, HIGH, FREQ 64, MIX 127, FDBK 127) dies away; eight LOFI2 in SHIFT DOWN on T1-T8 at once with FX1 empty, no issues; with FILTER on FX1 of T5-T8, four in SHIFT there locked the unit, on upstream `main` as well (the author: FX1 shares the core's DSP budget; open as [octabam issue 850](https://github.com/sambanks/octabam/issues/850)).
 
@@ -383,6 +444,8 @@ Emulator dry run (`ot_emu --dsp`, the twin, the measurement package, `scripts/ve
 Previous source. The package `7ee9277f35109883…` (octabam `21f6de90`) ran on the tester's MKII on the flashed beta base: trial and Undo, install and Keep, FX1 and FX2 on both cores, every mode, two instances on one core admitted and a third refused DSP FULL, removal refused while in use, the missing-module fallback and restore, and Part reload, project reload and power-cycle persistence all passed. Details in [evidence/hardware.md](evidence/hardware.md).
 
 ## Screenshots (here)
+
+History: these were the pictures up to 0.1.1. The ones in `media/` now come from the unit (28 December 2026, `media/capture.json`).
 
 `scripts/capture-module-ui.py` with the image above, `ot_emu`, MKII panel, empty scratch card, transport stopped. Five PNGs and `media/capture.json` (plan, image, emulator and PNG hashes). Each image was opened and checked: LOFI2 selected in FX2 SETUP with RNGE, MODE and AMPH; the main page at defaults; FREQ 64 / MIX 127; MODE turned to UP (the name stays MODE, UP shows beneath the knob); the main page in UP with slot 2 renamed FDBK and set to 60. They show the pages and labels, not audio or hardware.
 

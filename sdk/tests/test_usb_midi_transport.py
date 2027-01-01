@@ -15,6 +15,7 @@ LOADER = framer.ROOT / 'sdk/machines/octatrack/elekloader'
 ENCODER, COMPLETE, POLL = 0x4001d204, 0xfc0b01bc, 0x7fff0
 OUT, IN = 4, 4 << 16
 RETIRE = 0x7ffe0
+CLEAR_HALT = 0x7ffd0
 
 
 def sources():
@@ -30,6 +31,7 @@ def assemble():
             subprocess.run(['m68k-elf-as', '-mcpu=54455', '-o', name + '.o', name + '.s'], cwd=root, check=True)
         subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-Tbss=0x18000', '-e', 'usbmidi_rx_isr_shim',
                         f'--defsym=modwerk_usb_retire_replies={RETIRE}',
+                        f'--defsym=modwerk_ep1_clear_halt={CLEAR_HALT}',
                         f'--defsym=modwerk_ep0_poll_shim={POLL}', '-o', 'pair', 'tx.o', 'rx.o'], cwd=root, check=True)
         subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', 'pair', 'pair.bin'], cwd=root, check=True)
         symbols = {name: int(value, 16) for value, _, name in (line.split() for line in

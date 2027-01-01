@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {
+      "event": "ev_in_use",
+      "fn": "xc_in_use",
+      "order": 50
+    }
+  ],
+  "rests": [
+    "0x4000cf40"
+  ]
+}

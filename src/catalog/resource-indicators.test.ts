@@ -36,7 +36,8 @@ describe('module resource gauges', () => {
         const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
         if (indicator.id === 'cpu' && booked) {
           // a machine shows what admission charges (frame-costs.json), not its descriptor price
-          expect(indicator).toMatchObject({ value: booked.first + '%', score: booked.first, maximum: 100, fill: booked.first, source: booked.source })
+          const first = Math.round((booked.first + booked.rest) * 10) / 10 // its first track wakes the module
+          expect(indicator).toMatchObject({ value: first + '%', score: first, maximum: 100, fill: first, source: booked.source })
           expect(indicator.valueText).toContain(booked.each + '% for each further one')
         } else if (indicator.id === 'cpu' && price) {
           const top = price.measure !== 'machine-render' && (measuredInUseCpu(document)?.points ?? 0) > price.value ? measuredInUseCpu(document)!.points : undefined
@@ -92,26 +93,33 @@ describe('module resource gauges', () => {
     const outputMatrix = MODULE_DOCUMENTS.find(document => document.id === 'output-matrix')!
     const bbd = MODULE_DOCUMENTS.find(document => document.id === 'bbd')!
     const chorus = MODULE_DOCUMENTS.find(document => document.id === 'airwindows-chorus')!
+    const glitchbox = MODULE_DOCUMENTS.find(document => document.id === 'glitchbox')!
     const lofiPrice = packageManifest.packages.find(entry => entry.id === lofi.id)!.cycles
     const bbdPrice = packageManifest.packages.find(entry => entry.id === bbd.id)!.cycles
     const hookPrice = outputMatrix.tests.qualification!.cycles.find(cycle => cycle.processor === 'dsp')!
-    const memory = lofi.tests.qualification!.memory
-    const [, lofiDsp, lofiMemory] = moduleResourceIndicators(lofi)
+    const glitchboxPrice = packageManifest.packages.find(entry => entry.id === glitchbox.id)!.cycles
+    const memory = glitchbox.tests.qualification!.memory
+    const [, lofiDsp] = moduleResourceIndicators(lofi)
+    const [, glitchboxDsp, glitchboxMemory] = moduleResourceIndicators(glitchbox)
     expect(lofiDsp).toMatchObject({
-      value: '+10.3 pp', status: 'Measured · T1–4', score: 10.3, maximum: 100, fill: 10.3,
-      benchmark: { value: lofiPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
+      value: '+2.9 pp', status: 'Measured · T1–4', score: 2.9, maximum: 100, fill: 2.9,
+      benchmark: { value: lofiPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
     })
-    expect(lofiMemory).toMatchObject({ value: '11.926 kB', status: 'Accounted total', score: null })
-    expect(lofiMemory.description).toContain((memory.sharedBytes / 1000) + ' kB shared')
-    expect(lofiMemory.description).toContain((memory.perInstanceBytes / 1000) + ' kB per instance')
+    expect(glitchboxDsp).toMatchObject({
+      value: '+7.4 pp', status: 'Measured · T1–4',
+      benchmark: { value: glitchboxPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
+    })
+    expect(glitchboxMemory).toMatchObject({ value: '388.599 kB', status: 'Accounted total', score: null })
+    expect(glitchboxMemory.description).toContain((memory.sharedBytes / 1000) + ' kB shared')
+    expect(glitchboxMemory.description).toContain((memory.perInstanceBytes / 1000) + ' kB per instance')
     expect(moduleResourceIndicators(outputMatrix)[1]).toMatchObject({
       value: '+6.8 pp', status: 'Measured · T5–8', score: 6.8, maximum: 100, fill: 6.8,
       benchmark: { value: hookPrice.worstCase + ' cycles per sample for one instance', source: 'sdk/octatrack/modules/output-matrix/' + hookPrice.report },
     })
     expect(moduleResourceIndicators(outputMatrix)[0].benchmark?.value).toBe('13.1% of a frame added with ALL routes in MATRIX mode')
     expect(moduleResourceIndicators(bbd)[1]).toMatchObject({
-      value: '+10.8 pp', status: 'Measured · T1–4',
-      benchmark: { value: bbdPrice + ' instructions per sample per instance', basis: 'instr./sample · Emulator' },
+      value: '+6 pp', status: 'Measured · T1–4',
+      benchmark: { value: bbdPrice + ' cycles per sample per instance', basis: 'cycles/sample · Hardware-based' },
     })
     expect(moduleResourceIndicators(chorus)[1]).toMatchObject({ value: '+10.8 pp', status: 'Measured · T1–4', source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md' })
     const future = { ...rated(), id: lofi.id, version: '99.0.0' }
@@ -128,13 +136,17 @@ describe('module resource gauges', () => {
   it('shows a machine by what the base charges its pick, with the measured active CPU load beside it', () => {
     const analog = MODULE_DOCUMENTS.find(module => module.id === 'analog-bassdrum')!
     for (const [id, first, active] of [
-      ['amiga', '26.6%', '7.4%'], ['analog-bassdrum', '24.4%', '10.1%'], ['vector', '0.2%', '0.6%'],
+      ['amiga', '8.8%', '7.4%'], ['analog-bassdrum', '24.4%', '10.1%'], ['vector', '0.2%', '0.6%'],
     ]) {
       const document = MODULE_DOCUMENTS.find(module => module.id === id)!
       const [cpu] = moduleResourceIndicators(document)
       expect(cpu, id).toMatchObject({ value: first, status: 'Measured · first track' })
       expect(cpu.benchmark?.value, id).toContain(active.slice(0, -1) + '% of a frame added with')
     }
+    // FM Synth's module runs on every Part while one uses it: its first track costs both, and the text says which part stays
+    const [fm] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === 'synth')!)
+    expect(fm.value).toBe('23.1%')
+    expect(fm.valueText).toContain('18.9% of that runs on all its other Parts too')
     // POLY8's booked curve was read on 0.3.4, not the published 0.3.3: its active load, as before
     const [poly8] = moduleResourceIndicators(MODULE_DOCUMENTS.find(module => module.id === 'poly8')!)
     expect(poly8).toMatchObject({ value: '41.9%', status: 'Measured · in use' })

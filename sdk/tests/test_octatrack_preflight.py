@@ -19,8 +19,9 @@ BANK_BASE = 0x46d00000
 class Unit:
     """A session's answers: `state`, and `mem:` reads of arranger mode, the bank and pattern, the Part number, the bank pointer and trig masks."""
 
-    def __init__(self, state='stopped', bank=2, pattern=0, part=0, busy=8, equal=True, arranger=False, saved_byte=None):
+    def __init__(self, state='stopped', bank=2, pattern=0, part=0, busy=8, equal=True, arranger=False, saved_byte=None, receives=True):
         self.state, self.bank, self.pattern, self.part, self.busy, self.equal, self.sent = state, bank, pattern, part, busy, equal, []
+        self.receives = receives
         self.arranger, self.saved_byte = arranger, saved_byte  # saved_byte: (offset, working, saved) for a one-byte difference
 
     def part_copy(self, part, saved=False):
@@ -37,6 +38,7 @@ class Unit:
     def mem(self, addr, n):
         self.sent.append('mem:%#x:%d' % (addr, n))
         if addr == preflight.ARR_MODE: return bytes([0, 0, 0, int(self.arranger)])
+        if addr == preflight.PROG_CH_RECV: return bytes([int(self.receives)])
         if addr == preflight.CURRENT: return bytes([self.bank, self.pattern])
         if addr == qualify.PART: return bytes([self.part])
         if addr == qualify.BANK: return BANK_BASE.to_bytes(4, 'big')
@@ -104,6 +106,16 @@ class Preflight(unittest.TestCase):
         self.assertIn('--soak-programs', problem)
         with Unit(bank=7, busy=0):
             self.assertEqual(preflight.unit_problems(pick=2, soak_bank=True), [])  # bank H: programs 112-115
+
+    def test_the_soak_needs_a_project_that_receives_program_changes(self):
+        # 28 December 2026: two soaks sent over 1,500 program changes each to a project with PROG CH RECV off and none landed.
+        with Unit(busy=0, receives=False) as unit:
+            [problem] = preflight.unit_problems(pick=2, soak=True)
+            self.assertIn('mem:%#x:1' % preflight.PROG_CH_RECV, unit.sent)
+            self.assertEqual(preflight.unit_problems(pick=2), [])  # no soak: the setting does not matter
+        self.assertIn('switch on RECV under PROG CH', problem)
+        with Unit(busy=0):
+            self.assertEqual(preflight.unit_problems(pick=2, soak=True), [])
 
     def test_a_busy_pattern_fails_unless_it_is_the_pick_pattern(self):
         # 25 November 2026: C01 with all eight tracks playing refused the pick (CPU FULL); the empty pattern 2 took it.

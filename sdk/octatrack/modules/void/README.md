@@ -1,8 +1,8 @@
 # VOID
 
-Version **0.1.1-experimental** · @ilia-murzinov · noise scrape from octabam `modules/void`.
+Version **0.1.2-experimental** · @ilia-murzinov · noise scrape from octabam `modules/void`.
 
-This release is **experimental**. Stage 1 USB evidence is on MKII; Keep, power-cycle and listening taste are Stage 2.
+This release is **experimental**. 0.1.2 is the sound of 0.1.1 for about a third of its DSP time. It has run on an MKII, but nobody has listened to it there yet. The unit results are in [TESTING.md](TESTING.md).
 
 ## Overview
 
@@ -45,12 +45,18 @@ This Modwerk listing keeps SRC = LFO / TRCK. Upstream AB/CD input, EXT blend and
 - Buffer-free insert on FX1 or FX2. No package stock-DSP hook.
 - Known issue: AB/CD physical input and EXT are not in this Modwerk build yet.
 - Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape; stock mute alone cuts it.
-- Up to **three** VOID inserts per DSP core on the unit (fourth refused ~+18% DSP). Static maths still fit four.
-- Stage 1+2 USB on MKII (package `333dd706…`): Keep, power cycle and listening passed 2026-12-02. See [TESTING.md](TESTING.md).
+- 0.1.0 and 0.1.1: up to three VOID inserts per DSP core on the unit, the fourth was refused. 0.1.2 ran on an MKII with eight on T1 to T4 and eight on T5 to T8 at once, at the settings it starts with (BAL 0).
+- 0.1.0, Stage 1+2 USB on MKII (package `333dd706…`): Keep, power cycle and listening passed 2026-12-02. See [TESTING.md](TESTING.md).
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). `verify.py` is a standalone dsp_asm LFO/TRCK gate. CPU price 0; frame curve first 4.6 / each 0.9 on medium A01 (`evidence/cpu-price.json`, `evidence/frame-cost.json`).
+0.1.2 needs 189 instead of 554 cycles a sample in our chip model (worst case, a trig inside the block) and 1,042 instead of 1,274 program words. In the DSP emulator it is 0.1.1 sample for sample.
+
+On 28 December 2026 0.1.2 ran on an Octatrack MKII as an unsaved trial, without a stop or a skipped frame: every knob turned end to end while playing, and eight copies on T1 to T4 plus eight on T5 to T8 at once, at the settings it starts with (BAL 0). DSP load peaked at 32 % on T1 to T4 and 41 % on T5 to T8. Still open: a listen on a unit, a saved project opened there, and a power cycle with it installed.
+
+See [TESTING.md](TESTING.md). `verify.py` is a standalone dsp_asm LFO/TRCK gate; it ends with `identity.py`, the comparison with 0.1.1. The CPU price of 0.1.2 on the MKII is 0 % of a frame, at rest and in use.
+
+Try it on your unit: `npm run module:dev -- void --cycles 142 --cycles-kind executed --state 68`.
 
 ## Authorship and licences
 
@@ -58,7 +64,7 @@ ilia-murzinov, MIT (`LICENSE`). Ported from [sambanks/octabam](https://github.co
 
 ## Screens and audio
 
-MKII captures over USB during Stage 1 trial (package `333dd706…`); provenance in `media/capture.json`. No audio preview file yet.
+Real LCD pictures of 0.1.2, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`. No audio preview file yet.
 
 ![FX2 SETUP with VOID highlighted](media/ot-chooser.png)
 

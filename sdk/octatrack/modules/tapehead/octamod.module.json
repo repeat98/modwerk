@@ -3,7 +3,7 @@
   "id": "tapehead",
   "key": "TAPEHEAD",
   "name": "TapeHead",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "effects",
   "author": {
     "github": "devilfish707",
@@ -23,7 +23,7 @@
       "Port of JClones_TapeHead.jsfx, within 4.7e-4 of the float reference in a native render",
       "DRIVE and TRIM as continuous 0-127 knobs over the JSFX ranges",
       "COLOR: NORM, MED and BRGT corners at 2100, 3680 and 5000 Hz",
-      "No buffers: FX1 or FX2 on any track, 288 cycles/sample static"
+      "No buffers: FX1 or FX2 on any track, 105 instructions a sample at worst"
     ],
     "usage": [
       "Assign TAPEHEAD in FUNC + FX2 (or FX1) SETUP with LEVEL and YES. Defaults match the JSFX: DRIVE 36, TRIM 18 (-3 dB), COLOR NORM.",
@@ -68,35 +68,35 @@
     "limitations": [
       "The JSFX Clip switch is not exposed. Clip is always on (the JSFX default), because Q1.23 cannot carry the unclipped mode.",
       "Corner frequencies assume 44.1 kHz, the rate every Octamod effect assumes.",
-      "This revision changes the sound of the octabam build heard on 12 Sep 2026: three defects were fixed (see TESTING.md). The OCTABAM2 test image of this revision was flashed and listened to on 2 Oct 2026; it has not been stress-tested.",
+      "0.1.1 changed the sound of the octabam build heard on 12 Sep 2026: three defects were fixed (see TESTING.md). Its OCTABAM2 test image was flashed and listened to on 2 Oct 2026; it was not stress-tested.",
       "Effect ID 0x1f, priority 17 and layout letter 4 were checked free against the eleven Octamod modules only.",
-      "Hardware operation and parameter locks are author-reported; the Octatrack model, duration and maximum tested load were not specified.",
+      "0.1.3 has run on an Octatrack MKII as an unsaved trial only, with up to eight copies on T1 to T4 and eight on T5 to T8 at the settings it starts with; nobody has listened to it there, and a saved project and a power cycle with it are not tested. For 0.1.2, hardware operation and parameter locks are author-reported; the Octatrack model, duration and maximum tested load were not specified.",
       "As with other modules, a crowded selection can exceed DSP or menu space and is refused by the builder.",
       "Analog BD currently requires stock DSP effects; the builder refuses TapeHead together with Analog BD."
     ]
   },
   "resources": {
-    "recorded": "2 Oct 2026 (0.1.2), static, emulator and benchmark.py",
+    "recorded": "26 Dec 2026 (0.1.3), static and emulator",
     "storage": {
       "label": "DSP program",
-      "display": "422 words P, 31 words X per instance, no buffer",
-      "value": 422,
+      "display": "153 words P, 12 words X per instance, no buffer",
+      "value": 153,
       "unit": "words",
       "method": "static",
-      "conditions": "Composed build report (both payloads place 422 words in the donor region). State and scratch use 31 words of the instance's own r7 block; no allocator buffer, no Y memory. SPRING REV: 1,063 words plus the 16,384-word FX2 instance buffer.",
+      "conditions": "Assembled size, the same on both cores. State and scratch use 12 words of the instance's own r7 block; no allocator buffer, no Y memory. SPRING REV: 1,063 words plus the 16,384-word FX2 instance buffer.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "DSP estimate",
-      "display": "295 cycles/sample",
-      "value": 295,
-      "unit": "cycles/sample",
-      "method": "static",
-      "conditions": "tools/build/cycle_count.py static word count, the same at every setting. benchmark.py, executed instructions: 274/sample for one instance (SPRING REV 262); four per core worst 18,000 per 16-sample block (SPRING REV 20,376). Not a hardware load figure.",
+      "label": "DSP instruction peak",
+      "display": "105 instructions/sample per instance",
+      "value": 105,
+      "unit": "instructions/sample",
+      "method": "emulator",
+      "conditions": "Executed instructions in dsp_host, the dearest block, with a trig split; 100.5 without one. Four per core worst 6,720 per 16-sample block (SPRING REV 20,376 in the 0.1.2 benchmark). The chip model prices the same block at 124.5 cycles a sample. Not a hardware load figure.",
       "source": "TESTING.md"
     },
     "impact": {
-      "conditions": "One active instance at any setting (no stage is skipped, COLOR only swaps constants); the static count covers the worst case.",
+      "conditions": "One active instance at any setting (no stage is skipped, COLOR only swaps constants); the figure includes a trig split in every block.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
@@ -104,15 +104,15 @@
         "source": "TESTING.md"
       },
       "dsp": {
-        "level": "moderate",
+        "level": "low",
         "basis": "source-estimate",
-        "rationale": "295 cycles/sample per instance by the static counter. benchmark.py: one instance executes 5% more than stock SPRING REV (4,383 vs 4,186 instructions per block); four per core peak 12% lower (18,000 vs 20,376) because Spring's costlier types and splits are absent.",
+        "rationale": "105 executed instructions a sample per instance at worst, 100.5 without a trig split, against 262 for stock SPRING REV; four per core peak at a third of Spring's (6,720 vs 20,376 a block).",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "422 words of DSP program per payload and 31 words of state in each instance's existing r7 block. No allocator buffer, tables or Y memory, where SPRING REV takes 1,063 words and a 16,384-word instance buffer.",
+        "rationale": "153 words of DSP program per payload and 12 words of state in each instance's existing r7 block. No allocator buffer, tables or Y memory, where SPRING REV takes 1,063 words and a 16,384-word instance buffer.",
         "source": "TESTING.md"
       }
     },
@@ -121,42 +121,42 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-18",
-      "conditions": "MKII, the owner's project Tresor Prep bank A pattern A01 Part 1 playing at 138 BPM (four-on-the-floor kick on T1, sample tracks sounding on T2, T5 and T6); FX1/FX2 before the module: T1 FILTER/NONE, T2 FILTER/DELAY, T3-T4 CHORUS/NONE, T5-T8 FILTER/DELAY; the effect measured on T1 FX2 in place of NONE; base development twin d3d71297 of base 0.7.8 (main 02dfa20ca); 8 s per reading. Frame interrupt 41.3 % before, 41.1 % installed and used nowhere, 41 % on T1 FX2; CPU meter 63.5 % before, 63.8 % at rest, 61.3 % in use.",
+      "date": "2026-12-28",
+      "conditions": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved); base 2db94123 (base 0.8.13 development twin of 4a9faf311); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 38.2 % installed and used nowhere, 38.2 % on T1 FX2; CPU meter 64.8 % before, 64.4 % at rest, 64.3 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Native render matches the JClones reference within 5.4e-4 at the JSFX's own level, with the Octatrack's AMP VOL gain staging compensated (+12 dB in, -12 dB out). Both-core modulated/split benchmark, static cycle accounting and exact memory inventory are documented in TESTING.md. devilfish707 compared the level fix with the JSFX on an Octatrack MKII and reported it working, then ran this build for about three minutes on seven tracks with p-lock automation and scenes. Browser packages and native parity proofs for 0.1.2 are pending.",
+    "summary": "0.1.3 renders 0.1.2 bit for bit in the DSP emulator, on both cores, over every split position and moving knobs, for less than half of the instructions. On the owner's MKII (development twin of base 0.8.13, run from memory, 28 December 2026) 0.1.3 played every knob end to end, eight copies on each core at once at its starting settings with no skipped frame, and 60 Part changes; nobody has listened to it there. Native render matches the JClones reference within 5.4e-4 at the JSFX's own level, with the Octatrack's AMP VOL gain staging compensated (+12 dB in, -12 dB out). The hardware report covers this run and 0.1.2's: devilfish707 compared the level fix with the JSFX on an Octatrack MKII and reported it working, then ran 0.1.2 for about three minutes on seven tracks with p-lock automation and scenes.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
+    "evidenceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
     "gates": [
-      "verify.py: reference error at two input levels, the AMP VOL level match, silence, COLOR and stereo isolation",
-      "benchmark.py: both cores, moving controls and all 16 trigger splits",
+      "verify.py: reference error at two input levels, the AMP VOL level match, silence, COLOR, stereo isolation and bit identity with 0.1.2 in sixteen copies on both cores",
+      "benchmark.py: both cores, moving controls and all 16 trigger splits (0.1.2; not repeated for 0.1.3)",
       "Static worst-case cycle and exact memory accounting",
       "Native/browser byte parity and placement/rejection checks (0.1.1; pending for 0.1.2)",
       "Owner-reviewed functional hardware report"
     ],
     "qualification": {
-      "moduleVersion": "0.1.2-experimental",
-      "sourceSha256": "9b005a4f1a186cc7731c5bf973d59ebef9538190ac63fddba26f0e60c96c8646",
-      "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
+      "moduleVersion": "0.1.3-experimental",
+      "sourceSha256": "53eedd4ecc0bd60c81646d474ac22c9070c9a5fc1250309e1d42c5965fbaff08",
+      "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
       "cycles": [
         {
           "processor": "dsp",
-          "worstCase": 6130,
-          "maxConfiguration": 49040,
+          "worstCase": 1992,
+          "maxConfiguration": 15936,
           "maxInstances": 8,
           "budget": 49920,
           "unit": "cycles/block",
           "method": "static",
           "conditions": {
-            "parameterExtremes": "DRIVE/TRIM endpoints and defaults, every COLOR, at -2 dBFS and at the unit's 0.22 FS working level: reference render; straight-line stereo loop costs 295 code cycles/sample at all settings.",
-            "parameterModulation": "Both-core benchmark changes every active parameter at every 16-sample block; all 16 trigger splits. LFO, p-lock, CC and scene edits converge on these same parameter words. Hardware p-lock operation is author-reported.",
-            "modeSwitching": "COLOR branch paths are bounded; two processing calls per block cover a trigger split, with reselection init charged separately. NONE bypass reduces work. Part/recovery behavior was not measured on hardware.",
-            "maxLoad": "Eight inserts per core, FX1 and FX2 on each of four tracks, sixteen total. The static model includes control updates, a split and initialization; eight-FX2-instance render covers both cores. Standard dispatcher/streaming reserve is deducted from the core budget. Bus stalls are not measured.",
-            "inputConditions": "Reference render covers silence, impulses, steps and 220 Hz–12 kHz tones. The sample loop and saturating stores contain no signal-dependent control transfers; full-scale input has the same instruction path."
+            "parameterExtremes": "DRIVE and TRIM at both ends and at their defaults, every COLOR: 256 renders of 256 blocks. No path depends on a knob; the dearest block is 124.5 cycles a sample in the chip model.",
+            "parameterModulation": "Every knob moving every 16-sample block, with and without a trig split at positions 1 to 15. Locks, LFOs and scenes write the same parameter words.",
+            "modeSwitching": "COLOR only chooses constants before the sample loop. A trig split makes two calls a block and is in the figure. Re-picking the effect was not modelled.",
+            "maxLoad": "Eight copies on a core, FX1 and FX2 of four tracks: eight times the dearest block. The other core is the same. Bus stalls are not in the model.",
+            "inputConditions": "Full-scale noise and full-scale bursts. The sample loop has no branch on the signal."
           },
           "report": "evidence/cycles.md"
         }
@@ -164,11 +164,11 @@
       "memory": {
         "regions": [
           {
-            "name": "Program: 422 logical P words on each DSP core",
+            "name": "Program: 153 logical P words on each DSP core",
             "space": "dsp-p",
-            "words": 844,
+            "words": 306,
             "wordBits": 24,
-            "bytes": 2532,
+            "bytes": 918,
             "scope": "shared"
           },
           {
@@ -188,33 +188,34 @@
             "scope": "shared"
           },
           {
-            "name": "State and scratch: r7 +00..12, +20..25, +30..35",
+            "name": "State and loop words: r7 +00..0b",
             "space": "dsp-x",
-            "words": 31,
+            "words": 12,
             "wordBits": 24,
-            "bytes": 93,
+            "bytes": 36,
             "scope": "instance"
           }
         ],
-        "perInstanceBytes": 93,
-        "sharedBytes": 3008,
+        "perInstanceBytes": 36,
+        "sharedBytes": 1394,
         "maxInstances": 16,
-        "totalBytes": 4496,
-        "conditions": "Both-core logical allocation, including descriptor stride and COLOR formatter. Each 31-word state/scratch subset reuses an existing 256-word dispatcher block. No new Y buffer, heap, sample table, SDRAM or CPU RAM. Existing chooser/dispatcher scaffolding is accounted separately in evidence/memory.md; firmware storage packs DSP records into 3-byte words.",
+        "totalBytes": 1970,
+        "conditions": "Logical allocation on both cores. The 12 words of a copy use the 256-word block the instrument gives every effect slot. No Y memory, buffer, table, heap or sample RAM.",
         "report": "evidence/memory.md"
       },
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-10-02",
-        "tester": "devilfish707",
-        "sourceRevision": "f890330be81c457a83e43e3f166fb50942ae8ff6",
-        "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-        "summary": "On an Octatrack MKII the author flashed OCTABAM7 (this source), played about three minutes with TapeHead on seven tracks under parameter-lock automation and scene changes, and reported it sounds the same as OCTABAM6, which had been compared with the JSFX and reported working after 0.1.1 saturated less.",
+        "testedOn": "2026-12-28",
+        "tester": "repeat98",
+        "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "summary": "On the owner's MKII, started from RAM on two development twins of base 0.8.13 (bb1b300c for the knobs, the sixteen copies and the Part changes with FET76; 2db94123, the image named here, for the rest) with the release package as an unsaved trial: every knob turned end to end on T1 and T5 while playing, sixteen copies at once (eight on T1 to T4, eight on T5 to T8) with a DSP peak of 33 % and 42 %, and 60 Part changes between full sets. Nothing stopped and no frame was skipped. Recorded over USB: closest pair of bars 112.3 dB below the signal; two takes of the old version: 112.9 dB; no gap, no skipped frame",
         "limitations": [
-          "A listening report of about three minutes on seven tracks: not a measured hardware cycle, memory-canary, recording, recovery or maximum-load stress test.",
-          "Seven instances, not the sixteen-insert maximum the cycle model prices; no overload was reported, but none was measured either."
+          "Nobody has listened to 0.1.3 on a unit yet.",
+          "Not run: a saved project opened with it, a power cycle with it installed, an MKI and the whole test procedure.",
+          "The copies ran at the settings the effect starts with."
         ],
         "report": "evidence/hardware.md"
       },
@@ -244,53 +245,53 @@
   "media": [
     {
       "path": "media/ot-location.png",
-      "captureType": "emulator",
-      "caption": "TAPEHEAD assigned in FX2 SETUP, in the row SPRING REV has on a stock unit. It has no SETUP controls.",
-      "alt": "TAPEHEAD assigned in FX2 SETUP, in the row SPRING REV has on a stock unit. It has no SETUP controls.",
-      "credit": "Octamod contributors (headless capture)",
+      "captureType": "hardware",
+      "caption": "TAPEHEAD assigned in FX2 SETUP, at the end of the effect list. It has no SETUP controls.",
+      "alt": "TAPEHEAD assigned in FX2 SETUP, at the end of the effect list. It has no SETUP controls.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-        "setup": "ot_emu (MKII panel) on 1.40C composed with the tapehead-spring remix: stock effects, TAPEHEAD in SPRING REV's FX2 row, stock DSP code built in; empty scratch card; transport stopped; actual 128x64 LCD pixels at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-controls.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "TAPEHEAD on the main FX2 page: DRIVE, TRIM and COLOR at their defaults 36, 18 and NORM.",
       "alt": "TAPEHEAD on the main FX2 page: DRIVE, TRIM and COLOR at their defaults 36, 18 and NORM.",
-      "credit": "Octamod contributors (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 main",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-        "setup": "ot_emu (MKII panel) on 1.40C composed with the tapehead-spring remix: stock effects, TAPEHEAD in SPRING REV's FX2 row, stock DSP code built in; empty scratch card; transport stopped; actual 128x64 LCD pixels at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
       "path": "media/ot-color.png",
-      "captureType": "emulator",
+      "captureType": "hardware",
       "caption": "COLOR is a three-way select that prints its value: MED shown here, between NORM and BRGT.",
       "alt": "COLOR is a three-way select that prints its value: MED shown here, between NORM and BRGT.",
-      "credit": "Octamod contributors (headless capture)",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "FX2 main, COLOR = MED",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b",
-        "setup": "ot_emu (MKII panel) on 1.40C composed with the tapehead-spring remix: stock effects, TAPEHEAD in SPRING REV's FX2 row, stock DSP code built in; empty scratch card; transport stopped; actual 128x64 LCD pixels at integer scale 6."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
       }
     },
     {
@@ -309,7 +310,7 @@
       "Select an audio track that plays a sample, transport stopped or running.",
       "Hold FUNC and press FX2 (or FX1) to open its SETUP. Turn LEVEL to TAPEHEAD and press YES to assign it.",
       "Press FX2 (or FX1) to show the main page: DRIVE, TRIM and COLOR. The SETUP page has no TapeHead controls.",
-      "The documented controls were captured on the emulator MKII panel; the author also reports working audio and parameter locks on an Octatrack of unspecified model."
+      "The documented controls were captured on an MKII; the author also reports working audio and parameter locks on an Octatrack of unspecified model."
     ],
     "screenshots": [
       "media/ot-location.png",

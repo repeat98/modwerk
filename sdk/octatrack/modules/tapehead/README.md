@@ -1,13 +1,15 @@
 # TapeHead
 
-Version: 0.1.2-experimental · author: @devilfish707 · algorithm: JClones (MIT)
+Version: 0.1.3-experimental · author: @devilfish707 · algorithm: JClones (MIT)
 
 ![TapeHead: the smoothstep curve, and a sine before and after](presentation/thumbnail.svg)
 
-Experimental module. 0.1.2 changes one thing from 0.1.1: the level the tape
-model is driven at, so TapeHead on an Octatrack saturates as much as the JSFX
-does in a DAW. Heard on an MKII by the author (2 Oct 2026; about three minutes
-on seven tracks with p-locks and scenes). Native render, cycles, memory and
+Experimental module. 0.1.3 renders the same samples as 0.1.2 for less than
+half of the DSP work, 100.5 instructions a sample instead of 274. It has
+run on an MKII, but nobody has listened to it there yet. 0.1.2 changed the level the tape model is driven at, so
+TapeHead on an Octatrack saturates as much as the JSFX does in a DAW, and was
+heard on an MKII by the author (2 Oct 2026; about three minutes on seven
+tracks with p-locks and scenes). Native render, cycles, memory and
 browser/native parity evidence are in TESTING.md.
 
 ## Overview
@@ -82,19 +84,18 @@ bypassed.
   Euclid's 16) and harness letter `4`. The ledger check found no clash with
   the eleven Octamod modules; `make modules` stays the arbiter.
 - OS 1.40C only, as for every Octamod module. MKI and MKII use the same DSP
-  code; the MKII panel has been captured in the emulator only.
+  code; the MKII panel has been captured on a unit, the MKI panel has not.
 - 44.1 kHz is assumed for the COLOR corners.
 - AMP VOL is part of the drive. At VOL 64 a 0 dBFS sample just reaches the
   JSFX's input clip; above it, full-scale peaks are hard-clipped at the
   input, as a signal hotter than 0 dBFS would be in a DAW. Turn VOL down
   for a softer result at high DRIVE.
-- The cost is 295 cycles/sample per instance by the static counter,
-  whatever the settings. Eight instances on one core (FX1 and FX2 on four
-  tracks) price at 2,360 of the 3,120 cycles/core modules may use, leaving
-  760 for everything else on that core. Selections that also carry
-  heavy modules on the same tracks may not fit; the build's cycle check
-  decides.
-- Projects saved with 0.1.1 or the octabam build keep working: the ID (0x1f) and the
+- The cost hardly depends on the settings: 100.5 executed instructions a
+  sample, 105.0 in a block with a trig split. The chip model prices that
+  block at 124.5 cycles a sample. The base books 105 executed at 7/4, 184
+  cycles, so eight instances on one core (FX1 and FX2 on four tracks) take
+  1,470 of the 3,120 cycles modules may use there.
+- Projects saved with 0.1.1, 0.1.2 or the octabam build keep working: the ID (0x1f) and the
   slot layout (DRIVE, TRIM, COLOR on slots 0–2, COLOR a 3-way select) are
   unchanged.
 - The octabam build heard on 12 Sep 2026 had different arithmetic (see below).
@@ -109,20 +110,25 @@ See [TESTING.md](TESTING.md) for commands and numbers. In short:
   5.4e-4 (in the JSFX's units) over COLOR × DRIVE {0, 36, 127} × TRIM
   {0, 18, 127} × six signals at two levels: −2 dBFS, and 0.22 FS (a
   normalized sample at VOL 64). Silence in gives silence out, COLOR 1
-  renders MEDIUM, the stereo channels are independent, the sample routines
-  are straight-line and no `mpysu` remains. At DRIVE 36 a normalized 100 Hz
+  renders MEDIUM, the stereo channels are independent, the sample loop
+  is straight-line and no `mpysu` remains. At DRIVE 36 a normalized 100 Hz
   sine at the unit's level has −11.0 dB THD against the JSFX's −11.1 dB at
   0 dBFS (0.1.1: −33.7 dB). In the composed test image it renders within
   6.0e-5 of the reference at the defaults.
-- **Against SPRING REV (emulator, `benchmark.py`):**
+- **Against 0.1.2 (emulator):** bit-identical. `verify.py` compares sixteen
+  copies at once, eight on each DSP core, with an integer model of 0.1.2's
+  arithmetic, over every split position and moving knobs.
+- **Against SPRING REV (emulator, `benchmark.py`).** Spring's column and the
+  buffer row are from 0.1.2's run; TapeHead's column was measured again for
+  0.1.3 with four copies a core, a split in each:
 
   | | TapeHead | Spring Reverb |
   |---|---:|---:|
-  | one instance, instructions per sample | 274 | 262 |
-  | four per core, worst peak per 16-sample block | 18,000 | 20,376 |
-  | DSP program | 422 words | 1,063 words |
+  | one instance, instructions per sample | 100.5 | 262 |
+  | four per core, worst peak per 16-sample block | 6,720 | 20,376 |
+  | DSP program | 153 words | 1,063 words |
   | FX2 instance buffer | none | 16,384 words |
-  | state | 31 words of its r7 block | — |
+  | state | 12 words of its r7 block | — |
 
 - **Fixed in this port**, each found by the first render (the octabam build
   measured a peak error of 1.6):
@@ -142,12 +148,18 @@ See [TESTING.md](TESTING.md) for commands and numbers. In short:
 - **Composed build:** `tapehead-spring` builds, packs into
   `OCTATRACK_OCTABAM7.bin` with a valid checksum. `verify_menu`,
   `verify_initregs`, `verify_replaces --image` and `label_fmt` pass.
-- **On hardware (MKII, 2 Oct 2026):** after 0.1.1 under-saturated, the level
+- **0.1.3 on hardware (MKII, 28 Dec 2026):** an unsaved trial, without a stop
+  or a skipped frame. Every knob was turned end to end while playing, and
+  eight copies on T1 to T4 plus eight on T5 to T8 ran at once, at the settings
+  it starts with. DSP load peaked at 33 % on T1 to T4 and 42 % on T5 to T8.
+  Still open: a listen on a unit, a saved project opened there, and a power
+  cycle with it installed.
+- **0.1.2 on hardware (MKII, 2 Oct 2026):** after 0.1.1 under-saturated, the level
   fix (OCTABAM6) was compared with the JSFX and reported working. This
   source's image (OCTABAM7) sounded the same over about three minutes with
   TapeHead on seven tracks under p-lock automation and scenes. A listening
   test, not a stress run.
-- **Hardware coverage:** author-reported operation and parameter locks, accepted by the owner. Model, duration and maximum tested load are unknown. The owner removed the mandatory one-hour stress run; the complete record is in [hardware evidence](evidence/hardware.md).
+- **Hardware coverage of 0.1.2:** author-reported operation and parameter locks, accepted by the owner. Model, duration and maximum tested load are unknown. The owner removed the mandatory one-hour stress run; the complete record is in [hardware evidence](evidence/hardware.md).
 
 ## Authorship and licences
 
@@ -163,10 +175,7 @@ See [TESTING.md](TESTING.md) for commands and numbers. In short:
 
 ## Screens and audio
 
-Captured from the MKII panel of the Octamod emulator running the 0.1.2
-hardware test image (`hardware-test-remix.py`, BUILD=7): real LCD pixels, not
-a reconstruction. They are byte-identical to the 0.1.1 captures: 0.1.2 does
-not change the menu, controls or labels.
+Real LCD pictures of 0.1.3, read over USB from the owner's Octatrack MKII on 28 December 2026 while it ran a development build of base 0.8.13 from RAM; provenance in `media/capture.json`.
 
 ![TAPEHEAD assigned in FX2 SETUP](media/ot-location.png)
 
@@ -187,7 +196,7 @@ not change the menu, controls or labels.
 | `gen_constants.py` | prints every hex constant in `tapehead.asm` |
 | `benchmark.py` | instruction counts against stock SPRING REV (needs your local 1.40C) |
 | `hardware-test-remix.py` | the remix the OCTABAM2 test image was built from |
-| `media/` | emulator LCD captures and their provenance |
+| `media/` | LCD pictures from a unit and their provenance |
 | `octamod.module.json` | website metadata |
 | `evidence/` | cycles, exact memory, benchmark and attributed hardware reports |
 | `presentation/thumbnail.svg` | the card illustration |
@@ -196,14 +205,14 @@ not change the menu, controls or labels.
 ## Publication evidence, 2 October 2026
 
 The owner accepted the author-reported listening/parameter-lock test and removed
-the mandatory 60-minute, eight-track stress requirement. This version includes
+the mandatory 60-minute, eight-track stress requirement. 0.1.2 includes
 the exact same DSP instructions as the reported hardware image; its hash was
 reproduced locally. Model, duration and maximum hardware workload remain unknown.
 See [the actual report](evidence/hardware.md), [worst-case code-cycle model](evidence/cycles.md),
 [exact memory inventory](evidence/memory.md) and [reproduced full benchmark](evidence/benchmark.md).
 The static model prices eight inserts per core, including split/reselection
 overhead; it is not a chip wall-clock measurement or a hardware maximum-load pass.
-Fresh actual monochrome LCD captures were reviewed in the MKII emulator.
+The LCD pictures come from an MKII and were compared with the earlier emulator captures.
 The [native/browser integration record](evidence/parity.md) includes complete
 composition and packaging identities, refusal coverage and reproduction steps.
 

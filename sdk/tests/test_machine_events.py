@@ -4,6 +4,7 @@ independent machine packages (machine_contributors.c), and the machine ports (ma
 with ASan/UBSan; no firmware, no stock bytes."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -157,6 +158,11 @@ class MachineEventTests(unittest.TestCase):
                             source, '-o', temp + '/' + source.stem + '.o'], check=True, capture_output=True)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/machine_registry.s', '-o', temp + '/s.o'],
                            check=True, capture_output=True)
+            # The registry's C needs its assembly half: that takes the direct FLEX render and a dropped start's render, and
+            # clears a finished event's sample offset where stock's instruction (the placeholder) kept it.
+            names = subprocess.run(['m68k-elf-nm', temp + '/s.o'], check=True, capture_output=True, text=True).stdout.split()
+            self.assertLessEqual({'mw_frame_plain', 'mw_owed_render', 'mw_stock_fn'}, set(names))
+            self.assertNotIn('modwerk_stock_4000d52e_4', names)
             subprocess.run(['m68k-elf-as', '-mcpu=5475', OT / 'elekloader/lfo_pmtr_dest.s', '-o', temp + '/ls.o'],
                            check=True, capture_output=True)
 
@@ -314,6 +320,26 @@ class MachineEventTests(unittest.TestCase):
             Path(temp, 'e.json').write_text(json.dumps(doc))
             with self.assertRaisesRegex(ValueError, 'skip'):
                 events.load(Path(temp, 'e.json'))
+
+
+    def test_the_generators_read_and_write_utf8_with_any_system_code_page(self):
+        """Windows' Python reads and writes files in the system's code page with CRLF, so --check called current files
+        stale there and --write broke them. An ASCII locale stands in for the code page on macOS and Linux."""
+        env = dict(os.environ, PYTHONUTF8='0', PYTHONCOERCECLOCALE='0', LC_ALL='C')
+        for path in sorted((ROOT / 'sdk/machines').glob('*/events.py')):
+            with self.subTest(machine=path.parent.name), tempfile.TemporaryDirectory() as temp:
+                copy = Path(temp, path.parent.name)
+                shutil.copytree(path.parent, copy, ignore=shutil.ignore_patterns('*.elemod', '*.bin', '__pycache__'))
+                run = [sys.executable, '-B', str(copy / 'events.py')]
+                before = {f: f.read_bytes().replace(b'\r\n', b'\n') for f in copy.rglob('*') if f.is_file()}
+                for f, data in before.items():
+                    f.write_bytes(data)
+                check = subprocess.run(run + ['--check'], env=env, capture_output=True, text=True)
+                self.assertEqual(check.returncode, 0, check.stderr)
+                write = subprocess.run(run + ['--write'], env=env, capture_output=True, text=True)
+                self.assertEqual(write.returncode, 0, write.stderr)
+                for f, data in before.items():
+                    self.assertEqual(f.read_bytes(), data, f.name)
 
 
 if __name__ == '__main__':

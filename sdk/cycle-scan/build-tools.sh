@@ -15,5 +15,7 @@ bash scripts/vendor.sh dsp56300
 cp "$here/dsp_host.cpp" vendor/dsp56300/source/dsp_host/dsp_host.cpp
 cmake -S vendor/dsp56300 -B vendor/dsp56300/build -DCMAKE_BUILD_TYPE=Release
 cmake --build vendor/dsp56300/build --target dsp56kDisassemble dsp_asm dsp_host -j"${JOBS:-2}"
-vendor/dsp56300/build/source/dsp_host/dsp_host 2>&1 | grep -q steptrace || { echo "dsp_host was built without -steptrace" >&2; exit 1; }
+# Read the usage first: piped straight into grep -q, the host's SIGPIPE fails the pipeline under pipefail on a good build.
+usage=$(vendor/dsp56300/build/source/dsp_host/dsp_host 2>&1 || true)
+grep -q steptrace <<<"$usage" || { echo "dsp_host was built without -steptrace" >&2; exit 1; }
 echo "built: $tree/vendor/dsp56300/build/source/dsp_host/dsp_host (with -steptrace)"

@@ -40,7 +40,8 @@ class Decoding(unittest.TestCase):
                            ('tge r4,r3', {'r3'}), ('teq x0,a r0,r1', {'a', 'r1'}), ('move ssh,x0', {'ssh', 'x0'}),
                            ('ori #$37,eom', {'omr'}), ('andi #$fe,ccr', set()), ('cmp x0,a x:(r0)+,x1', {'r0', 'x1'}),
                            ('move a1,y:>$c06', set()), ('move l:(r2)+,ab', {'a', 'b', 'r2'}), ('mpy x0,y0,a', {'a'}),
-                           ('do #<$3c,>$4107', set()), ('movep x:<<$ffffc4,a', {'a'}), ('norm r0,a', {'r0', 'a'})):
+                           ('do #<$3c,>$4107', set()), ('movep x:<<$ffffc4,a', {'a'}), ('norm r0,a', {'r0', 'a'}),
+                           ('dmac ss x0,y1,a', {'a'}), ('dmac su y0,x0,b', {'b'}), ('dmac uu x1,y0,a', {'a'})):
             mnemonic, _, operands = line.partition(' ')
             self.assertEqual(contract.semantics(mnemonic, operands)[0], regs, line)
 
@@ -140,6 +141,10 @@ class Routines(unittest.TestCase):
         self.assertEqual(row['writes'], ['a', 'b', 'n1'])
         self.assertIn('writes n1 on a path back', row['findings'][0])
         self.assertEqual(self.entry(text, 'proc', 'proc')['findings'], [])
+
+    def test_a_dmac_reads_as_the_disassembler_prints_it(self):
+        row = self.entry('proc:\n        dmac    ss x0,y1,a\n        dmac    uu x0,y0,b\n        rts\n', 'proc', 'proc')
+        self.assertEqual((row['writes'], row['findings']), (['a', 'b'], []))
 
     def test_data_beside_the_code_is_never_decoded_and_reached_data_fails_closed(self):
         clean = self.entry('init:\n        clr     a\n        rts\n', 'init', 'init', data=[0x000040, 0x000700])

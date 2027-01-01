@@ -1,29 +1,22 @@
-from remix.stock_guard import stock_guard
-"""CPU Tape Echo -- one mono head in the stock four-second CPU delay ring.
+"""Single-head Tape Echo on the two Octatrack audio DSPs."""
+from pathlib import Path
+from runpy import run_path
+from remix.schema import (Category, Claims, Proof, BusRole, CavePatch, DspSection,
+                          Formatter, FormatterReg, Gate, Harness, Kind, MenuEntry, Module, Param, YBase)
 
-Its own id 0x0f (stock SPRING REV's 0x15 until 30 Sep 2026), SPRING REV's controls. The DSP dispatch is dry;
-ColdFire replaces only this id's post-FX2 filter/mix, retaining stock DMA.
-FREE uses a smoothed motor; BEAT snaps TIME to twelve note divisions.
-The economy fixed-point voice approximates the measured pedal/Galaxy response;
-physical-cell tape transport and spring reverb remain omitted. See README for measured gates
-and the outstanding hardware cycle/listening checks.
-"""
-
-from remix.schema import (Gate, Category, Proof, BusRole, CavePatch, Detour, DspSection, Formatter, FormatterReg, Harness,
-                          Kind, Linked, MenuEntry, Module, Param, YBase)
-
+_TABLE = run_path(str(Path(__file__).with_name("voice.py")))["TABLE"]
 _PLAIN = Formatter.PLAIN
 _STEP = Formatter.STEPPED
 
 MODULE = Module(
     name="tapeecho",
     key="TAPE ECHO",
-    kind=Kind.HYBRID,
+    kind=Kind.DSP_EFFECT,
     category=Category.TRACK, author="repeat98", author_url="https://github.com/repeat98",
-    proof=Proof.HARDWARE, proof_note="the author's unit (OCTACLID4): six instances run, a seventh freezes it, open",
-    doc="Economy CPU tape echo: two biquads, simple FREE slew, snapped BEAT TIME and page-1 AGE.",
+    proof=Proof.RENDER, proof_note="Live DSP render gates in verify.py. Hardware test pending.",
+    doc="Mono DSP tape echo with stereo dry, FREE motor and tempo-synced BEAT crossfades.",
     menu=MenuEntry(
-        fx2_id=0x0f,                  # its own id: stock SPRING REV stays; cpu.c TE_ID
+        fx2_id=0x0f,                  # its own id: stock SPRING REV stays
         donor_desc=0x400d5726,        # SPRING REV: all twelve descriptor slots
         abbr=b"TAPE",
         fullname=b"Tape Echo",
@@ -43,19 +36,19 @@ MODULE = Module(
               labels=("FREE", "BEAT"),
               doc="FREE uses milliseconds; BEAT quantises TIME from stock tempo"),
         Param(b"MIX", 40, active=True, formatter=_PLAIN,
-              doc="0 is exact dry; up to 64 the echo rises to full level over the whole dry signal, then the dry fades out, leaving the echo alone at 127"),
+              doc="Dry at 0, full dry through 64, echo only at 127. The wet curve follows SEND at lower settings and returns to the original curve at high feedback."),
         # ---- detail/setup page (stock effect page 2) ---------------------
         Param(),  # former DRIVE: fixed at zero, including previously saved parts
         Param(),  # AGE moved to page 1; old page-2 values are ignored
         Param(), Param(), Param(), Param(),
     ),
     dsp=DspSection(
-        asm="modules/tapeecho/cpu_passthrough.asm",
+        asm="modules/tapeecho/engine.asm",
         priority=14,
         bus_role=BusRole.NONE,
         ybase=YBase.NEVER,
         r7_latch_slot=None,
-        gate_label=None,
+        ptable=_TABLE, split_ptable=True,
     ),
     cf_patches=(CavePatch(
         label="Tape TIME formatter", cave_addr=None,
@@ -72,14 +65,8 @@ MODULE = Module(
         source="modules/tapeecho/time_fmt.s",
         registers_formatter=FormatterReg(module="TAPE ECHO", slot=0),
     ),),
-    # Platform objects use the common ISA-B ELF tag; generate_cpu.py also
-    # assembles for the real 54454 and checks that both text streams match.
-    linked=(Linked("tapeecho", "modules/tapeecho/cpu.s", cpu="5475", dram=True),),
-    detours=(Detour(0x40002f44, stock_guard(0x40002f44, 8, "4c0570fc6ef0682508e64de2367e111c27f895b6b78e58c300b3f2e7b8010118"),
-                   "tapeecho", "te_cpu_reset", "reset CPU Tape Echo with stock delay rings", pad_to=8),
-             Detour(0x4000361a, stock_guard(0x4000361a, 10, "44c264b0c51850739e6cc12dc26e78557067c3998a3fae1ba32b6bc0f337e49e"),
-                   "tapeecho", "te_cpu_hook", "CPU Tape Echo in the stock track-delay path",
-                   pad_to=10),),
+    claims=Claims(stock_instance_buffer=True, buffer_words=15808),
     harness=Harness(layout_char="6", is_server=False),
-    gates=(Gate('tools/verify/verify_tapeecho_cpu.py', venv=True, stage='image'),),
+    gates=(Gate("modules/tapeecho/verify.py", remix_arg=False),),
+    dear={"TIME": 127, "FDBK": 127, "WOW": 127, "AGE": 127, "SYNC": 1, "MIX": 127},
 )

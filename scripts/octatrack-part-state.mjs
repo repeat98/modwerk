@@ -145,17 +145,18 @@ async function midiMode(send) {
   return mode === '00000001'
 }
 
-async function toggleAudioMutes(send, toggle, problems) {
+/** Runs `work` with the panel in audio mode, and leaves the panel in the mode it was in. */
+async function inAudioMode(send, problems, work) {
   const midi = await midiMode(send)
   try {
     if (midi) {
       await send('MIDI w300')
       if (await midiMode(send)) {
-        problems.push('could not enter audio mode to restore the mutes. Close any open menu and retry the restore')
+        problems.push('could not enter audio mode to restore the tracks. Close any open menu and retry the restore')
         return
       }
     }
-    await send(Array.from({ length: 8 }, (_, t) => t).filter(t => toggle >> t & 1).map(t => `FUNC+T${t + 1} w150`).join(' '))
+    await work()
   } finally {
     if (midi && !(await midiMode(send))) {
       await send('MIDI w300')
@@ -164,25 +165,34 @@ async function toggleAudioMutes(send, toggle, problems) {
   }
 }
 
+const press = (prefix, bits) => Array.from({ length: 8 }, (_, t) => t).filter(t => bits >> t & 1).map(t => `${prefix}T${t + 1} w150`).join(' ')
+
 /** The mutes and the focused track as step 6 found them: FUNC + a track key toggles its mute, a track key focuses it.
+ * A module can swap the two (Track Mutes, TRACK MUTES ON), so each press is judged by what it did, not by what stock does.
  * Solo and cue (the soak sends neither) are only checked. */
 async function tracksBack(send, was, actions, problems) {
   let now = await tracks(send)
-  const toggle = now.mute ^ was.mute
-  if (toggle) {
-    const before = problems.length
-    await toggleAudioMutes(send, toggle, problems)
-    if (problems.length !== before) return
-    now = await tracks(send)
-    if (now.mute !== was.mute) problems.push(`the mutes are not back (${trackNames(now.mute) || 'none'} muted, at the start ${trackNames(was.mute) || 'none'}): set them by hand in audio mode with FUNC + the track key, before a project save keeps them`)
-    else actions.push(`mutes back to ${trackNames(was.mute) || 'none'}`)
-  }
-  if (now.track !== was.track) {
-    await send(`T${was.track + 1} w150`)
-    now = await tracks(send)
-    if (now.track !== was.track) problems.push(`T${was.track + 1} is not focused again (T${now.track + 1} is): press its track key`)
-    else actions.push(`T${was.track + 1} focused again`)
-  }
+  if (now.mute !== was.mute || now.track !== was.track) await inAudioMode(send, problems, async () => {
+    const muted = now.mute !== was.mute
+    let swapped = false
+    if (muted) {
+      await send(press('FUNC+', now.mute ^ was.mute))
+      const after = await tracks(send)
+      swapped = after.mute === now.mute // not one mute moved: FUNC + the track key selected
+      if (swapped) { await send(press('', after.mute ^ was.mute)); now = await tracks(send) } else now = after
+      if (now.mute !== was.mute) problems.push(`the mutes are not back (${trackNames(now.mute) || 'none'} muted, at the start ${trackNames(was.mute) || 'none'}): set them by hand in audio mode with FUNC + the track key (with TRACK MUTES on, the track key alone), before a project save keeps them`)
+      else actions.push(`mutes back to ${trackNames(was.mute) || 'none'}`)
+    }
+    if (now.track !== was.track) {
+      const key = `T${was.track + 1}`, before = now.mute
+      await send(`${swapped ? 'FUNC+' : ''}${key} w150`)
+      now = await tracks(send)
+      if (!swapped && now.mute !== before) { await send(`${key} w150 FUNC+${key} w150`); now = await tracks(send) } // it muted: take that back
+      if (now.mute !== before) problems.push(`${key}'s mute changed while it was being focused: set it back by hand`)
+      if (now.track !== was.track) problems.push(`${key} is not focused again (T${now.track + 1} is): press its track key`)
+      else actions.push(`${key} focused again`)
+    }
+  })
   for (const what of ['solo', 'cue'])
     if (now[what] !== was[what]) problems.push(`the ${what} tracks differ from the start (${trackNames(was[what]) || 'none'}, now ${trackNames(now[what]) || 'none'}): set them back by hand`)
 }

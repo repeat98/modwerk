@@ -47,6 +47,8 @@ FADE_MIN = 64           # a head's fade is at least 64 samples, or half its wind
 FADE_FLOOR = 5          # K = 2^25 / F stays a word; F >= W / 64 keeps min(p, W - p) x K x 2^22 a 56-bit sum
 NEAR = 64               # a head whose window the writer comes this close to takes the newest window at once
 ZONE = NEAR + 1024      # ... after fading out from here, over 64 blocks
+CHUNK = 8               # the engine works a call through in chunks of at most this many samples, a stage at a time: the ring
+#                         takes a chunk's input, then each head runs over the chunk (0.1.1 did both sample by sample: CHUNK 1)
 DUB_IN = (0x400000, 0x266666, 0x133333, 0x07ae14)   # DUB A-D: the live track's share of each pass (1 - what a pass keeps:
 #   A 0.5, B 0.7, C 0.85, D 0.94 of the old layers)
 HALF, QUARTER = 0x400000, 0x200000
@@ -236,9 +238,10 @@ class Model:
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
         # DUB: while a DUB loop plays, head 0 writes back s0 x (1 - IN) + the input x IN ($12 = -IN, $35 = IN); else
-        # nothing (the write leaves the ring as it was)
+        # nothing (the write leaves the ring as it was). Recording waits for the other heads' silence (43 ms at most after
+        # TYPE is turned to DUB): they read the same window.
         x[0x12] = x[0x35] = 0
-        if x[0x06] and x[0x1d] == DUB:
+        if x[0x06] and x[0x1d] == DUB and x[0x64] + x[0x69] == 0:
             x[0x35] = DUB_IN[x[0x1e]]
             x[0x12] = s24(-DUB_IN[x[0x1e]])
         # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
@@ -249,7 +252,9 @@ class Model:
         x[0x47] = (d >> 19) + 1
         x[0x4a] = lim(mpy(d, DRIVE) + ld(0x200000))
         x[0x4b] = lim(ld(0x7fffff) - ld(d >> 1))
-        out = [self.sample(left, right) for left, right in frames]
+        out = []
+        for at in range(0, n, CHUNK):
+            out += self.chunk_of(frames[at:at + CHUNK])
         x[0x07] += n
         x[0x53] = min(x[0x53] + n, SILENT_MAX)
         if x[0x54] >= 64:
@@ -469,19 +474,30 @@ class Model:
         v = hi(mac(ld(s0), lim(ld(s1) - ld(s0)), fh))
         x[out] = lim(mpy(e, v))
 
-    def sample(self, left, right):
+    def chunk_of(self, frames):
         x, ring = self.x, self.ring
+        words = [lim((ld(left) + ld(right)) >> 2) for left, right in frames]
+        for v in words:
+            ring[x[0x02]] = v
+            x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a loop can replay
+            x[0x02] = (x[0x02] + x[0x03]) % R
+        reads = []
+        for h in HEADS:
+            for v in words:
+                x[0x3e] = v                     # the input word, for DUB's write back
+                self.head(*h)
+                reads.append(x[h[5]])
+        n = len(frames)
+        return [self.sample(*frames[k], reads[k::n]) for k in range(n)]
+
+    def sample(self, left, right, reads):
+        x = self.x
+        x[0x55], x[0x56], x[0x57] = reads
         x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
         m = x[0x1b]
         x[0x43] = lim(mpy(m, THIRD) + ld(m))                  # D: the loop's gain, whole at MIX 96
         x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         x[0x2e], x[0x2f] = left, right
-        ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
-        x[0x3e] = v                         # the input word, for DUB's write back
-        x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a loop can replay
-        x[0x02] = (x[0x02] + x[0x03]) % R
-        for h in HEADS:
-            self.head(*h)
         acc = mac(mac(mpy(x[0x55], x[0x6b]), x[0x56], x[0x64]), x[0x57], x[0x69])
         rep = s24((hi(acc) & 0xffffff) & (x[0x46] & 0xffffff))
         x[0x30] = rep

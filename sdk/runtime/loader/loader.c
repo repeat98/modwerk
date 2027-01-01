@@ -11,6 +11,7 @@
  *
  * shortcut: a fixed pool in the base's .bss; take arena pages on demand once
  * the OS's page allocator is audited. */
+#include <stddef.h>
 #include "loader.h"
 #include "context.h"
 #include "journal.h"
@@ -30,7 +31,7 @@ static struct runtime_module *volatile live[RUNTIME_MODULES];
 /* One bit per position for each of the four UI hooks, lowest position first (ColdFire ff1). */
 static volatile uint32_t ui_positions[RUNTIME_EVENTS][(RUNTIME_MODULES + 31u) / 32u];
 static struct runtime_module *owned[OWNERS]; /* every module holding pool memory */
-static struct runtime_owner owner_identity[OWNERS]; /* never stored in uploaded/mutable module memory */
+static struct runtime_owner owner_identity[OWNERS] __attribute__((aligned(16))); /* never stored in uploaded/mutable module memory */
 static uint32_t owner_generation; /* nonzero, monotonic for this boot; exhaustion refuses */
 /* Changes whenever owned[], owner_identity[] or a position (live[]) changes: odd while a change is under way, so a
  * reader that interrupts one (the frame interrupt, a task holding the stable lock) never keeps what it saw. */
@@ -43,6 +44,7 @@ static struct runtime_module *candidate, *previous;
 static int prepared, held;
 static enum runtime_refusal refusal;
 static enum runtime_check refused_check; /* which admission check said `refusal` */
+static unsigned refused_place;            /* the package of a set it is about, from 1; 0 none */
 struct journal_row { struct runtime_module *before,*after; uint32_t before_generation,after_generation,module; uint16_t position; uint8_t published,touched,needs_restore; uint8_t package_sha256[MU_DIGEST_BYTES]; };
 struct runtime_journal { struct journal_row row[RUNTIME_JOURNAL_ROWS]; struct runtime_journal_progress progress; uint8_t preparing; };
 static struct runtime_journal journal;
@@ -121,6 +123,10 @@ __attribute__((weak)) int modwerk_machine_in_use(const struct runtime_module *m)
 #ifndef MODWERK_RUNTIME_REFERENCE_EXTERNAL
 __attribute__((weak)) uint32_t modwerk_machine_reference(uint32_t value) { return value; }
 #endif
+#ifndef MODWERK_RUNTIME_RETURN_EXTERNAL
+/* A machine that cannot tell return addresses: every value on a stack may be a reference. */
+__attribute__((weak)) int modwerk_machine_return_address(uint32_t value) { (void)value; return 0; }
+#endif
 
 #ifndef MODWERK_RUNTIME_METADATA_EXTERNAL
 __attribute__((weak)) int modwerk_machine_metadata_admit(const struct runtime_dsp *from, struct runtime_dsp *to,
@@ -183,7 +189,8 @@ unsigned modwerk_runtime_active(void)
     return n;
 }
 enum runtime_refusal modwerk_runtime_refusal(void) { return refusal; }
-void modwerk_runtime_refused(enum runtime_refusal why) { refusal = why, refused_check = RUNTIME_CHECK_NONE; }
+void modwerk_runtime_refused(enum runtime_refusal why, unsigned place) { refusal = why, refused_check = RUNTIME_CHECK_NONE, refused_place = place; }
+unsigned modwerk_runtime_refused_place(void) { return refused_place; }
 enum runtime_check modwerk_runtime_refused_check(void) { return refused_check; }
 uint32_t modwerk_runtime_value(void) { return modwerk_runtime_api.value; }
 uint32_t modwerk_runtime_calls(void) { return modwerk_runtime_ticks; }
@@ -203,7 +210,7 @@ unsigned modwerk_runtime_capabilities(uint8_t *out)
     out[10] = (uint8_t)(RUNTIME_COPIES >> 8); out[11] = (uint8_t)RUNTIME_COPIES;
     return 12u;
 }
-static int refuse(enum runtime_refusal why) { refusal = why, refused_check = RUNTIME_CHECK_NONE; return 0; }
+static int refuse(enum runtime_refusal why) { modwerk_runtime_refused(why, 0); return 0; }
 static int refuse_at(enum runtime_check check, enum runtime_refusal why) { refuse(why), refused_check = check; return 0; }
 /* ABI 9: the base features a package may require (loader.h). None unless the machine says so. */
 #ifndef MODWERK_RUNTIME_FEATURES_EXTERNAL
@@ -417,18 +424,25 @@ static void forget(const struct runtime_module *m)
         owners_changed(); return;
     }
 }
-/* Whole words where both digests are word aligned (every struct here holds them so). */
-typedef uint32_t __attribute__((__may_alias__)) digest_word;
-static int same_digest(const uint8_t *a, const uint8_t *b)
+#ifdef __mcoldfire__ /* the write lease runs this twice a frame: fewer cold cache lines */
+#pragma GCC push_options
+#pragma GCC optimize ("Os")
+#endif
+/* `bytes`, a multiple of 4, equal. By whole words where the machine can read one at both addresses: a 32-bit word needs
+ * two-byte alignment on the ColdFire (GCC's m68k ABI places it so), four on others. */
+typedef uint32_t __attribute__((__may_alias__)) same_word;
+static int same_words(const void *a, const void *b, uint32_t bytes)
 {
-    if (!(((uintptr_t)a | (uintptr_t)b) & 3u)) {
-        const digest_word *x = (const digest_word *)(const void *)a, *y = (const digest_word *)(const void *)b;
-        for (unsigned n = 0; n < MU_DIGEST_BYTES / 4u; ++n) if (x[n] != y[n]) return 0;
+    const uint8_t *x = a, *y = b;
+    if (!(((uintptr_t)a | (uintptr_t)b) & (__alignof__(same_word) - 1u))) {
+        const same_word *v = a, *w = b;
+        for (uint32_t n = bytes / 4u; n; --n) if (*v++ != *w++) return 0;
         return 1;
     }
-    for (unsigned n = 0; n < MU_DIGEST_BYTES; ++n) if (a[n] != b[n]) return 0;
+    for (uint32_t n = 0; n < bytes; ++n) if (x[n] != y[n]) return 0;
     return 1;
 }
+static int same_digest(const uint8_t *a, const uint8_t *b) { return same_words(a, b, MU_DIGEST_BYTES); }
 static int owner_intact(unsigned i)
 {
     const struct runtime_module *m = owned[i]; const struct runtime_owner *o = &owner_identity[i];
@@ -457,23 +471,21 @@ int modwerk_runtime_owner_snapshot(const uint8_t *image,struct runtime_owner *ou
     }
     return 0;
 }
+typedef char owner_has_no_gaps[offsetof(struct runtime_owner, controller_sha256) == 5u * sizeof(uint32_t) + sizeof(uintptr_t) + MU_DIGEST_BYTES ? 1 : -1];
 static int owner_is(unsigned i, const struct runtime_owner *value)
 {
-    const struct runtime_owner *o = &owner_identity[i];
-    return value->generation == o->generation && value->module == o->module &&
-        value->owned_extent == o->owned_extent && value->extent_bytes == o->extent_bytes &&
-        value->image_offset == o->image_offset && value->image_bytes == o->image_bytes &&
-        same_digest(value->package_sha256, o->package_sha256) && same_digest(value->controller_sha256, o->controller_sha256) &&
-        owner_intact(i);
+    return same_words(value, &owner_identity[i], offsetof(struct runtime_owner, controller_sha256) + MU_DIGEST_BYTES) && owner_intact(i);
 }
 /* Generations are unique, so at most one entry is `value`; *hint, where it was last, is tried first. */
 int modwerk_runtime_owner_held(const struct runtime_owner *value, unsigned *hint)
 {
     if (!value || !value->generation || !hint) return 0;
-    if (*hint < owners && owner_is(*hint, value)) return 1;
-    for (unsigned i = 0; i < owners; ++i) if (i != *hint && owner_is(i, value)) { *hint = i; return 1; }
+    for (unsigned k = 0, i = *hint; k <= owners; i = k++) if (i < owners && owner_is(i, value)) { *hint = i; return 1; }
     return 0;
 }
+#ifdef __mcoldfire__
+#pragma GCC pop_options
+#endif
 int modwerk_runtime_owner_valid(const struct runtime_owner *value)
 {
     unsigned hint = OWNERS;
@@ -537,6 +549,18 @@ int modwerk_runtime_restorable(uint32_t generation)
     }
     return 0;
 }
+/* The scans below read a paused stack in 2-byte steps, because the compiler aligns a 32-bit field of a structure to
+ * two bytes only: a real pointer can start there. So can the low half of one word followed by the high half of the
+ * next. Is the value at p (which looks like a reference) only that? Yes when p is off the 4-byte grid and one of the
+ * two words on the grid that it overlaps is a return address into code no module owns: a call pushed that word whole.
+ * On #3169 the return address of a commit and its first argument read as an address in Songbook, on every retry.
+ * A value on the grid always counts. */
+static int straddles(const uint8_t *p, const struct runtime_span *in)
+{
+    if (!((uintptr_t)p & 2u)) return 0;
+    return (p - in->from >= 2 && modwerk_machine_return_address(be32(p - 2))) ||
+           (in->to - p >= 6 && modwerk_machine_return_address(be32(p + 2)));
+}
 /* Locked: free every extent that no position, the transaction or a paused
  * task's stack or saved registers can reach. Unknown task state frees nothing. */
 static void reclaim(const struct runtime_context *context)
@@ -554,7 +578,7 @@ static void reclaim(const struct runtime_context *context)
             for (const uint8_t *p = span[k].from; p + 4 <= span[k].to && !reached; p += 2) {
                 uint32_t v = be32(p);
                 if (CACHED_MODULES || (owned[i]->dsp.flags & RUNTIME_GROUP_METADATA) || owned[i]->dsp.foreign_roots) v = modwerk_machine_reference(v);
-                reached = v >= lo && v < hi;
+                reached = v >= lo && v < hi && !straddles(p, &span[k]);
             }
         if (!reached) forget(owned[i]);
     }
@@ -613,7 +637,8 @@ static int in_flight(const struct runtime_module *a, const struct runtime_module
     for (unsigned i = 0; i < n; ++i)
         for (const uint8_t *p = span[i].from; p + 4 <= span[i].to; p += 2) {
             uint32_t v = be32(p);
-            if (retiring(a, v) || (v > lo && v < hi && (inside(a, v) || inside(b, v))) || (rows && in_dispatch(v))) return 1;
+            if ((retiring(a, v) || (v > lo && v < hi && (inside(a, v) || inside(b, v))) || (rows && in_dispatch(v))) &&
+                !straddles(p, &span[i])) return 1;
         }
     return 0;
 }
@@ -763,7 +788,8 @@ static int rests_in_flight(const struct runtime_module *m, const struct runtime_
         for (const uint8_t *p = span[i].from; p + 4 <= span[i].to; p += 2) {
             uint32_t v = be32(p);
             for (uint32_t k = 0; k < m->sites; ++k)
-                if (m->site[k].rests && v > m->site[k].address && v < m->site[k].address + m->site[k].length) return 1;
+                if (m->site[k].rests && v > m->site[k].address && v < m->site[k].address + m->site[k].length &&
+                    !straddles(p, &span[i])) return 1;
         }
     return 0;
 }
@@ -810,16 +836,23 @@ static void events_commit(void)
 static int events_stage(unsigned position, const struct runtime_module *to) { (void)position; (void)to; return 1; }
 static void events_commit(void) {}
 #endif
+static uint8_t in_switch;
+static int switch_why; static enum runtime_check switch_check; /* the machine's refusal of the last switch, 0 none, and which check */
+int modwerk_runtime_switching(void) { return in_switch; }
 /* One position's hooks, sites and DSP effect change together, with no other task running (locked) and the
  * stock-code bytes written masked. On any mismatch its module's sites are put back and nothing changes. */
 static int switch_locked(unsigned position, struct runtime_module *to, const struct runtime_context *context,int legacy_dsp)
 {
+    switch_why = 0;
     if (!modwerk_machine_stopped()) return 0;
     const struct runtime_module *from = live[position];
     struct runtime_dsp want = *dsp_of(to); /* the machine keeps the effect id it gave at admission */
-    int ok = !in_flight(from, to, context) && !modwerk_machine_metadata_admit(dsp_of(from), &want, context, RUNTIME_METADATA_SWITCH) &&
+    in_switch = 1;
+    int ok = !in_flight(from, to, context) &&
+        !(switch_check = RUNTIME_CHECK_METADATA, switch_why = modwerk_machine_metadata_admit(dsp_of(from), &want, context, RUNTIME_METADATA_SWITCH)) &&
         want.foreign_roots == dsp_of(to)->foreign_roots &&
-        (!legacy_dsp || !modwerk_machine_dsp_admit(dsp_of(from), &want)) && want.id == dsp_of(to)->id;
+        (!legacy_dsp || !(switch_check = RUNTIME_CHECK_DSP, switch_why = modwerk_machine_dsp_admit(dsp_of(from), &want))) && want.id == dsp_of(to)->id;
+    in_switch = 0;
     int rows = subscribes(from) || subscribes(to);
     if (ok && rows) ok = events_stage(position, to);
     /* Only the writes run masked. The checks before and after them only read code, which the caller's lock keeps
@@ -1017,7 +1050,7 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
 #ifdef MODWERK_RUNTIME_SETS
     if(change_set.count && !change_set.preparing) return refuse(RUNTIME_BUSY);
 #endif
-    candidate = 0; prepared = 0; refusal = RUNTIME_OK, refused_check = RUNTIME_CHECK_NONE;
+    candidate = 0; prepared = 0; refuse(RUNTIME_OK);
     if (length < 28u || data[0] != 'M' || data[1] != 'W' || data[2] != 'R' || data[3] != 'M' || be16(data + 4) < 3u ||
         be16(data + 4) > RUNTIME_ABI || be16(data + 6) & ~(be16(data + 4) >= 8u ? 7u : be16(data + 4) >= 6u ? 3u : 0u)) return refuse(RUNTIME_MALFORMED);
     uint32_t abi = be16(data + 4), header = abi >= 9 ? RUNTIME_HEADER_BYTES : abi == 8 ? 76u : abi == 7 ? 72u : abi == 6 ? 68u : abi == 5 ? 50u : abi == 4 ? 32u : 28u;
@@ -1570,7 +1603,7 @@ static int __attribute__((used)) set_prepare_context(void *u,const uint8_t *data
     { const uint8_t *table; unsigned n=runtime_set_costs(data,bytes,&table); if(data[5]==2u) modwerk_machine_frame_costs(table,n); }
     for(int i=0;i<count;++i) {
         change_set.preparing=1;ok=prepare_context(u,packages[i],lengths[i],context);change_set.preparing=0;
-        if(!ok) return 0; /* discard owns every already-prepared image */
+        if(!ok) { refused_place=(unsigned)i+1u;return 0; } /* discard owns every already-prepared image */
         struct journal_row r={live[slot],candidate,0,0,be32(packages[i]+28),(uint16_t)slot,0,0,0,{0}};
         struct runtime_owner o;
         lock=modwerk_machine_lock();
@@ -1605,7 +1638,11 @@ static enum mu_publication __attribute__((used)) set_publish_context(void *u,con
     struct journal_row *r=&change_set.row[i];
     uint32_t lock=modwerk_machine_lock();int valid=set_row_valid(r,0);modwerk_machine_unlock(lock);
     if(!valid) return MU_UNCERTAIN;
-    if(!switch_to(r->position,r->after,context)) { refusal=RUNTIME_BUSY;return MU_PUBLISHING_MORE; }
+    if(!switch_to(r->position,r->after,context)) { /* the host asks again; until then the record names what waits, and why */
+        if(switch_why) refuse_at(switch_check,(enum runtime_refusal)switch_why); else refuse(RUNTIME_BUSY);
+        refused_place=i+1u;return MU_PUBLISHING_MORE;
+    }
+    refuse(RUNTIME_OK); /* what an earlier try waited for is over */
     r->published=1;++change_set.published;
     if(change_set.published<change_set.count) return MU_PUBLISHING_MORE;
     change_set.complete=1;return MU_APPLIED;

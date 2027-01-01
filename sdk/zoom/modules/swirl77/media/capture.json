@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "machine": "zoom-ms-70cdr",
+  "moduleId": "swirl77",
+  "moduleVersion": "0.10.0",
+  "imageSha256": "86af9c43d8a4244907395a665ff5636506b12a1d509f6585dbe962005bd8e9a2",
+  "firmware": "2.10",
+  "captures": [
+    {
+      "path": "media/swirl77-screen.png",
+      "sha256": "460f99294105a048a53b09e68434c7a8e13ccd8f5c71cebc11b58540772bd518",
+      "plan": "Ziddle 1796941187 captured the static panel from this file on the MS-70CDR 2.10 icon route before the first block. The pedal adds the live dials."
+    }
+  ]
+}

@@ -36,5 +36,7 @@ enum { MACHINE_BUSY_RECORDING = 1, /* the row track t records into is not idle: 
        MACHINE_BUSY_JOURNAL };     /* the loader's volatile journal is not idle */
 unsigned modwerk_machine_recorder_busy(const volatile uint8_t *rows, uint32_t banks);
 unsigned modwerk_machine_busy_reason(const volatile uint8_t *rows, uint32_t banks, uint32_t word, const volatile uint8_t *tracks);
+/* The six bytes before an address end in a call instruction, so a call pushed it. */
+int modwerk_machine_after_call(const volatile uint8_t *code);
 unsigned modwerk_machine_busy(void); /* the unit's own reason now, the journal first; 0 when a change may begin */
 #endif

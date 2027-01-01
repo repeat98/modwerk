@@ -1,0 +1,3 @@
+- Octatrack base: the next base takes about 20 KB less of the space a base update may use, which leaves room for more fixes and features.
+- Nothing changes in how you play, start or update the Octatrack.
+- Checked in an emulator, not yet on an Octatrack. Ships with the next base.

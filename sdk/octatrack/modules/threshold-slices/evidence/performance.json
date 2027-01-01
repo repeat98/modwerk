@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "module": "threshold-slices",
+  "version": "0.2.0-experimental",
+  "sourceSha256": "f39f1da1633e020a52b2418255915ad2e619d12c5e28e93977c939439be2c6b9",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 2701402,
+    "budget": 4356000,
+    "method": "No MIDI path and no frame-interrupt work: the module runs in the UI task, and only while the popup a menu press opened is up. An event is one UI tick of it, the dearest seen. Owner's MKII, 27 December 2026, development twin 618011e0 of base 0.8.12, package b6e297c6, pattern playing: modwerk_cost[1] (the runtime's tick, DTCN3 at 132 MHz) read back to back, so 10,230 ticks were timed one by one over a whole scan of a 16.5 MB sample, THR and GAP turned during and after it, and the finished result. Dearest 10,233 us, 2,701,402 cycles at 264 MHz; the next dearest 9,117 us. Mean 1,971 us in the first minute of the scan. Wall-clock time: it holds the frame interrupt and any other task that ran meanwhile. The base's own hooks also reach 8,700 us in the same readings, so the module's own share is smaller and was not separated. Budget: one UI tick, 16.5 ms."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 208.6,
+    "moduleLongestUs": 207.9,
+    "stockIdlePercent": 25.9,
+    "moduleIdlePercent": 10.3,
+    "method": "Owner's MKII, 27 December 2026, development twin 618011e0 of base 0.8.12, no other module, same Flex sample on the audio editor SLICE page, pattern playing. Stock is the twin without the module; the module is scanning, its scan started again every 85 s. Longest frame from guard (57.5 and 57.3 % of a frame), idle as 100 minus the mean of the stats CPU meter over 185 s (41 and 40 readings; the meter swings in cycles of about three minutes). Under a MIDI stream of 900 messages a second and 250 BPM clock the meter averaged 86.1 % without the module and 95.9 % scanning, longest frame 57.1 and 55.6 %. No render skipped in any run."
+  },
+  "stress": {
+    "events": 20,
+    "playing": true,
+    "hangs": 0,
+    "method": "Owner's MKII, the same twin and package in a timed test that rolled back, 27 December 2026: CREATE THRESHOLD SLICES opened (the scan starts) and closed with NO 20 times while the pattern played, 10 before and 10 after STOP and PLAY. Screenshots at the 10th and 20th show the popup scanning. Health afterwards: 0 loader stalls and errors, no new crash or stall record; longest frame 55.3 %, none skipped."
+  },
+  "trigger": "key"
+}

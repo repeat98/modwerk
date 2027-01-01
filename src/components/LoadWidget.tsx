@@ -40,7 +40,7 @@ export function LoadWidget({ name, href, items, note, dropped }: {
           </span>
         })}
       </span>}
-      {warning && <span className="load-warning">{dropped ? 'Dropping sound' : 'CPU limit reached'}</span>}
+      {warning && <span className="load-warning">{dropped ? 'Dropping sound' : 'CPU is high'}</span>}
     </a>
   </section>
 }

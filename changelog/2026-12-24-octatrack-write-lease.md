@@ -1,0 +1,3 @@
+- Octatrack base: tracks playing Analog BD take less of the CPU, and so does Output Matrix while OUT CFG is on MATRIX. Their sound does not change.
+- Sidechain Compressor takes the same shorter path when it corrects a setting from an older project. The rest of the time its CPU use stays as it was.
+- Ships with the next base.

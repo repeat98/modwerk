@@ -186,6 +186,21 @@ describe('vendor transport', () => {
       .rejects.toMatchObject({ cause: { name: 'NetworkError' } })
     expect(d.sent).toEqual([65535, 0, 1])
   })
+  it('takes a CHUNK the unit ends in its data stage for a broken transfer, and gives up early when smaller pieces can follow', async () => {
+    const stalls = (bytes: Uint8Array, own: boolean, chunkTries?: number) => {
+      const d = device(new Array(20).fill('stall'), sent => [Uint8Array.from(header(3, own ? sent.at(-1)! : 0xfffe))]), transport = new UsbVendorTransport(d, 6)
+      transport.chunkTries = chunkTries
+      return { d, done: transport.exchange(bytes, new AbortController().signal).catch(error => error) }
+    }
+    const early = stalls(chunk, true, 3)
+    expect(await early.done).toMatchObject({ notExecuted: true, cause: { name: 'NetworkError' } }); expect(early.d.sent).toHaveLength(3)
+    const last = stalls(chunk, true)
+    expect(await last.done).toMatchObject({ notExecuted: true, cause: { name: 'NetworkError' } }); expect(last.d.sent).toHaveLength(9)
+    const setup = stalls(chunk, false, 3) // refused at SETUP: no data stage began, and no piece size changes that
+    expect(await setup.done).toMatchObject({ notExecuted: true, cause: undefined }); expect(setup.d.sent).toHaveLength(9)
+    const other = stalls(begin, true, 3)
+    await other.done; expect(other.d.sent).toHaveLength(9)
+  })
   it('treats a stalled transfer the device reports as accepted as accepted', async () => {
     const d = device(['stall'], sent => [Uint8Array.from(header(1, sent[0])), ready(sent[0])])
     await exchange(d); expect(d.sent).toEqual([0xffff])

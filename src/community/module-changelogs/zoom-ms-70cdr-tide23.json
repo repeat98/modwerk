@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.10.0",
+    "date": "2026-12-29",
+    "changes": [
+      "Two modulated delay lines turn a single echo into a moving stereo reverb.",
+      "Turn DELAY up to shorten the repeats and bend the pitch.",
+      "Start with RTN at 26 and REGEN at 74. Give the return room to add to your dry signal.",
+      "Find Tide23 in Delay. It uses one slot and 89 DSP units."
+    ]
+  }
+]

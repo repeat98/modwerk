@@ -1,0 +1,1 @@
+Octatrack base (beta): Kits no longer falls back to the stock Parts screen after switching on with a project that fills most of the sample memory. The base now sets Kits' 2 MB aside at power-up, before the project's samples load. One restart after updating the base is needed for this to start working.

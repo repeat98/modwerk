@@ -1,5 +1,26 @@
 # TapeHead code-cycle accounting
 
+## 0.1.3-experimental
+
+Emulator and model figures of 26 December 2026; nothing here is a chip
+measurement. 44,100 Hz, 16-sample blocks.
+
+- **Executed instructions** (`dsp_host -meter`, one instance, 256 renders over
+  every COLOR, knob extremes, defaults and moving knobs, unsplit and split at
+  1 to 15): 100.5 a sample without a split, **105.0** with one.
+- **Chip model** (`interlock_scan.py`, DSP56300 cycles and stalls): 116.2
+  cycles a sample, **124.5** in the dearest block with a split, 1,992 a block.
+- **Static count**: `cycle_count.py` sees one `do n7` loop of 48 words. The
+  loop runs once for each channel, so the module costs 2 x 48 = 96 words a
+  sample plus the block's precompute. The tool's own figure, 48, is half of
+  the truth; do not budget with it.
+
+Booked at 7/4 of the executed figure an instance is 184 cycles a sample. Eight
+on one core are 1,470 of the 3,120 cycles modules may use; the model's own
+figure for them is 996. No path depends on the signal.
+
+## 0.1.2-experimental
+
 Version 0.1.2-experimental (the input-level update of 0.1.1). Composed MAIN
 OS SHA-256 (BUILD=7): `774aa99723625fb698e5f0bb6fc32ea3196996931f55beb10ce1ec53eccc328b`.
 0.1.1 (`bb700652…`) counted 288 cycles/sample and priced 6,000 / 48,000.

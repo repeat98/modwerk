@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.10.0",
+    "date": "2026-12-29",
+    "changes": [
+      "A stereo phaser with a shared sweep that narrows as you turn up RATE.",
+      "Switch COLOR to UP for a slower, more resonant sweep.",
+      "Start with LEVEL below 50. COLOR UP adds resonance and can make peaks much louder.",
+      "Find Swirl77 in Delay. It uses one slot and 41 DSP units."
+    ]
+  }
+]

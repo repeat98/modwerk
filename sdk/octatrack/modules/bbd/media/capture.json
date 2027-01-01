@@ -1,102 +1,46 @@
 {
   "firmware": "1.40C",
-  "imageSha256": "bd2015f269010c19a8f080e743bb2962f949e8320b687a515140db568b6f9bb0",
-  "emulatorSha256": "21b159be7e918d0cdf211c3a9f8b3966c8ed4a262b29b9fb4c41de10753a14c8",
-  "setup": "Headless ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 6.",
+  "moduleVersion": "0.1.3-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-12-28",
+  "capturedBy": "repeat98",
+  "method": "hardware",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "baseIdentity": "2db94123a84b2d8a97162e63836b3a9bf3165eda00ffff2822b7ce3f21573449",
+  "packageSha256": "a180acd3bece067df4b00f962d9a60ae133f2550f69ab3c67491714ae34da877",
+  "sourceRevision": "4a9faf311e1b1643d2be182fe4f49169f9f12bc5",
+  "setup": "The owner's Octatrack MKII, OS 1.40C, started from RAM on development twin 2db94123 of Modwerk base 0.8.13 (imageSha256 is that twin's MAIN image; baseIdentity is the identity the unit reported; nothing flashed). The release package named here ran alone as an unsaved trial. Track 2 of pattern D01, transport stopped, the panel driven over USB. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
   "palette": {
     "on": [
-      240,
-      240,
-      240
-    ],
-    "off": [
       24,
       24,
       24
+    ],
+    "off": [
+      255,
+      255,
+      255
     ]
   },
-  "keyMs": 150,
-  "plan": [
+  "images": [
     {
-      "wait": 3000
+      "path": "ot-setup.png",
+      "sha256": "31eec09fdb019d19f15ac54e1e2a23a1ed1787947815b5741fad7230357551a7",
+      "scale": 2,
+      "page": "FX2 SETUP"
     },
     {
-      "press": [
-        "YES"
-      ]
+      "path": "ot-main.png",
+      "sha256": "f88de04f9db3719808a56f349a7f843ad6891958b6f12ff666ca7c1745467c4f",
+      "scale": 2,
+      "page": "FX2 main"
     },
     {
-      "wait": 2000
-    },
-    {
-      "press": [
-        "NO"
-      ]
-    },
-    {
-      "press": [
-        "FUNC",
-        "FX2"
-      ]
-    },
-    {
-      "encoder": {
-        "name": "LEVEL",
-        "delta": 30
-      }
-    },
-    {
-      "press": [
-        "YES"
-      ]
-    },
-    {
-      "wait": 300
-    },
-    {
-      "capture": "ot-setup.png"
-    },
-    {
-      "press": [
-        "FX2"
-      ]
-    },
-    {
-      "wait": 2500
-    },
-    {
-      "capture": "ot-main.png"
-    },
-    {
-      "encoder": {
-        "name": "B",
-        "delta": 70
-      }
-    },
-    {
-      "encoder": {
-        "name": "D",
-        "delta": -24
-      }
-    },
-    {
-      "wait": 300
-    },
-    {
-      "encoder": {
-        "name": "E",
-        "delta": -20
-      }
-    },
-    {
-      "capture": "ot-feedback.png"
+      "path": "ot-feedback.png",
+      "sha256": "0e2150b027a3de066d51319cbd3c98bfd2a6bdc9d75a31ba7bddafa65944f5a1",
+      "scale": 2,
+      "page": "FX2 main"
     }
-  ],
-  "screenshots": {
-    "ot-setup.png": "b9b9b4af236553a95ab3a48be79cd09ca21627f9dac922487c1a6dc337130126",
-    "ot-main.png": "05083a509517d921ada056ffa6987093e4473096c7691e78af33676231c397b9",
-    "ot-feedback.png": "84ce5b895a95eaff459622950fd07e39618444239eb09d88856cac92c094d53c"
-  },
-  "moduleVersion": "0.1.2-experimental",
-  "note": "Captured on Modwerk's native card image of BBD Delay 0.1.2-experimental alone (MAIN OS bd2015f2); the three screenshots are byte-identical to 0.1.1's. The image stays local."
+  ]
 }

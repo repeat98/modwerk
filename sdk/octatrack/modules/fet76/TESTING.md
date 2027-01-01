@@ -2,9 +2,62 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
-## Render gates (computer, not hardware)
+## 0.1.1: the same sound for fewer DSP cycles, 26 December 2026
 
-`python3 -B sdk/drafts/fet76/verify.py`, 6 Dec 2026, on this draft's `fet76.asm` (401 words, table 143), dsp_asm and dsp_host from the octabam upstream tools checkout: all gates pass.
+Everything up to the unit table ran on a Mac, in the DSP emulator and the chip's cycle model. The sections after it are 0.1.0's record.
+
+| | 0.1.0 | 0.1.1 |
+|---|---:|---:|
+| Executed instructions a sample, dearest block with a trig split | 305.0 | 186.5 |
+| The same without a split | 292.5 | 172.8 |
+| Cycles a sample in the chip model, dearest block with a split | 484.6 | 242.8 |
+| The same without a split | 459.3 | 215.4 |
+| Program words on each core, code and table | 401 + 143 = 544 | 358 + 143 = 501 |
+
+The model is `sdk/cycle-scan/interlock_scan.py`; the dearest blocks come from 960 blocks of full-scale noise with fixed and moving knobs and splits at 0, 1, 5, 8, 11 and 15. No setting and no signal changes the cost. State is 51 words an instance, r7 $00 to $32.
+
+For the package: `npm run module:dev -- fet76 --build-only --cycles 187 --cycles-kind executed --state 51 --slots both --buffer 0`. Booked at 7/4 that is 327 cycles, and eight copies on a core 2,618 of the 3,120 T5-T8 have for effects.
+
+What changed in `fet76.asm`:
+
+- Constants, state and scratch are read and written with parallel moves, in order, by three pointers.
+- Both channels go through the gain cell and the output stage together; the two subroutine calls a sample are gone.
+- The constants that no knob moves are written once, in `init`.
+- `1 - ka`, `1 - KXB - kr` and `(T + EMAX) / 64` are made once a block, so a product replaces a product and a sum in the loop. All are exact.
+- The output gain past 7 bits is a multiplication by its power of two instead of a second `normf`.
+
+`python3 -B sdk/octatrack/modules/fet76/verify.py`, all gates pass:
+
+- Upstream's gates as below, unchanged, with the same figures.
+- New: sixteen copies in one run, eight on each core, each with its own split (0 to 15), signal, knob moves (every block to every 40th) and junk in its r7 block, against `fet76_ref.fixed()`: 0 LSB. The model is unchanged, and 0.1.0's own code passes the same gate, so it is 0.1.0 too. A planted one-count error in the divisor fails it.
+- New: no instruction decodes as `mpysu`.
+- Corrected: the state gate's junk went to X:$0001, not into the instance's r7 block at X:$6100. It goes there now, over 132 words. 0.1.0's code passes it as well.
+
+Against 0.1.0's assembled code in a composed image: `verify_ident.py`, 67 of 67 renders identical, on both payloads. Another 96 renders of 400 blocks with random signals, random moving knobs and splits 0 to 15: identical. Eight copies on one core at once render what each renders alone. Two seconds of eight copies on each core in turn, with every knob moving every block and the write guard on: no stray write, no clobber.
+
+Instruction forms: every operation and every parallel move was looked up in the OS's own DSP code and in the released modules' sources. All of them are in one or the other. 52 whole pairs are new although both halves are known. An emulator cannot prove those; they ran on the unit (below).
+
+### Test procedure: fet76 0.1.1-experimental, 28 December 2026, software steps
+
+Build: revision `9ff9ec455`, package SHA-256 `51283ffd4f2b1c3ab72a5b3ffe1ead5c71f60b3784432f6c8507c73f7a9dd898`. `npm run test:procedure -- fet76 --package public/octatrack-modules/fet76/0.1.1-experimental.mwrm --no-unit --no-emulator`: steps 1 (software checks), 2 (beside every other module), 3 (name the build) and 4 (DSP cost model) passed. Steps 5 to 12 did not run in it; what ran on the unit that day, with this package, is in the table below.
+
+### On a unit, 0.1.1, 28 December 2026
+
+The owner's MKII, OS 1.40C, a development twin of base 0.8.13 run from memory, the empty bank D, all tracks muted (USB Audio records them before the mutes).
+
+| Check | Result |
+|---|---|
+| Every knob end to end while playing, T1, then T1 and T5 | no stop, no skipped frame, no refusal |
+| Eight on a core, FX1 and FX2 of four tracks, T1-T4, then T5-T8, then all tracks at once, at the settings it starts with | all 16 played; with all tracks at once, DSP peak 52 % on T1-T4 and 60 % on T5-T8, no skipped frame |
+| 60 Part changes while playing between full sets (tapehead and fet76) | no stop, no skipped frame, both Parts unchanged |
+| CPU price (`npm run device:price`) | 0 % of a frame; the curve is in `evidence/frame-cost.json` |
+| Recorded over USB against 0.1.0, two takes of each | closest pair of bars 113.4 dB below the signal; two takes of the old version: 114.8 dB; no gap, no skipped frame |
+| A Part set up with 0.1.0 and still in memory when 0.1.1 replaced it, in the emulator (`ot_emu`, on the Mac) | kept its effect and every byte, and played without a fault; not saved to a card or loaded from one |
+| Listened to on the unit; a project saved with 0.1.0; a power cycle with it installed; an MKI | not tested |
+
+## Render gates (computer, not hardware), 0.1.0
+
+`python3 -B sdk/drafts/fet76/verify.py`, 6 Dec 2026, on 0.1.0's `fet76.asm` (401 words, table 143), dsp_asm and dsp_host from the octabam upstream tools checkout: all gates pass.
 
 - Bit-exact against `fet76_ref.fixed()` on a −6 dBFS tone, drums-like bursts and −12 dBFS noise (L ≠ R), 26 knob sets each: 0 LSB difference. Also a block split at frame 7 and LFO-dirty page words.
 - State: the r7 block pre-filled from two seeds gives the same output as a clean one (defaults, and everything at its dearest).
@@ -12,7 +65,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 - MIX 0 exact passthrough; silence in, exact zeros out.
 - On the fixed-point model: ratios 4.0, 7.6, 11.0 and 17.2:1 (3 to 9 dB over threshold); ATK 0 gives no gain reduction; THD 0.26 % at 1 kHz with 10 dB of limiting at REL 0; release after a 5 ms peak 10 ms, after 1 s of limiting 280 ms at REL 64.
 
-## On the unit
+## On the unit, 0.1.0
 
 Steps 6 to 10 of the test procedure ran on the owner's unit (development twin 17abd3e0 of base 0.8.5 (RAM boot, nothing flashed), MKII, OS 1.40C), step 11 by hand in timed trials; the owner's own stage (listening, the Keep, a power cycle) has not run yet.
 
@@ -78,4 +131,4 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-Not measured on a unit. Upstream's static count: 310 cycles a sample for the sample loop (401 words of code, 143 of table, no buffer). Listing it needs evidence/performance.json: npm run perf:audit -- template dsp (docs/MODULE_PERFORMANCE.md).
+0.1.1: [evidence/performance.json](evidence/performance.json), emulator figures. 0.1.1's unit readings of 28 December 2026 (its CPU price and frame cost) are in `evidence/cpu-price.json` and `evidence/frame-cost.json`.

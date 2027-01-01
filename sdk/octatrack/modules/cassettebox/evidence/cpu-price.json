@@ -1,96 +1,96 @@
 {
   "module": "cassettebox",
-  "version": "0.1.0-experimental",
-  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "version": "0.1.1-experimental",
+  "base": "2db94123 (base 0.8.13 development twin of 4a9faf311)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-07T01:10:47.082Z",
+  "measuredAt": "2026-12-28T14:18:57.077Z",
   "result": {
     "id": "cassettebox",
-    "version": "0.1.0-experimental",
-    "packageSha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921",
+    "version": "0.1.1-experimental",
+    "packageSha256": "f793b1edeb16e8327ee7d85cac35f1828055d52a1a79f29dd335691addb1b02e",
     "before": {
-      "frame": 51.2,
-      "frameMax": 87,
-      "frames": 67209,
+      "frame": 38.2,
+      "frameMax": 79.2,
+      "frames": 67457,
       "skipped": 0,
-      "cpu": 67.8,
-      "dsp1to4": 24.8,
-      "dsp5to8": 41,
-      "dsp1to4Peak": 27.5,
+      "cpu": 64.5,
+      "dsp1to4": 32.7,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 33.9,
       "dsp5to8Peak": 43.1,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.1,
-        "dsp1to4": 0.4,
-        "dsp5to8": 0.1,
-        "frameMax": 0.8,
+        "cpu": 0.3,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.4,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.5
+        "dsp5to8Peak": 0.8
       }
     },
     "atRest": {
-      "frame": 51.1,
-      "frameMax": 87.8,
-      "frames": 67181,
+      "frame": 38.2,
+      "frameMax": 80.4,
+      "frames": 67486,
       "skipped": 0,
-      "cpu": 68,
-      "dsp1to4": 25,
-      "dsp5to8": 41.1,
-      "dsp1to4Peak": 27.5,
-      "dsp5to8Peak": 43.5,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.3,
-        "dsp1to4": 0.1,
-        "dsp5to8": 0.2,
-        "frameMax": 1.9,
-        "dsp1to4Peak": 0.2,
-        "dsp5to8Peak": 0.4
-      }
-    },
-    "atRestAdds": {
-      "frame": -0.1,
-      "cpu": 0.2,
-      "dsp1to4": 0.2,
-      "dsp5to8": 0.1,
-      "dsp1to4Peak": 0,
-      "dsp5to8Peak": 0.4
-    },
-    "inUse": {
-      "frame": 51.1,
-      "frameMax": 94.2,
-      "frames": 67188,
-      "skipped": 0,
-      "cpu": 68.2,
-      "dsp1to4": 34.8,
-      "dsp5to8": 41.1,
-      "dsp1to4Peak": 37.6,
-      "dsp5to8Peak": 43.5,
+      "cpu": 64.5,
+      "dsp1to4": 32.7,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 43.1,
       "readings": 3,
       "spread": {
         "frame": 0,
         "cpu": 0.6,
-        "dsp1to4": 0.2,
-        "dsp5to8": 0.1,
-        "frameMax": 5.2,
-        "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 0.9
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 2.6,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "inUse": {
+      "frame": 38.2,
+      "frameMax": 78.8,
+      "frames": 67403,
+      "skipped": 0,
+      "cpu": 64.7,
+      "dsp1to4": 37.6,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 38.8,
+      "dsp5to8Peak": 43.2,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.3,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.4,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 1
       }
     },
     "inUseAdds": {
-      "frame": -0.1,
-      "cpu": 0.4,
-      "dsp1to4": 10,
-      "dsp5to8": 0.1,
-      "dsp1to4Peak": 10.1,
-      "dsp5to8Peak": 0.4
+      "frame": 0,
+      "cpu": 0.2,
+      "dsp1to4": 4.9,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 4.9,
+      "dsp5to8Peak": 0.1
     },
     "inUseOn": "T1 FX2",
     "curve": {
@@ -101,17 +101,17 @@
         "T7"
       ],
       "points": [
-        87.8,
-        87.5,
-        87.3,
-        87.5,
-        87.8
+        80.4,
+        78,
+        78.3,
+        77.8,
+        79.2
       ],
       "adds": [
-        -0.3,
-        -0.5,
-        -0.3,
-        0
+        -2.4,
+        -2.1,
+        -2.6,
+        -1.2
       ],
       "first": 0,
       "each": 0,
@@ -123,8 +123,8 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 37.7,
-          "frame": 27.7,
+          "frameMax": 30.2,
+          "frame": 21.3,
           "dropped": 0,
           "stalls": 0
         },
@@ -134,8 +134,8 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 90.4,
-          "frame": 51.1,
+          "frameMax": 77.9,
+          "frame": 38.2,
           "dropped": 0,
           "stalls": 0
         }

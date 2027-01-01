@@ -180,6 +180,13 @@ describe('the steps', () => {
     expect(steps.find(step => step.id === 'restore')).toMatchObject({ status: 'failed', reason: refused + '; and the inventory differs from the one read first: [{"name":"KITS","version":"0.2.0"}] then []' })
   })
 
+  it('reports in the soak\'s own words that no program change landed', async () => {
+    const why = 'no program change landed: 721 sent on MIDI channel 1, and the pattern never changed. Switch on RECV'
+    const tools = { cycleScan: false, soak: true, unitQueue: false }
+    const steps = await runProcedure(moduleCtx({ tools }), fakeDeps({ said: { [READ]: START, 'octatrack-soak.mjs': '{"status":"failed"}\n' + why }, fail: ['octatrack-soak.mjs'] }))
+    expect(steps.find(step => step.id === 'soak')).toMatchObject({ status: 'failed', reason: why })
+  })
+
   it('puts back after a failed soak, but not when the unit was never read', async () => {
     const tools = { cycleScan: false, soak: true, unitQueue: false }
     const deps = fakeDeps({ said: { [READ]: START }, fail: ['octatrack-soak.mjs'] })
@@ -643,7 +650,7 @@ describe('the emulator rehearsal (step 5)', () => {
     let deps = streams(withSession(fakeDeps()))
     let steps = await runProcedure(moduleCtx({ rehearsal: { ...twin, channel: false } }), deps)
     expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'not run', reason: NO_STREAM + ' (the development twin 8fd6d456abf3865b)' })
-    expect(NO_STREAM).toMatch(/--stream-channel \(with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes\)$/)
+    expect(NO_STREAM).toMatch(/--stream-channel$/)
     expect(deps.sessions).toHaveLength(0)
     for (const [channel, answer] of [[true, true], [false, false]]) {
       deps = streams(withSession(fakeDeps()), answer)

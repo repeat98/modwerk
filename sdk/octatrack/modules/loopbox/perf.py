@@ -4,14 +4,14 @@
     python3 -B perf.py              (the tools verify.py finds; several minutes)
     python3 -B perf.py --stress     (the stress run only)
 
-static    the words of the per-sample loop, from the assembled symbols: everything between `do n7,>gbsl` and gbsl,
-          priced as sdk/octabam/tools/build/cycle_count.py prices straight-line code, one cycle a word. The loop has
-          no branch, no bsr, no nested do or rep (verify.py marks it CYCLES_FORWARD_BRANCHES), so every sample runs
-          every word.
+static    the words of the per-sample loops, from the assembled symbols: the input, the three heads at their dearest,
+          the crush, the hold, the levels and left and right (PASSES), each from after its `do` to its end label, priced
+          as sdk/octabam/tools/build/cycle_count.py prices straight-line code, one cycle a word. None has a branch, a
+          bsr or a nested do. What a call or a chunk of 8 samples does once is left out: measured has it.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, DIRT, WIDE, RAND and
           DGRD at 127, RPT 8, VAR D) and a moving pattern (every slot swept by triangles, TYPE and VAR stepped,
-          everything jumped every 37 blocks), each unsplit and with a trig split at every position 1-15.
+          everything jumped every 37 blocks) and two of random settings that jump every few blocks, and the dearest a hill climb found (verify.climbed), each unsplit and with a trig split at every position 1-15.
 stress    eight instances, four a core, each on its own stem (bursts, a full-scale square, a sweep, noise,
           impulses, DC steps, silence, a chord), all twelve parameter words given a new value every block,
           trig splits of 1, 3, 7, 8, 12 and 15 frames, under -guard 0x4000 -guard-shared and -dirty. dsp_host
@@ -33,15 +33,15 @@ G, R = V.G, V.R
 Q = R.Q
 BLOCKS = 4096
 SECONDS = 2
+JUMPING = (71, 107)      # the dearest two of 120 seeds of jumping() at every split
+PASSES = {"gbp1": 1, "gbrw": 1, "gbrz": 2, "gbp4": 1, "gbp5": 1, "gbp6": 1, "gbp7": 1}
+# the input; head 0 writing DUB back; heads 1 and 2 reversed; the crush; the hold; the levels; left and right
 
 
 def static(asm):
-    """The per-sample loop's words: from after `do n7,>gbsl` (two words) to gbsl."""
-    syms = asm.syms
-    lines = G.listing(asm)
-    do = [addr for addr, line in lines.items() if line.mnemonic.lower() == "do" and "n7" in line.operands.lower()
-          and addr < syms["gbsl"]]
-    return syms["gbsl"] - (max(do) + 2)
+    """The per-sample loops' words: from after each loop's `do` (two words) to its end label."""
+    dos = [addr for addr, line in G.listing(asm).items() if line.mnemonic.lower() == "do"]
+    return sum(times * (asm.syms[end] - (max(a for a in dos if a < asm.syms[end]) + 2)) for end, times in PASSES.items())
 
 
 def moving(blocks, seed=1):
@@ -61,6 +61,17 @@ def moving(blocks, seed=1):
             row[0], row[3], row[6], row[8] = rnd.randrange(6), rnd.randrange(8), rnd.randrange(3), rnd.randrange(4)
         rows[b] = tuple(row)
     return rows
+
+
+def jumping(blocks, seed):
+    """Every slot at an end or anywhere, again every few blocks: rows and tempo."""
+    q = random.Random(seed)
+    every, kind, var = q.choice([1, 1, 2, 3, 7, 16]), q.randrange(3), q.randrange(4)
+    rows = {b: (q.choice([0, 0, 0, 1, 2, 5]), q.choice([127, 127, 127, 64]), q.choice([0, 127, q.randrange(128)]),
+                q.choice([7, 7, q.randrange(8)]), q.choice([127, 126, q.randrange(128)]), q.randrange(128),
+                kind if q.random() < .8 else q.randrange(3), q.randrange(128), var if q.random() < .7 else q.randrange(4),
+                q.randrange(128), q.randrange(128), q.choice([0, 126, 127, q.randrange(128)])) for b in range(0, blocks, every)}
+    return rows, q.choice([300, 300, 200, 120, 60, 30])
 
 
 def dearest(t):
@@ -96,11 +107,16 @@ def main():
             cases = {"defaults": dict(knobs=R.DEFAULTS), "moving": dict(rows=moving(BLOCKS))}
             for t, name in enumerate(R.TYPE_NAMES):
                 cases[f"dearest {name}"] = dict(knobs=dearest(t))
+            for seed in JUMPING:
+                rows, bpm = jumping(BLOCKS, seed)
+                cases[f"jumping, seed {seed}"] = dict(rows=rows, bpm=bpm)
+            rows, bpm = V.climbed(BLOCKS)
+            cases["climbed"] = dict(rows=rows, bpm=bpm)
             worst = (0.0, "")
             for name, knobs in cases.items():
-                found = {}
+                found, words = {}, [(0, 0x13, V.tempo(knobs.pop("bpm")))] if "bpm" in knobs else None
                 for split in range(16):
-                    found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], split=split or None, tag="m").meter
+                    found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], split=split or None, pwords=words, tag="m").meter
                     if found[split] > worst[0]:
                         worst = (found[split], f"{name}, split {split}")
                 print(f"measured {name}: unsplit {found[0]:.2f}, worst with a split {max(found[s] for s in range(1, 16)):.2f}",

@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "captured": "2026-12-22",
   "moduleId": "miniverb",
-  "moduleVersion": "0.3.0-experimental",
+  "moduleVersion": "0.3.1-experimental",
   "firmware": "1.40C",
-  "imageSha256": "a8fd9369b735a80932e4be1e8d55eb3832702a77b7ec6a12532c4e75da165b11",
-  "emulatorSha256": "7576eae2586cc4f79580bfb248b409cbd634a5667a259b5ac0ebf7954867d8ad",
-  "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and a temporary development package. Native 128×64 LCD at 2× scale.",
-  "captureMethod": "scripts/octatrack-emulator/session.mjs, device test and scripts/device-send.py. Original grayscale panel PNGs.",
+  "imageSha256": "cfbd84f3c3ac1ca3a37e19a737c5575d61061546e782cedca54029f25c21d8a3",
+  "emulatorSha256": "5d4323b7b29c20d9b1d6251df39a668923bf17788eacb1f60ac9b61c7f43d29c",
+  "setup": "Headless ot_emu with MKII panel, OS 1.40C, stopped transport and the release package in a timed trial. Native 128×64 LCD at 2× scale.",
+  "captureMethod": "scripts/octatrack-emulator/session.mjs, device.mjs test and scripts/device-send.py. Original grayscale panel PNGs, byte-identical to the 0.3.0 captures.",
   "imageProfile": {
     "modules": [
       "miniverb"
     ],
-    "baseCommit": "36456d1df0d825ca7a75c01c771cf55079c48420",
-    "packageSha256": "074588de5985076595cc405fab46cdad2ba32aebe01058e2f1ec57b2a654a867"
+    "base": "578a8136 (development twin)",
+    "packageSha256": "80a9524f474f7712e3a6fdab645cde3f104918058594006de0657550d26dbc04"
   },
   "plan": "YES w500 NO w500 NO w500 pickid:T1:FX2:23 w500 png:usb-default.png encE-20 w500 png:usb-min1.png encE+30 w500 png:usb-max1.png FUNC+FX2 w500 png:usb-setup1.png encA+20 w500 png:usb-switch1.png FX2 w500 png:usb-send1.png FUNC+FX2 w500 encA-20 w500 FX2 w500 png:usb-back1.png pick:T1:FX2:NONE w500 png:usb-end1.png",
   "files": {

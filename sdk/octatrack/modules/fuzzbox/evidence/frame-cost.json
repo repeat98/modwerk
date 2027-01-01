@@ -1,10 +1,10 @@
 {
   "module": "fuzzbox",
-  "version": "0.2.0-experimental",
-  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "version": "0.2.2-experimental",
+  "base": "2db94123 (base 0.8.13 development twin of 4a9faf311)",
+  "scene": "D01, Part 1, stopped before each reading. Owner's MKII, OS 1.40C, all tracks muted; samples on all eight tracks, T1-T6 trig on steps 1, 5, 9 and 13 (unsaved)",
   "seconds": 8,
-  "measuredAt": "2026-12-05T07:35:29.330Z",
+  "measuredAt": "2026-12-28T15:05:40.806Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 0,
-  "each": 0,
+  "first": 1,
+  "each": 0.2,
   "points": [
-    93.4,
-    86.2,
-    85.3,
-    84.7,
-    85.7
+    78.7,
+    79.7,
+    78.8,
+    79,
+    79.2
   ],
   "adds": [
-    -7.2,
-    -8.1,
-    -8.7,
-    -7.7
+    1,
+    0.1,
+    0.3,
+    0.5
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 36.5,
-      "frame": 28,
+      "frameMax": 30.6,
+      "frame": 21.3,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 92.4,
-      "frame": 53.6,
+      "frameMax": 78.7,
+      "frame": 38.2,
       "dropped": 0,
       "stalls": 0
     }
