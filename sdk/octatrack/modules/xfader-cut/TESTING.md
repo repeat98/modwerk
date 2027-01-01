@@ -2,16 +2,53 @@
 
 What ran, on which build, and what it showed. Emulator and hardware results are kept apart; "not tested" means exactly that.
 
-Four builds are named here:
+Five builds are named here:
 
 - 0.2.0: package SHA-256 `f5fab4aa…`, 1,016 bytes.
 - 0.2.1: SHA-256 `fc5676b83e8ece0375e45b6c4599e133c6deedba968f0ac7ea51ea8e73cf8e49`, 1,368 bytes. The cut's rules are the same, and it rests while no star is set.
 - 0.2.2: SHA-256 `1af91b0d563fa9c62fa36ae740d8f376130315061ed5aabe2cd3fb9001af6a05`, 1,432 bytes. With a star on either side the track is full between the ends, whatever the two values are; 0.2.1 played the louder of the two there, so MIN* on both sides was silent everywhere. XVOL's knob has its own pictures for the stars.
-- 0.2.3, this folder: SHA-256 `a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d`, 1,496 bytes. Only the code in the audio frame changed, to do the same for less; the gestures, the stored values, the text and the knob are 0.2.2's code. What was repeated on it is under "0.2.3 against 0.2.2". Results further down name the version they were taken on.
+- 0.2.3: SHA-256 `a52241c27b37e33d5568ce831a4d84e345294bfa6e2081afb920b3d1eeaf662d`, 1,496 bytes. Only the code in the audio frame changed, to do the same for less; the gestures, the stored values, the text and the knob are 0.2.2's code. What was repeated on it is under "0.2.3 against 0.2.2". Results further down name the version they were taken on.
+- 0.3.0, this folder: SHA-256 `8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2`, 1,900 bytes. It draws where the track is cut in the box of XVOL and XLV. Nothing else changed.
 
 ## Host
 
 `python3 -B verify.py` passes, `unit.s` assembled: the nine guarded stock sites, the one hook, the constants and the symbols. `npm run module:doctor -- xfader-cut`: the experimental lines are green, the compatibility check beside every other active module included.
+
+## 0.3.0: the picture of the cut (30 and 31 December 2026)
+
+**What changed.** Only the drawing: XVOL's knob in a held scene's box, and the XLV box. Assembled and compared with 0.2.3, the code of the audio frame, the check for stars, the gestures and the text is the same, instruction for instruction. So the results of 0.2.3 for the cut, its cost in the audio frame and its worst case hold for 0.3.0. The stored values are the same too.
+
+**In the emulator** (`ot_emu`, development twin 9c07f49a), 30 and 31 December 2026, not hardware evidence:
+
+- Every check below was run again on 0.3.0 on 31 December: POST 26, PRE 25, resting 19, saving 5 and 6, scenes and Parts 66. In the first run one of the 66 failed, a level that is read only once there, and such a read can fall in the moment stock writes it; with every level read nine times all 66 pass, on 0.2.3 and on 0.3.0, and none of the 342 readings differs.
+- XVOL and XLV, 13 settings of the two scenes each, from screenshots: no star anywhere gives stock's knob and stock's letters; with a star the line drops at A, at B or at both ends, as the table under Controls in the README says; MAX* and MAX give a line with no drop.
+- 18 more screens with MIN* on scene B for both volumes. The XLV box has the picture on the AMP, SRC, LFO and FX1 pages. Nothing of it shows with no scene held, with encoder F or LEVEL turned, with a trig held, or on a track without a star. It follows a scene picked while SCENE B is held. With scene B muted it still draws the scene as set. None of this changed a stored lock or the track's own XVOL.
+- One drawing of the box, counted in instructions: XVOL 497 to 731 (0.2.3 about 575), XLV 410 to 1,099 (365 to 485). While a scene is only held, nothing is drawn again.
+
+**On the unit**, 30 December 2026, the MKII and twin of the runs below, a timed RAM test of this same package, nothing kept:
+
+- By its owner: the picture shows as it should and the cut works ("Yes, both work").
+- CPU meter while playing, medians of six readings that spread by up to about 7.5 points: T1 72.0 with no scene held, 74.2 held, 72.3 with LEVEL turning; T2 71.8, 71.8 and 71.8 with encoder F turning. No cost to be seen above that spread.
+
+**On the unit, 31 December 2026**, the same package, MKII and twin, timed RAM tests, nothing kept:
+
+- **The test procedure**, 314 s, bank B empty: steps 1 to 4 and 6 to 10 pass; step 5 was left out (`--no-emulator`). Step 7: no crash, stall or skipped track in 12 Part switches. Step 8: 2,400 operations in 122 s, 258 pattern changes, passed (seed 474454382). Step 9, no star: 0.0 points of the frame interrupt, -0.3 of the CPU meter.
+- **Cost with stars**, 0.3.0 and 0.2.3 in turn on the bank described under "A stress test and the cost with stars set", three readings of 8 s a state, the fader between the ends:
+
+| Version | Frame interrupt | Longest frame | CPU meter |
+|---|---|---|---|
+| 0.3.0 | 42.7 % to 44.6 %, +1.9 | 91.8 % to 92.7 % | +1.1 |
+| 0.2.3 | 42.7 % to 44.7 %, +2.0 | 92.0 % to 92.7 % | +1.1 |
+| 0.3.0 | 42.6 % to 44.6 %, **+2.0** | 93.0 % to 95.0 % | +1.0 |
+| 0.2.3 | 42.7 % to 44.7 %, +2.0 | 92.4 % to 93.0 % | +1.4 |
+
+- **One reading left out of that table:** taken straight after the soaks, before the Part was reloaded, 0.3.0 added 2.9 points (45.0 % to 47.9 %, longest frame 99.9 % to 102.3 %, no render skipped). The soak had changed levels, effects and mutes by then, and 0.2.3 was not read in that state, so the two cannot be compared there.
+- **The soak with a star on every track** (seed 578402966, 238 pattern changes), twice: passed, no crash, stall, loader error or skipped render. In the second run the eight track levels (XLV) were read 4,782 times together with the fader and the locks: of 4,701 readings in which the fader stood still, none was wrong (688 at the A end, 1,194 at the B end, 2,819 in between). During that run, with its constant reading, the unit noted once that the CPU meter stood at 90 % or more for a second; the soak's own highest reading was 93.3 %. The first run, read once a second, had no such note and reached 88.8 %. There the levels were read apart from the fader, and 1 of 119 did not match it, as in the first run of 0.2.3; the second run was made to settle that.
+- **The same soak without the module:** highest CPU reading 88.0 %. Longest frame 102.2 %, against 116.8 % and 107.0 % in the two runs with it. This peak differs from run to run (111.5 % without the module in an earlier run, further down). Frame interrupt over the run 46.0 % without, 47.9 % and 50.4 % with it.
+- **The picture:** T1 with XVOL MIN* on A shows the line rising after the A end, and with XLV MIN* on B the line falling at the B end, read from the unit's screen while playing.
+- Bank B was put back; it differs from a copy made before in one flag byte at its end. The project was not saved.
+
+Not repeated on 0.3.0: listening to the cut at length, recorders and CUE, two Parts that both cut, and opening a project without the module. The code of the audio frame and the stored values are 0.2.3's.
 
 ## 0.2.3 against 0.2.2 (30 December 2026)
 
@@ -168,7 +205,22 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - A fader moved to the end during the take shows the sound up to there and silence after it, for XVOL with T1 and CUE and for XLV with MAIN.
 - With plain MIN on XLV, T1 and CUE are recorded in full at that end as well: stock takes both before the track level, and the module does not change that.
 
-## Worst case, flood and memory (30 December 2026, emulator, not hardware evidence)
+## Worst case, flood and memory (31 December 2026, emulator, not hardware evidence)
+
+0.3.0 (`8c13de50…`) in `ot_emu` on development twin 9c07f49a, measured again in the way described for 0.2.3 below. `npm run perf:audit -- check evidence/performance.json --stamp`:
+
+```
+✓ record          coldfire record for xfader-cut@0.3.0-experimental
+✓ cycles          worst event 8496 of 96505 cycles (9%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by 2.9 us (0.8% of the 362.8 us frame) and idle time falls by 0.6 points vs stock
+✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
+```
+
+- **Measured in the frame:** over 16,835 frames the dearest is 531 instructions, the same case as on 0.2.3. The bound, 677, is of the same code.
+- **Flood:** as below, and with SCENE B held on the AMP page twice for 1.3 s, so that the picture is drawn under load. Longest frame 50.0 % without the module and 50.8 % with it, mean 27.2 % and 27.6 %. No message lost, no frame skipped, no stall.
+- **Memory:** 1,900 bytes of code and data (1,848 and 52), no bss, at most 48 bytes of stack in the frame, the same 82 bytes of stock code replaced at nine sites.
+
+### 0.2.3 (30 December 2026)
 
 0.2.3 (`a52241c2…`) in `ot_emu` on development twin 9c07f49a. `npm run perf:audit -- check evidence/performance.json --stamp`:
 
@@ -186,7 +238,11 @@ One MKII, OS 1.40C, reported by its owner, jonathanwardle1992-beep. For 0.1.0 an
 - On 0.2.2, with the DSPs running, three interrupts of the system's own land between those two addresses in every frame (3,284 instructions); traced one by one, they are not the module's and are not counted above.
 - **Memory:** 1,496 bytes of code and data (1,450, 44 and 2 of padding), no bss, at most 48 bytes of stack in the frame, 82 bytes of stock code replaced at nine sites.
 
-## Screens (30 December 2026)
+## Screens (31 December 2026)
+
+0.3.0: five captures, made the same way as the ones below (media/capture.json): XVOL MIN, MIN* on B, MAX* on A, MIN* on both sides, and XLV MIN*. The lock in memory was 0, 1, 119, 1 and 1. XVOL MIN has no star, and its file is the one of 0.2.3, byte for byte.
+
+30 December 2026, 0.2.2 and 0.2.3:
 
 Four captures from `ot_emu` with the package running, read from the LCD plane with the SCENE key held (media/capture.json): XVOL MIN, MIN* and MAX*, and XLV MIN*. The lock in memory was 0, 1, 119 and 1. Taken again with 0.2.3: the same four files, byte for byte.
 
@@ -211,8 +267,8 @@ Not run on the unit: the official OS.
 
 ## Not tested
 
+- On the unit with 0.3.0: the test procedure and the soak with stars.
 - On the unit: a project with stars opened on the official OS (emulator only).
-
 - This module running on a flashed released base (the procedure and the soak ran on its development twin).
 - On the unit: scene clear and Part Save with stars (emulator only so far). Scene copy and paste were used there, and the copies cut as set.
 - By ear: the CUE output and a recording played back.

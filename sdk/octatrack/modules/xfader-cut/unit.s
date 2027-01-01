@@ -45,6 +45,9 @@
         .equ    XVOL_PARAM, 17
         .equ    XVOL,      586739       | Part 1's XVOL locks: + (scene * 8 + track) * 32
         .equ    XLV,       590818       | Part 1's XLV rows in the bank
+        .equ    SCENES,    585104       | Part 1's scenes on A and B, a byte each
+        .equ    CANVAS,    0x400bf10a
+        .equ    FILL,      0x40012254   | f(canvas, x0, y0, x1, y1, colour): y counts up
 
 | ---- ev_in_use, from the UI tick: is there a star the playing Part, or a pattern
 | change, could bring in? With none the base takes xc_join out of the audio frame.
@@ -472,11 +475,40 @@ xc_text:
         rts
 
 | ---- XVOL's knob, where stock picks one of its seven pictures of a switch: 2 (up
-| to the left) for 0, 4 (up to the right) for anything else. The stars take the
-| two that lie flat: 1 points left, 5 right. Two places draw it, for knobs of
-| other parameters too: a4 = the parameter's text routine, d2 = 0 or 1
+| to the left) for 0, 4 (up to the right) for anything else. In the box of a held
+| scene's lock, a star on either side draws the contour in its place. Elsewhere the
+| stars take the two pictures that lie flat: 1 points left, 5 right. Two places draw
+| it, for knobs of other parameters too: a4 = the parameter's text routine, d2 = 0 or
+| 1, d3 = the canvas, d4 bit 0 = boxed, a3 and a2 = the box's left and bottom - 1
 xc_knob_a:
-        bsr.s   xc_knob
+        cmpa.l  #0x4003b484,%a4         | XVOL's
+        bne.s   1f
+        btst    #0,%d4
+        beq.s   1f
+        lea     -24(%sp),%sp
+        movem.l %d2-%d7,(%sp)
+        mvz.b   CUR_TRACK,%d1
+        lsl.l   #5,%d1
+        addi.l  #XVOL,%d1
+        move.l  #256,%d2
+        moveq   #PRE_MAX,%d3
+        bsr.w   xc_sides
+        btst    #2,%d0
+        beq.s   2f
+        move.l  4(%sp),%d3
+        move.l  %a3,%d4
+        addq.l  #2,%d4
+        move.l  %a2,%d5
+        addq.l  #8,%d5
+        moveq   #14,%d6
+        moveq   #3,%d2
+        bsr.w   xc_shape
+        movem.l (%sp),%d2-%d7
+        lea     20(%sp),%sp             | 4 less: stock drops the picture's argument too
+        jmp     0x40047714
+2:      movem.l (%sp),%d2-%d7
+        lea     24(%sp),%sp
+1:      bsr.s   xc_knob
         jmp     0x4004770a
 xc_knob_b:
         bsr.s   xc_knob
@@ -486,7 +518,7 @@ xc_knob:
         move.l  %d2,%d0
         addq.l  #1,%d0
         lsl.l   #3,%d0
-        cmpa.l  #0x4003b484,%a4         | XVOL's
+        cmpa.l  #0x4003b484,%a4
         bne.s   2f
         move.l  76(%sp),%d1             | the value it was called with
         cmpi.l  #MIN_STAR,%d1
@@ -498,29 +530,159 @@ xc_knob:
         moveq   #20,%d0
 2:      rts
 
-| ---- the XLV box: a star beside MIN or MAX. a0 = the lock, a2 = stock's text
-| routine; stock goes on with d1 and its flags (< 0 no lock, 0 MIN, else MAX)
+| ---- the XLV box. a0 = the lock, a2 = stock's text routine. With a star on either
+| side: MIN or MAX written across, the star under it if this lock is one, and the
+| contour; then stock turns the box over. Else stock goes on with d1 and its flags
+| (< 0 no lock, 0 MIN, else MAX) and writes the letters below each other
 xc_box: mvs.b   (%a0),%d1
         lea     48(%sp),%sp
-        cmpi.l  #MIN_STAR,%d1
-        bne.s   1f
-        clr.l   %d1
-        bra.s   2f
-1:      cmpi.l  #MAX_STAR,%d1
-        bne.s   3f
-        moveq   #127,%d1
-2:      move.l  %d1,-(%sp)
-        pea     xc_star
+        blt.s   1f
+        lea     -28(%sp),%sp
+        movem.l %d1-%d7,(%sp)
+        mvz.b   CUR_TRACK,%d1
+        addi.l  #XLV,%d1
+        moveq   #10,%d2
+        moveq   #MAX_STAR,%d3
+        bsr.w   xc_sides
+        btst    #2,%d0
+        bne.s   2f
+        movem.l (%sp),%d1-%d7
+        lea     28(%sp),%sp
+1:      tst.l   %d1
+        jmp     0x4004da98
+2:      move.l  %d0,%d7
+        move.l  (%sp),%d6               | the lock
+        lea     xc_max,%a0
+        moveq   #MIN_STAR,%d0
+        cmp.l   %d6,%d0
+        blt.s   3f
+        lea     xc_min,%a0
+3:      moveq   #49,%d0
+        moveq   #45,%d1
+        bsr.s   xc_word
+        moveq   #MIN_STAR,%d0
+        cmp.l   %d6,%d0
+        beq.s   4f
+        moveq   #MAX_STAR,%d0
+        cmp.l   %d6,%d0
+        bne.s   5f
+4:      lea     xc_star,%a0
+        moveq   #44,%d0
+        moveq   #49,%d1
+        bsr.s   xc_word
+5:      move.l  %d7,%d0
+        move.l  #CANVAS,%d3
+        moveq   #45,%d4
+        moveq   #35,%d5
+        moveq   #11,%d6
+        moveq   #2,%d2
+        bsr.w   xc_shape
+        movem.l (%sp),%d1-%d7
+        lea     28(%sp),%sp
+        jmp     0x4004db52
+
+| a0 = the text, d1 = x, d0 = y, a2 = stock's text routine
+xc_word:
+        move.l  %a0,-(%sp)
         pea     -1
-        pea     0x2f
-        pea     0x36
-        pea     0x400bf10a
+        move.l  %d0,-(%sp)
+        move.l  %d1,-(%sp)
+        pea     CANVAS
         pea     0x400ba876
         jsr     (%a2)
         lea     24(%sp),%sp
-        move.l  (%sp)+,%d1
-3:      tst.l   %d1
-        jmp     0x4004da98
+        rts
+
+| d1 = this track's lock of scene 1 in Part 1, d2 = bytes a scene, d3 = the lock's MAX*
+| -> d0: bit 0 silent at the A end, bit 1 at the B end, bit 2 a star on either side.
+| A muted scene is drawn as set. Uses d1, d4-d6, a0, a1.
+xc_sides:
+        mvz.b   CUR_PART,%d0
+        move.l  #6322,%d4
+        mulu.l  %d4,%d0
+        add.l   BANK,%d0
+        movea.l %d0,%a1
+        movea.l %d0,%a0
+        adda.l  %d1,%a0
+        adda.l  #SCENES,%a1
+        clr.l   %d0
+        moveq   #1,%d6
+1:      mvz.b   (%a1)+,%d4
+        moveq   #15,%d5
+        and.l   %d5,%d4
+        mulu.l  %d2,%d4
+        mvs.b   (%a0,%d4.l),%d1
+        blt.s   3f                      | no lock
+        cmp.l   %d3,%d1
+        beq.s   2f
+        moveq   #MIN_STAR,%d5
+        cmp.l   %d1,%d5
+        blt.s   3f                      | MAX
+        or.l    %d6,%d0
+        tst.l   %d1
+        beq.s   3f                      | MIN
+2:      moveq   #4,%d5
+        or.l    %d5,%d0
+3:      add.l   %d6,%d6
+        cmpi.l  #4,%d6
+        bne.s   1b
+        rts
+
+| The contour: the volume over the crossfader, A on the left, as a line 9 high.
+| d0 = xc_sides', d3 = the canvas, d4 and d5 = left and bottom, d6 = the last column,
+| d2 = the columns drawn silent at an end (the real cut is far narrower). Uses d7.
+xc_shape:
+        move.l  %d0,%d7
+        movea.l %d4,%a0
+        lea     (%a0,%d6.l),%a1
+        btst    #0,%d7
+        beq.s   1f
+        adda.l  %d2,%a0
+1:      btst    #1,%d7
+        beq.s   2f
+        suba.l  %d2,%a1
+2:      move.l  %d5,%d0
+        addq.l  #8,%d0
+        move.l  %d0,%d1
+        bsr.s   xc_fill                 | full
+        btst    #0,%d7
+        beq.s   3f
+        movea.l %d4,%a0
+        lea     (%a0,%d2.l),%a1
+        bsr.s   xc_low
+        movea.l %d4,%a0
+        adda.l  %d2,%a0
+        bsr.s   xc_edge
+3:      btst    #1,%d7
+        beq.s   4f
+        movea.l %d4,%a1
+        adda.l  %d6,%a1
+        movea.l %a1,%a0
+        suba.l  %d2,%a0
+        bsr.s   xc_low
+        movea.l %d4,%a0
+        adda.l  %d6,%a0
+        suba.l  %d2,%a0
+        bsr.s   xc_edge
+4:      rts
+xc_low: move.l  %d5,%d0                 | silent, from a0 to a1
+        move.l  %d5,%d1
+        bra.s   xc_fill
+xc_edge:
+        movea.l %a0,%a1                 | the cut, at a0
+        move.l  %d5,%d0
+        move.l  %d5,%d1
+        addq.l  #8,%d1
+xc_fill:
+        pea     1
+        move.l  %d1,-(%sp)
+        move.l  %a1,-(%sp)
+        move.l  %d0,-(%sp)
+        move.l  %a0,-(%sp)
+        move.l  %d3,-(%sp)
+        jsr     FILL
+        lea     24(%sp),%sp
+        rts
 
         .data
         .balign 4
@@ -533,6 +695,8 @@ xc_last:  .long 0
 xc_count: .long 0
 xc_dir:   .long 0
 xc_star:  .asciz "*"
+xc_min:   .asciz "MIN"
+xc_max:   .asciz "MAX"
 xc_mins:  .asciz "MIN*"
 xc_maxs:  .asciz "MAX*"
         .balign 4

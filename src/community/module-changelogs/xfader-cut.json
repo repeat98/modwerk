@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-31",
+    "changes": [
+      "New: hold SCENE A or B and the volume's box draws where the track cuts: at the A end, the B end or both. It shows as soon as one of the two scenes has MIN* or MAX*.",
+      "On XVOL the picture takes the knob's place, on the track level (XLV) it sits under the value.",
+      "The cut itself, the controls and your saved projects stay the same."
+    ]
+  },
+  {
     "version": "0.2.3-experimental",
     "date": "2026-12-30",
     "changes": [
