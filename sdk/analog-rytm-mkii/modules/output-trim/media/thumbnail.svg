@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title description">
+<title id="title">OUTPUT TRIM</title>
+<desc id="description">One drum splits in two: a trimmed path to its rear output, drawn smaller, and a path to the main mix at its full size. Original conceptual illustration, not an instrument screen or a measured result.</desc>
+<style>.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}.signal-main{stroke:#b5a0ff;stroke-width:2.7}.signal-secondary{stroke:#b5a0ff;opacity:.65;stroke-width:1.7}.signal-ghost{stroke:#b5a0ff;opacity:.2;stroke-width:1.3}.signal-art text{fill:#b5a0ff;opacity:.8;font:10px monospace;letter-spacing:.7px;stroke:none}</style>
+<rect width="320" height="192" fill="#232328"/>
+<g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
+<g>
+<path class="signal-main" d="M28 97H40L45 73L53 121L60 82L67 108L73 94L78 97H96"/>
+<text x="28" y="60">DRUM</text>
+<path class="signal-secondary" d="M96 97C112 97 112 58 128 58H146"/>
+<path class="signal-secondary" d="M96 97C112 97 112 136 128 136H192"/>
+<circle class="signal-main" cx="160" cy="58" r="13"/><path class="signal-main" d="M160 58L151 66"/>
+<path class="signal-secondary" d="M174 58H192"/>
+<path class="signal-main" d="M192 58H204L209 50L217 66L224 53L231 62L237 57L242 58H290"/>
+<path class="signal-ghost" d="M204 58L209 34L217 82L224 43L231 69L237 55"/>
+<path class="signal-main" d="M192 136H204L209 112L217 160L224 121L231 147L237 133L242 136H290"/>
+<text x="290" y="40" text-anchor="end">REAR OUT</text>
+<text x="290" y="118" text-anchor="end">MAIN</text>
+</g>
+</svg>
