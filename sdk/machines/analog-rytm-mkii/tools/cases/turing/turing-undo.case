@@ -1,10 +1,12 @@
-# Turing 0.1.0: on BD's TURING page (LFO pressed twice), a DST is taken from the list, three cells flipped
+# Turing 0.1.0: on BD's TURING page (LFO pressed twice), DST TUN is taken from the list (its third row, after OFF
+# and LEV, so the case does not depend on the DST an earlier run left), three cells flipped
 # with FUNC + trig keys, then YES bakes and NO right after undoes it. Reads BD's step locks (pattern A01's
 # lock block at 0x407e0774, the first 1024 bytes: steps 1 to 11) before, after YES, after NO, after a second
 # YES (the same bake again: DST came back) and after a bake with another loop over it and NO (the first bake
 # back). Ends with the second bake kept in BD's locks, DST OFF, on the LFO page (the LFO view's page back on
 # LFO, so the next case's two LFO presses open TURING again). Needs the unit on pattern A01, transport stopped,
 # BD's DEP not 0.
+# Starts from the TRIG page: the LFO view reopens on the page it last showed, and these cases leave it on LFO.
 name: turing-undo
 state: changes
 start: home
@@ -12,14 +14,17 @@ target: any
 hold TRK
 key BD
 release TRK
+key TRIG
+wait 500
 key LFO
 wait 700
 key LFO
 wait 1500
-enc A +1
+key PUSH_A
+wait 800
+key UP x40
+key DOWN x2
 wait 500
-enc A +1 x4
-wait 700
 key YES
 wait 800
 hold FUNC
@@ -49,10 +54,11 @@ key LFO
 wait 1500
 key LFO
 wait 1500
-enc A +1
+key PUSH_A
+wait 800
+key UP x40
+key DOWN x2
 wait 500
-enc A +1 x4
-wait 700
 key YES
 wait 800
 hold FUNC

@@ -55,6 +55,13 @@ before it disables the hooks; a page that changed meanwhile quarantines.
 dormant hooks, publish), and metadata admission that disables the hooks
 before any removal or replacement unpublishes the sites. See its header.
 
+A controller package carries no `keeps`: `stock_hook_controllers.py` refuses them, with
+`requires`, `tables`, DRAM regions, overrides and caves. The stock words it relies on are
+`stockGuards` notes in the import record, asserted by the author's builder. A controller on a
+stock effect declares no FX slot, so `device:price` reads no in-use figure for it: pick the effect
+during a `device test` trial and read it with the tool's `reading`, `combined` and `writePrice`
+(Sidechain Compressor 0.2.4's TESTING.md).
+
 Run source-only SDK tests normally. Run actual emulator evidence locally with
 the owner's exact original MAIN and built native Octabam archives:
 

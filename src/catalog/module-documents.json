@@ -28989,6 +28989,335 @@
           }
         }
       ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "xfader-cut",
+      "key": "XFADER CUT",
+      "name": "Xfader Cut",
+      "version": "0.3.0-experimental",
+      "category": "scenes",
+      "access": {
+        "location": "Hold SCENE A or B, then LEVEL, or encoder F on the AMP page",
+        "steps": [
+          "Hold SCENE A and turn LEVEL, or encoder F on the AMP page, up to MAX and four clicks more: MAX*.",
+          "Hold SCENE B and turn the same control down to MIN and four clicks more: MIN*.",
+          "Turn one click back for plain MIN or MAX."
+        ],
+        "screenshots": [
+          "media/xvol-min.png",
+          "media/xvol-min-star.png",
+          "media/xvol-max-star.png",
+          "media/xvol-both-ends.png",
+          "media/xlv-min-star.png"
+        ]
+      },
+      "author": {
+        "github": "jonathanwardle1992-beep",
+        "credits": [
+          "jonathanwardle1992-beep: idea, code, tests and documentation."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "Xfader Cut",
+        "family": "Scenes",
+        "summary": "Adds MIN* and MAX* to the scenes' track level (XLV) and amp volume (XVOL): the crossfader cuts a track at its end instead of fading it.",
+        "overview": "On stock, a scene volume set to MAX in one scene and MIN in the other fades the track over the whole crossfader. Turn past MIN or MAX to MIN* or MAX* and there is no fade: the track plays at full level until the fader reaches the end that silences it. XVOL cuts before the track's effects, XLV after them.",
+        "highlights": [
+          "MAX* on A and MIN* on B: silent at the B end, full level everywhere else.",
+          "Hold a scene and the volume's box draws where the track cuts: at A, at B or at both ends.",
+          "PRE or POST: cut the amp volume before the effects, or the track level after them.",
+          "Set per scene and per track, stored in the Part's own scene locks: nothing new in the project."
+        ],
+        "usage": [
+          "Hold SCENE A, turn LEVEL (or encoder F on the AMP page) up to MAX and four clicks more: MAX*.",
+          "Hold SCENE B, turn the same control down to MIN and four clicks more: MIN*. The box now draws the cut, A on the left and B on the right.",
+          "Move the crossfader: the track cuts at the B end and is back as soon as the fader leaves it."
+        ]
+      },
+      "controls": [],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Audio tracks",
+        "conflicts": [],
+        "uiClaims": [
+          "key:SCENEA+LEVEL",
+          "key:SCENEB+LEVEL",
+          "key:SCENEA+F@AMP",
+          "key:SCENEB+F@AMP"
+        ],
+        "limitations": [
+          "USB only: it needs the Modwerk base, so there is no card-image build.",
+          "The inputs AB and CD keep stock's MIN and MAX.",
+          "The picture of the cut shows the scenes as set: a muted scene's cut is still drawn.",
+          "Without the module, MIN* and MAX* fade like MIN and MAX, but MIN* is then very quiet, not silent.",
+          "The CUE output and a recorder set to the track take the sound before XLV, as on stock: only an XVOL star cuts there."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-31",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "1,900 bytes of code and data",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package 8c13de50 (ABI 8): 1,848 bytes of code, 52 of data, no bss. No DSP code, no battery RAM, nothing new in the project file.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "CPU load",
+          "display": "0 at rest, 2.0 points of the frame with stars on all eight tracks",
+          "value": null,
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "Measured on an MKII: 0 points of the frame interrupt with no star in the bank, 2.0 with PRE and POST stars on all eight tracks. In the emulator the dearest frame took 531 instructions (static bound 677, 11 % of a frame at 16 cycles each).",
+          "source": "evidence/cpu-price-stars.json"
+        },
+        "impact": {
+          "conditions": "One module for all eight tracks. The unit's readings are in evidence/cpu-price.json (no star) and evidence/cpu-price-stars.json (a star on every track in scenes A and B).",
+          "cpu": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt read 42.6 % without the module and 44.6 % with PRE and POST stars on all eight tracks, the CPU meter 67.6 % and 68.6 %. With no star in the bank it adds 0.0.",
+            "source": "evidence/cpu-price-stars.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP code: the package carries no DSP words.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "1,900 bytes of code and data, at most 48 bytes of stack in the audio frame and 64 while a box is drawn; nothing new in the project file.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-31",
+          "conditions": "B01, Part 1, stopped; base development twin 9c07f49a of base 0.8.13 (main 1addb0f05), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 22.2 % before, 22.2 % installed and used nowhere; CPU meter 36 % before, 35.7 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "0.3.0 on its owner's MKII (development twin 9c07f49a of base 0.8.13, from RAM), 31 December 2026: the test procedure passed, two two-minute soaks with a star on all eight tracks passed, with 4,701 readings of the levels as set in the second, and the cost with stars is 0.2.3's. The picture was seen on the unit by its owner. In ot_emu: 147 checks of the gestures, the cut, scenes, Parts and saving pass; worst frame 531 instructions (bound 677).",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "6e9695af8acdcf03790db282f1c5472fc8a76c6b",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Play two tracks, the first with a delay on it.",
+                "Select the first track, open the AMP page, hold SCENE B and turn encoder F down to MIN, then four clicks more: MIN*.",
+                "Select the second track, hold SCENE A and set encoder F to MIN* the same way.",
+                "Move the crossfader end to end: the two tracks swap at the ends, both play in between, and the delay rings out after its track is cut.",
+                "Set the same on LEVEL instead, and the delay is cut with the track.",
+                "To go back, turn one click up: MIN fades again as on stock."
+              ]
+            },
+            "screenshots": [
+              "media/xvol-min.png",
+              "media/xvol-min-star.png",
+              "media/xvol-max-star.png",
+              "media/xvol-both-ends.png",
+              "media/xlv-min-star.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.3.0-experimental",
+          "sourceSha256": "9be89a004edf71038bf2b9d11b6a87ace73b581746c0b8374bdc56330805f00f",
+          "imageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 10832,
+              "maxConfiguration": 10832,
+              "maxInstances": 1,
+              "budget": 96505,
+              "unit": "cycles/event",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "Its only values are the locks: none, MIN, MAX, MIN* and MAX* on XLV (10 slots) and XVOL (8 tracks). All 25 pairs were run on every slot in ot_emu, with either, both and neither scene muted: dearest 531 instructions a frame (MAX* on A, MAX on B, fader at the A end). The bound, 677, is the longest path through the assembled code with its loops at their fixed counts, priced at 16 cycles an instruction.",
+                "parameterModulation": "It reads only the scenes' stored locks, which no LFO or parameter lock writes; what moves is the crossfader. All 256 raw positions were run both ways with the dearest pair, and in the flood it moved every 5 ms between both ends and the middle.",
+                "modeSwitching": "It has no modes. It goes in and out of the frame when a star comes or goes: the check for that runs in the UI tick, at most 703 instructions. The flood held STOP and PLAY, Part 2, Part 1 and both scenes muted; on the unit each soak ran 238 pattern changes with stars set.",
+                "maxLoad": "One instance serves all eight tracks, and the loops always run over every slot, so eight tracks with a star on each side is the maximum. Under a flood of 1,000 MIDI messages a second and a 250 BPM clock, with a trig on every step of eight tracks, and the picture drawn twice, the longest frame was 50.8 % of a frame, 50.0 % without the module. On the unit, stars on all eight tracks: longest frame 95.0 %, 93.0 % without.",
+                "inputConditions": "Audio does not reach it: it writes levels, 18 at most, once a frame. MIDI does not either, other than through stock's crossfader and scene values."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 1900,
+                "wordBits": 8,
+                "bytes": 1900,
+                "scope": "shared"
+              },
+              {
+                "name": "Stack in the audio frame while it runs",
+                "space": "cpu-ram",
+                "words": 48,
+                "wordBits": 8,
+                "bytes": 48,
+                "scope": "shared"
+              },
+              {
+                "name": "Stack in the UI task while a box is drawn",
+                "space": "cpu-ram",
+                "words": 64,
+                "wordBits": 8,
+                "bytes": 64,
+                "scope": "shared"
+              },
+              {
+                "name": "Stock code replaced by jumps at nine sites, put back on removal",
+                "space": "cpu-flash",
+                "words": 82,
+                "wordBits": 8,
+                "bytes": 82,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 2094,
+            "maxInstances": 1,
+            "totalBytes": 2094,
+            "conditions": "From the header of the USB package 8c13de50 (ABI 8): 1,848 bytes of code, 52 of data, no bss. The stack is counted in unit.s: in the audio frame 44 saved in xc_join and one return address; for the XLV box 28 saved, 24 of arguments and three return addresses, without what stock's own drawing routines use. The nine guarded sites are listed in manifest.py. No DSP memory and no saved data of its own: a star is a value in the Part's own scene lock.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-31",
+            "tester": "jonathanwardle1992-beep",
+            "sourceRevision": "6e9695af8acdcf03790db282f1c5472fc8a76c6b",
+            "imageSha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2",
+            "summary": "Its owner's MKII, OS 1.40C, development twin 9c07f49a of base 0.8.13 loaded into RAM, package 8c13de50 as timed tests, 31 December 2026. The test procedure passed (314 s; 2,400 soak operations with 258 pattern changes; no crash, stall or skipped track). Two soaks also passed with a star on all eight tracks; in the second, 4,701 readings of the track levels with the fader standing still were all as set. Its owner had seen the picture and the cut on the unit with this package on 30 December. The code of the audio frame is 0.2.3's; by ear on 0.2.3: a PRE and a POST track each cut at their own end only, and two Parts that both cut. On 0.2.2, which stores the same values: a project with stars saved, power cycled and opened without the module on the released base.",
+            "limitations": [
+              "Not run on a released base: it takes no development requests, so everything ran on that base's development twin, from RAM.",
+              "The procedure's own bank held no star, so the module rested through it; the soaks and the price with stars were separate runs.",
+              "Not on the unit: Part Save with stars and scene clear. Part and project save and reload were checked in the emulator.",
+              "The emulator rehearsal inside the procedure was left out; the emulator checks were run on their own.",
+              "Not by ear: the CUE output and a recording played back.",
+              "Not beside other modules on the unit; module:doctor's compatibility check covers the listed ones.",
+              "The cost with stars under parameter locks and LFOs was measured on 0.2.3 only, whose code in the audio frame is the same.",
+              "Not tried on a MKI."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original module by jonathanwardle1992-beep, MIT. No firmware, extracted stock code or built images are included."
+      },
+      "media": [
+        {
+          "path": "media/xvol-min.png",
+          "captureType": "emulator",
+          "caption": "On the AMP page, hold SCENE B and turn encoder F down to MIN. So far this is stock: the crossfader fades.",
+          "alt": "AMP page with SCENE B held: XVOL's box reads MIN, its knob tilted to the left.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE B held, encoder F",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xvol-min-star.png",
+          "captureType": "emulator",
+          "caption": "Four clicks further down is MIN*. The box now draws the cut: full level, then silent at the B end on the right.",
+          "alt": "AMP page with SCENE B held: XVOL's box reads MIN with a star, under a line that is high from the left and drops at the right end.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE B held, encoder F",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xvol-max-star.png",
+          "captureType": "emulator",
+          "caption": "Hold SCENE A and turn up past MAX the same way for MAX*. Both scenes show the same picture.",
+          "alt": "AMP page with SCENE A held: XVOL's box reads MAX with a star, under the same line, dropping at the right end.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE A held, encoder F",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xvol-both-ends.png",
+          "captureType": "emulator",
+          "caption": "MIN* on both sides: silent at both ends of the crossfader, full level in between.",
+          "alt": "AMP page with SCENE A held: XVOL's box reads MIN with a star, under a line that is low at both ends and high in between.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE A held, encoder F",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        },
+        {
+          "path": "media/xlv-min-star.png",
+          "captureType": "emulator",
+          "caption": "Turn LEVEL instead of encoder F to cut after the effects: delay and reverb tails stop with the track.",
+          "alt": "Track 2 with SCENE B held: the XLV box reads MIN across the top, a star under it and the line below, dropping at the right end.",
+          "credit": "Modwerk documentation capture (jonathanwardle1992-beep); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "AMP page, SCENE B held, LEVEL",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.3.0-experimental",
+            "imageSha256": "60c9b0f0ac4a8747fb55aa91b27ed78287264819c47903b5ac667bbce16801a6",
+            "setup": "Headless ot_emu with its DSPs running, MKII panel, transport stopped; development twin of base 0.8.13 (main 1addb0f05) with package 8c13de50 installed over the emulated USB link; the LCD plane at integer scale 6, grey levels 24 and 240, not edited."
+          }
+        }
+      ]
     }
   ]
 }

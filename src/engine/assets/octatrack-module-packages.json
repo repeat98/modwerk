@@ -1648,6 +1648,22 @@
       "module": "768a69b3",
       "bytes": 9020,
       "sha256": "b6e297c64d8f92494da25d05defae1b6c0542bce0383e2ac476f0c9c8c342ec6"
+    },
+    {
+      "id": "xfader-cut",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.3.0-experimental",
+      "path": "octatrack-modules/xfader-cut/0.3.0-experimental.mwrm",
+      "abi": 8,
+      "features": 129,
+      "sites": 9,
+      "copies": 0,
+      "fills": 0,
+      "name": "Xfader Cut",
+      "module": "8b8f16c6",
+      "bytes": 2820,
+      "sha256": "8c13de503057fe6ac6786725b767b8930b72c025825e0a85acb460de42a096a2"
     }
   ],
   "usbAudio": {

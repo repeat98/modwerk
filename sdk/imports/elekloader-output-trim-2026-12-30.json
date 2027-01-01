@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "output-trim-2026-12-30",
+  "about": "Modwerk source-only output-trim package for Analog Rytm MKII OS 1.74, compiled from sdk/analog-rytm-mkii/modules/output-trim.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "output-trim-0.1.0-experimental-os1.74.elemod",
+      "sha256": "a666ccc2b9b70daa4714971b430852ee0df891cfc89478825d7661f94b253e2e",
+      "id": "output-trim",
+      "version": "0.1.0-experimental",
+      "device": "analog-rytm-mk2",
+      "os": "1.74",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "85d0932cc3a97727dfb84a177b46a9ea29f38622",
+        "path": "sdk/imports/packages/output-trim/output-trim-0.1.0-experimental-os1.74.elemod"
+      },
+      "title": "Output Trim",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [
+        "voice-dac",
+        "sidechain"
+      ],
+      "summary": "Turns each rear track output down by itself while the drum keeps its level in the main mix.",
+      "description": "A page, GLOBAL > OUTPUT TRIM, turns each of the eight rear outputs down by 0 to 12 dB. It is made so the drum keeps its level in the main mix, the delay and the reverb.",
+      "category": "System",
+      "author": "hervemoussalli-ui",
+      "needs_core": "0.7",
+      "on_unit": "Linked on the Modwerk base 0.7.1 (send bus), this package gives build XX05 byte for byte, which ran on the author's Analog Rytm MKII, OS 1.74, 31 December 2026: the main mix stays the same with a trim down, as reported and as recorded over USB, and the audio load was read. The page, the rear outputs by ear and the trims after a restart were reported on earlier builds."
+    }
+  ]
+}
