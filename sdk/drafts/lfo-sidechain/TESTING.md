@@ -1,6 +1,17 @@
 # LFO Sidechain testing
 
-Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) on 30 December 2026. **Nothing has run on an Octatrack.** Version 0.1.0-experimental, package 264 bytes of code and data, module `2b06a392`.
+Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) from 30 December 2026, except one run on an Octatrack reported by another developer (next section). **The author has not run it on a unit, and it has not been played on one.** Version 0.1.0-experimental, package 264 bytes of code and data, module `2b06a392`.
+
+## On an Octatrack, reported by @jonathanwardle1992-beep
+
+Their MKII, OS 1.40C, 1 January 2027, this module at `b418e330c` with Trig Mute, Slow LFO and RLEN PLEN, on development base `a77086df` with the power-up fix of #3309 and #3319. Reported in [#3319](https://github.com/repeat98/modwerk/pull/3319#issuecomment-8290674995); not repeated by the author.
+
+| Case | Result |
+|---|---|
+| Install | installed; TR1 to TR8 show on LFO SETUP |
+| TR1 to TR8 saved on T1, spread over A01, B01 and P01, then one restart by RAM boot with A01 open | all kept, read from memory; the base put the module back by itself |
+
+It was not a power cycle, which returns to the flashed base. Nothing was played.
 
 ## The LFO, on the stock OS with this module's code in place (no DSP cores)
 
@@ -101,4 +112,4 @@ One second of PLAY with eight neighbouring values on the eight tracks' LFO 3, co
 
 ## Not tested
 
-An Octatrack of either model, anything judged by ear, a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, CPU cost, and long use.
+On an Octatrack: a trig starting an LFO, a power cycle, CPU cost and an MKI. Anywhere: anything judged by ear, a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, and long use.

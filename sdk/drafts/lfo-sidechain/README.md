@@ -2,7 +2,7 @@
 
 Another track's trigs start an LFO. Put a kick on track 1, set an LFO on a track 2 bass to TR1, and every kick moves the bass's filter, volume or any other LFO destination for one cycle.
 
-**Experimental draft, emulator only.** It has not run on an Octatrack. On today's Modwerk base the new values do not survive a power cycle (see Limits).
+**Experimental draft, tested in the emulator.** Another developer installed it on an MKII and its settings survived a restart ([#3319](https://github.com/repeat98/modwerk/pull/3319#issuecomment-8290674995)), but it has not been played on a unit. On today's Modwerk base the new values do not survive a power cycle (see Limits).
 
 ## Tutorial
 
