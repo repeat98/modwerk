@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CardSetButton } from './UnitPanel'
 import { loadStep, staysOff, type Inventory, type InventoryTarget } from '../config/inventory'
 import { recordSync, rememberSuccessfulSync } from '../config/octatrack-progress'
 import { LINK_BUSY, LinkBusyError } from '../engine/elekloader/octatrack-link'
-import { Dt2DownloadError } from '../engine/elektron/dt2-module-set'
+import { Dt2DownloadError, dt2ModuleId } from '../engine/elektron/dt2-module-set'
+import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
+import type { SetChange } from '../engine/elekloader/octatrack-link'
 import type { UnitLink } from '../engine/unit-link'
 import { OCTATRACK_SYNC, syncReplacements, type SyncMachine } from './sync-machine'
 import { BaseLayoutRequired, BaseUpdateRequired, ModuleSetError, setLayout, SetLimitError } from '../engine/elekloader/module-set'
@@ -16,7 +18,7 @@ import { SetCpuNotice } from './OctatrackCpu'
 import { isModuleAvailable } from '../catalog/availability'
 import { usbLagNote } from '../catalog/usb-only'
 import { limitedCount, overLimitMessage, SET_MODULE_LIMIT } from '../catalog/set-limit'
-import { hasBetaAccess } from '../community/beta-access'
+import { hasBetaAccess, hasBetaUi } from '../community/beta-access'
 import { useCommunity } from '../community/context'
 import { trackModuleDownloads } from '../community/usage'
 import { noteSupportInstall } from '../community/support-prompt'
@@ -44,10 +46,11 @@ function DigitaktArtwork({ id }: { id?: string }) {
  * Runtime package changes are reviewed even when the visible member IDs stay the same. A base upgrade or
  * unavailable package stops preparation here; the installer preserves this set. A failed sync offers `onReport`.
  */
-export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly = false, putBack = false, comesBackOn = [], leftOut = [], inventory, prepareUpdate, onClose, onInstallBase, onEdit, onReport }: {
-  link: UnitLink; set: InventoryTarget; installedOnly?: boolean
+export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly = false, putBack = false, comesBackOn = [], leftOut = [], inventory, prepareUpdate, trialLink, prepareTrial, trialOnly = false, onClose, onInstallBase, onEdit, onReport }: {
+  link: UnitLink; set: InventoryTarget; installedOnly?: boolean; trialOnly?: boolean
   /** The machine it syncs (sync-machine.ts): the Octatrack's unless named. */
   machine?: SyncMachine; inventory?: Inventory; prepareUpdate?: PrepareUpdate; onClose: () => void
+  trialLink?: Dt2Link; prepareTrial?: (id: string, signal: AbortSignal) => Promise<SetChange>
   /** Opened because the base changed and the unit started without these modules (PutBackModules). */
   putBack?: boolean
   /** With `putBack`: the modules that were switched off on the unit before the base changed. They come back on. */
@@ -60,13 +63,19 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const dialog = useRef<HTMLDialogElement>(null), title = useRef<HTMLHeadingElement>(null)
   const name = machine.name, ot = machine.id === 'octatrack', moduleName = machine.moduleName
   const list = (ids: string[], type: 'conjunction' | 'disjunction' = 'conjunction', names: Record<string, string> = {}) => new Intl.ListFormat('en', { type }).format(ids.map(id => moduleName(id) ?? names[id] ?? id))
-  const betaAccess = hasBetaAccess(useCommunity().session)
+  const { session, preview } = useCommunity()
+  const betaAccess = hasBetaAccess(session)
+  const trialAvailable = hasBetaUi(session)
+  const trialAccess = useRef(trialAvailable)
+  useLayoutEffect(() => { trialAccess.current = trialAvailable }, [trialAvailable])
   const state = useOctatrackLink(link), { status, progress = 0 } = state
   // Unplugging after a confirmed save clears the link notice. Keep the advice until the player acknowledges it.
   const [savedStudio, setSavedStudio] = useState<{ ids: string[]; off: string[]; notice: typeof state.notice }>()
   const notice = savedStudio?.notice ?? state.notice
   const [started, setStarted] = useState(false), [preparing, setPreparing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [trialModule, setTrialModule] = useState<string>()
+  const trialIntent = useRef(false)
   const [error, setError] = useState('')
   const [preparationError, setPreparationError] = useState<{ review: string; error: ModuleSetError }>()
   const logged = useRef(false)
@@ -84,6 +93,11 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const latestReview = useRef(reviewKey), mounted = useRef(false)
   useEffect(() => { latestReview.current = reviewKey }, [reviewKey])
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; downloads.current?.abort() } }, [])
+  useEffect(() => () => {
+    if (!trialIntent.current) return
+    if (trialLink?.getState().status === 'sending') trialLink.cancel()
+    void trialLink?.abandonModuleTrial()
+  }, [trialLink])
   const changes = review?.changes, { updates, refreshes, routing } = syncReplacements(review, inventory)
   const replacements = [...review?.updates ?? [], ...refreshes]
   const problem = preparationError?.review === reviewKey ? preparationError.error : machine.needsBase(state.identity) ? new BaseUpdateRequired() : review?.problem
@@ -114,7 +128,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const focusStep = transferring ? 'sync' : step
   useEffect(() => { title.current?.focus() }, [focusStep])
   useEffect(() => {
-    if (step !== 'done' || !started || logged.current) return
+    if (preview || step !== 'done' || !started || logged.current) return
     const failure = error || (notice?.tone === 'error' ? notice.text : '')
     if (!failure && notice?.tone !== 'success') return
     logged.current = true
@@ -132,7 +146,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     setPreparing(false)
   }
   async function load() {
-    if (!prepareUpdate || !review?.needsSync || problem || tooMany || downloads.current) return
+    if (trialOnly || !prepareUpdate || !review?.needsSync || problem || tooMany || downloads.current) return
     const download = ot ? undefined : new AbortController()
     downloads.current = download
     const preparedFor = link.getState()
@@ -175,13 +189,46 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         return
       }
       if (studio.length) setSavedStudio({ ids: studio, off, notice: result.notice })
-      trackModuleDownloads(ot ? installing.current : installedOnDigitaktII(installing.current).modules.map(row => row.id))
-      noteSupportInstall()
+      if (!preview) {
+        trackModuleDownloads(ot ? installing.current : installedOnDigitaktII(installing.current).modules.map(row => row.id))
+        noteSupportInstall()
+      }
       if (ot && result.identity && result.active) rememberSuccessfulSync({ ...set, moduleIds: [...set.moduleIds], base: result.identity.base, active: result.active, at: new Date().toISOString() })
     }
     catch (failure) { console.error(failure); setError(failure instanceof ModuleSetError || failure instanceof LinkBusyError ? failure.message : 'This module set couldn’t be synced.') }
     finally { setSubmitting(false) }
   }
+  async function tryModule(id: string) {
+    if (!trialAccess.current || !trialLink || !prepareTrial || !connected || blocked || downloads.current || trialIntent.current ||
+        (trialOnly && !changes?.add.includes(id))) return
+    const download = new AbortController(), preparedFor = link.getState()
+    downloads.current = download
+    trialIntent.current = true
+    setTrialModule(id); setError(''); setPreparing(true)
+    try {
+      const change = await prepareTrial(id, download.signal)
+      if (!preview && updates.includes(id) && await siteUpdated(download.signal))
+        throw new Dt2DownloadError('Modwerk has changed. Reload this page before updating modules.')
+      if (!mounted.current || download.signal.aborted) return
+      if (!trialAccess.current) throw new Error('Trying a module requires beta access.')
+      if (latestReview.current !== reviewKey || link.getState() !== preparedFor)
+        throw new Error('The set or connection changed. Review again.')
+      setPreparing(false)
+      await trialLink.tryModule(change, () => trialAccess.current && mounted.current)
+      if (link.getState() === preparedFor) setError('Couldn’t start the trial. Check the Digitakt II.')
+    } catch (failure) {
+      if (!download.signal.aborted) setError(failure instanceof Error ? failure.message : 'Couldn’t start the trial.')
+    } finally {
+      if (downloads.current === download) downloads.current = undefined
+      setPreparing(false)
+    }
+  }
+
+  function backFromTrial() {
+    trialIntent.current = false
+    setTrialModule(undefined); setError('')
+  }
+
   // The modules this sync removes: the base refuses the whole sync while a track uses one (refusal 7), the most common
   // failed sync in November 2026, so it is said before, not after. An update no longer needs the track freed: from base
   // 0.8.7 the base parks an effect a track runs, swaps its code and gives it back (dsp.c), and a machine updates in place.
@@ -194,21 +241,43 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const blocked = !!tooMany || !!problem || paused.length > 0
   const warnBefore = !!(studio.length && connected && review?.needsSync && !blocked)
   const acknowledge = step === 'done' && !failed && savedStudio
-  const closable = step === 'review' || (step === 'done' && !acknowledge)
+  const trialBusy = !!trialModule && (preparing || status === 'sending' || status === 'finishing' && !state.dt2Trial)
+  const trialRecovering = state.dt2Recovery === 'unconfirmed' || state.dt2Recovery === 'unsaved'
+  const lastConfirmed = trialRecovering && trialLink?.lastConfirmedSet()
+  const running = state.dt2Recovery === 'unsaved' && trialLink?.kept()
+  const trialName = trialModule && (moduleName(trialModule) ?? trialModule)
+  const close = () => { backFromTrial(); onClose() }
+  const closable = trialModule ? !trialBusy && !state.dt2Trial : step === 'review' || (step === 'done' && !acknowledge)
   /** After a failed sync, back to the review with the same set: the link has reported what changed
    * (octatrack-link.ts failed), and the review reads the unit again. */
   function reviewAgain() { setStarted(false); setError(''); logged.current = false }
 
-  return <dialog ref={dialog} className={'base-install-dialog load-dialog' + (acknowledge ? ' load-acknowledge' : '')} aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) onClose() }}>
-    {closable && <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>}
+  return <dialog ref={dialog} className={'base-install-dialog load-dialog' + (acknowledge ? ' load-acknowledge' : '')} data-machine={machine.id} aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) close() }}>
+    {closable && <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={close}><Icon name="close" size={18} /></button>}
     <header className="base-install-header"><div>
-      <span className="guide-eyebrow">{acknowledge ? 'Synced to ' : 'Sync to '}{name}</span>
+      <span className="guide-eyebrow">{trialOnly ? 'Try on ' : acknowledge ? 'Synced to ' : 'Sync to '}{name}</span>
       <h2 id="load-title" ref={title} tabIndex={-1} aria-describedby={acknowledge ? 'load-cpu-advice' : undefined}>{acknowledge ? 'Some sounds may cut out' : set.name}</h2>
     </div></header>
-    {transferring || (!ot && step === 'done' && !failed && notice?.tone === 'success')
+    {!trialModule && (transferring || (!ot && step === 'done' && !failed && notice?.tone === 'success'))
       ? <ProgressBar value={transferring ? progress : 1} label={transferring ? 'Syncing modules' : 'Sync complete'} busy={transferring} percent />
       : null}
-    {step === 'review' ? <>
+    {trialModule ? <div className="load-transfer">
+      <div className="load-change">
+        <DigitaktArtwork id={trialModule} />
+        <span className="load-change-name"><strong>{trialName}</strong>
+          <small>{state.dt2TrialChecking ? 'Checking trial…' : state.dt2Trial ? 'On trial' : trialBusy ? state.dt2Undo ? 'Restoring…' : 'Starting trial…' : 'Trial'}</small></span>
+      </div>
+      {state.dt2Trial && <p className="link-hint">The Digitakt II may end the trial if your browser pauses this tab.</p>}
+      {trialBusy && <ProgressBar value={state.dt2Undo ? undefined : progress} label={state.dt2Undo ? 'Undo' : 'Starting trial'} busy />}
+      {!trialBusy && (error || notice || trialRecovering) && <p className={error || trialRecovering || notice?.tone === 'error' ? 'file-error' : 'base-install-intro'} role="status">
+        {error || (trialRecovering ? (state.dt2Undo ? 'Undo' : 'Try') + ' result unknown. ' : '')}{!error && notice?.text}
+      </p>}
+      {running && <p className="link-hint">Running now: {list(running.filter(row => row.live).map(dt2ModuleId)) || 'No modules'}</p>}
+      {lastConfirmed && <p className="link-hint">Last confirmed set: {list(lastConfirmed.filter(row => row.live).map(dt2ModuleId)) || 'No modules'}</p>}
+      {trialOnly && lastConfirmed && lastConfirmed.some(row => !row.on && !row.live) &&
+        <p className="link-hint">Switched off in that set: {list(lastConfirmed.filter(row => !row.on && !row.live).map(dt2ModuleId), 'conjunction', names)}</p>}
+    </div> : step === 'review' ? <>
+      {trialOnly && !prepareTrial && connected && <p className="file-error" role="alert">Check the installed set before trying a module.</p>}
       {!connected ? <p className="base-install-intro">Connect your {name} with the Modwerk base first.</p>
         : !changes ? !problem && <p className="base-install-intro">Reading what’s on it…</p>
         : !review?.needsSync && !problem ? <p className="base-install-intro">{installedOnly ? 'Your active modules are up to date.' : 'Your ' + name + ' already has exactly these modules.'}</p>
@@ -256,6 +325,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
                 {label !== 'Removes' && label !== 'Base' && usbLagNote(id) && <small>{usbLagNote(id)}</small>}
               </span>
               <StateChip state={state}>{label}</StateChip>
+              {trialAvailable && trialLink && prepareTrial && (label === 'Adds' || !trialOnly && label === 'Updates') && !blocked &&
+                <button type="button" className="button button-quiet load-try" aria-label={'Try ' + (module ?? id)} onClick={() => void tryModule(id)}>Try</button>}
             </li>
           }))}</ul>
           {!!stays.length && <details className="load-unchanged"><summary>Already on your {name} · {stays.length}</summary><ul>{stays.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul></details>}
@@ -284,13 +355,18 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         : 'Saving on your ' + name + '…'}</p>
     </>}
     <footer className="base-install-footer">
-      {transferring ? <p className="link-hint">Keep your Digitakt II connected.</p>
-        : machine.syncNote && step === 'review' && connected && review?.needsSync && !blocked
-        ? <p className="link-hint">{machine.syncNote}</p> : null}
-      <div className="base-install-actions">
+      {!trialModule && (transferring ? <p className="link-hint">Keep your Digitakt II connected.</p>
+        : !trialOnly && machine.syncNote && step === 'review' && connected && review?.needsSync && !blocked
+        ? <p className="link-hint">{machine.syncNote}</p> : null)}
+      <div className={state.dt2Trial ? "base-install-actions load-trial-actions" : "base-install-actions"}>
+        {trialModule ? state.dt2Trial ? <>
+          <button type="button" className="button button-quiet" disabled={state.dt2TrialChecking} onClick={() => void trialLink?.undoModuleTrial()}>Undo</button>
+        </> : trialBusy ? (!state.dt2Undo && <button type="button" className="button button-quiet" onClick={cancel}>Cancel</button>)
+          : trialRecovering ? <button type="button" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>
+          : <button type="button" className="button button-primary" onClick={backFromTrial}>{trialOnly ? 'Back to review' : 'Back to sync'}</button> : <>
         {ot && state.reconnecting && state.offerPairing && <button type="button" className="button button-primary" onClick={() => void link.connect()}>Select Octatrack</button>}
         {step === 'review' && <><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button>
-          {needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
+          {trialOnly ? null : needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
             : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : warnBefore && studio.includes(USB_AUDIO_MODULE) && studio.length > 1 ? 'Sync anyway' : 'Sync to ' + name}</button>}</>}
         {(transferring || (status === 'sending' && progress < 1)) &&
           <button type="button" className="button button-quiet" disabled={transferring && !preparing && status !== 'sending'} onClick={cancel}>Cancel</button>}
@@ -298,6 +374,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         {step === 'done' && state.dt2Recovery === 'unconfirmed' && <button type="button" className="button button-quiet" onClick={() => void link.retry()}>Reconnect</button>}
         {failed && connected && state.dt2Recovery !== 'unsaved' && <button type="button" className="button button-quiet" onClick={reviewAgain}>Try again</button>}
         {step === 'done' && <button type="button" className="button button-primary" onClick={onClose}>{acknowledge ? 'I understand' : 'Done'}</button>}
+        </>}
       </div>
     </footer>
   </dialog>

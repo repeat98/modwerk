@@ -125,6 +125,12 @@ const fetchPackage = async (row: Dt2Package, signal?: AbortSignal) => {
   throw new Dt2DownloadError(row.name + ' arrived damaged. Nothing was sent. Reload Modwerk and try again.')
 }
 
+export async function prepareDt2Trial(id: string, signal?: AbortSignal): Promise<SetChange> {
+  const row = DT2_PACKAGES.find(item => item.id === id)
+  if (!row) throw new Dt2DownloadError('This module is unavailable. Nothing was sent.')
+  return { module: id, data: await fetchPackage(row, signal) }
+}
+
 /** The packages a sync sends, removals first: the unit saves each change separately (dt2-unit-link.ts). */
 export async function prepareDt2Set(target: InventoryTarget, current: Inventory, load = fetchPackage, signal?: AbortSignal): Promise<{ name: string; changes: SetChange[] }> {
   const { changes, updates, problem } = dt2Review(target, current)

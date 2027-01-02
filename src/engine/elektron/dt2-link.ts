@@ -131,8 +131,8 @@ export async function dt2SyncDisplay(call: McCall, position: number, total: numb
   if (!await call(0x36, [position, total])) throw new Error('The Digitakt II stopped answering.')
 }
 
-/** The live and stored modules with their kept packages' hashes, three a reply; null without a reply. */
-export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
+/** The live and stored modules with their kept packages' hashes, three a reply; null without a matching reply. */
+export async function dt2Set(call: McCall, generation?: number): Promise<Dt2SetModule[] | null> {
   const out: Dt2SetModule[] = []
   let snapshot: { total: number; state: number } | undefined
   for (let first = 0; ; ) {
@@ -143,6 +143,8 @@ export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
     // Each SET page includes the +Drive generation, saved count and restore result.
     // A replacement can change the generation without changing the number of modules.
     const total = view.getUint32(0), state = view.getUint32(4)
+    // A delayed first page can still have the expected sequence and row count after reconnecting.
+    if (!snapshot && generation !== undefined && (state >>> 16) !== generation) return null
     if (snapshot && (snapshot.total !== total || snapshot.state !== state))
       throw new Error('The Digitakt II module list changed while reading it. Check the list again.')
     snapshot ??= { total, state }
