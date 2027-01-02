@@ -33,6 +33,7 @@ One row per path that writes the card. A new writer adds its row; "not known" st
 | Kits: `kits.work`, `kits.strd` | not known | not known | not known; a damaged `kits.work` is never overwritten |
 | Songbook: `arrNN.work` | stock's arrangement file, written by stock's own code | as stock | not known |
 | MIDI Scenes: `scenes.work`, `scenes.strd` | not known | 24 locked Parts load; more are saved to the card but not loaded | not known; a damaged `scenes.work` is never overwritten |
+| Multi (draft): `multi.work`, `multi.strd` | a count in the header, then 640 bytes per borrowed track | yes: 64 records, 40,976 bytes | not on a unit; a damaged `multi.work` is never overwritten |
 | Recording (stock recorders; STEM REC takes) | STEM REC sets each file's length only at the end | not known | STEM REC: a cut before DONE leaves 0-byte files (README) |
 | USB DISK MODE | the host computer's file system | not known | not known |
 

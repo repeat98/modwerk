@@ -1,0 +1,101 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {
+   "event": "ev_chromatic_pitch",
+   "fn": "ms_pitch_take",
+   "order": 20
+  },
+  {
+   "event": "ev_chromatic_trig",
+   "fn": "ms_trig_take",
+   "order": 20
+  },
+  {
+   "event": "ev_chromatic_index",
+   "fn": "ms_index_take",
+   "order": 20
+  },
+  {
+   "event": "ev_octave_key",
+   "fn": "ms_octkey_take",
+   "order": 20
+  },
+  {
+   "event": "ev_octave_number",
+   "fn": "ms_octnum_take",
+   "order": 20
+  },
+  {
+   "event": "ev_play_increment",
+   "fn": "multi_vibrato",
+   "order": 30
+  },
+  {
+   "event": "ev_chromatic_release",
+   "fn": "ms_release_take",
+   "order": 20
+  },
+  {
+   "event": "ev_chromatic_held",
+   "fn": "ms_held_take",
+   "order": 20
+  },
+  {
+   "event": "ev_chromatic_locked",
+   "fn": "ms_locked_take",
+   "order": 20
+  },
+  {
+   "event": "ev_banks_load",
+   "fn": "keep_ev_banks_load",
+   "order": 55
+  },
+  {
+   "event": "ev_banks_loaded",
+   "fn": "keep_ev_banks_loaded",
+   "order": 55
+  },
+  {
+   "event": "ev_project_new",
+   "fn": "keep_ev_project_new",
+   "order": 55
+  },
+  {
+   "event": "ev_bank_written",
+   "fn": "keep_ev_bank_written",
+   "order": 55
+  },
+  {
+   "event": "ev_project_store",
+   "fn": "keep_ev_project_store",
+   "order": 55
+  },
+  {
+   "event": "ev_project_stored",
+   "fn": "keep_ev_project_stored",
+   "order": 55
+  },
+  {
+   "event": "ev_project_reloaded",
+   "fn": "keep_ev_project_reloaded",
+   "order": 55
+  },
+  {
+   "event": "ev_modules_ready",
+   "fn": "keep_ev_modules_ready",
+   "order": 55
+  },
+  {
+   "event": "module_key",
+   "fn": "keep_key"
+  }
+ ],
+ "contribute": [
+  {
+   "to": "ot_machines",
+   "order": 73,
+   "data": "multi_machine"
+  }
+ ]
+}
