@@ -199,6 +199,7 @@ export interface LinkState {
   /** Readback after an interrupted Digitakt II transfer. */
   readonly dt2Trial?: string
   readonly dt2TrialChecking?: boolean
+  readonly dt2Undo?: true
   readonly dt2Recovery?: 'unconfirmed' | 'restored' | 'unsaved' | 'checked'
   /** The device picker closed with nothing chosen: a cancel, or the Octatrack was not in its list. */
   readonly noDevice?: boolean

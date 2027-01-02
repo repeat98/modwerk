@@ -31,12 +31,18 @@ export function simulatedDt2Trial(drop?: 'before' | 'after', savedGeneration = 1
   const uploads: number[] = [], kept = new Map<number, string>(), off = new Set<number>()
   const version = DT2_BASE_VERSION.split('.').reduce((n, digit) => n * 256 + Number(digit), 0)
   let module = 0, ticks = 100, generation = savedGeneration, missIdent = false
+  let readDrop: { command: number; remaining: number } | undefined
 
   function attach(firstIdentMissing = false, firstSetStale = false) {
     missIdent = firstIdentMissing
     const input: MidiIn = { id: 'in', name, onmidimessage: null }
     const output: MidiOut = { id: 'out', name, async send(data) {
       const cmd = data[7]
+      if (readDrop?.command === cmd && (cmd !== 0x35 || get32(Uint8Array.from(data), 8) === 0) && --readDrop.remaining === 0) {
+        readDrop = undefined
+        detach()
+        return
+      }
       const active = new Map([...kept].filter(([id]) => !off.has(id))), trial = ['pending', 'trial'].includes(unit.state.phase)
       if (trial && module) active.set(module, unit.state.digest)
       const stored = (generation << 16) | (kept.size << 8) | (kept.size ? 6 : 1)
@@ -102,7 +108,9 @@ export function simulatedDt2Trial(drop?: 'before' | 'after', savedGeneration = 1
   function expire() { unit.state.phase = 'normal' }
   attach()
   const link = new Dt2Link(async () => access, async () => false, () => {})
-  return { link, uploads, attach, detach, expire, saved: kept, seedSaved(id: string, digest: string, enabled = true) {
+  return { link, uploads, attach, detach, expire, saved: kept, dropOnRead(command: 1 | 0x35, occurrence = 1) {
+    readDrop = { command, remaining: occurrence }
+  }, seedSaved(id: string, digest: string, enabled = true) {
     const code = parseInt(id, 16)
     kept.set(code, digest)
     if (enabled) off.delete(code)

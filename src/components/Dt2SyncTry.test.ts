@@ -238,6 +238,83 @@ function trialDialog() {
 }
 const member = { ...dt2TrialTester, user: { ...dt2TrialTester.user!, betaTester: false } }
 
+it.each([
+  { phase: 'before rollback is sent', command: 1, occurrence: 1, rolledBack: false },
+  { phase: 'while verifying rollback', command: 0x35, occurrence: 1, rolledBack: true },
+  { phase: 'while reading after verified rollback', command: 0x35, occurrence: 2, rolledBack: true },
+] as const)('keeps Undo visible through disconnect and auto-reconnect $phase', async ({ command, occurrence, rolledBack }) => {
+  vi.useFakeTimers()
+  const ui = trialDialog()
+  ui.seed(trialPackage('track-names'))
+  ui.seedSaved('0123abcd', '5'.repeat(64))
+  try {
+    await ui.link.connect()
+    await ui.render()
+    const original = [...ui.saved], confirmed = ui.link.kept()
+    await act(async () => ui.button('Try Chord Arp')!.click())
+    expect(ui.container.textContent).toContain('On trial')
+    ui.dropOnRead(command, occurrence)
+    await act(async () => {
+      ui.button('Undo')!.click()
+      await vi.advanceTimersByTimeAsync(14_000)
+    })
+    const sent = [...ui.uploads]
+    expect(sent.filter(command => command === UploadCommand.rollback)).toHaveLength(rolledBack ? 1 : 0)
+    expect(ui.container.textContent).toContain('Undo result unknown.')
+    expect(ui.container.textContent).toContain('Last confirmed set: Track Names and 0123abcd')
+    expect(ui.container.textContent).not.toContain('modules were saved')
+    expect(ui.button('Reconnect')).toBeDefined()
+    expect(ui.button('Back to sync')).toBeUndefined()
+
+    const missFirstReply = occurrence === 2
+    await act(async () => { ui.attach(missFirstReply); await vi.advanceTimersByTimeAsync(10) })
+    if (missFirstReply) {
+      expect(ui.container.textContent).toContain('Undo result unknown.')
+      expect(ui.container.textContent).not.toContain('Previous set restored.')
+      await act(async () => vi.advanceTimersByTimeAsync(4500))
+    }
+    if (!rolledBack) {
+      expect(ui.container.textContent).toContain('Undo result unknown.')
+      expect(ui.container.textContent).toContain('The trial set is still running.')
+      expect(ui.container.textContent).toMatch(/Running now: .*Chord Arp/)
+      expect(ui.container.textContent).toContain('Last confirmed set: Track Names and 0123abcd')
+      expect(ui.container.textContent).not.toContain('Previous set restored.')
+      ui.expire()
+      await act(async () => vi.advanceTimersByTimeAsync(4500))
+    }
+    expect(ui.container.textContent).toContain('Previous set restored.')
+    expect(ui.container.textContent).not.toContain('result unknown')
+    expect(ui.link.kept()).toEqual(confirmed)
+    expect([...ui.saved]).toEqual(original)
+    expect(ui.uploads).toEqual(sent)
+    expect(sent).not.toContain(UploadCommand.accept)
+  } finally { await ui.close() }
+})
+
+it('does not report Undo restored when the fresh inventory differs after reconnect', async () => {
+  vi.useFakeTimers()
+  const ui = trialDialog()
+  ui.seed(trialPackage('track-names'))
+  try {
+    await ui.link.connect()
+    await ui.render()
+    await act(async () => ui.button('Try Chord Arp')!.click())
+    ui.dropOnRead(0x35, 2)
+    await act(async () => {
+      ui.button('Undo')!.click()
+      await vi.advanceTimersByTimeAsync(2500)
+    })
+    expect(ui.container.textContent).toContain('Undo result unknown.')
+    const sent = [...ui.uploads]
+    ui.seedSaved('0123abcd', '5'.repeat(64))
+    await act(async () => { ui.attach(); await vi.advanceTimersByTimeAsync(10) })
+    expect(ui.container.textContent).toContain('Current modules read. Check the set on your Digitakt II.')
+    expect(ui.container.textContent).not.toContain('Previous set restored.')
+    expect(ui.link.kept()?.map(row => row.id)).toContain('0123abcd')
+    expect(ui.uploads).toEqual(sent)
+  } finally { await ui.close() }
+})
+
 it('gates starting a trial by the verified beta session while leaving ordinary Sync available', async () => {
   const ui = trialDialog()
   try {

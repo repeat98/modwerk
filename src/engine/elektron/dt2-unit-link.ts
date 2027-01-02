@@ -32,7 +32,7 @@ const UNCONFIRMED = 'The live modules differ from the saved list. Finish the syn
 
 const RECONNECT = { tone: 'error', text: 'Reconnect to check which modules are running.' } as const
 const MISSED_READ = { tone: 'error', text: 'Reconnect reply unconfirmed. Try again to check which modules are running.' } as const
-type Dt2Change = { before: Dt2SetModule[]; after: Dt2SetModule[]; base: Dt2Identity; trial: boolean; ended?: boolean }
+type Dt2Change = { before: Dt2SetModule[]; after: Dt2SetModule[]; base: Dt2Identity; trial: boolean; ended?: boolean; undo?: true }
 
 // Keep the MIDI line through the save and the final inventory read. Ordinary reads
 // take a short turn so two visible tabs cannot overwrite each other's pending request.
@@ -446,22 +446,25 @@ export class Dt2Link {
   /** Identity and load every poll, between syncs only.
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
-  private async read(result?: { notice: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; restoredGeneration?: number; recovery?: Dt2Change }) {
+  private async read(result?: { notice?: NonNullable<LinkState['notice']>; skipDisplay?: boolean; expected?: readonly Dt2SetModule[]; recovery?: Dt2Change }) {
     // A missed reply can leave both MIDI ports connected. Verify even the first read.
     if (result?.recovery) this.interrupted = result.recovery
+    const recovery = this.interrupted, dt2Undo = recovery?.undo
+    const unconfirmedRead = (notice: LinkState['notice']) => ({ dt2Recovery: 'unconfirmed' as const, dt2Undo, notice })
     // Only the sync itself may refresh the inventory before returning to ready.
     // Publish the result and that inventory together, never a success over an old set.
     const syncing = () => ['sending', 'finishing'].includes(this.state.status)
     if (!this.access || this.held || (!result && syncing())) {
       if (result) {
         this.endSync()
-        this.set({ status: 'busy', notice: { tone: 'error', text: 'Reconnect to check the modules on your Digitakt II.' } })
+        this.set({ status: 'busy', ...(recovery ? unconfirmedRead(RECONNECT)
+          : { notice: { tone: 'error', text: 'Reconnect to check the modules on your Digitakt II.' } }) })
       }
       if (this.users > 0) this.poll()
       return
     }
     if (result) this.setRead = undefined
-    const version = this.portVersion, recovery = this.interrupted
+    const version = this.portVersion
     try {
       if (result) this.reviewedAccess()
       const pair = findUnit(this.access, DT2_PORT)
@@ -472,7 +475,7 @@ export class Dt2Link {
         this.clearLoadHistory()
         this.reviewed = undefined
         if (this.state.status !== 'idle') this.set({ status: 'idle', noDevice: true,
-          ...(recovery && { dt2Recovery: 'unconfirmed', notice: RECONNECT }) })
+          ...(recovery && unconfirmedRead(RECONNECT)) })
         return
       }
       const previous = this.last?.identity.set
@@ -488,8 +491,7 @@ export class Dt2Link {
             this.setRead?.key === key && now - this.setRead.at < SET_MS)
           return { identity, set: last.set, modules: last.modules, load, notice: undefined }
         const supportsSet = atLeast(versionOf(identity), FIRST_SYNCING)
-        const verifyRestore = result?.restoredGeneration !== undefined
-        const set = supportsSet ? await dt2Set(call, recovery || verifyRestore ? identity.stored?.generation : undefined) : null
+        const set = supportsSet ? await dt2Set(call, recovery ? identity.stored?.generation : undefined) : null
         if (recovery && !set) return null
         if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
         const modules = await optional(() => dt2Modules(call, set))
@@ -503,10 +505,8 @@ export class Dt2Link {
         if (notice?.tone === 'success' && (!set || dt2RestoreState(identity) || unconfirmed(identity, set) ||
             (result?.expected && (previous?.crc !== identity.set?.crc || previous?.bytes !== identity.set?.bytes ||
               !dt2Matches(set, result.expected))) ||
-            (verifyRestore ? identity.stored?.generation !== result?.restoredGeneration : identity.stored?.result !== 'saved')))
-          notice = { tone: 'error', text: verifyRestore
-            ? 'Couldn’t confirm Undo. Check the installed set on your Digitakt II.'
-            : 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
+            identity.stored?.result !== 'saved'))
+          notice = { tone: 'error', text: 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
         if (result && !result.skipDisplay && this.displayOpen && identity.syncDisplay && this.state.syncItem) {
           const saved = notice?.tone === 'success'
           // A lost display acknowledgement cannot reverse or invalidate a confirmed save.
@@ -526,7 +526,7 @@ export class Dt2Link {
         if (this.last || this.interrupted) {
           this.observe('missing')
           this.setRead = undefined
-          this.set(this.interrupted ? { status: 'busy', dt2Recovery: 'unconfirmed', notice: MISSED_READ }
+          this.set(recovery ? { status: 'busy', ...unconfirmedRead(MISSED_READ) }
             : { status: 'busy', notice: { tone: 'error', text: 'Lost contact with your Digitakt II. Reconnect to check which modules were saved.' } })
           return
         }
@@ -564,12 +564,15 @@ export class Dt2Link {
         if (sameBase && (!recovery.trial || sameGeneration) && !transient && dt2Matches(read.set, recovery.before)) {
           dt2Recovery = 'restored'
           notice = recovery.ended ? { tone: 'success', text: 'The trial ended. Previous set restored.' }
+            : recovery.trial ? { tone: 'success', text: 'Previous set restored.' }
             : result?.notice ?? { tone: 'error', text: 'Previous set restored.' }
         } else if (sameBase && sameGeneration &&
             (dt2Matches(read.set, recovery.after) || (transient && live.length === proposed.length &&
               live.every(module => proposed.some(candidate => candidate.id === module.id))))) {
           dt2Recovery = 'unsaved'
-          notice = { tone: 'error', text: 'The running modules haven’t been saved. Stop playback and check again in ten seconds.' }
+          notice = { tone: 'error', text: recovery.trial
+            ? 'The trial set is still running. Stop playback and check again in ten seconds.'
+            : 'The running modules haven’t been saved. Stop playback and check again in ten seconds.' }
         } else {
           dt2Recovery = 'checked'
           notice = result?.notice ?? { tone: 'error', text: 'Current modules read. Check the set on your Digitakt II.' }
@@ -585,14 +588,15 @@ export class Dt2Link {
       const dt2Restore = restore ?? (unsettled ? 'incomplete' as const : undefined)
       const identity = { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore, base: dt2BaseName(read.identity), model: 'Digitakt II',
         dt2RestoreMessage: restore === 'incomplete' ? dt2RestoreMessage(read.identity) : unsettled ? UNCONFIRMED : undefined }
-      const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice, dt2Recovery }
+      const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice, dt2Recovery,
+        dt2Undo: dt2Recovery === 'unsaved' ? dt2Undo : undefined }
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && (version !== this.portVersion || (recovery && recovery !== this.interrupted))) return
       if (!result && !syncing() && !(error instanceof OtherTab) && !hidden() && !this.held) this.observe('missing')
       this.setRead = undefined
       if (result || !syncing())
-        this.set(this.interrupted ? { status: 'busy', dt2Recovery: 'unconfirmed', notice: result ? RECONNECT : MISSED_READ }
+        this.set(recovery ? { status: 'busy', ...unconfirmedRead(result ? RECONNECT : MISSED_READ) }
           : { status: 'busy', notice: { tone: 'error', text: explain(error) } })
     } finally {
       if (result) this.endSync()
@@ -792,26 +796,27 @@ export class Dt2Link {
   }
 
   async undoModuleTrial() {
-    if (!this.state.dt2Trial || this.state.dt2TrialChecking || hidden()) return
+    if (!this.state.dt2Trial || this.state.dt2TrialChecking || hidden() || !this.pending) return
     if (!this.trialLeaseOpen()) return this.checkModuleTrial(true)
     clearTimeout(this.trialTimer)
-    const recovery = this.pending
+    const recovery: Dt2Change = { ...this.pending, undo: true }
     const sound = !!this.last?.identity.fx, machines = dt2CanSyncMachines(this.state.identity?.dt2Build)
-    const active = this.state
-    this.set({ status: 'finishing', identity: active.identity })
+    const active = this.state, version = this.portVersion
+    this.set({ status: 'finishing', identity: active.identity, dt2Undo: true })
     try {
       await this.completeChange(false, sound, machines, true)
-      const expected = await this.verifyChange(false)
-      await this.read({ expected, restoredGeneration: recovery?.base.stored?.generation, notice: { tone: 'success', text: 'Previous set restored.' } })
+      await this.verifyChange(false)
     } catch (error) {
-      if (error instanceof UploadDeviceError && error.status.command === 'enter' && error.status.result === 'unsafe' && error.status.phase === 'trial') {
+      if (version === this.portVersion && error instanceof UploadDeviceError && error.status.command === 'enter' &&
+          error.status.result === 'unsafe' && error.status.phase === 'trial') {
         this.set({ ...active, notice: { tone: 'error', text: 'Stop playback, then try again.' } })
         this.keepModuleTrialAlive()
         return
       }
       this.pending = this.candidate = undefined
-      await this.failed(new Error('Undo result unknown.'), 0, recovery)
     }
+    // Keep the Undo snapshot until the dialog's own inventory read confirms it.
+    await this.read({ recovery, skipDisplay: true })
   }
 
   private async failed(error: unknown, saved: number, recovery?: Dt2Change) {
