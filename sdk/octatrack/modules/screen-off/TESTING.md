@@ -38,6 +38,28 @@ Processor cost on the same MKII, RAM-booted `a77086df`, no other module, pattern
 
 Kept in the emulator, on the released base 0.8.13 with a copy of the same 37 modules, over the kept 0.1.0: 37 in the set, 37 live. Switched off with the screen black and started again with only the battery RAM and the card: all 37 modules, this version among them, the page on the panel, and the chord black and back.
 
+### Test procedure: screen-off 0.2.0-experimental, 2 January 2027
+
+`npm run test:procedure -- screen-off --package public/octatrack-modules/screen-off/0.2.0-experimental.mwrm --no-unit`, package `4671a42f…`, with the emulator on development base `a77086df5369dcbc`:
+
+- Steps 1 to 4 (software checks, beside every other module, the build, the cost model) pass.
+- Step 5, the scripted pass in the emulator, does not: Part 2 does not become active and a DSP stall is logged. 0.1.0 and Slow LFO 0.1.0, both published, fail the same way there, in three runs without and two with the DSP cores. 11 of 11 Part switches ran their effects, and the inventory was the same afterwards.
+- Steps 6 to 10 did not run on the unit, so there is no soak and no scripted pass on hardware. What ran on the unit is above.
+
+| Edge case | How run | Result |
+|---|---|---|
+| the chord on a page, and with the project menu open | emulator, five pages | black, and the whole page back |
+| a repeat of the held NO; UP let go first; NO before UP | host gate | one chord, one toggle |
+| a page that changes while black, also while playing | emulator and unit | the picture over USB follows, the glass stays black |
+| stock's saver dims or goes off: before, during and after the chord | host gate and emulator; 330 s on the unit | held while black, starts over after |
+| a Part change between two rows of chords while playing | emulator | 20 chords, 20 toggles |
+| beside 36 other modules | emulator and unit | all listed, black and back |
+| tried over 0.1.0, which was on or black, and undone | emulator | the page on the panel, the new chord works; afterwards 0.1.0 as it was |
+| kept, switched off while black, on again | emulator | the page on the panel, all 37 modules |
+| undone while black, stopped | emulator and unit | the whole page after one key |
+| removed while black, playing | emulator | parts stayed black in 9 of 15, until they changed |
+| the base's update page while black | emulator | shown, then black again |
+
 ### Dearest event
 
 ot_emu, development base `a77086df5369dcbc`, executed instructions from a handler's entry to its `rts`, interrupts included. Six chords on and off with five pages between them, the base's update page, and 40 STOPs as the base presses them.

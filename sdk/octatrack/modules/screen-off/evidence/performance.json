@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "screen-off",
   "version": "0.2.0-experimental",
-  "sourceSha256": "",
+  "sourceSha256": "50b4bbe13bb673a91a6b755b96f276e67305acee25f24ac843e4957fcd642572",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {

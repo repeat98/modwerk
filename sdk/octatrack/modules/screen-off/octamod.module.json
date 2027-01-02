@@ -112,31 +112,31 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate on screen_off.c. The author reports that on a MKII the chord blanks the screen and brings it back, and that a power cycle brought the screen back on with the module still installed. An MKI was not tried.",
+    "summary": "0.2.0 on the author's MKII, 1 and 2 January 2027: the author reports the display completely black, also while playing, and the whole page back, alone and beside 36 other modules; each picture over USB showed the page. No measurable processor cost. 48 host checks and the emulator runs pass. An MKI was not tried.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "7105ec60ecfdda0a00f31ce7f76f2091580644cf",
+    "evidenceRevision": "c8f59324132b2c11a044193c4fa185adb56eee81",
     "gates": [
       "modules/screen-off/verify.py"
     ],
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "a02e6e703841b5db83e81a3c7110c025263101998a4cb94b9e5dec4b4d206c34",
-      "imageSha256": "14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c",
+      "moduleVersion": "0.2.0-experimental",
+      "sourceSha256": "0417f3884c16a486da2a63576dbc4d9755a5e714cec63cc771e88b3addb1e0ef",
+      "imageSha256": "4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 25033,
-          "maxConfiguration": 25033,
+          "worstCase": 150122,
+          "maxConfiguration": 150122,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "There is no parameter. The blank is off or on, and the dearest draw is the clear of the 1024-byte frame.",
-            "parameterModulation": "No LFO, p-lock, MIDI CC or scene reaches this module. The chord is the only control, and it was the event that was counted.",
-            "modeSwitching": "One UP+NO turned the blank on. A later run sent STOP and PART+RIGHT, which changed the Part byte from 0 to 1, then PLAY, between two groups of the same chord.",
-            "maxLoad": "One instance. It takes no track, no FX slot and no DSP core. The count is one draw, not a sum across tracks.",
-            "inputConditions": "With the blank off the draw returned in 10 instructions. With it on, 26 clears took 6157 and the dearest, the same clear with an interrupt inside it, took 25033. That count is executed instructions, not chip wall-clock cycles, and it does not bound the stock redraw call."
+            "parameterExtremes": "There is no parameter. Every state was counted: screen on, turning black, black, turning on, the base's update page over black, and its STOP, which sends the page at once.",
+            "parameterModulation": "No LFO, p-lock, MIDI CC or scene reaches this module. The chord is the only control, and the tick after it was the dearest event.",
+            "modeSwitching": "Six chords on and off with five pages between them, and 20 more while playing, with STOP, a Part change and PLAY between the two groups of ten.",
+            "maxLoad": "One instance. It takes no track, no FX slot and no DSP core. The count is one UI tick, not a sum across tracks.",
+            "inputConditions": "The dearest tick is stock's own clear of its two buffers and the panel, 150,122 instructions with an interrupt inside. A frame that looks like the base's messages is compared row by row: 30,140 at most, interrupts included. Executed instructions, not chip wall-clock cycles."
           },
           "report": "TESTING.md"
         }
@@ -144,19 +144,11 @@
       "memory": {
         "regions": [
           {
-            "name": "ColdFire code",
+            "name": "ColdFire code of screen_off.c",
             "space": "cpu-ram",
-            "words": 250,
+            "words": 1310,
             "wordBits": 8,
-            "bytes": 250,
-            "scope": "shared"
-          },
-          {
-            "name": "Alignment before so_at",
-            "space": "cpu-ram",
-            "words": 2,
-            "wordBits": 8,
-            "bytes": 2,
+            "bytes": 1310,
             "scope": "shared"
           },
           {
@@ -170,41 +162,66 @@
           {
             "name": "struct so",
             "space": "cpu-ram",
-            "words": 12,
+            "words": 16,
             "wordBits": 8,
-            "bytes": 12,
+            "bytes": 16,
             "scope": "shared"
           },
           {
-            "name": "Redraw argument on the UI stack",
-            "space": "sdram",
-            "words": 4,
+            "name": "Alignment before the gate",
+            "space": "cpu-ram",
+            "words": 2,
             "wordBits": 8,
-            "bytes": 4,
+            "bytes": 2,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire code of gate.s",
+            "space": "cpu-ram",
+            "words": 34,
+            "wordBits": 8,
+            "bytes": 34,
+            "scope": "shared"
+          },
+          {
+            "name": "Padding after the gate",
+            "space": "cpu-ram",
+            "words": 2,
+            "wordBits": 8,
+            "bytes": 2,
+            "scope": "shared"
+          },
+          {
+            "name": "Stack of its own on the UI stack",
+            "space": "sdram",
+            "words": 64,
+            "wordBits": 8,
+            "bytes": 64,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 272,
+        "sharedBytes": 1432,
         "maxInstances": 1,
-        "totalBytes": 272,
-        "conditions": "ABI 8 package 14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c, image 256 bytes and bss 12, one instance. The 4-byte figure is the only push in the image. Stock's stack under the redraw call, the composed frame and the held-key row are not this module's. No heap, no table, no DSP memory. Hardware canaries were not measured.",
+        "totalBytes": 1432,
+        "conditions": "ABI 8 package 4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0, image 1,368 bytes, no bss, one instance. Stack: the deepest of its own pushes, in the key handler around stock's panel routines. Stock's own stack below those calls, its two display buffers and the held-key row are not this module's. No heap, no table, no DSP memory. Hardware canaries were not measured.",
         "report": "TESTING.md"
       },
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-11-18",
+        "testedOn": "2027-01-02",
         "tester": "jonathanwardle1992-beep",
-        "sourceRevision": "7105ec60ecfdda0a00f31ce7f76f2091580644cf",
-        "imageSha256": "14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c",
-        "summary": "On a MKII, OS 1.40C, the author reports that hold UP, tap NO blanks the screen and the same chord brings it back, including in a list, the sample editor, the arranger and the status page. On 18 November 2026 the same package was kept, the author powered the unit off and on, and they report the screen came back on with the module still installed. Removal while the screen was black brought the page back and the chord no longer blanked it. A try without keeping rolled back. No SAVE and no flash.",
+        "sourceRevision": "c8f59324132b2c11a044193c4fa185adb56eee81",
+        "imageSha256": "4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0",
+        "summary": "MKII, OS 1.40C, this package as a timed test. Alone on a development base from RAM, 1 January 2027: the author reports the display completely black after the chord, and the whole page back after the same chord and after an undo with the screen black; 330 s black without a key passed with the page intact. Beside the other 36 modules on the released base 0.8.13, 2 January 2027: the author reports the display black throughout, also while a pattern played, and the whole page back. Every picture over USB showed the page. Nothing was kept, no SAVE, no flash.",
         "limitations": [
-          "The blank and the restore are the author's report. The log shows the tick word, not a photograph of the glass.",
-          "An MKI was not tried. A card install was not tried.",
-          "The stock screen saver, the OLED power-off command and the MKI backlight were not tried.",
-          "Part save and project save were not tried. The blank is not stored.",
+          "Black and the way back are the author's reports of the glass. The page over USB was read from pictures.",
+          "An MKI was not tried.",
+          "Keeping 0.2.0 and a power cycle with it kept were not tried on the unit; 0.1.0 did both, and the emulator did with 0.2.0.",
+          "Removal while a pattern plays was not tried on the unit. In the emulator parts of the page stayed black in 9 of 15.",
+          "A base update over USB with the screen black was not tried on the unit.",
           "No audio was measured. This module writes no samples."
         ],
         "report": "TESTING.md"
