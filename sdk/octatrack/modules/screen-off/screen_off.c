@@ -44,6 +44,12 @@
  * page for half a second, for the same reason: the events around it clear
  * the saver's count before its next tick.
  *
+ * The base can also remove this module between that press and its release,
+ * and at the press it then looks like a finger's. So while STOP is down the
+ * front buffer is kept black, as the panel is: whoever draws next without
+ * this module sends the whole page. A picture over USB is black for as long
+ * as STOP is held, and the release draws the page again.
+ *
  * MKI: no saver and another panel, not tried. There the composed frame is
  * cleared, as in 0.1.0, and the picture over USB is black with it.
  *
@@ -125,6 +131,8 @@ static struct so *ready(void)
     return s;
 }
 
+static void blank(uint8_t *frame) { for (int i = 0; i < FRAME; ++i) frame[i] = 0; }
+
 /* Not one count more: a tick can pass without this module's (seen in the emulator), and stock also draws inside its
  * tick, before the saver. */
 static void arm(void) { SAVER_STATE = 1, SAVER_COUNT = HOUR; }
@@ -135,8 +143,12 @@ int so_key(int code, int pressed)
     if (s->dark && MKII) {
         if (!s->lit) arm(); /* the key just cleared the count */
         if (code == KEY_STOP && (pressed ? !held(KEY_STOP) : s->stop)) {
-            if (!s->lit) show(); /* now: with more events waiting stock would not draw before the change */
+            if (!s->lit && pressed) show(); /* now: with more events waiting stock would not draw before the change */
+            else request_redraw(); /* its press blanked the front buffer: the next page is sent whole */
             s->lit = 1, s->peek = PEEK, SAVER_COUNT = 0;
+        } else if (code == KEY_STOP && !s->lit) {
+            if (pressed) blank(FRONT); /* this module may be gone before the release */
+            request_redraw();
         }
         s->stop = code == KEY_STOP && pressed;
     }
@@ -165,7 +177,7 @@ void so_draw(unsigned char *frame)
 {
     struct so *s = ready();
     if (!s->off || !frame || MKII) return;
-    for (int i = 0; i < FRAME; ++i) frame[i] = 0;
+    blank(frame);
 }
 
 /* Whether columns x0 to x1 of row y are all lit (on 1) or all dark. A column is 8 bytes, the last its top. */
@@ -190,14 +202,13 @@ static int base_message(const uint8_t *f)
 }
 
 /* gate.s, once the page and everything over it is drawn: nonzero keeps it from the panel. */
-int so_hold(const uint8_t *frame)
+int so_hold(uint8_t *frame)
 {
     struct so *s = ready();
     if (!s->dark || !MKII) return 0;
     if (s->peek || base_message(frame)) {
         if (!s->lit) {
-            uint8_t *front = FRONT;
-            for (int i = 0; i < FRAME; ++i) front[i] = 0; /* the panel is black: send it whole */
+            blank(FRONT); /* the panel is black: send it whole */
             s->lit = 1;
         }
         SAVER_COUNT = 0; /* the panel shows the page: nothing to bring back if the module goes now */
@@ -205,6 +216,7 @@ int so_hold(const uint8_t *frame)
     }
     if (s->lit) s->lit = 0, s->dark = 2; /* black again at the next tick */
     arm(); /* so may the event before this page */
+    if (held(KEY_STOP)) blank(frame); /* it becomes the front buffer */
     return 1;
 }
 

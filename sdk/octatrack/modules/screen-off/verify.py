@@ -264,9 +264,11 @@ with tempfile.TemporaryDirectory() as tmp:
     u.word('so_row_stop').value = 1
     u.key(STOP, 1)
     u.tick(2)
+    check('a finger on STOP shows nothing', u.shown() == BLACK)
+    check('while it is down the front buffer is black like the panel', u.usb() == BLACK)
     u.word('so_row_stop').value = 0
     u.key(STOP, 0), u.tick(5)
-    check('a finger on STOP shows nothing', u.shown() == BLACK and u.usb() == page(1))
+    check('let go: still nothing, and the page over USB again', u.shown() == BLACK and u.usb() == page(1))
     u.key(STOP, 1), u.key(STOP, 0)
     check('the base\'s STOP shows the page, before any tick or redraw', u.shown() == page(1) == u.usb())
     u.tick(40)
@@ -275,11 +277,34 @@ with tempfile.TemporaryDirectory() as tmp:
     u.key(STOP, 1)
     u.word('so_row_stop').value = 0
     u.key(STOP, 0)
-    check('also when its press was read before its release was posted', u.shown() == page(1))
+    u.tick()
+    check('also when its press was read before its release was posted', u.shown() == page(1) == u.usb())
     u.installed = False
     u.word('so_saver_count').value = 0
     u.show(4), u.tick(5)
     check('removed then: the whole page, without a key', u.shown() == page(4) and u.word('so_saver_state').value == 0)
+
+    u = Unit(lib)
+    u.tick(3), u.chord(), u.tick(3)
+    u.word('so_row_stop').value = 1
+    u.key(STOP, 1)
+    u.word('so_row_stop').value = 0
+    u.key(STOP, 0)
+    u.installed = False
+    u.show(8), u.tick(5)
+    check('removed right after that release: the whole page, without a key', u.shown() == page(8) and u.word('so_saver_state').value == 0)
+    for drawn in (0, 1):  # the module gone before the release, with and without a page drawn in between
+        u = Unit(lib)
+        u.tick(3), u.chord(), u.tick(3)
+        u.word('so_row_stop').value = 1
+        u.key(STOP, 1)
+        if drawn:
+            u.tick(2)
+        u.installed = False
+        u.word('so_row_stop').value = 0
+        u.key(STOP, 0), u.show(6), u.tick(5)
+        check('removed between the base\'s press and its release%s: the whole page, without a key' % (', a page later' if drawn else ''),
+              u.shown() == page(6) == u.usb() and u.word('so_saver_state').value == 0 and u.level == 255)
 
     # BASE UPDATE
     u = Unit(lib)
