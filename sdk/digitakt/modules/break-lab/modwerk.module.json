@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 3,
+  "id": "break-lab",
+  "name": "BREAK_LAB",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "ThrowingSnow",
+    "credits": [
+      "ThrowingSnow"
+    ]
+  },
+  "maintainers": [
+    "ThrowingSnow"
+  ],
+  "presentation": {
+    "label": "BREAK_LAB",
+    "family": "Slicing",
+    "summary": "Sequenced breakbeat slicing: each trig on the steps you pick starts on a slice of its sample, in order, backwards or at random, with chance, reverse and pitch.",
+    "overview": "SETTINGS > BREAK_LAB cuts each audio track's sample into 4, 8, 16 or 32 slices and lets the sequencer play them. While the pattern plays, every trig on a track's FX steps gets its slice as a STRT lock just before it plays, and the lock is taken back right after: ORDER walks through the break, REV runs it backwards, RAND reshuffles it. SLICE 2 adds a chance per trig, AUTO length, a reverse chance and random tuning. Two rows of FX steps choose where it acts, by hand, by chance (PRB), euclidean (EUC) or at random (RND), and FREEZE repeats a pass you like. It never changes a trig or a note, a STRT lock of your own always wins, and the saved pattern stays as you made it.",
+    "highlights": [
+      "4 to 32 slices per track, ORDER, REV or RAND, with rotation and steps per slice",
+      "SLICE 2: chance per trig, AUTO length, reverse chance and random tuning",
+      "The sample as a waveform with its slices, the slice playing and each step's slice",
+      "FX steps per row: MAN, PRB, EUC with rotation, RND, a trig/odd/even filter and LINK; RUN or FREEZE",
+      "VIEW, LOCKS and TRACK: the pattern, one track's locks and every setting at a glance"
+    ],
+    "usage": [
+      "Load a drum break on T1 and place trigs on every step. Press SETTINGS, choose BREAK_LAB and press YES. The page shows T1 SLICE.",
+      "Press RIGHT twice and DOWN: the run field reads RUN. Turn MODE (knob A) to ORDER and SLCS (knob B) to 16.",
+      "Press PLAY: the break plays slice after slice, one a step. Turn MODE to RAND: the slices reshuffle. Press STOP: the pattern is as it was."
+    ]
+  },
+  "access": {
+    "location": "SETTINGS > BREAK_LAB",
+    "steps": [
+      "Press SETTINGS, choose BREAK_LAB and press YES; the page shows the active audio track.",
+      "LEFT and RIGHT choose a field (track, page, run, row 1, row 2); UP, DOWN and LEVEL/DATA change it. Set the run field to RUN.",
+      "TRIG: SLICE, again SLICE 2. LFO: VIEW, LOCKS, TRACK. Knobs A-D set the page; name lists move every third detent. TRIG 1-16 switch FX steps.",
+      "NO closes the page; the slicing keeps running. Every track starts OFF."
+    ],
+    "screenshots": [
+      "media/break-lab-settings-row.png",
+      "media/break-lab-open.png",
+      "media/break-lab-slice-order.png",
+      "media/break-lab-view-page.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "TRACK",
+      "default": 0,
+      "doc": "Header field, LEFT/RIGHT to reach it, UP/DOWN or LEVEL/DATA: the audio track shown, T1-T8; TRK + trig chooses it too",
+      "labels": null
+    },
+    {
+      "name": "PAGE",
+      "default": 0,
+      "doc": "Header field: SLICE, SLICE2, VIEW (every audio track at once), LOCKS (one track's steps: their locks, one parameter's values, the LFO's curve) or TRACK (every setting of one track); the page keys jump to them (TRIG SLICE/SLICE2, LFO VIEW/LOCKS/TRACK)",
+      "labels": [
+        "SLICE",
+        "SLICE2",
+        "VIEW",
+        "LOCKS",
+        "TRACK"
+      ]
+    },
+    {
+      "name": "RUN",
+      "default": 0,
+      "doc": "Header field, per track: OFF, RUN, or FREEZE to play the last pass again, random slices included",
+      "labels": [
+        "OFF",
+        "RUN",
+        "FREEZE"
+      ]
+    },
+    {
+      "name": "SLICE MODE",
+      "default": 0,
+      "doc": "SLICE page, knob A: OFF, ORDER, REV or RAND; each FX step that plays a trig starts on a slice of the sample (a STRT lock written before it plays and taken back after); a trig with a STRT lock of its own keeps it; below the knobs the sample as a waveform with the slice lines, the slice playing inverted, and each step's slice number",
+      "labels": [
+        "OFF",
+        "ORDER",
+        "REV",
+        "RAND"
+      ]
+    },
+    {
+      "name": "SLICE SLCS",
+      "default": 2,
+      "doc": "SLICE page, knob B: 4, 8, 16 or 32 slices over STRT 0-120; 16 gives 0, 7.5, 15 ... 112.5",
+      "labels": [
+        "4",
+        "8",
+        "16",
+        "32"
+      ]
+    },
+    {
+      "name": "SLICE ROT",
+      "default": 0,
+      "doc": "SLICE page, knob C: the slice the first step starts on",
+      "labels": null
+    },
+    {
+      "name": "SLICE DIV",
+      "default": 0,
+      "doc": "SLICE page, knob D: steps per slice, 1, 2, 4 or 8",
+      "labels": [
+        "1",
+        "2",
+        "4",
+        "8"
+      ]
+    },
+    {
+      "name": "SLICE CHNC",
+      "default": 100,
+      "doc": "SLICE 2 page, knob A: the chance a trig is sliced, 0-100 %",
+      "labels": null
+    },
+    {
+      "name": "SLICE LEN",
+      "default": 0,
+      "doc": "SLICE 2 page, knob B: AUTO also locks LEN to the slice's length",
+      "labels": [
+        "OFF",
+        "AUTO"
+      ]
+    },
+    {
+      "name": "SLICE REV",
+      "default": 0,
+      "doc": "SLICE 2 page, knob C: the chance a slice plays backwards (a PLAY lock, FWD to REV, FWD.L to REV.L, with AUTO's LEN)",
+      "labels": null
+    },
+    {
+      "name": "SLICE PTCH",
+      "default": 0,
+      "doc": "SLICE 2 page, knob D: a random TUNE lock per slice, up to 0-12 whole semitones either way",
+      "labels": null
+    },
+    {
+      "name": "FX STEPS",
+      "default": 65535,
+      "doc": "TRIG 1-16, per track: the steps the slicing may act on, in every block of 16",
+      "labels": null
+    },
+    {
+      "name": "ROW MODE",
+      "default": 0,
+      "doc": "Row 1 and row 2 fields, UP/DOWN: MAN, PRB, EUC, RND; row 2 also LINK (row 1 covers all 16)",
+      "labels": [
+        "MAN",
+        "PRB",
+        "EUC",
+        "RND",
+        "LINK"
+      ]
+    },
+    {
+      "name": "ROW PRB",
+      "default": 50,
+      "doc": "LEVEL/DATA on a PRB row, 0-100 %: the chance for each step",
+      "labels": null
+    },
+    {
+      "name": "ROW HITS",
+      "default": 3,
+      "doc": "LEVEL/DATA on an EUC or RND row: hits, 0 to the row's steps",
+      "labels": null
+    },
+    {
+      "name": "ROW ROT",
+      "default": 0,
+      "doc": "FUNC + LEVEL/DATA on an EUC row: turns the hits",
+      "labels": null
+    },
+    {
+      "name": "ROW FILTER",
+      "default": 0,
+      "doc": "FUNC + LEVEL/DATA (LEVEL/DATA on MAN): ALL, T own trigs, O odd steps, E even steps",
+      "labels": [
+        "ALL",
+        "TRIG",
+        "ODD",
+        "EVEN"
+      ]
+    },
+    {
+      "name": "VIEW TRACK",
+      "default": 0,
+      "doc": "On VIEW, UP, DOWN or LEVEL/DATA: the track row (T1-T8), which also becomes the active track; a line under each trig that gets a slice, and top right the slice the track plays",
+      "labels": null
+    },
+    {
+      "name": "GRID EDIT",
+      "default": 0,
+      "doc": "With RECORD (grid recording) on, on every BREAK_LAB page: TRIG 1-16 edit the shown track as on the TRIG page; hold a trig and turn a knob to lock it (a page key first picks the page); PAGE picks the 16 steps; hold a trig and turn LEVEL/DATA to start it on a slice (a STRT lock of your own). FX steps are switched with RECORD off",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.54"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "OS 1.54 only.",
+      "Audio tracks T1-T8 only: MIDI tracks have no sample.",
+      "Tracks shorter than 8 steps are left alone; FX steps repeat every 16 steps.",
+      "The settings, FX steps and run states are lost at power-off; the pattern itself saves as usual.",
+      "While FUNC is held and for a second after YES it holds no locks, so copy, paste, clear and save see the pattern as made; a power-off while playing could keep the slice locks of a few steps."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "4.4",
+    "build": "build.json",
+    "events": [
+      "ev_settings",
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "settings:BREAK_LAB"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 20924,
+    "fastBytes": 0,
+    "load": {
+      "display": "Eight sliced tracks play cleanly on hardware beside MIDI FX; nothing in the audio render",
+      "method": "hardware",
+      "conditions": "Author's Digitakt I, OS 1.54, Modwerk base 5.0 with Machine Pages 2.0, MIDI FX, BREAK_LAB and VOCODER (builds FV08 and FV09), 18-19 December 2026: all eight audio tracks on BREAK_LAB RAND and MIDI FX running, pattern playing, judged by ear and by the unit's response, no stutter, no dropped track, knobs answering as usual. No DSP percentage read. BREAK_LAB runs in the 30 Hz UI tick only."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "d1e649c5ee72d3760f472e571ddf0d35c7e55cdb4bd2e89883e24549eaa1391b",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt 1",
+      "release": "1.54",
+      "testedOn": "2026-12-19",
+      "tester": "ThrowingSnow",
+      "durationMinutes": null,
+      "summary": "ThrowingSnow flashed FV08 and then FV09 (BREAK_LAB with MIDI FX and VOCODER on Modwerk base 5.0) on a Digitakt I, OS 1.54, in a new empty project: SETTINGS lists BREAK_LAB and the page draws a break's waveform with 16 slice lines; with a sample counting one to sixteen, ORDER counts up, REV counts backwards, RAND jumps, FREEZE repeats its pass, SLICE 2 reverses and retunes slices and a hand slice on step 5 wins; beside MIDI FX on one track both act and the trigs are as before after STOP; eight sliced tracks play without stutter and a pattern change does not halt; LEFT on the SETTINGS row stops every track and RIGHT brings them back (FV09). Reported working, with no failures.",
+      "limitations": [
+        "OS 1.54 only, Digitakt I; tested in the combination FV08/FV09 with MIDI FX, BREAK_LAB and VOCODER on Modwerk base 5.0 and Machine Pages 2.0, not with core 4.4 alone.",
+        "Test duration was not reported.",
+        "Not tried on the unit: swing, track speed other than 1x, tempo change while playing, start from MIDI clock, saving while playing, other Digitakt mods beside it.",
+        "Tested SysEx: FV08 5de31265ab1369e6f2a235ebd335382d166f16134ca272c85b93369f9ebca3a4, FV09 8617af03b8fce0e1375d0fceeb89a3ade9748131ca552c39df911c39005c6a99. Firmware was not read back from the device."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "FX step host tests pass (40,289 checks under ASan and UBSan). In digiemu on OS 1.54: ORDER and REV lock the right slices ahead of the playhead and take them back, alone and beside MIDI FX on the same track, and after STOP the pattern is byte for byte as before; every page reached by panel input. On the developer's Digitakt mk1 (FV08, FV09): ORDER, REV, RAND, FREEZE, SLICE 2, a hand slice, eight tracks beside MIDI FX and the SETTINGS row switch, reported as working. FUNC and YES give every lock back (digiemu, FV10): a pattern copied while playing pastes byte for byte as made.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: slice a break",
+        "steps": [
+          "Load a drum break on T1 and place trigs on every step. Press SETTINGS, choose BREAK_LAB and press YES. The page shows T1 SLICE.",
+          "Press RIGHT twice and DOWN: the run field reads RUN. Turn MODE (knob A) to ORDER and SLCS (knob B) to 16.",
+          "Press PLAY: the break plays slice after slice, one a step. Turn MODE to RAND: the slices reshuffle. Press STOP: the pattern is as it was."
+        ]
+      },
+      "screenshots": [
+        "media/break-lab-settings-row.png",
+        "media/break-lab-open.png",
+        "media/break-lab-slice-order.png",
+        "media/break-lab-slice2.png",
+        "media/break-lab-slice-rand.png",
+        "media/break-lab-hand-slice.png",
+        "media/break-lab-view-page.png",
+        "media/break-lab-locks-page.png",
+        "media/break-lab-track-page.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author. Split out of the author's MIDI FX module."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "BREAK_LAB thumbnail",
+      "alt": "A drum break's waveform cut into slices, its slices replayed in a new order on the steps below.",
+      "credit": "ThrowingSnow",
+      "license": "GPL-3.0-or-later",
+      "source": "Original illustration"
+    },
+    {
+      "path": "media/break-lab-settings-row.png",
+      "kind": "screenshot",
+      "caption": "Press SETTINGS and scroll to the end, where the mod rows are; YES on BREAK_LAB opens its page.",
+      "alt": "The SETTINGS list scrolled to its end: SYSEX DUMP, AUDIO ROUTING, GLOBAL FX/MIX, SYSTEM, and BREAK_LAB selected with OFF on the right.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-open.png",
+      "kind": "screenshot",
+      "caption": "The page opens on the active track: the loop's waveform with a dotted line at each of 16 slices.",
+      "alt": "The SLICE page on T1, OFF: MODE OFF, SLCS 16, ROT 1, DIV 1, a waveform of four hits with 16 slice lines, and small blocks for the trigs below.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-slice-order.png",
+      "kind": "screenshot",
+      "caption": "Turn MODE to ORDER and set the run field to RUN: each trig starts on its own slice.",
+      "alt": "The SLICE page on T1, RUN: MODE ORDER, and the trigs in boxes numbered 3 to 8 and 11, 12, 13 and 15.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-slice2.png",
+      "kind": "screenshot",
+      "caption": "TRIG again opens SLICE 2: chance, AUTO length, reverse chance and random tuning per slice.",
+      "alt": "The SLICE2 page on T1, RUN: CHNC 100%, LEN AUTO, REV 30%, PTCH +-2, the waveform and numbered trigs below.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-slice-rand.png",
+      "kind": "screenshot",
+      "caption": "MODE RAND: the trigs show dashes until each pass draws its slices.",
+      "alt": "The SLICE page on T1 with MODE RAND and two dashes in every trig's box.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-hand-slice.png",
+      "kind": "screenshot",
+      "caption": "RECORD on, hold a trig and turn LEVEL/DATA: it locks a slice of your own, here 3 of 16.",
+      "alt": "The SLICE page with REC 1/1 and S3/16 in the header, step 5 framed with 3 and slice 3 inverted on the waveform.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-view-page.png",
+      "kind": "screenshot",
+      "caption": "LFO opens VIEW: every audio track at once, LAB top right; lines mark the trigs it will slice.",
+      "alt": "The VIEW page: LAB top right, rows T1 to T8 with dots, blocks and hollow blocks, step / length on the right, the bottom row INF.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-locks-page.png",
+      "kind": "screenshot",
+      "caption": "LFO again: LOCKS maps T1's locks by menu; S: shows BREAK_LAB's mode and slices.",
+      "alt": "The LOCKS page on T1: rows T, S, F, A, L with blocks where steps lock, L:OFF and S:RAND 16, and the FREQ lane at the bottom.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/break-lab-track-page.png",
+      "kind": "screenshot",
+      "caption": "LFO a third time: TRACK lists everything T1 is set to, a bar by each part that acts.",
+      "alt": "The TRACK page on T1: SLC RAND 16 R1 D1, SL2 C100% AUTO R30% P2, ROW MAN MAN, and the FX steps along the bottom.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "37ac5a37e7a65e28577d79588f56df6130a63dd43c58dfe7f8916f0f17d31944",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project with Modwerk's synthetic DOC_LOOP fixture on T1, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    }
+  ]
+}
