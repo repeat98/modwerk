@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 3,
+  "id": "verberation",
+  "name": "Verberation",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt-ii",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "contributors": [
+      {
+        "github": "sambanks",
+        "name": "Sam Banks"
+      }
+    ],
+    "credits": [
+      "Sam Banks (sambanks), after Émilie Gillet’s Clouds reverb. Octatrack ring sizing by Zac Kyoti and tap work by Yves Rosius."
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "VRBN",
+    "family": "Reverb",
+    "summary": "Give a hit a short room, a smooth plate, a moving hall or a gated eighties tail.",
+    "overview": "Shape the reflections, filter the decay and let each drum hit open its own gate. Use it on one track or share a fully wet return across the kit.",
+    "highlights": [
+      "Four reverb types with separate voicings",
+      "Predelay up to 69 ms",
+      "Level or transient gate"
+    ],
+    "usage": [
+      "On a snare track, double-tap FX, choose VERBRATION and press YES.",
+      "Press NO and turn H (MIX) up from zero. Raise B (TIME) to stretch the plate tail.",
+      "Double-tap FX and turn B (TYPE) to 80S. Press NO and turn D (GATE) to shorten the burst. Set it to zero for an open tail.",
+      "To return to stock, double-tap FX, choose Default and press YES, then NO. Do this before ending a USB trial."
+    ]
+  },
+  "access": {
+    "location": "FX Setup or FUNC + FX → YES",
+    "steps": [
+      "Double-tap FX, select VERBRATION with UP or DOWN and press YES. Press NO for the FX page.",
+      "Press FUNC + FX, select a send and press YES. Choose VERBRATION and press YES. Press YES again for Setup."
+    ],
+    "screenshots": [
+      "media/controls.png",
+      "media/eighties.png",
+      "media/sendplate.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Decay (TIME)",
+      "doc": "FX knob B · send knob A",
+      "default": 82,
+      "labels": null
+    },
+    {
+      "name": "Diffusion (DIFF)",
+      "doc": "FX knob C · send knob B",
+      "default": 100,
+      "labels": null
+    },
+    {
+      "name": "Gate hold (GATE)",
+      "doc": "FX knob D · send knob C",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "High pass (HP)",
+      "doc": "FX knob F · send knob E",
+      "default": 20,
+      "labels": null
+    },
+    {
+      "name": "Damping (LP)",
+      "doc": "FX knob G · send knob F",
+      "default": 90,
+      "labels": null
+    },
+    {
+      "name": "Mix (MIX)",
+      "doc": "FX knob H · fixed fully wet on sends",
+      "default": 35,
+      "labels": null
+    },
+    {
+      "name": "Type (TYPE)",
+      "doc": "Setup knob B",
+      "default": 32,
+      "labels": [
+        "ROOM",
+        "PLATE",
+        "HALL",
+        "80S"
+      ]
+    },
+    {
+      "name": "Size (SIZE)",
+      "doc": "Setup knob C",
+      "default": 127,
+      "labels": null
+    },
+    {
+      "name": "Predelay (PRE)",
+      "doc": "Setup knob D",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "Depth (MOD)",
+      "doc": "Setup knob F",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Rate (RATE)",
+      "doc": "Setup knob G",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Input gain (GAIN)",
+      "doc": "Setup knob H",
+      "default": 51,
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Needs the development base with the fifteenth USB effect slot. Base 0.3.0 cannot load it.",
+      "MIX is fixed at 127 on sends. Use the send level to balance the return.",
+      "Changing TYPE resets the other knobs to that sound’s starting values.",
+      "Use one instance at a time on VR02. The unit refused a second with DSP FULL.",
+      "On VR02, continuous panel use can end the temporary trial. Choose Default to clear VRBN MISSING."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 7456,
+    "fastBytes": null,
+    "load": {
+      "method": "hardware",
+      "display": "A01 with PLATE on track 16, 50.05% mean DSP, 53.35% peak",
+      "conditions": "Whole pattern on OS 1.17 VR02, controller 8891122f, six half-second windows. Peak controller load 60.9%. Other kits can use more."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "05dc1e939987040bb34012296a7e5d15d1d074f3670008df62ecb9554a6b4b84",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-12-13",
+      "tester": "Modwerk USB session on repeat98’s Digitakt II",
+      "durationMinutes": null,
+      "summary": "On OS 1.17 VR02, track 16 and all three sends accepted Verberation individually. USB audio showed different PLATE and 80S tails. Undo restored the previous five modules.",
+      "limitations": [
+        "Development controller 8891122f only. A second instance was refused. Panel activity interrupted both longer trials. No save, restart with the module or full stress test."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On OS 1.17 VR02, track 16 and all three sends accepted Verberation individually. USB audio showed different PLATE and 80S tails. Undo restored the previous five modules.",
+    "documentation": {
+      "tutorial": {
+        "title": "First listen",
+        "steps": [
+          "On a snare track, double-tap FX, choose VERBRATION and press YES.",
+          "Press NO and turn H (MIX) up from zero. Raise B (TIME) to stretch the plate tail.",
+          "Double-tap FX and turn B (TYPE) to 80S. Press NO and turn D (GATE) to shorten the burst. Set it to zero for an open tail.",
+          "To return to stock, double-tap FX, choose Default and press YES, then NO. Do this before ending a USB trial."
+        ]
+      },
+      "screenshots": [
+        "media/controls.png",
+        "media/eighties.png",
+        "media/sendplate.png"
+      ],
+      "captureRecord": "capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT AND GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "MIT sound engine and original notices. The generated control record uses the Modwerk SDK under GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Verberation",
+      "alt": "A hit followed by a gated tail",
+      "credit": "Modwerk",
+      "license": "LicenseRef-Modwerk-Artwork",
+      "source": "Modwerk library cover for Verberation"
+    },
+    {
+      "path": "media/controls.png",
+      "kind": "screenshot",
+      "caption": "Turn H to blend the plate into the dry hit.",
+      "alt": "Track 16 with TIME, DIFF, GATE, HP, LP and MIX",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "397c59f3abc0b742fe89508600c7c2f425b0c8ef783722bcb85e4bb42f972d68",
+        "setup": "A01, controller 8891122f. On track 16, double-tap FX, select VERBRATION, press YES and return to FX with NO. Capture the display over USB."
+      }
+    },
+    {
+      "path": "media/eighties.png",
+      "kind": "screenshot",
+      "caption": "Turn B to 80S for a tail that closes between hits.",
+      "alt": "FX Setup showing TYPE set to 80S",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "397c59f3abc0b742fe89508600c7c2f425b0c8ef783722bcb85e4bb42f972d68",
+        "setup": "A01, controller 8891122f. Open FX Setup for the track 16 insert and turn B to 80S. Capture the display over USB."
+      }
+    },
+    {
+      "path": "media/sendplate.png",
+      "kind": "screenshot",
+      "caption": "Use the send level to balance the fully wet return.",
+      "alt": "VERBRATION on the Reverb send with VRBN in the second row",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "397c59f3abc0b742fe89508600c7c2f425b0c8ef783722bcb85e4bb42f972d68",
+        "setup": "A01, controller 8891122f. With the insert on Default, use FUNC + FX, select Reverb, press YES, select VERBRATION and press YES. Capture the display over USB."
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt-ii",
+  "moduleId": "verberation",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.17",
+  "imageSha256": "397c59f3abc0b742fe89508600c7c2f425b0c8ef783722bcb85e4bb42f972d68",
+  "captures": [
+    {
+      "path": "media/controls.png",
+      "plan": "A01, controller 8891122f. On track 16, double-tap FX, select VERBRATION, press YES and return to FX with NO. Capture the display over USB.",
+      "sha256": "1d7524a7140e5afadda9406fc64f1c54952e0e239f2dc7bca57c27172a6f168e"
+    },
+    {
+      "path": "media/eighties.png",
+      "plan": "A01, controller 8891122f. Open FX Setup for the track 16 insert and turn B to 80S. Capture the display over USB.",
+      "sha256": "d902033380e56c913659b473306fd0e2b656802848b9e50206fdbecdf223a8c9"
+    },
+    {
+      "path": "media/sendplate.png",
+      "plan": "A01, controller 8891122f. With the insert on Default, use FUNC + FX, select Reverb, press YES, select VERBRATION and press YES. Capture the display over USB.",
+      "sha256": "c8f78eb7f0b145cd8aa76afd781ddde71a209ec53aee6981188470728557265f"
+    }
+  ]
+}

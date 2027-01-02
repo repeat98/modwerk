@@ -182,6 +182,16 @@
       "path": "digitakt-ii-modules/vca160/0.1.0-experimental.mwrm"
     },
     {
+      "id": "verberation",
+      "version": "0.1.0-experimental",
+      "name": "Verberation",
+      "module": "b5899e45",
+      "bytes": 7456,
+      "runtimeBytes": 7664,
+      "sha256": "f1653ce89d9053ea50d7eeba10e1d828cb7935cc8cfbc44e1fdfe8a5e1f65565",
+      "path": "digitakt-ii-modules/verberation/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "vibrato",
       "version": "0.1.0-experimental",
       "name": "Vibrato",

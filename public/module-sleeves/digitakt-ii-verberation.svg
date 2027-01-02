@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-verberation" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-verberation" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="75"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-verberation" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="95" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-verberation)">
+    <polygon fill="url(#sleeve-ht-verberation)" points="214,140 214,108.6 216,109.1 218,109.6 220,110.1 222,110.6 224,111.1 226,111.6 228,112 230,112.5 232,113 234,113.4 236,113.8 238,114.3 240,114.7 242,115.1 244,115.5 246,115.9 248,116.3 250,116.7 252,117.1 254,117.5 256,117.9 258,118.2 260,118.6 262,118.9 264,119.3 266,119.6 268,120 270,120.3 272,120.6 274,120.9 276,121.3 278,121.6 280,121.9 282,122.2 284,122.5 286,122.8 288,123 290,123.3 292,123.6 292,140"/>
+    <polygon class="s" points="96,140 96,56 98,57.4 100,58.8 102,60.1 104,61.4 106,62.7 108,64 110,65.2 112,66.5 114,67.7 116,68.9 118,70.1 120,71.2 122,72.4 124,73.5 126,74.6 128,75.7 130,76.7 132,77.8 134,78.8 136,79.8 138,80.8 140,81.8 142,82.7 144,83.7 146,84.6 148,85.5 150,86.4 152,87.3 154,88.2 156,89.1 158,89.9 160,90.7 162,91.5 164,92.3 166,93.1 168,93.9 170,94.7 172,95.4 174,96.1 176,96.9 178,97.6 180,98.3 182,99 184,99.7 186,100.3 188,101 190,101.6 192,102.3 194,102.9 196,103.5 198,104.1 200,104.7 202,105.3 204,105.8 206,106.4 208,107 210,107.5 212,108.1 214,108.6 214,140"/>
+    <circle class="k" cx="70" cy="92" r="24"/>
+    <rect class="k" x="214" y="20" width="12" height="128" rx="6"/>
+    <rect class="k" x="54" y="140" width="172" height="10" rx="5"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-verberation)"/>
+</svg>
