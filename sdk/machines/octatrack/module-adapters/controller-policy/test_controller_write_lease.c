@@ -54,9 +54,12 @@ static uint32_t store32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1
 
 /* The pair every frame of a leased hook runs, nothing changed since the one before: test_controller_write_lease.py
  * counts its ColdFire instructions between these two calls. */
-void steady_from(void), steady_to(void);
+void steady_from(void), steady_to(void), trusted_from(void), trusted_to(void);
 __attribute__((noinline)) void steady_from(void) { __asm__ __volatile__(""); }
 __attribute__((noinline)) void steady_to(void) { __asm__ __volatile__(""); }
+/* ... and a later pair in the same frame interrupt, which trusts the first one's owner check */
+__attribute__((noinline)) void trusted_from(void) { __asm__ __volatile__(""); }
+__attribute__((noinline)) void trusted_to(void) { __asm__ __volatile__(""); }
 
 static uintptr_t frame_exec;
 static void frame_interrupt(void)
@@ -156,6 +159,42 @@ int main(void)
     assert(modwerk_controller_registry.slots[slot].state == kept.state);
     REFUSED_AND_CANCELLED();
     header->dsp.package_sha256[17] ^= 1u;
+    /* Within one frame interrupt, a later Begin on the same line trusts the owner check an earlier one passed in it.
+     * PAIR: a whole pair in frame interrupt f (0: a task). */
+#define PAIR(f) do { modwerk_test_frame = (f); \
+        assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && end_impl(lease, exec + 24, sp) == 1 && !depth); } while (0)
+    /* An owner changed between two frame interrupts is refused at the next one's first Begin, its binding cancelled. */
+    PAIR(7u);
+    identity->package_sha256[3] ^= 1u;
+    modwerk_test_frame = 8u; REFUSED_AND_CANCELLED();
+    identity->package_sha256[3] ^= 1u;
+    /* A header changed between two Begins of one frame interrupt: the second trusts the first's check and runs; the
+     * next frame interrupt's first Begin refuses it. */
+    PAIR(9u);
+    header->dsp.package_sha256[5] ^= 1u;
+    PAIR(9u);
+    modwerk_test_frame = 10u; REFUSED_AND_CANCELLED();
+    header->dsp.package_sha256[5] ^= 1u;
+    /* A task's Begin never trusts one: refused at once, even right after a trusted frame. */
+    PAIR(11u);
+    header->dsp.package_sha256[5] ^= 1u;
+    modwerk_test_frame = 0u; REFUSED_AND_CANCELLED();
+    header->dsp.package_sha256[5] ^= 1u;
+    /* The epoch moved between two Begins of one frame interrupt (an install or a discard): the line is decided again,
+     * the owner check included, so a changed owner is refused in that same frame. */
+    PAIR(12u);
+    identity->package_sha256[3] ^= 1u;
+    test_owner_epoch_step(); test_owner_epoch_step(); /* a change begun and ended: even again, moved */
+    modwerk_test_frame = 12u;
+    assert(!begin_impl(exec + 8, 2, lease, exec + 16, sp) && !depth && !writing.active);
+    identity->package_sha256[3] ^= 1u;
+    test_owner_epoch_step(); test_owner_epoch_step(); /* a refusal stands for its epoch: the repair is a ledger change */
+    PAIR(12u); /* decided again, the owner intact */
+    trusted_from();
+    PAIR(12u); /* trusted */
+    trusted_to();
+    modwerk_test_frame = 0u;
+#undef PAIR
 #undef REFUSED_AND_CANCELLED
     assert(begin_impl(exec + 8, 2, lease, exec + 16, sp) == 1 && end_impl(lease, exec + 24, sp) == 1 && !depth);
     /* A whole pair in the frame interrupt, inside a task's Begin while a module install has the ledger open (an odd

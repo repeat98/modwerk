@@ -1,0 +1,3 @@
+- Octatrack base: a second track of the same machine writing to the DSP in one frame, such as two BlackPyramids or Analog BD on several tracks, takes less of the CPU. Their sound does not change.
+- A module whose code changed while it was writing is still stopped at its next frame.
+- Ships with the next base.

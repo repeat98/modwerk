@@ -30,7 +30,10 @@ volatile uint8_t modwerk_controller_lease_seen;
  * slot's state and jobs, the backend's per-call facts and the owner's own header (modwerk_runtime_owner_held); a line
  * it had resolved that fails the owner check cancels its binding (cancel_line). Every End checks the stack and the
  * slot's state, and trusts Begin's owner check for the same render while nothing it read can have changed
- * (still_allowed). */
+ * (still_allowed). Within one frame interrupt, a later Begin on the same line trusts the owner check an earlier one
+ * passed in it (frame): the epoch, registry generation and slot binding it was made under are the line's own, and
+ * what moves them runs outside the frame interrupt. A Begin from a task never trusts, and none carries over to the
+ * next frame interrupt. */
 #define DECIDED 8u
 enum { DECIDED_EMPTY, DECIDED_REFUSED, DECIDED_RESOLVED };
 struct decided {
@@ -39,6 +42,7 @@ struct decided {
     uintptr_t end,canonical; /* End's return PC in this image; the entry in the image's canonical alias */
     unsigned hint;
     struct runtime_owner owner;
+    uint32_t frame; /* the frame interrupt in which a Begin on this line last passed the owner check; 0: none */
     uint8_t kind,slot,owned; /* owned: the backend's owns_image held for this binding and ledger */
 } CACHE_LINE; /* 128 bytes on the machine */
 static struct decided decided[DECIDED];
@@ -47,6 +51,15 @@ static unsigned decided_next;
 /* Set while a Begin reads or writes the lines. The frame interrupt can run a whole Begin and End inside a task's
  * Begin (the lock is level 4): that nested one keeps its decision to itself, so neither sees a line half written. */
 static volatile uint8_t deciding;
+/* The frame interrupt's number (runtime.c, counted at its entry) while a Begin runs in it, from the SR the lock saw:
+ * the DSP frame is level 5's only source (runtime.c's lock). 0 in a task, and in a base whose entry does not count. */
+#ifdef MODWERK_HOST
+uint32_t modwerk_test_frame; /* the host tests' frame interrupt */
+#define IN_FRAME(irq) ((void)(irq), modwerk_test_frame)
+#else
+extern volatile uint32_t modwerk_machine_frames;
+#define IN_FRAME(irq) (((irq)&0x0700u)==0x0500u ? modwerk_machine_frames : 0u)
+#endif
 static int equal(const uint8_t *a,const uint8_t *b,unsigned n) {
     while(n--) if(*a++!=*b++) return 0;
     return 1;
@@ -140,10 +153,14 @@ static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_writ
         modwerk_controller_lease_seen|=(uint8_t)feature;
         /* The slot's state first: a controller not yet (or no longer) writing costs no owner check. The owner check
          * here is the only one in the pair (End trusts it), so an owner or header changed since the last render, or
-         * during it, is refused here and its binding cancelled. */
+         * during it, is refused here and its binding cancelled. A later Begin on this line in the same frame interrupt
+         * trusts it (d->frame: a kept line, so under the same even epoch, registry generation and slot binding), so one
+         * changed during a frame is refused at the next frame's first Begin. */
         if(mw_controller_slot_write_allowed(r,d->slot)==1) {
-            if(modwerk_runtime_owner_held(&d->owner,&d->hint)!=1) cancel_line(d);
-            else ok=d->owned || r->backend->owns_image(r->context,&s->binding)==1;
+            const uint32_t frame=shared ? IN_FRAME(irq) : 0u;
+            if(frame && d->frame==frame) ok=d->owned;
+            else if(modwerk_runtime_owner_held(&d->owner,&d->hint)!=1) { d->frame=0; cancel_line(d); }
+            else if((ok=d->owned || r->backend->owns_image(r->context,&s->binding)==1)) d->frame=frame;
         }
     }
     if(ok) {

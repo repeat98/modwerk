@@ -140,6 +140,9 @@ unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const s
 { (void)span; (void)context; return max + 1u; }
 int modwerk_machine_return_address(uint32_t value) { (void)value; return 0; }
 #else
+/* Each frame interrupt's entry counts here (machine_registry.c mw_frame_enter): the controller write lease's trust
+ * within one frame interrupt (controller_write_lease.c). A base without that entry keeps 0: no trust. */
+volatile uint32_t modwerk_machine_frames;
 #define U8(a) (*(volatile uint8_t *)(a))
 #define U32(a) (*(volatile uint32_t *)(a))
 /* The logger's flush check (sdk/runtime/logging/stock_140c.c), minus its card and engine-task conditions: no recorder
