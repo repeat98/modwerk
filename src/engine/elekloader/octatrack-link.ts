@@ -14,6 +14,7 @@ import { OCTATRACK } from '../elektron/devices.ts'
 import type { OctatrackDiagnostic, DiagnosticReading, DiagnosticSyncStep } from '../../community/octatrack-diagnostics-contract'
 import { isStagingCommand } from '../../community/octatrack-diagnostics-contract'
 import type { Ep0Diagnostics } from './upload-usb.ts'
+import type { ElektronDiagnosticIdentity } from '../elektron/diagnostic-identity'
 import { encodeModuleSet, frameCostTable } from './set-package.ts'
 import { baseVersion, describeBase } from './base-variants.ts'
 import { PARTLY_RESTORED } from './restore-outcomes.ts'
@@ -198,6 +199,8 @@ export interface LinkState {
   readonly notice?: { tone: 'success' | 'error'; text: string; card?: boolean }
   /** Readback after an interrupted Digitakt II transfer. */
   readonly dt2Recovery?: 'unconfirmed' | 'restored' | 'unsaved' | 'checked'
+  /** null while replacing a previously read Digitakt II port. */
+  readonly dt2Diagnostic?: ElektronDiagnosticIdentity | null
   /** The device picker closed with nothing chosen: a cancel, or the Octatrack was not in its list. */
   readonly noDevice?: boolean
   /** A base update over USB is running (updateBase), through its restarts: the cable must stay in. */

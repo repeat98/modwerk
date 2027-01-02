@@ -5,13 +5,14 @@ import { pack7, u32 } from './link-wire'
 import type { MidiIn, MidiOut } from './os-upgrade-midi'
 
 // Two units can have identical controller versions, counts and +Drive generations.
-function ports(id: number, commands: number[]) {
+function ports(id: number, commands: number[], missing?: number) {
   const name = 'Elektron Digitakt II'
   const input: MidiIn = { id: 'i', name, onmidimessage: null }
   const bytes = new Uint8Array(32)
   bytes.set([0, 0, 0, 1, 0, 1, 1, 6, 0, 0, 0, id, 1, 1, 0, 0, id])
   const output: MidiOut = { id: 'o', name, send(data) {
     commands.push(data[7])
+    if (data[7] === missing) return
     const body = data[7] === 1 ? [1, ...Array(11).fill(0), 1, 0, 0, 0, 123, 456, 0x10106, 0x201].flatMap(u32)
       : data[7] === 0x35 ? pack7(bytes) : null
     queueMicrotask(() => input.onmidimessage?.({ data: Uint8Array.from([
@@ -48,14 +49,35 @@ it('reads one fresh inventory after reconnecting, even when both units report th
   await link.connect()
   await link.connect()
   expect(link.kept()?.[0].id).toBe('00000001')
+  expect(link.getState().dt2Diagnostic?.activeSet.modules?.[0].id).toBe('00000001')
   sent.length = 0
   Object.assign(access, ports(2, sent))
   changed(access)
+  expect(link.getState().dt2Diagnostic).toBeNull()
   changed(access)
   await vi.advanceTimersByTimeAsync(500)
   expect(link.kept()?.[0].id).toBe('00000002')
+  expect(link.getState().dt2Diagnostic?.activeSet.modules?.[0].id).toBe('00000002')
   expect(sent).toEqual([1, 0x23, 0x35, 0x33])
   stop()
+})
+
+it.each([1, 0x35])('does not reuse the old diagnostic when command %# gets no reply', async missing => {
+  const sent: number[] = [], access = Object.assign(new EventTarget(), ports(1, sent))
+  const link = new Dt2Link(async () => access, async () => false)
+  const stop = link.start()
+  try {
+    await link.connect()
+    expect(link.getState().dt2Diagnostic?.build.layoutDigest).toBeNull()
+    sent.length = 0
+    Object.assign(access, ports(2, sent, missing))
+    changed(access)
+    expect(link.getState().dt2Diagnostic).toBeNull()
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(link.getState()).toMatchObject({ status: 'busy' })
+    expect(link.getState().dt2Diagnostic).toBeUndefined()
+    expect(sent).toEqual(missing === 1 ? [1] : [1, 0x23, 0x35])
+  } finally { stop() }
 })
 
 it('drops the previous MIDI subscription and refreshes after the last view returns', async () => {

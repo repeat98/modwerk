@@ -12,8 +12,9 @@ const { Dt2Link } = await import('./dt2-unit-link')
 
 const put32 = (v: number) => [0, 1, 2, 3, 4].map(i => v >>> 7 * i & 0x7f)
 const be = (v: number) => [v >>> 24 & 0xff, v >>> 16 & 0xff, v >>> 8 & 0xff, v & 0xff]
-const ident = (version?: number) => [1, 3, 0, 228, 1, 0, 0, 0, 0, 0, 0, 0x47feffbc, 1, 0, 0, 0, 0x5dca65cf, 62172, 0x00010b02, ...version === undefined ? [] : [version]].flatMap(put32)
-const SET = pack7(Uint8Array.from([...be(1), ...be(0x00010b02), ...be(0x7d2f8b1f), 1, 1, 0, 0, ...Array.from({ length: 16 }, (_, i) => i)]))
+const ident = (version?: number, stored = 0x00010b02) => [1, 3, 0, 228, 1, 0, 0, 0, 0, 0, 0, 0x47feffbc, 1, 0, 0, 0, 0x5dca65cf, 62172, stored, ...version === undefined ? [] : [version]].flatMap(put32)
+const setPage = (stored = 0x00010b02) => pack7(Uint8Array.from([...be(1), ...be(stored), ...be(0x7d2f8b1f), 1, 1, 0, 0, ...Array.from({ length: 16 }, (_, i) => i)]))
+const SET = setPage()
 /** A Digitakt II on USB answering ident (0x01) and set (0x35); null: a stock OS that never answers. */
 function unit(answers: Record<number, number[]> | null, name = 'Elektron Digitakt II'): MidiAccessLike {
   const input: MidiIn = { id: 'i', name, onmidimessage: null }
@@ -111,10 +112,18 @@ describe('the Digitakt II link', () => {
     expect(commands()).toEqual([0x01, 0x23, 0x01, 0x23])
     expect(link.kept()?.[0]).toMatchObject({ id: '7d2f8b1f' })
     // A module kept or switched on the unit: the kept set's generation moves, so the next poll reads the set.
-    answers[0x01] = ident(0x00000201).map((byte, i) => i === 5 * 18 + 3 ? byte + 1 : byte)
+    answers[0x01] = ident(0x00000201, 0x00020b02)
+    sent.mockClear()
+    await poll()
+    expect(commands()).toEqual([0x01, 0x23, 0x35])
+    expect(link.getState().dt2Diagnostic).toBeUndefined()
+    expect(link.kept()?.[0].id).toBe('7d2f8b1f')
+
+    answers[0x35] = setPage(0x00020b02)
     sent.mockClear()
     await poll()
     expect(commands()).toEqual([0x01, 0x23, 0x35, 0x33])
+    expect(link.getState().dt2Diagnostic?.activeSet.modules?.[0].id).toBe('7d2f8b1f')
   })
   it('sends nothing while an OS update holds the line', async () => {
     const access = unit({ 0x01: ident(0x00000200), 0x35: SET }), sent = vi.spyOn((access.outputs as Map<string, MidiOut>).get('o')!, 'send')

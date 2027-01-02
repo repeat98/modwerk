@@ -131,8 +131,8 @@ export async function dt2SyncDisplay(call: McCall, position: number, total: numb
   if (!await call(0x36, [position, total])) throw new Error('The Digitakt II stopped answering.')
 }
 
-/** The live and stored modules with their kept packages' hashes, three a reply; null without a reply. */
-export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
+/** The live and stored modules with their kept packages' hashes, three a reply; null without a matching reply. */
+export async function dt2Set(call: McCall, generation?: number): Promise<Dt2SetModule[] | null> {
   const out: Dt2SetModule[] = []
   let snapshot: { total: number; state: number } | undefined
   for (let first = 0; ; ) {
@@ -143,6 +143,8 @@ export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
     // Each SET page includes the +Drive generation, saved count and restore result.
     // A replacement can change the generation without changing the number of modules.
     const total = view.getUint32(0), state = view.getUint32(4)
+    // IDENT and SET report the same +Drive generation. A stale first page can have the right count and sequence.
+    if (!snapshot && generation !== undefined && state >>> 16 !== generation) return null
     if (snapshot && (snapshot.total !== total || snapshot.state !== state))
       throw new Error('The Digitakt II module list changed while reading it. Check the list again.')
     snapshot ??= { total, state }
@@ -178,8 +180,9 @@ export async function readDt2Status(access: MidiAccessLike, timeoutMs = 2000): P
   return withDt2(access, timeoutMs, async call => {
     const ident = await call(IDENT)
     if (!ident) return null
-    const set = await optional(() => dt2Set(call))
-    return { identity: parseDt2Ident(ident), modules: await optional(() => dt2Modules(call, set)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }), set }
+    const identity = parseDt2Ident(ident)
+    const set = await optional(() => dt2Set(call, identity.stored?.generation))
+    return { identity, modules: await optional(() => dt2Modules(call, set)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }), set }
   })
 }
 
