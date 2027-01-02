@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 3,
+  "id": "granello",
+  "name": "Granello",
+  "version": "0.1.0-experimental.1",
+  "machine": "digitakt-ii",
+  "category": "machines",
+  "author": {"github": "bassimatte"},
+  "platform": {"kind": "elemod", "core": "1.1", "build": "build.json"},
+  "license": {"spdx": "GPL-3.0-or-later"}
+}

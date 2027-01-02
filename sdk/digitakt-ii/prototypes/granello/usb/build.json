@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "sources": ["src/controller.c"],
+  "subscribe": [
+    {"event": "ev_frame_params", "fn": "granello_frame", "order": 50},
+    {"event": "ev_enc", "fn": "granello_encoder", "order": 50},
+    {"event": "ev_draw", "fn": "granello_draw", "order": 50},
+    {"event": "ev_tick", "fn": "granello_tick", "order": 50}
+  ],
+  "contribute": [
+    {"to": "core_machines", "order": 50, "data": "00000000",
+     "relocs": [[0, "abs32", "sym:granello_machine", 0]]}
+  ],
+  "claims": ["machine:7", "screen:GRANELLO-SRC1"],
+  "releases": {"1.17": {}},
+  "sharc": {"source": "src/player.sharc", "players": [{"type": 7, "entry": "granello_voice_entry"}]}
+}

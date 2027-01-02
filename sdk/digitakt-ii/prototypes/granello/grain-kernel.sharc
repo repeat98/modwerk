@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Stereo grain kernel for the Digitakt II's paired voice outputs. The caller
+// supplies the code origin, owns scheduling, and enters with SIMD and circular
+// addressing off. Each call accumulates one grain.
+//
+// R4: work record (byte address), fields in 32-bit words below.
+// R8 and R9: destination sums, R5: shared weights, at the grain's first frame.
+// The caller zeros all three arrays once per block before mixing. PCM is signed
+// 16-bit, consecutive samples in the low and high halves of each word.
+// These are internal call routines. Before invoking them from a stock voice, a
+// wrapper must preserve the voice contract's registers and condition flags.
+                 // words 0 and 1: left and right sample byte addresses
+.equ CURSOR, 2   // whole samples, unfolded read phase in [0, period)
+.equ FRACTION, 3 // float, sub-sample part in [0, 1)
+                 // words 4 and 5: pitch step in the same form, reduced modulo period
+                 // word 6: period = 2 * last sample index, or zero for a one-frame source
+.equ WINDOW, 7   // float, centered window phase, 2 * age / (length - 1) - 1
+                 // word 8: centered window advance, 2 / (length - 1)
+.equ FRAMES, 9   // word, number of frames to mix, 0..32
+
+.code GRANELLO_CODE
+granello_mix_grain:
+  I0 = R4
+  M0 = 1
+  M2 = 0
+  I1 = R8
+  I2 = R9
+  I3 = R5
+  M1 = FRAMES
+  R9 = DM(M1,I0)
+  R9 = PASS R9
+  IF EQ RTS
+  R0 = DM(I0,M0)
+  I4 = R0
+  R0 = DM(I0,M0)
+  I5 = R0
+  R0 = DM(I0,M0)
+  R1 = DM(I0,M0)
+  R2 = DM(I0,M0)
+  M3 = R2
+  R2 = DM(I0,M0)
+  M4 = R2
+  R3 = DM(I0,M0)
+  R6 = DM(I0,M0)
+  R7 = DM(I0,M0)
+  R8 = 0x3f800000       // 1.0
+  R2 = -1               // packed word index = sample index >> 1
+  R5 = 16
+  R15 = -16
+
+mix_frame:
+  // Keep the whole index exact even far into a long recording.
+  R10 = R3 - R0
+  R11 = MIN(R0,R10)
+  F12 = F1
+  COMP(R0,R10)
+  IF LT JUMP read_sample
+  R13 = 0
+  COMP(F1,F13)
+  IF EQ JUMP read_sample
+  R11 = R11 - 1
+  F12 = F8 - F1
+
+read_sample:
+  R13 = LSHIFT R11 BY R2
+  M1 = R13
+  R13 = 1
+  R13 = R11 AND R13, R14 = DM(M1,I4)
+  IF EQ JUMP low_sample_first
+
+  R10 = 0
+  COMP(F12,F10)
+  // An exact hit at the last sample must not fetch the next packed word.
+  IF EQ JUMP exact_high_sample
+  R13 = M1
+  R13 = R13 + 1
+  M5 = R13
+  R10 = ASHIFT R14 BY R15, R14 = DM(M5,I4)
+  R14 = LSHIFT R14 BY R5
+  R14 = ASHIFT R14 BY R15
+  R14 = R14 - R10
+  F10 = FLOAT R10
+  F14 = FLOAT R14
+  F14 = F14 * F12
+  F11 = F10 + F14, R10 = DM(M1,I5)
+  R10 = ASHIFT R10 BY R15, R14 = DM(M5,I5)
+  R14 = LSHIFT R14 BY R5
+  R14 = ASHIFT R14 BY R15
+  JUMP interpolate_right
+
+low_sample_first:
+  // Both adjacent samples are in the same word for each channel.
+  R10 = LSHIFT R14 BY R5
+  R10 = ASHIFT R10 BY R15
+  R14 = ASHIFT R14 BY R15
+  R14 = R14 - R10
+  F10 = FLOAT R10
+  F14 = FLOAT R14
+  F14 = F14 * F12
+  F11 = F10 + F14, R14 = DM(M1,I5)
+  R10 = LSHIFT R14 BY R5
+  R10 = ASHIFT R10 BY R15
+  R14 = ASHIFT R14 BY R15
+
+interpolate_right:
+  R14 = R14 - R10
+  F10 = FLOAT R10
+  F14 = FLOAT R14
+  F14 = F14 * F12
+  F10 = F10 + F14
+
+sample_ready:
+  // One squared parabolic window and one weight sum for the stereo pair.
+  F13 = F6 * F6, R12 = DM(M2,I1)
+  F13 = F8 - F13, R14 = DM(M2,I2)
+  F13 = F13 * F13
+  F11 = F11 * F13
+  F11 = F11 + F12
+  F10 = F10 * F13, DM(I1,M0) = R11
+  F10 = F10 + F14, R12 = DM(M2,I3)
+  F13 = F13 + F12, DM(I2,M0) = R10
+  DM(I3,M0) = R13
+
+  R10 = M3
+  R0 = R0 + R10
+  R10 = M4
+  F1 = F1 + F10
+  COMP(F1,F8)
+  IF LT JUMP wrap_cursor
+  F1 = F1 - F8
+  R0 = R0 + 1
+wrap_cursor:
+  COMP(R0,R3)
+  IF GE R0 = R0 - R3
+  F6 = F6 + F7
+  R9 = R9 - 1
+  IF NE JUMP mix_frame
+
+  I0 = R4
+  M1 = CURSOR
+  DM(M1,I0) = R0
+  M1 = FRACTION
+  DM(M1,I0) = R1
+  M1 = WINDOW
+  DM(M1,I0) = R6
+  RTS
+
+exact_high_sample:
+  R11 = ASHIFT R14 BY R15, R10 = DM(M1,I5)
+  R10 = ASHIFT R10 BY R15
+  F11 = FLOAT R11
+  F10 = FLOAT R10
+  JUMP sample_ready
+
+// R8 and R9: mixed channels, R5: weights. Normalizes 32 frames in place.
+// The native amp and level stage follows this kernel.
+granello_finish_stereo:
+  I1 = R8
+  I2 = R9
+  I3 = R5
+  I4 = R8
+  I5 = R9
+  M0 = 1
+  R9 = 32
+  R6 = 0x3f800000       // 1.0
+  R7 = 0x40000000       // 2.0
+  R15 = 0x38000000      // 1 / 32768
+normalize_frame:
+  R0 = DM(I3,M0)
+  R4 = DM(I4,M0)
+  R5 = DM(I5,M0)
+  F1 = F15
+  COMP(F0,F6)
+  IF LE JUMP normalized
+  F1 = RECIPS F0
+  F2 = F0 * F1
+  F2 = F7 - F2
+  F1 = F1 * F2
+  F2 = F0 * F1
+  F2 = F7 - F2
+  F1 = F1 * F2
+  F1 = F1 * F15
+normalized:
+  F4 = F4 * F1
+  F5 = F5 * F1, DM(I1,M0) = R4
+  DM(I2,M0) = R5
+  R9 = R9 - 1
+  IF NE JUMP normalize_frame
+  RTS

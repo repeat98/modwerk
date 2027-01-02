@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Slot-independent Digitakt II voice entry. R14 counts 32 voices down, R8
+// is one output channel, and R12 is the number of frames. The binding
+// publishes one immutable plan per stereo track and 32-frame block.
+//
+// GRANELLO_EPOCH is a nonzero block token. Each 16-byte GRANELLO_JOBS row
+// holds epoch, revision, count (0..15), and the address of the span records.
+// Each 44-byte span holds a frame offset followed by the kernel's work record.
+// A binding invalidates a job by clearing its count. A different submission
+// in the same epoch must use a different revision. Clear the cache keys before
+// restarting epoch tokens. The renderer is serial, so work scratch is shared.
+//
+// GRANELLO_KEYS holds two words per track (epoch, revision), initially zero.
+// GRANELLO_CACHE holds 256 bytes per track (32 floats per channel).
+// GRANELLO_ENTRY_SCRATCH reserves 384 bytes for the registers, work and weights.
+.equ entry_save, GRANELLO_ENTRY_SCRATCH / 4
+.equ entry_side, entry_save + 40
+.equ entry_epoch, entry_save + 41
+.equ entry_revision, entry_save + 42
+.equ entry_remaining, entry_save + 43
+.equ entry_next_span, entry_save + 44
+.equ entry_track_cache, entry_save + 45
+.equ entry_track_key, entry_save + 46
+.equ entry_work, GRANELLO_ENTRY_SCRATCH + 208
+.equ entry_weights, GRANELLO_ENTRY_SCRATCH + 256
+
+.code GRANELLO_ENTRY_CODE
+granello_voice_entry:
+  DM(entry_save) = MODE1
+  BIT CLR MODE1 0xe00000
+  NOP
+  DM(entry_save+1) = ASTATX
+  DM(entry_save+2) = STKYX
+  DM(entry_save+3) = R0
+  DM(entry_save+4) = R1
+  DM(entry_save+5) = R2
+  DM(entry_save+6) = R3
+  DM(entry_save+7) = R4
+  DM(entry_save+8) = R5
+  DM(entry_save+9) = R6
+  DM(entry_save+10) = R7
+  DM(entry_save+11) = R8
+  DM(entry_save+12) = R9
+  DM(entry_save+13) = R10
+  DM(entry_save+14) = R11
+  DM(entry_save+15) = R12
+  DM(entry_save+16) = R13
+  DM(entry_save+17) = R14
+  DM(entry_save+18) = R15
+  DM(entry_save+19) = I0
+  DM(entry_save+20) = I1
+  DM(entry_save+21) = I2
+  DM(entry_save+22) = I3
+  DM(entry_save+23) = I4
+  DM(entry_save+24) = I5
+  DM(entry_save+25) = M0
+  DM(entry_save+26) = M1
+  DM(entry_save+27) = M2
+  DM(entry_save+28) = M3
+  DM(entry_save+29) = M4
+  DM(entry_save+30) = M5
+  DM(entry_save+31) = L0
+  DM(entry_save+32) = L1
+  DM(entry_save+33) = L2
+  DM(entry_save+34) = L3
+  DM(entry_save+35) = L4
+  DM(entry_save+36) = L5
+  L0 = 0
+  L1 = 0
+  L2 = 0
+  L3 = 0
+  L4 = 0
+  L5 = 0
+
+  R0 = 32
+  COMP(R12,R0)
+  IF NE JUMP entry_return
+  R0 = R0 - R14
+  R1 = 0
+  COMP(R0,R1)
+  IF LT JUMP entry_return
+  R1 = 32
+  COMP(R0,R1)
+  IF GE JUMP entry_return
+  R1 = 1
+  R2 = R0 AND R1
+  DM(entry_side) = R2               // 0 left, 1 right
+  R1 = -1
+  R0 = LSHIFT R0 BY R1
+  R1 = 4
+  R2 = LSHIFT R0 BY R1
+  R1 = GRANELLO_JOBS
+  R2 = R2 + R1
+  I0 = R2
+  M0 = 1
+  R5 = DM(I0,M0)                    // plan epoch
+  R6 = DM(I0,M0)                    // revision
+  R7 = DM(I0,M0)                    // number of spans
+  R8 = DM(I0,M0)                    // first span
+  R1 = DM(GRANELLO_EPOCH / 4)
+  R1 = PASS R1
+  IF EQ JUMP entry_silence
+  COMP(R5,R1)
+  IF NE JUMP entry_silence
+  R7 = PASS R7
+  IF LE JUMP entry_silence
+  R1 = 15
+  COMP(R7,R1)
+  IF GT JUMP entry_silence
+  R8 = PASS R8
+  IF EQ JUMP entry_silence
+  DM(entry_epoch) = R5
+  DM(entry_revision) = R6
+  DM(entry_remaining) = R7
+  DM(entry_next_span) = R8
+
+  R1 = 8
+  R2 = LSHIFT R0 BY R1
+  R1 = GRANELLO_CACHE
+  R2 = R2 + R1
+  DM(entry_track_cache) = R2
+  R1 = 3
+  R2 = LSHIFT R0 BY R1
+  R1 = GRANELLO_KEYS
+  R2 = R2 + R1
+  DM(entry_track_key) = R2
+  I0 = R2
+  R0 = DM(I0,M0)
+  COMP(R0,R5)
+  IF NE JUMP entry_build
+  R0 = DM(I0,M0)
+  COMP(R0,R6)
+  IF EQ JUMP entry_copy
+
+entry_build:
+  I0 = DM(entry_track_key)
+  R0 = 0
+  DM(I0,M0) = R0                    // invalidate until both channels finish
+  I0 = DM(entry_track_cache)
+  R1 = DM(entry_track_cache)
+  R2 = 128
+  R1 = R1 + R2
+  I1 = R1
+  I2 = entry_weights
+  R9 = 32
+entry_clear:
+  DM(I0,M0) = R0
+  DM(I1,M0) = R0
+  DM(I2,M0) = R0
+  R9 = R9 - 1
+  IF NE JUMP entry_clear
+
+entry_grain:
+  I0 = DM(entry_next_span)
+  M0 = 1
+  R8 = DM(I0,M0)                    // frame offset
+  M1 = 9
+  R1 = DM(M1,I0)                    // frame count in kernel record
+  R8 = PASS R8
+  IF LT JUMP entry_silence
+  R2 = 32
+  COMP(R8,R2)
+  IF GE JUMP entry_silence
+  R1 = PASS R1
+  IF LE JUMP entry_silence
+  R2 = R2 - R8
+  COMP(R1,R2)
+  IF GT JUMP entry_silence
+
+  // The DSP advances its work record. Copy it so submitted plans stay immutable.
+  I1 = entry_work
+  R9 = 10
+entry_record:
+  R0 = DM(I0,M0)
+  DM(I1,M0) = R0
+  R9 = R9 - 1
+  IF NE JUMP entry_record
+  DM(entry_next_span) = I0
+  R1 = 2
+  R8 = LSHIFT R8 BY R1
+  R1 = 128
+  R9 = R8 + R1
+  R5 = entry_weights
+  R5 = R5 + R8
+  R1 = DM(entry_track_cache)
+  R8 = R8 + R1
+  R9 = R9 + R1
+  R4 = entry_work
+  CALL granello_mix_grain
+  R0 = DM(entry_remaining)
+  R0 = R0 - 1
+  DM(entry_remaining) = R0
+  IF NE JUMP entry_grain
+
+  R8 = DM(entry_track_cache)
+  R9 = 128
+  R9 = R9 + R8
+  R5 = entry_weights
+  CALL granello_finish_stereo
+  I0 = DM(entry_track_key)
+  M0 = 1
+  R0 = DM(entry_revision)
+  DM(M0,I0) = R0
+  M1 = 0
+  R0 = DM(entry_epoch)
+  DM(M1,I0) = R0
+
+entry_copy:
+  R0 = DM(entry_side)
+  R1 = 7
+  R0 = LSHIFT R0 BY R1
+  R1 = DM(entry_track_cache)
+  R0 = R0 + R1
+  I0 = R0
+  I1 = DM(entry_save+11)
+  M0 = 1
+  R9 = 32
+entry_copy_frame:
+  R0 = DM(I0,M0)
+  DM(I1,M0) = R0
+  R9 = R9 - 1
+  IF NE JUMP entry_copy_frame
+  JUMP entry_return
+
+entry_silence:
+  I1 = DM(entry_save+11)
+  M0 = 1
+  R0 = 0
+  R9 = 32
+entry_silence_frame:
+  DM(I1,M0) = R0
+  R9 = R9 - 1
+  IF NE JUMP entry_silence_frame
+
+entry_return:
+  R0 = DM(entry_save+3)
+  R1 = DM(entry_save+4)
+  R2 = DM(entry_save+5)
+  R3 = DM(entry_save+6)
+  R4 = DM(entry_save+7)
+  R5 = DM(entry_save+8)
+  R6 = DM(entry_save+9)
+  R7 = DM(entry_save+10)
+  R8 = DM(entry_save+11)
+  R9 = DM(entry_save+12)
+  R10 = DM(entry_save+13)
+  R11 = DM(entry_save+14)
+  R12 = DM(entry_save+15)
+  R13 = DM(entry_save+16)
+  R14 = DM(entry_save+17)
+  R15 = DM(entry_save+18)
+  I0 = DM(entry_save+19)
+  I1 = DM(entry_save+20)
+  I2 = DM(entry_save+21)
+  I3 = DM(entry_save+22)
+  I4 = DM(entry_save+23)
+  I5 = DM(entry_save+24)
+  M0 = DM(entry_save+25)
+  M1 = DM(entry_save+26)
+  M2 = DM(entry_save+27)
+  M3 = DM(entry_save+28)
+  M4 = DM(entry_save+29)
+  M5 = DM(entry_save+30)
+  L0 = DM(entry_save+31)
+  L1 = DM(entry_save+32)
+  L2 = DM(entry_save+33)
+  L3 = DM(entry_save+34)
+  L4 = DM(entry_save+35)
+  L5 = DM(entry_save+36)
+  ASTATX = DM(entry_save+1)
+  STKYX = DM(entry_save+2)
+  MODE1 = DM(entry_save)
+  NOP
+  CRET
