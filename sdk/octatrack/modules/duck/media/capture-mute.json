@@ -1,0 +1,13 @@
+{
+  "moduleVersion": "0.6.0-experimental",
+  "firmware": "1.40C",
+  "base": "2db94123a84b2d8a",
+  "imageSha256": "d151911c44d297370311fd8f7845261cf81fc42b845651e7b72edc80f10473c4",
+  "packageSha256": "690a955b1319da7aa6fbf79ab40d10c14f8a8452a65d46954b5a739856a49046",
+  "method": "Octatrack MKII, Modwerk 0.8.13 development build in RAM. T2 FX2 SETUP, encoder A. LCD captured over USB at 2\u00d7.",
+  "date": "2026-12-30",
+  "screenshots": {
+    "ot-mute-off.png": "0b207336e9d70d313b4d39c22935d23287fe43a804421833211715cff6887a2d",
+    "ot-mute-on.png": "880cf4b439eb586c74213ac10a7f2613c35730ca4a9048dd9c88c55174f9fb68"
+  }
+}

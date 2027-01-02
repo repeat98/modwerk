@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 192">
+  <style>
+    .grid{fill:none;stroke:#73828a;opacity:.22}
+    .curve{fill:none;stroke:var(--signal,#e0543a);stroke-linecap:round;stroke-width:4}
+    text{font:11px monospace;letter-spacing:1px;fill:#d7dfdc}
+  </style>
+  <rect width="320" height="192" fill="#161b20"/>
+  <path class="grid" d="M0 52H320M0 97H320M0 142H320M64 0V192M128 0V192M192 0V192M256 0V192"/>
+  <path d="M22 52H298" stroke="#92a29f" stroke-dasharray="3 5" opacity=".6"/>
+  <path class="curve" d="M22 142H88C163 142 175 52 248 52H280C287 52 288 142 296 142H300"/>
+  <g fill="#e1e9e5"><circle cx="22" cy="142" r="4"/><circle cx="296" cy="142" r="4"/></g>
+  <text x="36" y="166">HOLD</text>
+  <text x="126" y="70">REL</text>
+  <text x="249" y="35">FADE</text>
+</svg>
