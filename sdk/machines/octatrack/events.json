@@ -537,6 +537,24 @@
    "done": null
   },
   {
+   "site": "0x400a2d6a",
+   "length": 6,
+   "guard": "1cb5e6a4478a2248b033baac126f63d4930860b767556518139cf5f717c08433",
+   "routine": "the tick's audio pass, just before 0x4009d1e8(track, bank, pattern, step, n): stock loads step = 0x800064d0[track] (track in d5) via lea 0x800064d0,%a0 (this site) then mvzb; remappers mutate the step before the call",
+   "head": [
+    "move.l  %d5,%a0 | the track",
+    "adda.l  #0x800064d0,%a0 | its byte in the step table",
+    "mvz.b   (%a0),%d0 | the step stock is about to play"
+   ],
+   "tail": [
+    {
+     "stock": 6
+    },
+    "jmp 0x400a2d74 | past stock's own read of the table: d0 holds the step the handlers left"
+   ],
+   "done": null
+  },
+  {
    "site": "0x40003ca4",
    "length": 8,
    "guard": "affe75cc6a50fffd392b3e1045e18d0fbf846ff2f30fe75be1e445e634f96cf9",
@@ -871,6 +889,37 @@
     "jmp 0x40039332"
    ],
    "done": null
+  },
+  {
+   "site": "0x40040250",
+   "length": 6,
+   "guard": "d6c9f1f60272197a17511f496fc19dd21ddd7df5f1f1ec0cab7a16cad60b0609",
+   "routine": "the main screen's key handler 0x40040250(code, event) for T1-T8 (codes 0x10-0x17) and other keys: a press selects the track, as stock does; FUNC+T arrives at 0x40083dfc instead",
+   "head": [],
+   "tail": [
+    {
+     "stock": 6
+    },
+    "jmp 0x40040256"
+   ],
+   "done": [
+    "rts | the handler returns as stock's does for a key it ignores"
+   ]
+  },
+  {
+   "site": "0x40060cfc",
+   "length": 6,
+   "guard": "24a4ac4652b0df33c702278d799161373e773858168f015ce11c8ae2bd116826",
+   "routine": "the trig-key dispatcher's tail call (outside GRID REC) into the trig logic 0x400501d8(code, event): trig 0-15 presses, holds and releases",
+   "head": [],
+   "tail": [
+    {
+     "stock": 6
+    }
+   ],
+   "done": [
+    "rts | back to the key dispatcher, as when the trig logic ignores a key"
+   ]
   },
   {
    "site": "0x4004e474",
@@ -2883,22 +2932,42 @@
    ]
   },
   {
-   "event": "ot_reserved_64",
+   "event": "ev_audio_step",
    "index": 64,
-   "kind": "table",
-   "site": null,
-   "sites": [],
-   "length": 0,
-   "record": 4,
-   "key": null,
-   "room": 1,
-   "declaration": "/* reserved for ev_audio_step (#2271): no record, no reader */",
-   "when": "never: index 64 is reserved for ev_audio_step (#2271), which lands in a later base together with a Play Modes release that subscribes it",
-   "context": "a reserved hook index; no base code reads it",
-   "contract": "Contribute nothing. #2271 replaces this placeholder in place and keeps index 64; the published Play Modes 0.2.1 patches ev_audio_step's site, so a base that owned it would refuse Play Modes (owner, 28 November 2026)",
-   "order": "none: nothing contributes",
-   "subscribers": [],
-   "orderEvidence": "Index reservation for ev_audio_step (#2271), in the owner's order of 27 November 2026 (#2261 at 63, #2271 at 64, ot_dsp_effects at 65)."
+   "site": "0x400a2d6a",
+   "length": 6,
+   "room": 8,
+   "prototype": "int f(unsigned *step, unsigned track)",
+   "args": [
+    "&d0",
+    "d5"
+   ],
+   "results": {
+    "0": "next",
+    "*": "tail"
+   },
+   "when": "the tick's audio pass loads step = 0x800064d0[track] (track in d5) just before 0x4009d1e8(track, bank, pattern, step, n); remappers may change the step that plays",
+   "context": "the audio tick / frame interrupt: short, no firmware call that can block, the EMAC kept as found",
+   "contract": "Base loads the stock step into *step. Change *step to change which pattern step plays for this track. Return nonzero to take the track: no later handler runs. The base leaves the final step in d0 and rejoins at 0x400a2d74. The tick's d2-d7/a2-a6 are intact in a handler and must be kept, as C keeps them. PHAS does not subscribe (fire-time 0x400a2e12).",
+   "order": "lower first, then module id. 40: Keep Play Modes mode map; 50: Seq Pos address remap when enabled. v1 remappers return 0 to chain.",
+   "subscribers": [
+    {
+     "module": "playmodes",
+     "fn": "pm_ev_audio_step",
+     "order": 40,
+     "does": "maps the raw (or prior) step through the current play mode; returns 0 to chain",
+     "evidence": "sdk/octatrack/modules/playmodes: runtime.json subscribes pm_ev_audio_step (hooks.s), which calls pm_step_entry as the 0.2.1 detour pm_audio_step did; draft migration waiting on the Play Modes author's approval"
+    },
+    {
+     "module": "seq-pos",
+     "fn": "sp_ev_audio_step",
+     "order": 50,
+     "does": "when sp_en[t], address-remaps *step via sp_map; else leaves it; returns 0 to chain",
+     "evidence": "sdk/octatrack/modules/seq-pos/unit.s sp_map; runtime.json subscribe replaces sp_audio_step (fork mop102); listing tip cursor/seq-pos-publish-f021"
+    }
+   ],
+   "orderEvidence": "Fork mop101/102: Play Modes order 40 then Seq Pos order 50 so address-mode modulates the play-mode-mapped step. PHAS stays off this list. Hook index 64, after ot_lfo_pmtr_dest at 63 (the owner's order, 27 November 2026; the PR asked for 63). Nonzero take reserved for a future exclusive remapper.",
+   "kind": "call"
   },
   {
    "event": "ot_dsp_effects",
@@ -3822,40 +3891,48 @@
    "orderEvidence": "Index reservation for the CTRL hooks of #2896 (board claim octatrack/97-99), so ot_envelope_tempo can take 108."
   },
   {
-   "event": "ot_reserved_100",
+   "event": "ev_track_key",
    "index": 100,
-   "kind": "table",
-   "site": null,
-   "sites": [],
-   "length": 0,
-   "record": 4,
-   "key": null,
-   "room": 1,
-   "declaration": "/* reserved for ev_track_key (#3034): no record, no reader */",
-   "when": "never: index 100 is reserved for ev_track_key (#3034), which replaces this placeholder in place",
-   "context": "a reserved hook index; no base code reads it",
-   "contract": "Contribute nothing. Its holder replaces this placeholder in place and keeps index 100 (board claim octatrack/100-101)",
-   "order": "none: nothing contributes",
+   "site": "0x40040250",
+   "length": 6,
+   "prototype": "int f(unsigned code, unsigned event)",
+   "args": [
+    "site+4",
+    "site+8"
+   ],
+   "results": {
+    "0": "next",
+    "1": "done",
+    "*": "tail"
+   },
+   "when": "a key reaches the main screen's key handler, before stock acts on it: code 0x10-0x17 is T1-T8 (other codes arrive too and must be passed), event 1 a press, 0 a release, anything else a hold. FUNC+T does not arrive here.",
+   "context": "the UI task (key dispatch): short, no firmware call that can block",
+   "contract": "Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. d2-d7/a2-a6 are the caller's and must be kept.",
+   "order": "lower first, then module id. 30-49: modules that watch the T keys (a held-key latch) and return 0; 50-69: modules that act on a T key and may consume it (mute on T).",
    "subscribers": [],
-   "orderEvidence": "Index reservation for ev_track_key (#3034) (board claim octatrack/100-101), so ot_envelope_tempo can take 108."
+   "orderEvidence": "Play Modes remembers the held T key on press and release and always lets stock run; Track Mutes (draft) consumes T presses when its setting is on. Watchers first, so a consumed press still reaches them."
   },
   {
-   "event": "ot_reserved_101",
+   "event": "ev_trig_key",
    "index": 101,
-   "kind": "table",
-   "site": null,
-   "sites": [],
-   "length": 0,
-   "record": 4,
-   "key": null,
-   "room": 1,
-   "declaration": "/* reserved for ev_trig_key (#3034): no record, no reader */",
-   "when": "never: index 101 is reserved for ev_trig_key (#3034), which replaces this placeholder in place",
-   "context": "a reserved hook index; no base code reads it",
-   "contract": "Contribute nothing. Its holder replaces this placeholder in place and keeps index 101 (board claim octatrack/100-101)",
-   "order": "none: nothing contributes",
+   "site": "0x40060cfc",
+   "length": 6,
+   "prototype": "int f(unsigned code, unsigned event)",
+   "args": [
+    "site+4",
+    "site+8"
+   ],
+   "results": {
+    "0": "next",
+    "1": "done",
+    "*": "tail"
+   },
+   "when": "a trig key 0-15 press, hold or release (event 1, anything else, 0) is about to reach the trig logic, outside GRID REC",
+   "context": "the UI task (key dispatch): short, no firmware call that can block",
+   "contract": "Return 0 to pass to the next handler. 1 consumes the key event: stock does nothing and no later handler runs. 2 runs stock at once: no later handler. Any other nonzero acts as 2. A handler that only watches returns 0. A handler that took the key and changed its own state (a play mode rebuilding its held steps) returns 1, not its own internal code for that change: 2 here hands the key to stock. A handler that took a key's press owns that key's hold and release too, also once the transport has stopped, and consumes them; a trig it never took passes with 0 so the next handler sees it. d2-d7/a2-a6 are the caller's and must be kept.",
+   "order": "lower first, then module id. 30-49: play-mode handlers that take held trigs while playing (REPEAT), including the release of a trig they took after playback stops; 50-69: mute handlers that latch trigs in QUICK MUTE.",
    "subscribers": [],
-   "orderEvidence": "Index reservation for ev_trig_key (#3034) (board claim octatrack/100-101), so ot_envelope_tempo can take 108."
+   "orderEvidence": "Play Modes acts only in the TRACKS trig mode while playing, Track Mutes (draft) only in QUICK MUTE, so their conditions do not overlap; the order keeps any later play mode ahead of mute latches."
   },
   {
    "event": "ot_reserved_102",

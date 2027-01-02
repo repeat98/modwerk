@@ -346,10 +346,9 @@
   },
   {
    "index": 64,
-   "event": "ot_reserved_64",
-   "kind": "table",
-   "room": 1,
-   "record": 4
+   "event": "ev_audio_step",
+   "kind": "call",
+   "room": 8
   },
   {
    "index": 65,
@@ -564,17 +563,13 @@
   },
   {
    "index": 100,
-   "event": "ot_reserved_100",
-   "kind": "table",
-   "room": 1,
-   "record": 4
+   "event": "ev_track_key",
+   "kind": "call"
   },
   {
    "index": 101,
-   "event": "ot_reserved_101",
-   "kind": "table",
-   "room": 1,
-   "record": 4
+   "event": "ev_trig_key",
+   "kind": "call"
   },
   {
    "index": 102,
