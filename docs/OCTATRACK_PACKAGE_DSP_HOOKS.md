@@ -59,6 +59,11 @@ stay base data (Phase 3).
   calls each enabled member's engine (`bsr`, `"features"` order): one that returns passes the track to the next, then
   stock; one that renders leaves through its exit, aimed by the base at the chain's trampoline (drops the site's return,
   then the stock exit). Feature 4 is `"packaged"`: its engine is its package's, its region (X:$2840, $ec0) the base's.
+  Site 0, `dsp_fx1_dispatch`, is a chain **without** an exit (the pre-FX1 insert, #2644): the key bus tap, a base
+  feature, is its first member, so the bus hears the track as its source left it; a packaged member after it works on
+  the track's block (X:$0-$1f) in place and always returns, and FX1 reads the result. Proven in the interpreter on
+  both cores (`test_a_packaged_insert_follows_the_key_bus_before_fx1`); the key bus's charge (43 cycles) needs a new
+  timing on a unit.
 - **The package (ABI 10).** `module-adapters/hook_engines.py` assembles Analog BD's engine from the module's own sources
   (glue, 909, 808, desk), as `resident_dsp` did, but as one unit for both cores: its one jump to the continuation is the
   site's exit, a long branch whose displacement the base writes per core (`mw_engine_relocate`). Proven: each core's own

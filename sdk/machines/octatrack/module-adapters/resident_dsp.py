@@ -186,8 +186,9 @@ def split_sidechain(text, pinned=True):
 
 def keybus_executed(tap):
     """The key bus tap's cost: executed instructions per sample for one core's four tracks, seeded (its steady state),
-    counted statically from its text (`split_sidechain`'s second part): each DO body 32 times, the stock site's JSR and
-    the stub's JMP included, a block of 16 samples. Not a modeled cycle count and not a hardware timing."""
+    counted statically from its text (`split_sidechain`'s second part): each DO body 32 times, the stock site's JSR,
+    the chain's JMP, its bsr, the replay and the return included (CHAIN_CALL), a block of 16 samples. Not a modeled
+    cycle count and not a hardware timing."""
     segments, label = {}, None
     for line in tap.splitlines():
         code = line.split(';')[0].rstrip()
@@ -211,7 +212,7 @@ def keybus_executed(tap):
     if ([segments['sctap'][i] for i in (2, 4, 8)] != ['beq', 'bne', 'beq'] or segments['kph1'][3] != 'beq' or
             'do' not in segments['zz30'] or segments['zz01'] != ['move', 'rts']):
         raise ValueError('The key bus tap\'s paths changed: count its cost again')
-    common = 2 + run('sctap', 0, 3) + run('zz30') + run('zz01')
+    common = 2 + CHAIN_CALL + run('sctap', 0, 3) + run('zz30') + run('zz01')
     paths = (run('kph1', 0, 4) + run('zz29'), run('sctap', 3, 5), run('sctap', 3, 9), run('sctap', 3, 5))  # local tracks 0-3
     return -(-sum(common + extra for extra in paths) // 16)
 
@@ -362,8 +363,8 @@ def assemble_resident(ob, tag, origin, work, assemble, on_demand=0):
         raise ValueError('A packaged engine is its package\'s: build the resident hooks on demand')
     sources = verify_sources(ob.root)
     table, texts = _engines(ob, tag, origin, ALLOWED[tag] & ~on_demand)
-    entries = [('hsc_tap', 'sctap', KEYBUS, 'move x:>$208,r6\nrts'),
-               ('hsc_det', 'scdet', SIDECHAIN, 'move r0,n6\nmove #$61,r4\nrts'),
+    # The key bus tap is no stub of its own: it is site 0's first chain member (chain_layout).
+    entries = [('hsc_det', 'scdet', SIDECHAIN, 'move r0,n6\nmove #$61,r4\nrts'),
                ('hsc_commit', 'moncommit', SIDECHAIN, 'move x:>$206,r0\nrts'),
                ('hsc_init', 'scinit', SIDECHAIN, 'move #>$20c5,x0\nrts')]
     if tag == 'A':
@@ -409,12 +410,14 @@ def assemble_resident(ob, tag, origin, work, assemble, on_demand=0):
         if name == 'output-matrix' and tag != 'A':
             continue
         for hook in ob.modules[name].dsp.hooks:
-            stub = {'sctap': 'hsc_tap', 'scdet': 'hsc_det', 'moncommit': 'hsc_commit', 'scinit': 'hsc_init',
+            if hook.label in CHAINED_LABELS:
+                continue  # its site is a chain's: the chain's stub and guard below
+            stub = {'scdet': 'hsc_det', 'moncommit': 'hsc_commit', 'scinit': 'hsc_init',
                     'omx_mix': 'hom_mix', 'omx_phn': 'hom_phn'}[hook.label]
             guards.append(dict(module=name, site=hook.site_on(tag), expectedSha256=hook.stock.sha256,
                                entry=labels[stub], relocated=RELOCATED.get(hook.label, False)))
     for chain in chains:
-        descriptors += chain_descriptors(chain, labels, words, origin, on_demand)
+        descriptors += chain_descriptors(chain, labels, words, origin, on_demand, engines)
         # The catalogue's site (dsp-sites.json), whose guard is the displaced instruction the stub replays.
         site, stub = chain['site'], chain['stub']
         at = labels[stub + '_off'] - origin
@@ -431,7 +434,14 @@ def assemble_resident(ob, tag, origin, work, assemble, on_demand=0):
 
 # The instruction each chain site's stub replays for the stock one the site's JSR displaced: authored, the catalogue
 # holds only its guard (dsp-sites.json), which the dormant replay's words must equal.
-CHAIN_REPLAY = {'dsp_track_source': 'move a,x:>$20e'}
+CHAIN_REPLAY = {'dsp_track_source': 'move a,x:>$20e', 'dsp_fx1_dispatch': 'move x:>$208,r6'}
+# Module hook labels whose stock site is a chain site: the chain's stub owns the site and its guard.
+CHAINED_LABELS = {s['label'] for s in LEDGER['sites'] if s['kind'] == 'chain'}
+# A base (not packaged) chain member's engine entry in its own code: the key bus tap's text starts at `sctap`.
+CHAIN_ENTRY = {KEYBUS: 'sctap'}
+# What a chain adds to a member's own cost on every call: the member's bsr, the replay and the stub's rts (the site's
+# JSR and the chain branch's JMP are the stub's two words any hook pays).
+CHAIN_CALL = 3
 BRA_LONG, BSR_LONG = 0x0d10c0, 0x0d1080  # the two-word PC-relative forms: the receiver writes only the second word
 
 
@@ -450,12 +460,13 @@ def chain_layout(site, tag):
     lines = ['%s:' % stub, 'jmp %s_off' % stub, 'hcn%d:' % n]
     for f in members:
         lines += ['hcm%dx%03d:' % (n, f), 'bsr >hcr%d' % n]
-    lines += ['%s_off:' % stub, CHAIN_REPLAY[site['name']], 'rts', 'hcr%d:' % n, 'rts',
-              'hcx%d:' % n, 'move ssh,x0', 'jmp $%x' % int(site['exit'][tag], 16)]
+    lines += ['%s_off:' % stub, CHAIN_REPLAY[site['name']], 'rts', 'hcr%d:' % n, 'rts']
+    if 'exit' in site:  # a chain without an exit (site 0) has every member return
+        lines += ['hcx%d:' % n, 'move ssh,x0', 'jmp $%x' % int(site['exit'][tag], 16)]
     return dict(site=site, stub=stub, members=members, text='\n'.join(lines) + '\n')
 
 
-def chain_descriptors(chain, labels, words, origin, on_demand):
+def chain_descriptors(chain, labels, words, origin, on_demand, engines):
     """The receiver's rows for a chain: the site's branch (owner: every member; on while any is enabled), then one per
     member's call (its packaged engine at word 0, from its base word)."""
     stub = chain['stub']
@@ -464,7 +475,7 @@ def chain_descriptors(chain, labels, words, origin, on_demand):
         if words[at - origin] != op or words[at - origin + 1] != disp(to, at):
             raise ValueError('A chain\'s dormant branch is not a long PC-relative form with its displacement')
     mask = sum(chain['members'])
-    if not mask or mask & ~on_demand:
+    if not mask or mask & PACKAGED & ~on_demand:
         raise ValueError('A chain member is not on demand (a packaged engine is its package\'s)')
     n = chain['site']['index']
     entry, off, run, ret = labels[stub], labels[stub + '_off'], labels['hcn%d' % n], labels['hcr%d' % n]
@@ -474,14 +485,21 @@ def chain_descriptors(chain, labels, words, origin, on_demand):
     for f in chain['members']:
         at = labels['hcm%dx%03d' % (n, f)]
         form(at, BSR_LONG, ret)
-        rows.append(dict(owner=f, operand=at + 1, off=ret, on=None, entry=at, base=labels[base_label(f)],
-                         onOffset=0, offValue=disp(ret, at), onValue=None))
+        if f & PACKAGED or f & on_demand:
+            # Placed: a packaged engine at its first word, a base engine built on demand at its entry.
+            offset = 0 if f & PACKAGED else engines[f]['entries'][CHAIN_ENTRY[f]]
+            rows.append(dict(owner=f, operand=at + 1, off=ret, on=None, entry=at, base=labels[base_label(f)],
+                             onOffset=offset, offValue=disp(ret, at), onValue=None))
+        else:  # a base engine in the permanent block
+            on = labels[CHAIN_ENTRY[f]]
+            rows.append(dict(owner=f, operand=at + 1, off=ret, on=on, entry=at,
+                             offValue=disp(ret, at), onValue=disp(on, at)))
     return rows
 
 
 def chain_exits(bundle):
     """{site index: the trampoline's P address} on this bundle's core: where a member's engine leaves (its exit)."""
-    return {s['index']: bundle['labels']['hcx%d' % s['index']] for s in LEDGER['sites'] if s['kind'] == 'chain'}
+    return {s['index']: bundle['labels']['hcx%d' % s['index']] for s in LEDGER['sites'] if s['kind'] == 'chain' and 'exit' in s}
 
 
 def place_resident(ob, tag, end, work, assemble, on_demand=0):
@@ -638,7 +656,7 @@ def receiver_control(bundle):
         # A chain's own branch (owner: its members) goes to its fixed run of calls; each member's call, to its engine.
         chain = row.get('chain', False)
         placed = not chain and row['owner'] & on_demand
-        if (row['owner'] & ~(PACKAGED & ALLOWED[tag] & on_demand) or not row['owner'] if chain else
+        if (row['owner'] & ~ALLOWED[tag] or row['owner'] & PACKAGED & ~on_demand or not row['owner'] if chain else
                 row['owner'] not in FEATURES or not row['owner'] & ALLOWED[tag]) or \
                 not all(bundle['origin'] <= row[k] < end for k in ('operand', 'off') + (() if placed else ('on',))):
             raise ValueError('A resident hook escapes its owned P block')
@@ -674,7 +692,7 @@ def base_label(feature):
 
 def descriptor_count(tag):
     """Rows the receiver switches on payload `tag`: each base stub, then each chain's branch and its members' calls."""
-    base = 6 if tag == 'A' else 4
+    base = 5 if tag == 'A' else 3  # the stubs of `entries` in assemble_resident
     return base + sum(1 + len([f for f in s['features'] if f & ALLOWED[tag]])
                       for s in LEDGER['sites'] if s['kind'] == 'chain')
 

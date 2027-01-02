@@ -109,7 +109,9 @@ class ResidentStockDsp(unittest.TestCase):
                     self.assertEqual(moved['onValue'], row['onValue'])
                     self.assertEqual(first['words'][row['operand'] - first['origin']], row['offValue'])
                 # Complete dormant replays: SCdet displaces TWO one-word moves, SCinit one two-word move.
-                for row, label in zip(first['guards'][:4], ('hsc_tap_off', 'hsc_det_off', 'hsc_commit_off', 'hsc_init_off')):
+                # The key bus tap's site is site 0's chain (hch0), whose dormant replay is the site's guard.
+                tap = next(row for row in first['guards'] if row['entry'] == first['labels']['hch0'])
+                for row, label in zip([tap] + first['guards'][:3], ('hch0_off', 'hsc_det_off', 'hsc_commit_off', 'hsc_init_off')):
                     at = first['labels'][label] - first['origin']
                     self.assertEqual(hashlib.sha256(b''.join(w.to_bytes(3, 'big') for w in first['words'][at:at + 2])).hexdigest(), row['expectedSha256'])
                 prefix_at = first['labels']['hsc_det_off'] - first['origin']
