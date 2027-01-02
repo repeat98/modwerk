@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/pe-womp",
+  "version": "0.1.0-experimental",
+  "date": "2026-12-29",
+  "changes": [
+    "First version: PE WOMP, a bendy tom on slot 38: a deep, round body whose pitch swoops up and sags down on every hit (DEP, GLT), under a tom's attack of noise and a pitched tick (ATK, SNP), with the body up to 200 ms after the attack (DLY)."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/pe-womp/pe-womp-0.1.0-experimental-os1.74.elemod",
+      "sha256": "980414389be39e38913464f8e2a99cac48b846aee13efe9789c8e9f6235b6adc"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. The tables are generated from the module's own model (tools/gen_tables.py). Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/pe-womp/TESTING.md",
+  "requires": []
+}
