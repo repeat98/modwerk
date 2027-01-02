@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "id": "dj-xfade",
+  "key": "DJ XFADE",
+  "name": "DJ Xfade",
+  "version": "0.1.0-experimental",
+  "category": "scenes",
+  "author": {
+    "github": "ivanfrency",
+    "credits": [
+      "ivanfrency"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DJ Xfade",
+    "family": "Scenes",
+    "summary": "The crossfader fades between two groups of audio tracks and inputs, as on a DJ mixer: group A at one end, group B at the other, with an equal-power, linear or cut curve.",
+    "overview": "Put each of tracks 1-8 and the inputs AB and CD in group A, group B or neither on PROJ > MODWERK > SETTINGS > DJ XFADE. Moving the crossfader then fades group A out as group B comes in, on each track's MAIN level after its effects. The scene morph runs as stock, so scenes keep working beside it. CUE sends, the recorders' track sources and every other track stay as they are.",
+    "highlights": [
+      "Equal power (the default): both groups at -3 dB in the middle, no dip when two tracks play together.",
+      "Linear: -6 dB each in the middle. Cut: both groups full until the last four fader steps, for quick cuts.",
+      "Post-FX on MAIN: delay and reverb tails fade with their track. CUE is untouched, so a cued track can be heard while it is faded out.",
+      "The recorders' track sources are taken before the level, so recording a faded track records it at full level.",
+      "Nothing grouped, nothing changed: the module rests until a track is put in a group."
+    ],
+    "usage": [
+      "Press PROJECT, open MODWERK > SETTINGS > DJ XFADE and put TRACK 1 in GROUP A and TRACK 4 in GROUP B.",
+      "Move the crossfader to the A end: track 1 plays and track 4 is silent. Move it to the B end for the reverse.",
+      "Pick CURVE: EQUAL POWER for blends, LINEAR for a deeper dip, CUT for fast cuts at the ends."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Needs a Modwerk base with the call hook ev_level_page, which is proposed and not yet in a base.",
+      "The groups and curve hold for the whole instrument, not per project or Part.",
+      "The crossfader also moves the scene morph: scene locks on grouped tracks fade as stock blends them.",
+      "Post-FX only for now: a pre-FX fade (so tails ring out) needs another site and is not built.",
+      "Host-tested only: not run under the ColdFire port or on a unit."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Host build, 5 Dec 2026",
+    "storage": {
+      "label": "Storage",
+      "display": "1,913 bytes of ColdFire code and tables plus 4 bytes of state in the DRAM reserve; no DSP code",
+      "value": 1917,
+      "unit": "bytes",
+      "method": "static",
+      "conditions": "m68k-elf-size of dj_xfade_core.s (text 1,913, bss 4); the three 128-step curve tables are 768 bytes of it.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured; at rest (nothing grouped) no work",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Once a frame while a slot is grouped: ten slots, one multiply each. Not measured on a unit.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py: curve tables, the generated unit and a host test of the logic pass. Not run under the ColdFire port or on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original work by ivanfrency. No Elektron firmware, extracted routines or tables; stock addresses only."
+  },
+  "media": [],
+  "access": {
+    "location": "PROJ > MODWERK > SETTINGS > DJ XFADE",
+    "steps": [
+      "Press PROJECT and open MODWERK, then SETTINGS.",
+      "Open DJ XFADE with YES: a row for each of TRACK 1-8, INPUT AB, INPUT CD and CURVE, each with its current value.",
+      "Open a row with YES, pick GROUP A, GROUP B or NONE (or a curve) and press YES; NO returns to the list."
+    ],
+    "screenshots": []
+  }
+}

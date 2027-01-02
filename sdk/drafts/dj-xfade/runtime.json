@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "ev_level_page", "fn": "xf_level_page", "order": 60},
+    {"event": "ev_in_use", "fn": "xf_in_use", "order": 50}
+  ],
+  "contribute": [
+    {"to": "ot_settings", "data": "xf_setting", "order": 70}
+  ]
+}
