@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 3,
+  "id": "qverb",
+  "name": "QVerb",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt-ii",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "Jannik Aßfalg (repeat98), from his OT draft. Alesis and Fast Forward Designs created the programs.",
+      "Wavefront Semiconductor AL3201 application notes informed the OT arithmetic model."
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "QVRB",
+    "family": "Reverb",
+    "summary": "Choose from 76 programs spanning short rooms, long plates, moving echoes and pitch effects.",
+    "overview": "Start with a short hit. Raise MIX for more tail. The four middle knobs edit the selected sound relative to its starting values.",
+    "highlights": [
+      "Room, hall and plate programs",
+      "Independent stereo returns"
+    ],
+    "usage": [
+      "On a track, double-tap FX, choose QVERB and press YES. Return with NO.",
+      "Set B to 15 and H to 80. Play a short hit and listen to the hall decay.",
+      "Turn C down to shorten the tail. Compare with 19 for a plate."
+    ]
+  },
+  "access": {
+    "location": "FX Setup or FUNC + FX",
+    "steps": [
+      "Double-tap FX, choose QVERB with the arrow keys, press YES and return with NO.",
+      "For a send, press FUNC + FX, select the send with UP or DOWN, press YES, choose QVERB and press YES."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "Program (PROG)",
+      "doc": "FX knob B · send knob A",
+      "default": 16,
+      "labels": [
+        "00",
+        "01",
+        "02",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "30",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "69",
+        "70",
+        "71",
+        "72",
+        "74",
+        "75",
+        "76",
+        "77",
+        "78",
+        "79",
+        "80",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "89"
+      ]
+    },
+    {
+      "name": "Length (LEN)",
+      "doc": "FX knob C · send knob B",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Time (TIME)",
+      "doc": "FX knob D · send knob C",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Speed (SPD)",
+      "doc": "FX knob F · send knob E",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Depth (DEP)",
+      "doc": "FX knob G · send knob F",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Mix (MIX)",
+      "doc": "FX knob H · fully wet on sends",
+      "default": 40,
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Development only. No compatible Digitakt II base yet.",
+      "Knobs apply only when the program uses them. Selecting a different program clears its tail."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Requires a base with a compatible slot and measured processing headroom."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host and SHARC simulation only. Hardware and USB trials pending."
+  },
+  "license": {
+    "spdx": "MIT AND LicenseRef-Alesis-Programs",
+    "file": "LICENSE",
+    "declaration": "MIT covers the sound engine. Factory programs have separate rights. The generated control record is GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "QVerb",
+      "alt": "A single hit spreads into four overlapping reflections.",
+      "credit": "repeat98",
+      "license": "MIT",
+      "source": "Original signal drawing for QVerb."
+    }
+  ]
+}

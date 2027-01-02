@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" role="img" aria-label="QVerb">
+  <defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" stroke="#293237" fill="none"/></pattern>
+    <path id="tail" d="M0 0v-48 83l5-59 4 43 4-41 5 38 6-30 6 24 6-20 6 18 6-15 7 11 8-9 9 8 10-6 10 5 11-4 13 3 12-2 14 1h16"/>
+  </defs>
+  <rect width="320" height="192" fill="#12171b"/><rect width="320" height="192" fill="url(#grid)"/>
+  <g stroke="#70dfd6" fill="none" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M16 107H304" opacity=".3"/>
+    <use href="#tail" x="30" y="107"/><use href="#tail" x="70" y="107" opacity=".75"/>
+    <use href="#tail" x="110" y="107" opacity=".5"/><use href="#tail" x="150" y="107" opacity=".25"/>
+  </g>
+  <g fill="#e2eceb" font-family="monospace"><text x="16" y="29" font-size="16">QVERB</text><text x="304" y="29" text-anchor="end" font-size="10">QVRB</text>
+    <text x="16" y="174" font-size="10" letter-spacing="2">PROG 15   /   HALL</text></g>
+</svg>
