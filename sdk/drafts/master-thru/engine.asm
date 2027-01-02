@@ -61,8 +61,8 @@ mt02:
         move    r4,r0                   ; the controls, words 0-5
         clr     a                       ; the modes, tagged by mt_frame (unit.s): H << 16 | ~H << 8,
         move    x:(r4+$3),x1            ; H = $80 | INAB << 3 | INCD. Anything else (stock's own
-        move    x1,a1                   ; value << 16, or nothing written this frame) is no route:
-        lsr     #8,a                    ; both pairs off
+        move    x1,a1                   ; value << 16, or nothing written this frame) keeps the last
+        lsr     #8,a                    ; valid modes
         move    a1,b
         and     #>$ff,b                 ; ~H
         lsr     #8,a
@@ -81,10 +81,11 @@ mt02:
         lsl     #8,a
         add     y1,a
         move    a1,y0                   ; INAB << 8 | INCD
+        move    y0,x:>@LAST@             ; kept for a frame without a valid tag
         bra     mt07
 mt06:
-        move    #0,y0
-mt07:
+        move    x:>@LAST@,y0             ; no valid tag (an LFO or lock on AMP slot 3 rewrites halfword 3 after
+mt07:                                   ; mt_frame, or nothing written): the last modes, 0 until the first
         move    y0,a
         asr     #8,a,a
         move    a1,r3                   ; INAB

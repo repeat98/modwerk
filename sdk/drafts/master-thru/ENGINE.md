@@ -24,10 +24,12 @@ page stays stock's (empty).
   lease. Refused, it writes nothing.
 
 Halfword 3 holds the modes because stock rewrites it from the Part every frame before the hook (`value << 8`,
-value ≤ 127), nothing on the ColdFire touches it after the hook, and halfword 0 is ORed after it (`0x4000d4aa`,
-`0x4000d4b0`). The tag keeps a stock value from being taken for a route: it never sets bit 15 and its low byte is 0. So a
-frame the hook did not write (a refused lease, MASTER TRACK off, the module removed) leaves both pairs off for that
-block, rather than a stock value or an earlier frame's choice.
+value ≤ 127), and halfword 0 is ORed after it (`0x4000d4aa`, `0x4000d4b0`). An LFO on AMP slot 3 (LFO DEST's VOL)
+rewrites it after the hook: that silenced the master on the MKI (1 January 2027), when a frame without the tag meant both
+pairs off. The tag keeps a stock or LFO value from being taken for a route: it never sets bit 15 and its low byte is 0.
+A frame without the tag keeps the last tagged modes (X:@LAST@, tab + $101, 0 until the first tag), so an LFO or lock on
+slot 3 and a refused lease change nothing; INCD then cannot be switched while such an LFO runs. With MASTER TRACK off or
+the module removed the engine does not run at all.
 
 The trust row is the base's (machine-ports.json, `master-thru`): one entry, `mt_frame`, with the return addresses of
 its one Begin call and its one End call (machine_lease_policy.py reads them from the linked image).
