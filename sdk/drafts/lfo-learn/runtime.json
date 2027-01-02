@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "ev_knob_turned", "fn": "lfo_learn_knob_turned", "order": 50},
+    {"event": "ev_lfo_setup_store", "fn": "lfo_learn_take", "order": 50}
+  ]
+}
