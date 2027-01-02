@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "rec-trigs-2026-12-26",
+  "about": "Modwerk source-only rec-trigs (Rec Trigs) package for Analog Rytm MKII OS 1.74, compiled from sdk/analog-rytm-mkii/modules/rec-trigs.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "rec-trigs-0.9.1-experimental-os1.74.elemod",
+      "sha256": "bbf00cfc6ba94300205d18a6d41ed5f9803e9e20b79fa2e1ebac950bdebeed0f",
+      "id": "rec-trigs",
+      "version": "0.9.1-experimental",
+      "device": "analog-rytm-mk2",
+      "os": "1.74",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "e2b50e0b7c11270c12dd960b45927d84e3d9a0a5",
+        "path": "sdk/imports/packages/rec-trigs/rec-trigs-0.9.1-experimental-os1.74.elemod"
+      },
+      "title": "Rec Trigs",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [
+        "silent-pad-trig"
+      ],
+      "summary": "A machine whose trigs start the sampler, so any track can play the last bar back while the pattern runs.",
+      "description": "Pick REC as a track's machine and its trigs record: SRC picks the source, LEN the length in sixteenths, SLOT the empty sample slot the take shows up in, ARM turns recording on and off. Any other track plays that slot, also while the take is running. The SAMPLING page saves every slot's take at once. There is one recorder, so one take at a time.",
+      "category": "Playback",
+      "author": "bgeorge77",
+      "needs_core": "0.7",
+      "on_unit": "The image this package links with the plain Rytm base (f163c3c7…) ran on the author's Analog Rytm MKII on OS 1.74 on 26 December 2026: \"tested it, works well\"."
+    }
+  ]
+}

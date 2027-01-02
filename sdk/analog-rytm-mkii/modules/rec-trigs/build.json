@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/hooks.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "rec_trigs_tick",
+      "order": 50
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_params",
+      "order": 40,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:rec_trigs_params",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:48",
+    "ui:SYNTH page of the REC machine"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4006cb64",
+          "len": 6,
+          "stockSha256": "19e340cea03fd66f1fa8333d3ea156bb484cf82acac7615c06f18a04d1d8eb07",
+          "op": "jmp",
+          "target": "rec_trigs_wave_draw"
+        },
+        {
+          "addr": "0x400d1f70",
+          "len": 6,
+          "stockSha256": "2030838fbb6bbae3180831beb1497f63e9fcca53ef1fa95764e5666f2cbd8971",
+          "op": "jmp",
+          "target": "rec_trigs_wave_poll"
+        },
+        {
+          "addr": "0x400d2590",
+          "len": 6,
+          "stockSha256": "52dd27975395ab71a234c19dd82b2b2e00c876fed5aa6bf84b08bcdd56f9e315",
+          "op": "jmp",
+          "target": "rec_trigs_wave_ask"
+        },
+        {
+          "addr": "0x400de700",
+          "len": 6,
+          "stockSha256": "f6ccabaf2e76372cda7d807f75ff3bf64ba7f955701b04ef09aad3224c0677e6",
+          "op": "jmp",
+          "target": "rec_trigs_icon"
+        },
+        {
+          "addr": "0x40120a66",
+          "len": 6,
+          "stockSha256": "3aae1148f6e5b024e6309e3a019218763f277627d512f92739018842e1d1c926",
+          "op": "jmp",
+          "target": "rec_trigs_gate"
+        },
+        {
+          "addr": "0x401347e0",
+          "len": 6,
+          "stockSha256": "673fd3db9cab5b7634bdd85951922e751fceee91580824804f8261ac916fe3be",
+          "op": "jmp",
+          "target": "rec_trigs_save_file"
+        },
+        {
+          "addr": "0x4013566c",
+          "len": 8,
+          "stockSha256": "e7beefbff267a371698c8c181b01527ac63b93c8563be1b825639fe1f9356286",
+          "op": "jmp",
+          "target": "rec_trigs_save_ask"
+        },
+        {
+          "addr": "0x4013f738",
+          "len": 6,
+          "stockSha256": "fbe9344835eac4edebe39663a1c723333bd6f31439a3c2386817079226eb92fa",
+          "op": "jmp",
+          "target": "rec_trigs_block"
+        },
+        {
+          "addr": "0x4013fc16",
+          "len": 6,
+          "stockSha256": "67c45a27287634ce7fb2898ff143c45fad5cd252011aca0fe8def4976b8cadb2",
+          "op": "jmp",
+          "target": "rec_trigs_level"
+        },
+        {
+          "addr": "0x401dce44",
+          "len": 4,
+          "stockSha256": "4ae1fab0568faa03140b3a2050f64b6bbdc158cd22896fdedb225d4b6c456352",
+          "op": "ptr",
+          "target": "rec_trigs_arm_20"
+        },
+        {
+          "addr": "0x401dce48",
+          "len": 4,
+          "stockSha256": "5c01b4bb565b6eca0587aa7f51e160655d57b3e7a5559da645cbf94f353ad69e",
+          "op": "ptr",
+          "target": "rec_trigs_arm_24"
+        },
+        {
+          "addr": "0x401dce4c",
+          "len": 4,
+          "stockSha256": "12c70b4007698c7d348f805a11f7d7917d4da40f68a346aa671a33bd51dfcea4",
+          "op": "ptr",
+          "target": "rec_trigs_arm_28"
+        },
+        {
+          "addr": "0x401dce50",
+          "len": 4,
+          "stockSha256": "0e2026f35b1398164fab7e19fab8f7f511d2b3c9a49c42639a69c9cc5ba183b9",
+          "op": "ptr",
+          "target": "rec_trigs_arm_2c"
+        },
+        {
+          "addr": "0x401dce54",
+          "len": 4,
+          "stockSha256": "bc3919d2b198e54b2f11794200a9f9596ccfc6578548463fbf2a66eea93a8607",
+          "op": "ptr",
+          "target": "rec_trigs_arm_30"
+        },
+        {
+          "addr": "0x401dce60",
+          "len": 4,
+          "stockSha256": "984b929c38c1839eb8b0dbfb630264f3506c3f9f06557454c76edc04cb5a5067",
+          "op": "ptr",
+          "target": "rec_trigs_arm_3c"
+        },
+        {
+          "addr": "0x401dce64",
+          "len": 4,
+          "stockSha256": "a79cfc6ca97f28fe72c888d1b9ff5b18fa50cdaa205cfcf9e61bdab326ed1bd4",
+          "op": "ptr",
+          "target": "rec_trigs_arm_40"
+        },
+        {
+          "addr": "0x401dce68",
+          "len": 4,
+          "stockSha256": "fc9adc9e856a215c07d8ca97f77399bd6cb899825fa4a78db55fb51b0741b4e5",
+          "op": "ptr",
+          "target": "rec_trigs_arm_44"
+        },
+        {
+          "addr": "0x401dce74",
+          "len": 4,
+          "stockSha256": "0c42aa41b3744205c6b6c94b2424ad54166a1e241c50863dfcc5d1c0d7d80af8",
+          "op": "ptr",
+          "target": "rec_trigs_arm_50"
+        },
+        {
+          "addr": "0x401dce84",
+          "len": 4,
+          "stockSha256": "37fc70499bed341321bf8b46da1e895f818065680da32d152eccff3cc6547f84",
+          "op": "ptr",
+          "target": "rec_trigs_arm_60"
+        },
+        {
+          "addr": "0x401dce88",
+          "len": 4,
+          "stockSha256": "025f615d223f45b69cd25aee292fcf0366df6216b330b28897198b3aa68dab59",
+          "op": "ptr",
+          "target": "rec_trigs_arm_64"
+        },
+        {
+          "addr": "0x401dce94",
+          "len": 4,
+          "stockSha256": "4063f4801fe013835647e8c5bd6272f0bd89e4f8793d5e8a0fc4f23a3ceb503e",
+          "op": "ptr",
+          "target": "rec_trigs_arm_70"
+        },
+        {
+          "addr": "0x401bf3d4",
+          "len": 4,
+          "stockSha256": "02a8ae46db68883887485db2b110c108fa8fcecf1d90263e20b20fdd59dd8dc7",
+          "op": "ptr",
+          "target": "rec_trigs_name"
+        },
+        {
+          "addr": "0x401bf3d8",
+          "len": 4,
+          "stockSha256": "82258bbb1be78610d23de29930a36b3ba1932da00bc6bbdeae531919ea584d0f",
+          "op": "ptr",
+          "target": "rec_trigs_name"
+        },
+        {
+          "addr": "0x401bf48c",
+          "len": 2,
+          "stockSha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+          "op": "bytes",
+          "new": "ffff",
+          "kind": "data"
+        },
+        {
+          "addr": "0x4029079c",
+          "len": 4,
+          "stockSha256": "2a3566fbcebd5b9a586f0e4a9f7fc786afd28cad364b7130772eac5fc50d9060",
+          "op": "bytes",
+          "new": "40113f68",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c542c",
+          "len": 16,
+          "stockSha256": "14b671ba34acb767a8d030c370f51c4c011130f47fb45e4f1a56e67b0fa897b1",
+          "op": "bytes",
+          "new": "0000000000000e0000000b0000000000",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c544c",
+          "len": 4,
+          "stockSha256": "454fa2241b62e4acfc27e984d02579b072b088b8f5237192dcf28938c83096f7",
+          "op": "ptr",
+          "target": "rec_trigs_long_src"
+        },
+        {
+          "addr": "0x401c5450",
+          "len": 4,
+          "stockSha256": "045ec3466fe1e33d1bf3396f99e01bd2eb977b1ac583e73e964b0207cbe7430b",
+          "op": "ptr",
+          "target": "rec_trigs_name"
+        },
+        {
+          "addr": "0x401c5454",
+          "len": 4,
+          "stockSha256": "817a418163c1998c9c3b2938a457f7b8daf3baf760f75f451a90dbb9a9d5fc84",
+          "op": "ptr",
+          "target": "rec_trigs_short_src"
+        },
+        {
+          "addr": "0x401c5460",
+          "len": 16,
+          "stockSha256": "14b671ba34acb767a8d030c370f51c4c011130f47fb45e4f1a56e67b0fa897b1",
+          "op": "bytes",
+          "new": "0000000000007f0000000f0000000000",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c5480",
+          "len": 4,
+          "stockSha256": "bbc4b30b3e404fa790b5f70af9c17d15fd7b7399384fd319765106a78ee2d7b8",
+          "op": "ptr",
+          "target": "rec_trigs_long_len"
+        },
+        {
+          "addr": "0x401c5484",
+          "len": 4,
+          "stockSha256": "045ec3466fe1e33d1bf3396f99e01bd2eb977b1ac583e73e964b0207cbe7430b",
+          "op": "ptr",
+          "target": "rec_trigs_name"
+        },
+        {
+          "addr": "0x401c5488",
+          "len": 4,
+          "stockSha256": "4d777ece313640dd186d11ce076b26a70223cd4d5f48a52c453eed990b37d76e",
+          "op": "ptr",
+          "target": "rec_trigs_short_len"
+        },
+        {
+          "addr": "0x401c5494",
+          "len": 16,
+          "stockSha256": "14b671ba34acb767a8d030c370f51c4c011130f47fb45e4f1a56e67b0fa897b1",
+          "op": "bytes",
+          "new": "0000010000007f0000007f0000000000",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c54b4",
+          "len": 4,
+          "stockSha256": "b55224ba6d8fee2162699b1e4f157598d686a7f6f67acbb32da45dd564858c39",
+          "op": "ptr",
+          "target": "rec_trigs_long_slot"
+        },
+        {
+          "addr": "0x401c54b8",
+          "len": 4,
+          "stockSha256": "045ec3466fe1e33d1bf3396f99e01bd2eb977b1ac583e73e964b0207cbe7430b",
+          "op": "ptr",
+          "target": "rec_trigs_name"
+        },
+        {
+          "addr": "0x401c54bc",
+          "len": 4,
+          "stockSha256": "75ef916adb2b65054bbd8b9a598323e5cde1bce6d5f8fcfe7fcdfdbc52cc5353",
+          "op": "ptr",
+          "target": "rec_trigs_short_slot"
+        },
+        {
+          "addr": "0x401c54c8",
+          "len": 16,
+          "stockSha256": "a85ff02ca13ed115e00639fa49baee92b436ebd03abf6e8c1348322590946bd9",
+          "op": "bytes",
+          "new": "00000000000001000000010000000000",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c54e8",
+          "len": 4,
+          "stockSha256": "c30c7d12f8e47258e94027ffabefb766a1086f42d9f1ed8517517db3835f03f4",
+          "op": "ptr",
+          "target": "rec_trigs_long_arm"
+        },
+        {
+          "addr": "0x401c54ec",
+          "len": 4,
+          "stockSha256": "045ec3466fe1e33d1bf3396f99e01bd2eb977b1ac583e73e964b0207cbe7430b",
+          "op": "ptr",
+          "target": "rec_trigs_name"
+        },
+        {
+          "addr": "0x401c54f0",
+          "len": 4,
+          "stockSha256": "616779313e80a93b0c0d62bba4c6a6d99f939709e274b4aba455d68d5913ca75",
+          "op": "ptr",
+          "target": "rec_trigs_short_arm"
+        }
+      ]
+    }
+  }
+}

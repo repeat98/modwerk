@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/rec-trigs",
+  "version": "0.9.1-experimental",
+  "date": "2026-12-26",
+  "changes": [
+    "First release. Rec Trigs: machine 48 (REC), written by data sites in build.json, notes a trig at 0x40120a66 and starts stock's recorder at 0x4013f738 with SRC, LEN and SLOT; each empty sample slot keeps its own take in the recorder's memory. ARM shows the trigs' SYN on the SYNTH page. The SAMPLING page saves all takes. 41 sites, no mod storage."
+  ],
+  "runtimeSourceSha256": "f29e049fa44fdfdb858c1b987810cb3815dff2498ebcb0ac654b579b7aaae1e2",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/rec-trigs/rec-trigs-0.9.1-experimental-os1.74.elemod",
+      "sha256": "bbf00cfc6ba94300205d18a6d41ed5f9803e9e20b79fa2e1ebac950bdebeed0f"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/rec-trigs/TESTING.md",
+  "requires": []
+}

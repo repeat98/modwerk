@@ -1,0 +1,45 @@
+{
+ "schemaVersion": 1,
+ "machine": "analog-rytm-mkii",
+ "moduleId": "rec-trigs",
+ "moduleVersion": "0.9.1-experimental",
+ "imageSha256": "f163c3c7110d06abd3a2843d2838da971f96961d7c6d387ca494246033257970",
+ "firmware": "1.74",
+ "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+ "build": "Plain Rytm base 8c2aecf9 + rec-trigs, scripts/link-image.mjs, m68k-elf-gcc 16.2.0",
+ "emulator": "rytm-emu 2ac0f1f09e0c126d314b87de494f8da2848cfa8b, dtboot headless, 3x PNG without interpolation",
+ "capturedAt": "2026-12-26",
+ "setup": "An emulated +Drive with a factory kit; the machine, knobs and trigs were set with panel input.",
+ "captures": [
+  {
+   "path": "media/rec-list.png",
+   "sha256": "690b2214e6cf95ca38e9d6c9c39bcf148433da1985df0cf308c3a0cb668bd605",
+   "plan": "From a project with REC on CB: CB, then FUNC held with SRC; end of the run with FUNC held.",
+   "frame": "DTBOOT_END_PNG at the end of the run"
+  },
+  {
+   "path": "media/rec-page.png",
+   "sha256": "39288402abd35b7f9775ff4c123c047fe55a9e182f621ec1cb8a47a5a0e733ba",
+   "plan": "The same project: CB, SRC.",
+   "frame": "DTBOOT_END_PNG at the end of the run"
+  },
+  {
+   "path": "media/rec-player.png",
+   "sha256": "89dadf9ea0766cd8aa6367f5984814b06f2dc87876b0e23c3ec87a1c3b4c68c3",
+   "plan": "The same project with a rec trig on CB step 1 and HT on slot 127, playing: HT, SMPL.",
+   "frame": "DTBOOT_END_PNG at the end of the run"
+  },
+  {
+   "path": "media/rec-save.png",
+   "sha256": "f99c43ce7654081bfcf14f55c05f35c0516e82a12c5669709cc81c87c93e868d",
+   "plan": "Two rec trigs with SLOT 127 and 126, PLAY, SAMPLING, YES.",
+   "frame": "DTBOOT_END_PNG at the end of the run"
+  },
+  {
+   "path": "media/rec-saved.png",
+   "sha256": "f366f6ce3814dc31ee3c26e2d5d506dc9294b7d9db3468465c32c6015feb5a39",
+   "plan": "Then YES at the question and YES at the name.",
+   "frame": "DTBOOT_END_PNG at the end of the run"
+  }
+ ]
+}
