@@ -1,0 +1,962 @@
+{
+ "elemod": 2,
+ "id": "lfo-2",
+ "version": "0.1.0-experimental",
+ "title": "LFO 2",
+ "description": "A second LFO on every track, the FX track included, with all of stock's LFO settings.",
+ "category": "machines",
+ "author": "sn1c",
+ "license": "GPL-2.0-only",
+ "target": {
+  "device": "analog-rytm-mk2",
+  "product": "Analog Rytm MKII",
+  "os": "1.74",
+  "syx_sha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+  "section3_sha256": "34cd0c4da8e4b810d1b25284475a99ea53821e2ab7d30a978bf15dc578251f3b",
+  "section3_len": 3005432
+ },
+ "sections": {
+  ".run": {
+   "align": 4,
+   "len": 3740,
+   "parts": [
+    [
+     "hex",
+     "4a390000000066046100004c41f98000f7aa43f9000000006100006441f90000000043f98000f7aa61000068610000782f2f00044eb94009e7fc588f6100006841f90000000043f98000f7aa610000444ef94009e7fc41f900000000700d720a4298538166fa223c3fffffff2141ffe8538066ea700113c0000000004e75700d720832d8538166fa41e80044538066f04e75700d720832d8538166fa43e90044538066f04e7541f94194255443f900000000203c00000082610e41f94028800443f9000000007002221020d122c1538066f64e757043b0af000866142f172f2f00084eb900000000508f4a806b024e754feffff048d744044ef9400a8e6e7043b0af000866142f172f2f00084eb900000000508f4a806b024e754feffff048d744044ef9400a8f047043b0af000866162f2f000c2f2f00084eb900000000508f4a8067024e754fefffd848d704fc4ef9400a9074202f00087240b0816d147247b0816e0e4eb9000000004a80670442804e754fefffd048d70cfc4ef940038600202f00087240b0816d3a7247b0816e344eb9000000004a80672a206f000c4210206f00104210206f00042250226900544878ffff2f2f000c2f2f000c4e914fef000c4e754fefffcc48d73c0c4ef9400396104feffff448d701032f2d00042f152f022f002f0b4eb9000000004fef00142a2d000422554a8067022a094cd701034fef000c28404e7541f90000000093c973a800014fefffe848d7047c7401e3aa282f001c72043a3c0400246f002420045382b2896d3a7d902205e089eca8c0824a280002673ed085c082548a52895c883540fffe7008b089674073a8000174013a2800032004e3aa72045382b2896cc67d90202f00202205e089eca8c0824a28000266c2d081c082548a52895c88e1883540fffe7008b08966c04cd7047c4fef00184e752f02206f00082028007c22000681c00000000c8107ffffff623008000000662a22280080b280652292807440b4816d1a2068008c4a886d12e481b1c16c0c73c82040241f20301c004e75241f70ff4e754feffff42f0a2f02206f00182239419f28f84a886702429020010680c00000000c8007ffffff620000de7001c08108010000660000d22241222900202241d3fcc0000000b3fc07ffffff620000b008010000660000a82441226a001820090680c00000000c8007ffffff6200009a70212f40000c74012009c08224090802000066000084244145ea0014b3ca676e53af000c4aaf000c6764242900082f4200080682c00000000c8207ffffff6238242f000808020000662e24422f520010242f00100c82401e35746748246f0010b5fc401cc370673cb5fc401cf7a866084a88670474012082247cc000000022690004d5c9b5fc07ffffff6300ff7a241f245f4fef000c4e75241f4280245f4fef000c4e75202f0008241f245f4fef000c4e754eb94017fa0a42a72040486801604eb9400a67ca508f4a806718224020512f00206800284e90588f4a8067060680ffffffd64e75323c04004e56ffd841f90000000048d70cfc246e000c224a428375517c13428473412001e0887fa8000226407001efa82e02e08f94819e8b53804a2800036744c0827d86eda84a10674486805c88b1fc000000006744322800047fa800027569000254891c28000173412001e08826407001efa82e02e08f94819e8b53804a28000366bcc0877d86eda84a1066bc88805c88b1fc0000000066bc700cb0ae0008673a4eb94017fa0a2f2e00082040486801604eb9400a67ca508f26404a80671220532f00206800284e90588f24004a8066604cee0cfcffd84e5e4e754ebafeee24004a8067ec2f0442a72f0048790000000047f9000000004e932f0342a72f024879000000004e934fef002071ee000a222e000c068100000010e9882040d1fc0000000030dab5c167a830dab5c166f460a02f0442a72f0048790000000041f9000000004e902f0342a72f0248790000000041f9000000004e904fef00207001207c401cb88c2d48fffa1d40fffe2053486efffa2f0b206800104e9071ee000a222e000c508f068100000010e9882040d1fc00000000608c4feffff4700cb0af0010670000844eb94017fa0a2f2f00102040486801604eb9400a67ca508f4a80675e224020512f00206800284e90588f4a80674c42a72f0048790000000041f9000000002f48000c2f4000104e902f40001442a7222f00142f01487900000000206f00184e902f2f002c2f2f00242f004ebafbae4fef002470014fef000c4e7542804fef000c4e754ebafda24a8067f042a72f0048790000000041f9000000002f48000c2f4000104e902f40001442a7222f00142f01487900000000206f00184e902f2f002c2f2f00242f004ebafb524fef0024700160a24e56fff02f0242a74ebafc2a588f4a80670e2f004ebafbce588f720cb280670a4280242effec4e5e4e754eb94017fa0a2040486800304eb9400b693e588f720cb28065dc486efff02f004ebafed4508f4a8067ce222e00087434207c401bfbcc4c021800242effec223018005381206e000c73761af020814e5e4e754e56ffd0222e000c207c401bfbd048d7040c74344c021800202e00080680c0000000207018002d41ffdc2d48ffe8207c401bfbd4207018002d48ffe40c8007ffffff6248222e000808010000663e20412410226effdc207c401bfbcc2071880042a72d48ffe04ebafb50588f4a80670e2f004ebafaf4588f720cb280671295ca200a4cee040cffd04e5e4e75428260c27643b6ae000c6700011c0c82401e3574670a0c82401cc370660000fa4eb94017fa0a2040486800304eb9400b693e588f2400700cb082650000dc486efff02f024ebafdd2508f24404a80670000c8222effe0262effe053832d43ffe073761aee2d41ffec4aae0014670000f0202e000c7254207c419a48d44c0108004ab00800670000d8226effdc207c401bfbd822000681419a48cc2f3188002f2effe42f2effe82f2e0010207c419a48d82f2effec2f01207008004e904fef0018b0aeffe86c04202effe8b0aeffe46f04202effe4222effe076064c0318002041d1fc000000004a1066060280ffffff00b0aeffec6700fefe206effe03d808af0486efff02f024ebafb78508f200a4cee040cffd04e5e4e75347c0001200a4cee040cffd04e5e4e75486efff04ebaf9fe588f4aaefff06700fed64a806700fed02f004ebaf998588f720cb2806700fea40c82401e35746600febe6000fec4226e000820514878ffff2f09206800a04e90508f4a806700fe7e204022502f2e00102f2effec2f2e000c2f00206900204e904fef00106000ff2a42a74ebaf990588f4a8067122f004ebaf934588f720cb28057c0710044804e754e56fff0203c40039cd8b0ae000c675a486efff04ebaf95e588f4aaefff067124a80670e2f004ebaf8fc588f720cb280670670ff4e5e4e754eb94017fa0a2040486800304eb9400b693e588f720cb28065e0486efff02f004ebafc06508f4a8067d0716efff64e5e4e7542a74ebaf906588f4a8067bc60ac4fefffec2f0e2f02486f000c4ebaf8ee588f4aaf000c67124a80670e2f004ebaf88c588f720cb280670c4280241f2c5f4fef00144e754eb94017fa0a2040486800304eb9400b693e588f2c40700cb08e65d84241486f000c2f0e3f41001a4ebafb88508f4a806742222f00240281ffffff000c8100003f006f3c223c00003f00756f0012b28267a4486f000c3f4100162f0e2f4000104ebaf9b8508f202f0008241f2c5f4fef00144e75241f70012c5f4fef00144e754a816cc6428160c24fefffe82f0e2c6f0030bdef002c670000c0700cb0af0028650000b642a74ebaf81e588f4a80670000a82f004ebaf7c0588f720cb280660000984ebaf922b0af00206600008c206f002c201072070680ffffffc05888b2806576b1ce66ec700cb0af00286774202f0028223c0000009842a7226f00284c0108004df90000000041f1082a2f084879000000002f4800104e962f40001442a7206f00142f084879000000004e964def00242f0e2f2f00242f004ebaf69e4fef00202e8e2f2f002c4ebaf8d0508f70012c5f4fef00184e752c5f42804fef00184e7542a72f2f00284879000000004df9000000004e962f40001442a72f2f00344879000000004e964def00242f0e2f2f00242f004ebaf6444fef00202e8e2f2f002c4ebaf876508f700160a44fefffec2f0e4aaf001c675c700bb0af0020655442a72f2f00204879000000004df9000000004e962f40001042a72f2f002c4879000000004e964def00202f0e2f2f00202f004ebaf5e6202f0044204e4def003c4fef0024e9882240d3fc0000000032d8bdc866fa2c5f4fef00144e75700123c0000000004e754fefffe048d7440c4ab9000000006736260f243c0000000042b9000000009dce45faf96a068300000020486f00102f0e4e92508f4a806666528e068200000010700cb08e66e44ebaf77824004a80674442a72f0048790000000045f9000000004e9242a72f0248790000000026004e924def00282f0e2f032f004ebaf538204e4def004443f9000000004fef002432d8bdc866fa4cd7440c4fef00204e7541ef0010224232d8b688678e32d8b68866f4608600009e3779b92545f4910000000104000000000000007000400000004000040000000000000070004000000040000400000000000000700040000000400004000000000000007000400000004000040000000000000070004000000040000400000000000000700040000000400004000000000000007000400000004000040000000000000070004000000040000400000000000000700040000000400004000000000000007000400000004000040000000000000070004000000040000400000000000000700040000000400004000000000000007000400000004000000000090000000c00000000000000040000000c000000000000000c000000000000004000000041000000420000004300000044000000450000004600000047000000030000000000000040000000410000004200000043000000440000004500000046000000470000004000000047000000000000000000000000001305000400001003000000000d03000000000706000000000007007000011607004000010f0700000001000f0140004c464f2032004c464f203100"
+    ]
+   ]
+  },
+  ".bss": {
+   "align": 4,
+   "size": 732
+  }
+ },
+ "symbols": {
+  "LFO_BLOCK": [
+   "abs",
+   1074391036
+  ],
+  "LFO_SETTINGS": [
+   "abs",
+   2147547050
+  ],
+  "LIVE_TRACK": [
+   "abs",
+   84
+  ],
+  "LFO_STATE": [
+   "abs",
+   1100227924
+  ],
+  "LFO_RNG": [
+   "abs",
+   1076396036
+  ],
+  "TRACKS": [
+   "abs",
+   13
+  ],
+  "SET_WORDS": [
+   "abs",
+   8
+  ],
+  "SET_BYTES": [
+   "abs",
+   16
+  ],
+  "STATE_BYTES": [
+   "abs",
+   40
+  ],
+  "FADE_LEVEL": [
+   "abs",
+   16
+  ],
+  "FADE_FULL": [
+   "abs",
+   1073741823
+  ],
+  "lfo2_ready": [
+   ".bss",
+   728
+  ],
+  "lfo2_init": [
+   ".run",
+   86
+  ],
+  "lfo2_saved": [
+   ".bss",
+   520
+  ],
+  "lfo2_from_live": [
+   ".run",
+   126
+  ],
+  "lfo2_to_live": [
+   ".run",
+   146
+  ],
+  "lfo2_exchange": [
+   ".run",
+   166
+  ],
+  "lfo2_state": [
+   ".bss",
+   0
+  ],
+  "lfo2_swap": [
+   ".run",
+   200
+  ],
+  "lfo2_rng": [
+   ".run",
+   3336
+  ],
+  "ID_LFO_DST": [
+   "abs",
+   67
+  ],
+  "ID_LFO_FIRST": [
+   "abs",
+   64
+  ],
+  "ID_LFO_LAST": [
+   "abs",
+   71
+  ],
+  "PARAM_SET_READ_BODY": [
+   "abs",
+   1074433646
+  ],
+  "KIT_SET_READ_BODY": [
+   "abs",
+   1074433796
+  ],
+  "PARAM_SET_VALUE_BODY": [
+   "abs",
+   1074434164
+  ],
+  "VIEW_LOCK_DELTA_BODY": [
+   "abs",
+   1073972736
+  ],
+  "KNOB_VALUE_BODY": [
+   "abs",
+   1073976848
+  ],
+  "VIEW_GET_VALUE": [
+   "abs",
+   84
+  ],
+  "decode": [
+   ".run",
+   520
+  ],
+  "slot_of": [
+   ".run",
+   3680
+  ],
+  "view_page": [
+   ".run",
+   676
+  ],
+  "page_view": [
+   ".run",
+   756
+  ],
+  "live_kit": [
+   ".run",
+   1044
+  ],
+  "write_track": [
+   ".run",
+   1096
+  ],
+  "read_track": [
+   ".run",
+   1504
+  ],
+  "lfo2_get": [
+   ".run",
+   1728
+  ],
+  "lfo2_delta": [
+   ".run",
+   1852
+  ],
+  "reread": [
+   ".run",
+   3344
+  ],
+  "lfo2_reload_gate": [
+   ".run",
+   466
+  ],
+  "lfo2_kit_read_gate": [
+   ".run",
+   254
+  ],
+  "lfo2_page_lfo2": [
+   ".run",
+   3580
+  ],
+  "lfo2_pick_set": [
+   ".run",
+   2552
+  ],
+  "lfo2_read_gate": [
+   ".run",
+   212
+  ],
+  "lfo2_page_lfo1": [
+   ".run",
+   3620
+  ],
+  "lfo2_view_fx": [
+   ".run",
+   3556
+  ],
+  "lfo2_lock_gate": [
+   ".run",
+   340
+  ],
+  "lfo2_params": [
+   ".run",
+   3660
+  ],
+  "lfo2_page_reload": [
+   ".run",
+   2742
+  ],
+  "lfo2_project": [
+   ".run",
+   3146
+  ],
+  "lfo2_knob_gate": [
+   ".run",
+   384
+  ],
+  "lfo2_tick": [
+   ".run",
+   3156
+  ],
+  "lfo2_on_page": [
+   ".run",
+   2400
+  ],
+  "lfo2_sound_applied": [
+   ".run",
+   3034
+  ],
+  "lfo2_set_gate": [
+   ".run",
+   296
+  ],
+  "lfo2_view_voice": [
+   ".run",
+   3568
+  ],
+  "lfo2_set": [
+   ".run",
+   3348
+  ],
+  "lfo2_pick_read": [
+   ".run",
+   2432
+  ],
+  "lfo2_audio": [
+   ".run",
+   0
+  ]
+ },
+ "exports": [
+  "lfo2_audio",
+  "lfo2_kit_read_gate",
+  "lfo2_knob_gate",
+  "lfo2_lock_gate",
+  "lfo2_on_page",
+  "lfo2_page_lfo1",
+  "lfo2_page_lfo2",
+  "lfo2_page_reload",
+  "lfo2_params",
+  "lfo2_pick_read",
+  "lfo2_pick_set",
+  "lfo2_project",
+  "lfo2_read_gate",
+  "lfo2_reload_gate",
+  "lfo2_set",
+  "lfo2_set_gate",
+  "lfo2_sound_applied",
+  "lfo2_tick",
+  "lfo2_view_fx",
+  "lfo2_view_voice"
+ ],
+ "imports": [
+  "core_store_get",
+  "core_store_set",
+  "lfo2_a",
+  "lfo2_b",
+  "lfo2_fx_a",
+  "lfo2_fx_b"
+ ],
+ "weak": [],
+ "relocs": [
+  [
+   ".run",
+   2,
+   "abs32",
+   "sec:.bss",
+   728
+  ],
+  [
+   ".run",
+   20,
+   "abs32",
+   "sec:.bss",
+   520
+  ],
+  [
+   ".run",
+   30,
+   "abs32",
+   "sec:.run",
+   3348
+  ],
+  [
+   ".run",
+   66,
+   "abs32",
+   "sec:.bss",
+   520
+  ],
+  [
+   ".run",
+   88,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   120,
+   "abs32",
+   "sec:.bss",
+   728
+  ],
+  [
+   ".run",
+   174,
+   "abs32",
+   "sec:.bss",
+   0
+  ],
+  [
+   ".run",
+   194,
+   "abs32",
+   "sec:.run",
+   3336
+  ],
+  [
+   ".run",
+   228,
+   "abs32",
+   "sec:.run",
+   2432
+  ],
+  [
+   ".run",
+   270,
+   "abs32",
+   "sec:.run",
+   2432
+  ],
+  [
+   ".run",
+   314,
+   "abs32",
+   "sec:.run",
+   2552
+  ],
+  [
+   ".run",
+   358,
+   "abs32",
+   "sec:.run",
+   2400
+  ],
+  [
+   ".run",
+   402,
+   "abs32",
+   "sec:.run",
+   2400
+  ],
+  [
+   ".run",
+   488,
+   "abs32",
+   "sec:.run",
+   2742
+  ],
+  [
+   ".run",
+   522,
+   "abs32",
+   "sec:.run",
+   3681
+  ],
+  [
+   ".run",
+   1106,
+   "abs32",
+   "sec:.run",
+   3680
+  ],
+  [
+   ".run",
+   1176,
+   "abs32",
+   "sec:.run",
+   3728
+  ],
+  [
+   ".run",
+   1244,
+   "abs32",
+   "sec:.run",
+   3728
+  ],
+  [
+   ".run",
+   1334,
+   "abs32",
+   "sym:lfo2_fx_a",
+   0
+  ],
+  [
+   ".run",
+   1340,
+   "abs32",
+   "sym:core_store_set",
+   0
+  ],
+  [
+   ".run",
+   1354,
+   "abs32",
+   "sym:lfo2_fx_b",
+   0
+  ],
+  [
+   ".run",
+   1384,
+   "abs32",
+   "sec:.run",
+   3348
+  ],
+  [
+   ".run",
+   1410,
+   "abs32",
+   "sym:lfo2_a",
+   0
+  ],
+  [
+   ".run",
+   1416,
+   "abs32",
+   "sym:core_store_set",
+   0
+  ],
+  [
+   ".run",
+   1430,
+   "abs32",
+   "sym:lfo2_b",
+   0
+  ],
+  [
+   ".run",
+   1436,
+   "abs32",
+   "sym:core_store_set",
+   0
+  ],
+  [
+   ".run",
+   1498,
+   "abs32",
+   "sec:.run",
+   3348
+  ],
+  [
+   ".run",
+   1570,
+   "abs32",
+   "sym:lfo2_b",
+   0
+  ],
+  [
+   ".run",
+   1576,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   1604,
+   "abs32",
+   "sym:lfo2_a",
+   0
+  ],
+  [
+   ".run",
+   1662,
+   "abs32",
+   "sym:lfo2_fx_b",
+   0
+  ],
+  [
+   ".run",
+   1668,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   1696,
+   "abs32",
+   "sym:lfo2_fx_a",
+   0
+  ],
+  [
+   ".run",
+   2218,
+   "abs32",
+   "sec:.run",
+   3683
+  ],
+  [
+   ".run",
+   2866,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   2878,
+   "abs32",
+   "sym:lfo2_b",
+   0
+  ],
+  [
+   ".run",
+   2902,
+   "abs32",
+   "sym:lfo2_a",
+   0
+  ],
+  [
+   ".run",
+   2968,
+   "abs32",
+   "sym:lfo2_fx_b",
+   0
+  ],
+  [
+   ".run",
+   2974,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   2992,
+   "abs32",
+   "sym:lfo2_fx_a",
+   0
+  ],
+  [
+   ".run",
+   3062,
+   "abs32",
+   "sym:lfo2_b",
+   0
+  ],
+  [
+   ".run",
+   3068,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   3086,
+   "abs32",
+   "sym:lfo2_a",
+   0
+  ],
+  [
+   ".run",
+   3128,
+   "abs32",
+   "sec:.run",
+   3348
+  ],
+  [
+   ".run",
+   3150,
+   "abs32",
+   "sec:.run",
+   3344
+  ],
+  [
+   ".run",
+   3166,
+   "abs32",
+   "sec:.run",
+   3344
+  ],
+  [
+   ".run",
+   3176,
+   "abs32",
+   "sec:.run",
+   3348
+  ],
+  [
+   ".run",
+   3182,
+   "abs32",
+   "sec:.run",
+   3344
+  ],
+  [
+   ".run",
+   3242,
+   "abs32",
+   "sym:lfo2_fx_b",
+   0
+  ],
+  [
+   ".run",
+   3248,
+   "abs32",
+   "sym:core_store_get",
+   0
+  ],
+  [
+   ".run",
+   3260,
+   "abs32",
+   "sym:lfo2_fx_a",
+   0
+  ],
+  [
+   ".run",
+   3290,
+   "abs32",
+   "sec:.run",
+   3540
+  ],
+  [
+   ".run",
+   3584,
+   "abs32",
+   "sec:.run",
+   3728
+  ],
+  [
+   ".run",
+   3624,
+   "abs32",
+   "sec:.run",
+   3734
+  ],
+  [
+   ".run",
+   3668,
+   "abs32",
+   "sec:.run",
+   1728
+  ],
+  [
+   ".run",
+   3672,
+   "abs32",
+   "sec:.run",
+   1852
+  ]
+ ],
+ "sites": [
+  {
+   "addr": "0x4012101a",
+   "len": 6,
+   "stock_sha256": "62c768716ba61e741abf4bd858e8d15cf5860d94c7b5cab1e18547235cfd1eac",
+   "new": "4eb900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_audio",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400a8e66",
+   "len": 8,
+   "stock_sha256": "7bd6605886ea552365a0007dae08f4c15412c7ca6166e437c8a42c3070be6841",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_read_gate",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400a8efc",
+   "len": 8,
+   "stock_sha256": "7bd6605886ea552365a0007dae08f4c15412c7ca6166e437c8a42c3070be6841",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_kit_read_gate",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400a906c",
+   "len": 8,
+   "stock_sha256": "5d2a2288f0ba5d0f0cc324b54053e974e3b598fbc56198be06c9dad910cace18",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_set_gate",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400385f8",
+   "len": 8,
+   "stock_sha256": "e640125f08f79278650f2e9b7c27d7423c6ba57344ea2320676aedd0cc952021",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_lock_gate",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x40039608",
+   "len": 8,
+   "stock_sha256": "8f295e0e5a45ab1b1b46b04b049a22a21a896db285a59f8e281ef086ec703dae",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_knob_gate",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400af3cc",
+   "len": 8,
+   "stock_sha256": "a301886d9a611775c80c9dc3bcfefcc53eccf2f28df7e31569201b791d15faa7",
+   "new": "4eb9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:lfo2_reload_gate",
+     0
+    ]
+   ]
+  }
+ ],
+ "collections": {},
+ "contribute": [
+  {
+   "to": "ev_sound_applied",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_sound_applied",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "ev_project",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_project",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "ev_tick",
+   "order": 50,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_tick",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "core_pages",
+   "order": 12,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_page_lfo1",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "core_pages",
+   "order": 12,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_page_lfo2",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "core_params",
+   "order": 40,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_params",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "core_view_pages",
+   "order": 20,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_view_voice",
+     0
+    ]
+   ],
+   "claims": []
+  },
+  {
+   "to": "core_view_pages",
+   "order": 20,
+   "data": "00000000",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:lfo2_view_fx",
+     0
+    ]
+   ],
+   "claims": []
+  }
+ ],
+ "copied": [],
+ "storage": [
+  {
+   "sym": "lfo2_a",
+   "scope": "sound",
+   "bits": 24
+  },
+  {
+   "sym": "lfo2_b",
+   "scope": "sound",
+   "bits": 29
+  },
+  {
+   "sym": "lfo2_fx_a",
+   "scope": "kit",
+   "bits": 24
+  },
+  {
+   "sym": "lfo2_fx_b",
+   "scope": "kit",
+   "bits": 29
+  }
+ ],
+ "resources": {
+  "regions": [],
+  "names": [
+   "audio:the LFO block call (0x4012101a)",
+   "ui:param_set_read's entry (0x400a8e66)",
+   "ui:the FX track's parameter read entry (0x400a8efc)",
+   "ui:param_set_value's entry (0x400a906c)",
+   "ui:view_lock_delta's entry (0x400385f8)",
+   "ui:the page view's knob value (0x40039608)",
+   "kit:the page reload's copy, after the saved kit's lookup (0x400af3cc)"
+  ],
+  "core": "0.7"
+ },
+ "requires": [
+  "core"
+ ],
+ "conflicts": [
+  "lfo-rnd"
+ ],
+ "signature": null
+}

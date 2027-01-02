@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "lfo-2",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-26T00:05:00Z",
+  "imageSha256": "8aa1ae62d9a9da6c3c2b175e73ea4d60ff68818c5b69abbda88eee3ebf441c9d",
+  "build": "Modwerk's linker: the Modwerk base's published voices variant 10094e43 + this folder's LFO 2 0.1.0-experimental, materialised against stock OS 1.74, --version LF11.",
+  "emulator": {
+    "name": "rytm-emu",
+    "repository": "https://github.com/trigcondition/rytm-emu",
+    "binary": "dtboot",
+    "settings": "blank card, JIT on",
+    "revision": "2ac0f1f"
+  },
+  "conditions": "CARD: dtboot lf11.syx --every 999G --card card.img --instr 9G --card-save --press YES@3900M:12M --press NO@6001M:12M --press NO@6503M:12M (formats the card, clears the notices). Then the plans below, each on a copy of that card: the four NO presses clear the calibration notices, LFO twice opens LFO 2's page on BD, knob H turns DEP up, knob A SPD down, knob D opens DST's list and scrolls to BD LEV, YES sets it, then LFO steps to LFO 1 and back. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/lfo2-page.png",
+      "plan": "(the last plan) step 6, after the second LFO press",
+      "sha256": "ffebc233b0726789872dfde5604e5c395d929b9a4ce6c0d2ec2cc3f7cdaab325"
+    },
+    {
+      "path": "media/dst-list.png",
+      "plan": "DTBOOT_END_PNG=dst-list.png dtboot lf11.syx --every 999G --card card.img --instr 16800M --press NO@9201M:12M --press NO@10001M:12M --press NO@10801M:12M --press NO@11601M:12M --press LFO@13201M:12M --press LFO@14201M:12M --turn 7:8@14800Mx20/20M --turn 0:-8@15400Mx8/30M --turn 3:8@16000Mx3/80M",
+      "sha256": "b10ebbe3085cfc4cb20fed6861e4d3d2c5b5935f454f66854b6b68506c2a7288"
+    },
+    {
+      "path": "media/lfo1-kept.png",
+      "plan": "(the last plan) step 8, after the third LFO press",
+      "sha256": "cbf52e881963e4ae739e96beb03c54dea0826f3708db80e428c928196f8aff05"
+    },
+    {
+      "path": "media/lfo2-set.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=png dtboot lf11.syx --every 999G --card card.img --instr 19500M --press NO@9201M:12M --press NO@10001M:12M --press NO@10801M:12M --press NO@11601M:12M --press LFO@13201M:12M --press LFO@14201M:12M --turn 7:8@14800Mx20/20M --turn 0:-8@15400Mx8/30M --turn 3:8@16000Mx3/80M --press YES@17000M:12M --press LFO@18000M:12M --press LFO@19000M:12M (step 9, after the fourth LFO press)",
+      "sha256": "e5a9d71547b6bf462ab1ef1db6943b69774aa2cf62d9f0906b09caf564d7363c"
+    }
+  ]
+}

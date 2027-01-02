@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "lfo-2-2026-12-26",
+  "about": "Modwerk source-only lfo-2 package for Analog Rytm MKII OS 1.74, compiled from sdk/analog-rytm-mkii/modules/lfo-2.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "lfo-2-0.1.0-experimental-os1.74.elemod",
+      "sha256": "d2e4b4cc31c457bc9415b18676e29698f0a62054db1f6273c85b2764533370de",
+      "id": "lfo-2",
+      "version": "0.1.0-experimental",
+      "device": "analog-rytm-mk2",
+      "os": "1.74",
+      "license": "GPL-2.0-only",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "6adf761971b5ee1287f7caf4e7bf0ea9e0ac97fc",
+        "path": "sdk/imports/packages/lfo-2/lfo-2-0.1.0-experimental-os1.74.elemod"
+      },
+      "title": "LFO 2",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [
+        "lfo-rnd"
+      ],
+      "summary": "A second LFO on every track, the FX track included, with all of stock's LFO settings.",
+      "description": "A second LFO on every track, the FX track included, with all of stock's LFO settings and destinations. Press the LFO key twice for LFO 2's page; LFO 1 keeps its own settings.",
+      "category": "Modulation",
+      "author": "sn1c",
+      "needs_core": "0.7",
+      "on_unit": "Not run on a unit yet: tested in rytm-emu only (TESTING.md)."
+    }
+  ]
+}

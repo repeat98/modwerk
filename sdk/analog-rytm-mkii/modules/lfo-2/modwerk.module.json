@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 3,
+  "id": "lfo-2",
+  "name": "LFO 2",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "sn1c",
+    "name": "Sebastian Nickels",
+    "credits": [
+      "Sebastian Nickels (@sn1c): design and code.",
+      "chevyone: Sample Layer, whose view-stack facts the page uses to find itself.",
+      "irpina: Elekloader and core-ar2, the core it links with."
+    ]
+  },
+  "maintainers": [
+    "sn1c"
+  ],
+  "presentation": {
+    "label": "LFO 2",
+    "family": "Modulation",
+    "summary": "A second LFO on every track, the FX track included, with all of stock's LFO settings.",
+    "overview": "Every track gets a second LFO with stock's eight LFO settings and destination list, the FX track included. Press the LFO key again to reach it. It is stock's own LFO routine run once more per audio block on LFO 2's settings, so it moves exactly as LFO 1 does.",
+    "highlights": [
+      "Stock's own LFO, a second time on every track and the FX track.",
+      "Every destination in stock's list; LFO 1 keeps its own settings.",
+      "Saved with the sound (voice tracks) and the kit (FX track)."
+    ],
+    "usage": [
+      "Press LFO: the page reads LFO 1, stock's LFO. Press LFO again: LFO 2.",
+      "Turn DST on LFO 2's page, scroll the list to a destination and press YES.",
+      "Turn DEP: LFO 2 moves that destination. Set SPD, WAV and MOD as on LFO 1.",
+      "Press LFO: LFO 1's page shows its own settings, untouched."
+    ]
+  },
+  "access": {
+    "location": "The LFO page key, pressed a second time, on a voice track or the FX track.",
+    "steps": [
+      "Select a track.",
+      "Press the LFO key twice."
+    ],
+    "screenshots": [
+      "media/lfo2-page.png",
+      "media/dst-list.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Knob A (SPD) on LFO 2's page",
+      "default": null,
+      "doc": "Speed, as stock's.",
+      "labels": null
+    },
+    {
+      "name": "Knob B (MUL) on LFO 2's page",
+      "default": null,
+      "doc": "Speed multiplier, as stock's.",
+      "labels": null
+    },
+    {
+      "name": "Knob C (FAD) on LFO 2's page",
+      "default": null,
+      "doc": "Fade in or out, as stock's.",
+      "labels": null
+    },
+    {
+      "name": "Knob D (DST) on LFO 2's page",
+      "default": null,
+      "doc": "Destination: opens stock's list on LFO 2's destination; YES sets it, NO keeps it. Default none.",
+      "labels": null
+    },
+    {
+      "name": "Knob E (WAV) on LFO 2's page",
+      "default": null,
+      "doc": "Waveform, as stock's; RND draws from LFO 2's own generator.",
+      "labels": null
+    },
+    {
+      "name": "Knob F (SPH) on LFO 2's page",
+      "default": null,
+      "doc": "Start phase, as stock's.",
+      "labels": null
+    },
+    {
+      "name": "Knob G (MOD) on LFO 2's page",
+      "default": null,
+      "doc": "Trig mode, as stock's.",
+      "labels": null
+    },
+    {
+      "name": "Knob H (DEP) on LFO 2's page",
+      "default": null,
+      "doc": "Depth, as stock's. Default 0.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [
+      "lfo-rnd"
+    ],
+    "limitations": [
+      "Built for OS 1.74 only.",
+      "LFO 2's settings take no p-locks: a turn on LFO 2's page with a trig held changes nothing.",
+      "LFO 2 has no scene or performance locks and sends and receives no MIDI CC.",
+      "Sounds and projects saved by builds with another storage layout load LFO 2 at its defaults (depth 0).",
+      "Cannot be installed with LFO RND: both take the LFO block call and the destination list's read and write.",
+      "53 of the sound's 56 storage bits: a set whose other sound fields need more than the voices base's 3 will not link."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_sound_applied",
+      "ev_project",
+      "ev_tick"
+    ],
+    "claims": [
+      "audio:the LFO block call (0x4012101a)",
+      "ui:param_set_read's entry (0x400a8e66)",
+      "ui:the FX track's parameter read entry (0x400a8efc)",
+      "ui:param_set_value's entry (0x400a906c)",
+      "ui:view_lock_delta's entry (0x400385f8)",
+      "ui:the page view's knob value (0x40039608)",
+      "kit:the page reload's copy, after the saved kit's lookup (0x400af3cc)"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2048,
+    "fastBytes": 0,
+    "load": {
+      "display": "About one stock LFO pass per audio block",
+      "method": "static",
+      "conditions": "Static: stock's LFO routine called once more per block, plus copying 13 tracks' eight settings words in and out and exchanging 528 bytes of state. Not a measurement."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "rytm-emu against stock OS 1.74: both pages on voice tracks and the FX track, settings, DST list, page reload, refused locks, saving, kit and sound loads, every FX destination (earlier local builds, same pages and storage). 0.1.0's engine, stock's routine called on LFO 2's data, against those builds': BD hits equal to the images' noise, LFO 1 and stock's random generator unchanged. Not on hardware. See TESTING.md.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Press LFO: the page reads LFO 1, stock's LFO. Press LFO again: LFO 2.",
+          "Turn DST on LFO 2's page, scroll the list to a destination and press YES.",
+          "Turn DEP: LFO 2 moves that destination. Set SPD, WAV and MOD as on LFO 1.",
+          "Press LFO: LFO 1's page shows its own settings, untouched."
+        ]
+      },
+      "screenshots": [
+        "media/lfo2-page.png",
+        "media/dst-list.png",
+        "media/lfo1-kept.png",
+        "media/lfo2-set.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-2.0-only",
+    "file": "LICENSE",
+    "declaration": "Original code. Stock's LFO routine is called in the owner's firmware, not copied; firmware routines and RAM are named by address only; the patch preconditions are addresses, lengths and SHA-256s."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "LFO 2",
+      "alt": "Two sine waves, the second offset from the first",
+      "credit": "sn1c",
+      "license": "GPL-2.0-only",
+      "source": "Original vector illustration; not a device screenshot."
+    },
+    {
+      "path": "media/lfo2-page.png",
+      "kind": "screenshot",
+      "caption": "Press LFO twice: LFO 2's page, at stock's defaults.",
+      "alt": "LFO 2 page: SPD, MUL x16, FAD, DST none; WAV triangle, SPH, MOD FREE, DEP centred. BD selected.",
+      "credit": "sn1c",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8aa1ae62d9a9da6c3c2b175e73ea4d60ff68818c5b69abbda88eee3ebf441c9d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running LF11: the Modwerk base's voices variant 10094e43 and this folder's LFO 2 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
+      }
+    },
+    {
+      "path": "media/dst-list.png",
+      "kind": "screenshot",
+      "caption": "Turn DST: stock's destination list opens for LFO 2.",
+      "alt": "The destination list over LFO 2's page: META:None, BDPL:Level highlighted, BDPL:Tune, Decay Time, Mod Type, Mod Level.",
+      "credit": "sn1c",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8aa1ae62d9a9da6c3c2b175e73ea4d60ff68818c5b69abbda88eee3ebf441c9d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running LF11: the Modwerk base's voices variant 10094e43 and this folder's LFO 2 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
+      }
+    },
+    {
+      "path": "media/lfo1-kept.png",
+      "kind": "screenshot",
+      "caption": "After LFO 2 was set to BD LEV, LFO 1 still has no destination.",
+      "alt": "LFO 1 page: DST none, DEP centred. BD selected.",
+      "credit": "sn1c",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8aa1ae62d9a9da6c3c2b175e73ea4d60ff68818c5b69abbda88eee3ebf441c9d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running LF11: the Modwerk base's voices variant 10094e43 and this folder's LFO 2 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
+      }
+    },
+    {
+      "path": "media/lfo2-set.png",
+      "kind": "screenshot",
+      "caption": "Press LFO again: LFO 2 kept DST LEV and its depth.",
+      "alt": "LFO 2 page: DST LEV, DEP turned up. BD selected.",
+      "credit": "sn1c",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "8aa1ae62d9a9da6c3c2b175e73ea4d60ff68818c5b69abbda88eee3ebf441c9d",
+        "setup": "Headless rytm-emu (dtboot, 2ac0f1f) running LF11: the Modwerk base's voices variant 10094e43 and this folder's LFO 2 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
+      }
+    }
+  ]
+}
