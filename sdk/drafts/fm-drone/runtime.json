@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {
+   "event": "module_key",
+   "fn": "module_fdrone_key"
+  },
+  {
+   "event": "module_tick",
+   "fn": "module_fdrone_tick"
+  },
+  {
+   "event": "ev_play_increment",
+   "fn": "fdrone_play_increment",
+   "order": 26
+  }
+ ],
+ "contribute": [
+  {
+   "to": "ot_machines",
+   "order": 78,
+   "data": "fdrone_machine"
+  }
+ ]
+}
