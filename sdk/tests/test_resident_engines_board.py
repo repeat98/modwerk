@@ -294,6 +294,7 @@ int mw_controller_board_test_handle(uint32_t module) { (void)module; return 63; 
 int modwerk_dsp_bank_names(unsigned id) { return id == 24u ? (int)names_compressor : id == 63u ? (int)names_reader : 0; }
 /* The module whose machine a track of the bank's Parts is signed for (machine_registry.c), or none. */
 static uint32_t bank_module;
+extern volatile uint32_t modwerk_engine_live[2]; /* controller_board.c */
 extern volatile uint32_t modwerk_machine_assigned; /* controller_board.c: a Part signed outside the fixture's bank change */
 unsigned modwerk_machine_bank_modules(uint32_t *module, unsigned max)
 { if (!bank_module || !max) return 0; module[0] = bank_module; return 1; }
@@ -782,6 +783,7 @@ int main(int argc, char **argv)
         assert(install(pkg_sc, sizeof pkg_sc) == MU_APPLIED && install(pkg_ab, sizeof pkg_ab) == MU_APPLIED);
         run(1000);
         assert(slot_for(SC, MW_CTL_ACTIVE) && slot_for(AB, MW_CTL_ACTIVE) && dsp_mask[0] == 13 && dsp_mask[1] == 13);
+        assert(modwerk_engine_live[0] == 0x4d57454cu && modwerk_engine_live[1] == 4u); /* packaged and active; not Sidechain */
         assert(ab_reset_is(0)); /* its package's initial words, on both cores */
         for (unsigned c = 0; c < 2; ++c) { placed_at(c, 1, sc); placed_at(c, 4, ab); assert(dl_engine_reserved(c) == 1386 && test_capacity(c) == ab); }
         unsigned jobs = mw_engines_jobs;
@@ -794,6 +796,7 @@ int main(int argc, char **argv)
         run(300);
         unplaced(0, 4); unplaced(1, 4);
         assert(slot_for(MATRIX, MW_CTL_ACTIVE) && dsp_mask[0] == 11 && dsp_mask[1] == 9);
+        assert(!modwerk_engine_live[1]); /* Analog BD is out, and Output Matrix's engine is the base's */
         placed_at(0, 2, sc - 773u);
         assert(mw_engines[1][1].state == MW_ENGINE_FREE && dl_engine_reserved(0) == 388 + 773 && dl_engine_reserved(1) == 388);
     } else if (mode == 3) {

@@ -545,6 +545,23 @@ static void use_tick(void)
     }
     used = (uint8_t)(seen | 2u | (mw_project_sidechain_used(COMPRESSOR) ? 1u : 0u));
 }
+/* For a machine whose render only has to know whether its packaged engine plays: 'MWEL', then the packaged features that
+ * are ACTIVE with their hooks on on every core they need. Cleared in the tick that asks for the DISABLE, so a render falls
+ * back to the CPU before the engine leaves. It grants nothing: DSP memory is still written under a lease only. */
+volatile uint32_t modwerk_engine_live[2] __attribute__((used)) = {0x4d57454cu, 0u};
+static void live_tick(void)
+{
+    unsigned on = 0;
+    for (unsigned k = 0; !closed && k < MW_CONTROLLER_SLOTS; ++k) {
+        const struct mw_controller_slot *s = &REGISTRY.slots[k];
+        const unsigned f = s->binding.identity.feature & MW_DSP_PACKAGED;
+        unsigned all = f && held(s) && s->state == MW_CTL_ACTIVE;
+        for (unsigned c = 0; c < 2u; ++c)
+            if (s->binding.identity.required_cores >> c & 1u) all = all && (mask_known >> c & 1u) && (mask[c] & f);
+        if (all) on |= f;
+    }
+    modwerk_engine_live[1] = on;
+}
 /* Slot `at` needs its engine: held and used, or on its way out of use (its DISABLE not yet complete, so Sidechain goes
  * off before the key bus does). A slot that never placed one and is not used needs none. */
 static int engine_wanted(unsigned at)
@@ -875,6 +892,9 @@ void modwerk_controller_tick(void)
         keybus_release();
 #endif
     }
+#ifdef MODWERK_RESIDENT_ON_DEMAND
+    live_tick();
+#endif
 #if defined(MODWERK_RESIDENT_ON_DEMAND) && defined(MODWERK_DEV)
     view();
 #endif

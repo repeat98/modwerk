@@ -30,7 +30,7 @@ import resident_dsp  # noqa: E402
 CORES = ('A', 'B')
 FEATURES = resident_dsp.FEATURES  # the ledger's: Sidechain, Output Matrix, Analog BD, the key bus, then packaged machines
 PACKAGED = resident_dsp.PACKAGED  # the features whose engine is their package's (dsp-sites.json "packaged")
-PACKAGED_WORDS = 2048    # resident_engines.h MW_ENGINE_PACKAGED_WORDS
+PACKAGED_WORDS = 2432    # resident_engines.h MW_ENGINE_PACKAGED_WORDS
 
 
 def _change(text, old, new, what):

@@ -35,7 +35,7 @@ struct mw_engine_unit {
 };
 #define MW_ENGINE_FEATURES MW_DSP_COUNT                      /* feature indices: the ledger's bits (dsp_ledger.h) */
 #define MW_ENGINE_VIEW_FEATURES 4u                           /* the dev view's: Sidechain, Output Matrix, Analog BD, key bus */
-#define MW_ENGINE_PACKAGED_WORDS 2048u                       /* the largest engine a package may bring */
+#define MW_ENGINE_PACKAGED_WORDS 2432u                       /* the largest engine a package may bring */
 extern const struct mw_engine_unit mw_engine_units[2][MW_ENGINE_FEATURES];  /* [core][feature index]; packaged: none */
 extern uint32_t *const mw_engine_buffer[2];                /* per core, sized to its largest unit (packaged ones too) */
 /* Where a packaged engine at chain site `site` leaves on core `core`: the P address of that chain's exit trampoline in
