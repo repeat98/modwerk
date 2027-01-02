@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "ev_audio_frame_prepare", "fn": "bus_track_frame", "order": 50},
+    {"event": "ev_mute_keep", "fn": "bus_track_keep", "order": 50},
+    {"event": "ev_bank_load", "fn": "bus_track_load", "order": 50},
+    {"event": "ev_bank_loaded", "fn": "bus_track_loaded", "order": 50}
+  ],
+  "contribute": [
+    {"to": "ot_machines", "data": "bus_track_machine", "order": 90}
+  ]
+}
