@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "subscribe": [
+  {
+   "event": "module_key",
+   "fn": "module_nube_key"
+  },
+  {
+   "event": "module_tick",
+   "fn": "module_nube_tick"
+  },
+  {
+   "event": "ev_play_increment",
+   "fn": "nube_play_increment",
+   "order": 29
+  }
+ ],
+ "contribute": [
+  {
+   "to": "ot_machines",
+   "order": 81,
+   "data": "nube_machine"
+  }
+ ]
+}
