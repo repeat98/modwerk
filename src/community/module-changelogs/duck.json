@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.5.0-experimental",
+    "date": "2026-12-29",
+    "changes": [
+      "Make room on the beat with a stereo volume dip in FX1 or FX2, even without a kick track.",
+      "Choose eighth, quarter or half notes and set how long the cut lasts before the S-curve brings the sound back.",
+      "Turn AMT, HOLD or REL to see the shape of one cycle on the Octatrack."
+    ]
+  }
+]

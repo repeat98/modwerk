@@ -1,0 +1,55 @@
+{
+  "module": "duck",
+  "version": "0.5.0-experimental",
+  "base": "development twin 9c07f49a of base 0.8.13, MKII, OS 1.40C",
+  "scene": "A02, Part 1, stopped",
+  "seconds": 8,
+  "measuredAt": "2026-12-29T17:31:05.894Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 4.4,
+  "each": 0.6,
+  "points": [
+    70,
+    74,
+    75,
+    75.1,
+    75.7
+  ],
+  "adds": [
+    4,
+    5,
+    5.1,
+    5.7
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 32.3,
+      "frame": 22.8,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 71.5,
+      "frame": 29.9,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

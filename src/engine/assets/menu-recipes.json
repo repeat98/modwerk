@@ -2848,6 +2848,32 @@
           "sha256": "c840838feb4e066d1a1052451ef101e470ecb016a5a8b81c33dc36ebb83401ef"
         }
       ]
+    },
+    {
+      "id": "duck",
+      "key": "DUCK",
+      "author": "louiskoehler",
+      "slot": 3,
+      "name": "RATE",
+      "labels": [
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 58,
+          "sha256": "882442c717bd2b99850b61c727fda7f67cfc18f30c5cfcbe833d9fcd13d1c6d5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 58,
+          "sha256": "882442c717bd2b99850b61c727fda7f67cfc18f30c5cfcbe833d9fcd13d1c6d5"
+        }
+      ]
     }
   ],
   "repitchPatches": [

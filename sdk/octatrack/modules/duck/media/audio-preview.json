@@ -1,0 +1,34 @@
+{
+  "sample": "Original two-second additive bass. Sum of 16 sine partials weighted by 1/k^1.4 at 55, 110.5 and 165 Hz, voice gains 1, 0.5, 0.25. Multiply by 2000000 and round to signed 24-bit values in mono s32le at 44100 Hz.",
+  "sampleSha256": "36bd8a06bb7ace79b7f772b1c09c1b79cff38ab5600fcb41831181a8d83f7129",
+  "passes": [
+    {
+      "startSeconds": 0.0,
+      "AMT": 0,
+      "HOLD": 25,
+      "REL": 60,
+      "RATE": "1/4",
+      "rmsGain": 1.0
+    },
+    {
+      "startSeconds": 2.0,
+      "AMT": 100,
+      "HOLD": 25,
+      "REL": 60,
+      "RATE": "1/4",
+      "rmsGain": 1.7202329036629407
+    },
+    {
+      "startSeconds": 4.0,
+      "AMT": 80,
+      "HOLD": 5,
+      "REL": 85,
+      "RATE": "1/8",
+      "rmsGain": 1.5046946052691936
+    }
+  ],
+  "method": "Offline engine.asm through dsp_host. Left input drives a synthetic 120 BPM clock, right carries the sample. Render the right output only. Match RMS to dry before 221-sample fades at each end of each pass, then apply common peak scaling to 0.76. No tail trimming.",
+  "sha256": "8c87878233acf04b30eaf7c90414defe3ae499b815e6337ffb61c93425a6e747",
+  "decodedPeakDbfs": -2.648,
+  "clippedSamples": 0
+}
