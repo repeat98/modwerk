@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2027-01-02",
+    "changes": [
+      "On a MKII, a program that reads the display over USB now still sees the page while the screen is black.",
+      "The stock screen saver waits while the screen is black, and starts over when you bring it back.",
+      "Modwerk's own update and sync messages now show even while the screen is black.",
+      "Known issue: bring the screen back before you remove Screen Off while a pattern plays, or parts of the page can stay black until they change."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-19",
     "changes": [

@@ -1,6 +1,78 @@
 # Screen Off testing
 
-0.1.0-experimental. The host gate has been run. A private USB package was built from `screen_off.c`. On 7 November 2026 the person at the unit reported that hold UP, tap NO blanks the glass and the same chord brings it back. That trial's own counter moved. The process was killed before it printed a rollback; a later status showed the normal base and no slot running.
+The sections after 0.2.0 are about 0.1.0-experimental. Its host gate was run, and a private USB package was built from `screen_off.c`. On 7 November 2026 the person at the unit reported that hold UP, tap NO blanks the glass and the same chord brings it back. That trial's own counter moved. The process was killed before it printed a rollback; a later status showed the normal base and no slot running.
+
+## 0.2.0: the page stays readable over USB, and the stock saver waits
+
+1 January 2027. Package SHA-256 `4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0` (1512 bytes, image 1368, one stock site, `0x40013cb4`).
+
+`python3 -B verify.py`: 48 checks passed (gcc, WSL). It models stock's composer, panel and saver around `screen_off.c`.
+
+ot_emu, development base `a77086df5369dcbc`, MKII, project ONEAUX, without the DSP cores. The panel was rebuilt from the blocks the firmware sent to it, and compared with the front buffer, which the base copies for a picture over USB:
+
+- The chord: the panel black, the front buffer the same page as before. Six page keys and a playing pattern after it: the front buffer followed, and nothing was sent to the panel. The USB picture showed the page. The chord again: the whole page on the panel.
+- Stock's saver, its count set by hand: it still dims after five minutes and goes off after an hour without the blank. With it, 400 looks over fifteen seconds found it never off and the front buffer never blank. The chord out of stock's own off worked too.
+- The base's BASE UPDATE screen (its progress word set by hand) came on the black panel and followed its progress. The panel was black again after it.
+- Removal while black, pattern stopped: 5 of 5 had the whole page back after a key at most, 4 by uninstalling and 1 by undoing a test.
+- Removal while black and playing: 6 of 15 had the whole page back. In the other 9 parts stayed black until they changed: the module was gone within a tick of the STOP that the base presses, before it saw that key's release. Times over a real USB link are not known.
+
+On a unit: the author's MKII, OS 1.40C, 1 January 2027, the same package as a timed test on the RAM-booted development base `a77086df5369dcbc`, no other module, project stopped. Keys and pictures over USB, the display watched by the author.
+
+- The chord, then SRC, AMP, LFO and FX1: the author reports the display completely black. Each USB picture showed its page.
+- 330 s black without a key, 66 looks: stock's saver stayed at its held state and the front buffer was never blank.
+- The chord again: the author reports the whole page at normal brightness.
+- The test undone while black: stock's saver went to its own off, and after one key the author reports the whole page.
+- Nothing kept, no SAVE, no flash.
+
+On the same MKII with its own released base 0.8.13 (`027aa40c9bd6153f`) and its 37 kept modules, 2 January 2027: this package as a timed test in place of the kept 0.1.0. All 37 modules stayed listed. The author pressed UP + NO, LFO and PLAY and reports the display completely black throughout, also while playing; the USB pictures showed the AMP page, then the LFO page with the running transport. After STOP and UP + NO the author reports the whole page at normal brightness. The test was undone and the kept 0.1.0 was listed again with the other 36. The same steps ran first in the emulator with the released base and a copy of that set: the set on the card was unchanged and all 37 modules came back after a power-up.
+
+Processor cost on the same MKII, RAM-booted `a77086df`, no other module, pattern A01 playing, three readings of 8 s a state:
+
+| State | Frame interrupt | Longest frame | CPU meter | Skipped |
+|---|---|---|---|---|
+| without the module | 46.8 to 46.9 % | 90.6 to 94.8 % | 72.6 to 73.2 % | 0 |
+| installed, page shown | 46.8 to 46.9 % | 90.3 to 97.2 % | 72.0 to 73.5 % | 0 |
+| display black | 46.8 % | 91.4 to 92.6 % | 72.6 to 73.3 % | 0 |
+
+`device:price` on the same pattern: at rest frame +0, CPU +0; its highest longest frame was 91.1 % before and 98.4 % with the module.
+
+Kept in the emulator, on the released base 0.8.13 with a copy of the same 37 modules, over the kept 0.1.0: 37 in the set, 37 live. Switched off with the screen black and started again with only the battery RAM and the card: all 37 modules, this version among them, the page on the panel, and the chord black and back.
+
+### Dearest event
+
+ot_emu, development base `a77086df5369dcbc`, executed instructions from a handler's entry to its `rts`, interrupts included. Six chords on and off with five pages between them, the base's update page, and 40 STOPs as the base presses them.
+
+| handler | runs | dearest | usual |
+|---|---|---|---|
+| UI tick (`so_tick`) | 2,296 | 150,122: the tick that turns the screen black, in which stock clears its two buffers and the panel | 29 on, 41 black |
+| key (`so_key`) | 82 | 113,775: the base's own STOP, which sends the page at once | 25 to 53 |
+| composed frame (`so_hold`) | 2,313 | 30,140 while the page shows after that STOP | 17 on, 114 black |
+| composed frame, MKI blank (`so_draw`) | 2,313 | 14,428, an interrupt inside; on a MKII it returns at once | 11 to 15 |
+
+With the DSP cores on, set OCTABAM, project ONEAUX: ten chords while playing, STOP, Part 2, PLAY, ten more while playing. The module counted 20, the sequencer played at each, and the base had no crash, stall or DSP error recorded.
+
+| row | result |
+|---|---|
+| cycles | worst event 150122 of 26600000 |
+| stock benchmark | none for a key-press module |
+| stress | 20 presses of the dearest event while playing, no hang |
+
+### Memory
+
+| region | bytes |
+|---|---|
+| ColdFire code of `screen_off.c` | 1310 |
+| `so_at` | 4 |
+| `struct so` | 16 |
+| alignment before the gate | 2 |
+| ColdFire code of `gate.s` | 34 |
+| padding after the gate | 2 |
+| stack of its own, at most | 64 |
+| total, one instance | 1432 |
+
+The image is 1,368 bytes, with no bss. The stack figure is the key handler: 44 bytes for its frame, 16 of arguments and a return address around stock's panel routines. The frame path needs 48. Stock's own stack below those calls is not measured, and no hardware canary was set.
+
+Not done: the MODWERK SYNC box outside the host gate, an MKI, a base update over USB while black, and removal while playing on a unit.
 
 ## Host gate
 
@@ -91,8 +163,7 @@ The release builder compiles `package.c`, which exports the three handlers in `s
 
 ## Not tested
 
-- An MKI, and a card install. The MKII chord above is a report from the person at the unit, on 7 November and again on 16 November, both RAM trials of package `14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c`.
-- The stock screen saver while this blank is on, and while a pattern plays.
-- Whether the MKII panel can be powered down as well as painted black.
+- An MKI, and a card install.
+- Whether the MKII panel can be powered down as well as painted black. Stock does not do it either.
 - Whether the MKI backlight stays lit behind the blank glass.
 - Part save and project save. A power cycle on 18 November brought the screen back on, as the person at the unit reported, with the module still installed.

@@ -3,7 +3,7 @@
   "id": "screen-off",
   "key": "SCREEN OFF",
   "name": "Screen Off",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "system",
   "author": {
     "github": "jonathanwardle1992-beep",
@@ -15,12 +15,13 @@
   "presentation": {
     "label": "Blank the screen with UP + NO",
     "family": "Front-panel shortcut",
-    "summary": "Hold UP and tap NO to blank the screen until the same chord. Sound, the sequencer and the other keys keep going.",
-    "overview": "The MKII already dims its OLED after five quiet minutes and turns it off after an hour, and only while the sequencer is stopped. Screen Off blanks the glass at once, including while a pattern plays, and leaves it blank until you ask for it back. The trig lamps stay lit, so a running pattern is still visible on the keys.",
+    "summary": "Hold UP and tap NO to black the screen until the same chord. Sound, the sequencer and the other keys keep going, and a picture over USB still shows the page.",
+    "overview": "The MKII already dims its OLED after five quiet minutes and turns it off after an hour, and only while the sequencer is stopped. Screen Off blacks the glass at once, including while a pattern plays, and leaves it black until you ask for it back. The trig lamps stay lit, so a running pattern is still visible on the keys. On a MKII the page is still drawn behind the black glass: a program that reads the display over USB sees it as usual.",
     "highlights": [
       "Hold UP and tap NO. The screen goes black. The same chord brings it back.",
       "Every other key and every knob still does what it did. The screen stays black while you use them.",
-      "UP alone and NO alone are unchanged. NO still disarms, or steps back in a list.",
+      "On a MKII the display can still be read over USB while the glass is black.",
+      "The stock screen saver waits while the screen is black, and starts over when it is back.",
       "Nothing is stored in the project. A power cycle turns the screen back on."
     ],
     "usage": [
@@ -49,63 +50,64 @@
       "key:UP+NO"
     ],
     "limitations": [
-      "OS 1.40C. The author reports that on a MKII the chord blanks the screen and brings it back. It needs the Modwerk base: the base passes keys and the composed frame to the module.",
-      "The blank clears the pixels. On a MKII that leaves the OLED dark. Whether the panel's own power-off command can be used as well is not yet known. On an MKI the backlight may stay lit behind a blank glass.",
-      "The screen stays black until UP + NO again, including while other keys and knobs do their usual jobs. You will not see the result until the screen is back.",
-      "Holding UP already moves the highlight in a list by one step before NO blanks the screen. That NO does not disarm and does not answer a question.",
-      "The blank is forgotten at power-on. It is not saved with the Part or the project. The stock screen saver still runs when this blank is off.",
-      "Known issue: not yet tested on the MKI, or beside the stock screen saver while a pattern plays."
+      "OS 1.40C and the Modwerk base, installed over USB. Tested on a MKII, alone and beside 36 other modules.",
+      "On a MKII the panel is sent black and then nothing. It is not powered down; neither does the stock saver after its hour.",
+      "Three things light the screen while it is black, for as long as they last: the base's BASE UPDATE page, its MODWERK SYNC box, and the STOP it presses before it changes modules while a pattern plays.",
+      "Known issue: if you remove this module while the screen is black and a pattern plays, parts of the page can stay black until they change. Bring the screen back first.",
+      "On an MKI, not tested, a picture over USB is black too, and the backlight may stay lit behind a blank glass.",
+      "Holding UP already moves the highlight in a list by one step before NO blacks the screen. That NO does not disarm and does not answer a question.",
+      "The screen is on again after a power cycle. Nothing is saved with the Part or the project."
     ]
   },
   "resources": {
-    "recorded": "19 November 2026",
+    "recorded": "2027-01-02",
     "storage": {
       "label": "ColdFire unit",
-      "display": "272 bytes",
-      "value": 272,
+      "display": "1,368 bytes",
+      "value": 1368,
       "unit": "bytes",
       "method": "static",
-      "conditions": "Package 14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c. Linked image 256 bytes (250 of code, 2 of alignment, the 4-byte so_at pointer) plus 12 bytes of bss. The redraw path pushes 4 bytes on the UI stack. No heap and no DSP memory. The composed frame is stock's.",
+      "conditions": "Package 4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0 (ABI 8): linked image 1,368 bytes, 16 of them state, no bss. At most 64 bytes of stack of its own. No heap, no DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "ColdFire, per key and per composed frame",
-      "display": "25033 cycles",
-      "value": 25033,
+      "display": "150122 cycles",
+      "value": 150122,
       "unit": "cycles/event",
       "method": "emulator",
-      "conditions": "ot_emu executed instructions from so_draw's entry to its rts, interrupts included, blank on. 26 clears of the frame took 6157 with no interrupt inside the draw. The dearest was 25033. This is not a chip wall-clock count.",
-      "source": "TESTING.md"
+      "conditions": "ot_emu, executed instructions, interrupts included: the tick that turns the screen black, which clears stock's two buffers and the panel once. A composed frame costs 17 with the screen on and 114 while it is black. This is not a chip wall-clock count.",
+      "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "UI task: one key chord, and a frame clear only while the blank is on.",
+      "conditions": "UI task only: a key chord, a short check in each UI tick and each composed frame.",
       "cpu": {
         "level": "minimal",
-        "basis": "source-estimate",
-        "rationale": "The chord is a handful of compares. The clear is 1024 bytes on the UI draw, and only while the screen is black. Nothing runs in the audio interrupt.",
+        "basis": "measured-comparison",
+        "rationale": "On a MKII the frame interrupt read 46.8 to 46.9 % without the module, with it, and with the screen black; the CPU meter 72.0 to 73.5 % in all three. Nothing runs in the audio interrupt.",
         "source": "TESTING.md"
       },
       "dsp": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "No DSP code. The blank only clears the composed frame on the UI task.",
+        "rationale": "No DSP code: the package carries no DSP words.",
         "source": "manifest.py"
       },
       "memory": {
-        "level": "minimal",
+        "level": "low",
         "basis": "source-estimate",
-        "rationale": "256 bytes of linked image, 12 bytes of state, and a 4-byte push on the redraw path. No heap and no DSP memory.",
-        "source": "screen_off.c"
+        "rationale": "1,368 bytes of linked image, 16 of them state, and at most 64 bytes of stack. No heap and no DSP memory.",
+        "source": "TESTING.md"
       }
     },
     "cpuPrice": {
-      "value": 0.0,
+      "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price",
-      "date": "2026-11-19",
-      "conditions": "MKII, OS 1.40C, development twin 878307834ad3c23a RAM-booted (no controller rows, not flashed). Package 14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c, built before this twin. One 8 s reading, pattern left as the unit came up, transport stopped beforehand, module installed and the blank off. Frame interrupt +0.0 points. The CPU meter read +1.7 and is not this price.",
-      "source": "TESTING.md"
+      "date": "2027-01-02",
+      "conditions": "Pattern A01 of a test project; base development build a77086df5369dcbc of base 0.8.13 (from RAM), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 46.8 % before, 46.8 % installed with the screen on; CPU meter 73.1 % both.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

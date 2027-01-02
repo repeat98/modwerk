@@ -827,20 +827,20 @@
     },
     {
       "id": "screen-off",
-      "sources": [
-        "sdk/octabam/modules/screen-off/package.c"
-      ],
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/screen-off/0.1.0-experimental.mwrm",
+      "octabam": true,
+      "usbOnly": true,
+      "unitName": "Screen Off",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/screen-off/0.2.0-experimental.mwrm",
       "abi": 8,
-      "features": 0,
-      "sites": 0,
+      "features": 1,
+      "sites": 1,
       "copies": 0,
       "fills": 0,
-      "name": "screen-off",
+      "name": "Screen Off",
       "module": "66166c56",
-      "bytes": 352,
-      "sha256": "14aea62fbfef825e2ea23cc4baf6e01a2f2b0bf44b215db28748c1a546aeae0c"
+      "bytes": 1512,
+      "sha256": "4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0"
     },
     {
       "id": "grain",
