@@ -76,7 +76,10 @@ def read(name, path):
     return module
 
 
-CONT = {'A': 0x426, 'B': 0x221}  # Analog BD's site's exit per payload (dsp-sites.json)
+CONT = {'A': 0x426, 'B': 0x221}
+# Packaged features other than Analog BD, whose engines come from their own modules' folders (Master Thru's: its engine
+# is tested by test_master_thru_engine.py where its folder is in the checkout); these tests build Analog BD's.
+OTHER_PACKAGED = resident_dsp.PACKAGED & ~resident_dsp.ANALOG_BD  # Analog BD's site's exit per payload (dsp-sites.json)
 
 
 def fresh(ob, tag, feature, base, work, assemble):
@@ -201,7 +204,8 @@ class ResidentEngines(unittest.TestCase):
         cls.ab = hook_engines.analog_engine(cls.ob.root, cls.work.name, cls.packages.assemble)
         for tag in 'AB':
             for feature in resident_dsp.FEATURES:
-                if feature & resident_dsp.ALLOWED[tag]:
+                # Another packaged feature's engine (Master Thru's) is its module's: test_master_thru_engine.py.
+                if feature & resident_dsp.ALLOWED[tag] and not feature & OTHER_PACKAGED:
                     cls.units[tag, feature] = cls.ab if feature & resident_dsp.PACKAGED else \
                         resident_dsp.engine_unit(cls.ob, tag, feature, cls.work.name, cls.packages.assemble)
 
@@ -286,7 +290,7 @@ class ResidentEngines(unittest.TestCase):
             r_words, r_labels, _ = receiver(resident, tag)
             d_words, d_labels, d_table = receiver(demand, tag)
             for feature in resident_dsp.FEATURES:
-                if not feature & allowed:
+                if not feature & allowed or feature & OTHER_PACKAGED:
                     continue
                 unit = self.ab if feature & packaged else demand['engines'][feature]
                 n = len(unit['words'])
@@ -374,12 +378,12 @@ class ResidentEngines(unittest.TestCase):
 
     @unittest.skipUnless(all(p.is_file() for p in LIBS) and shutil.which('c++'), 'vendored dsp56300 build unavailable')
     def test_two_packaged_engines_share_a_chain_site(self):
-        """Site 5 hosting Analog BD and a second packaged member (made up here: feature 16, a small engine that sees
+        """Site 5 hosting Analog BD and a second packaged member (made up here: the next free feature bit, a small engine that sees
         every call, as BlackPyramids' must, and renders only a record signed $3303). The receiver places and
         switches both; the chain calls them in the catalogue's order, a member that renders skips every later one and
         the stock source, a disabled member's call is skipped, a dormant site runs only the replay; every path leaves
         the system stack as it found it (an engine leaves through the trampoline, which drops the site's return)."""
-        loader, work, harness, member = resident_source.load_loader(), Path(self.work.name), self.harness(), 16
+        loader, work, harness, member = resident_source.load_loader(), Path(self.work.name), self.harness(), resident_dsp.FEATURES[-1] << 1
         seen, mark = 0x6000, 0x6001  # the made-up member's X words: calls it saw, and its render mark
         with second_member(member):
             for tag in 'AB':

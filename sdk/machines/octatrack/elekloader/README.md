@@ -277,7 +277,9 @@ envelopes other times without moving those effects off the tempo. On this base t
 
 - **The DSP** (`ENVELOPE_READS` in `dsp_loader.py`): five words on each core read halfword 1 instead of 31, at stock's
   cost. The FILTER's is changed in the unpacked RAM copy, so its package's proofs stay stock's.
-- **The ColdFire** (`envelope_tempo.s`): halfword 1 is HOLD, which no DSP code reads. Stock, FM Synth and CX-OSC use it
+- **The ColdFire** (`envelope_tempo.s`): halfword 1 is HOLD, which no stock DSP code reads; Master Thru's engine does, on
+  the master (AMP slot 1, the A/B pair's VOL), and gives T8 its own halfword 1 back through `ot_envelope_tempo` every
+  frame. Stock, FM Synth and CX-OSC use it
   while the record is built, before it is sent, so the base puts the tempo there only for the transfer: from `dl_state3`,
   right before stock sends the eight records, until the start of state 6, right after. LFO View reads the sent record from
   the UI task: a live HOLD value drawn during a transfer can show the tempo for one draw.

@@ -8,6 +8,7 @@ sources, into its package (sdk/runtime/loader/abi9.py `engine`), so a DSP change
 trust row, which pins only what is not DSP, stays as it is. Nothing here is a base input.
 
   analog_package(data, sdk, work, assemble)   # the Analog BD controller package (build.py's) with its engine
+  master_thru_package(data, sdk, work, assemble)   # Master Thru's controller package (one leased write) with its engine
 
 Authored module code only, assembled with the native toolchain (dsp_packages.assemble); no stock words.
 """
@@ -192,4 +193,77 @@ def amiga_package(data, sdk, work, assemble):
                        [('x', abi9.BOTH_CORES, 0x3700, init)], cycles=768, kind='executed')
 
 
-PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package}  # base-bound modules whose packages carry an engine
+MASTER_THRU = 16  # dsp-sites.json's feature (resident_dsp has no name for it: a packaged feature has no base engine)
+# Master Thru's own sources: its module folder, which its own pull request brings (a draft until it is promoted).
+MASTER_THRU_DIRS = ('octatrack/modules/master-thru', 'drafts/master-thru')
+# Its price per voice, charged on track 8's source on core 0 while MASTER TRACK is on (controller_board.c master_tick).
+MASTER_THRU_PRICE = HERE / 'master_thru_dsp_price.json'
+
+
+def master_thru_source(sdk):
+    """Master Thru's engine.py, from its module folder under the SDK root (`sdk`: the repository's sdk/)."""
+    for name in MASTER_THRU_DIRS:
+        path = Path(sdk) / name / 'engine.py'
+        if path.is_file():
+            return _load('master_thru_engine', path)
+    raise ValueError('Master Thru\'s module folder (its engine.py) is not in this checkout')
+
+
+def master_thru_engine(sdk, work, assemble):
+    """Master Thru's engine, the same words on both cores (on core 1 it replays the displaced instruction and returns,
+    since track 8's master flag is never set there), its one jump to the stock continuation its site's exit. Its initial
+    words are its region's: VOL and PAN tables, then eight zero coefficients."""
+    engine = master_thru_source(sdk)
+    entry, regions = site(MASTER_THRU)
+    region = next(r for r in regions if r['space'] == 'x')
+    tables = int(region['start'], 16)
+    exits = {tag: int(entry['exit'][tag], 16) for tag in ('A', 'B')}
+    units = {}
+    for tag, cont in exits.items():
+        text = engine.text(tables, cont)
+        words, relocations, labels = _unit(text, work, assemble)
+        if labels.get('mt01') != 0:
+            raise ValueError('Master Thru\'s engine must begin with its entry mt01')
+        fixed = [r & 0x7fff for r in relocations if r & 0x8000 and (words[r & 0x7fff] + (r & 0x7fff) - 1) & 0xffffff == cont]
+        if len(fixed) != 1 or words[fixed[0] - 1] != BRA_LONG:
+            raise ValueError('Master Thru\'s engine must leave its site through one long branch to ' + hex(cont))
+        exit = fixed[0]
+        relocations = [r for r in relocations if r & 0x7fff != exit]
+        words[exit] = 0
+        units[tag] = dict(words=words, relocations=relocations, exit=exit, text=text)
+    if (units['A']['words'], units['A']['relocations'], units['A']['exit']) != \
+            (units['B']['words'], units['B']['relocations'], units['B']['exit']):
+        raise ValueError('Master Thru\'s engine differs between the cores beyond its exit')
+    unit = {k: units['A'][k] for k in ('words', 'relocations', 'exit')}
+    for tag, cont in exits.items():
+        for base in resident_dsp.ENGINE_PROOFS:
+            fresh, _ = resident_dsp.assemble_authored(units[tag]['text'], base, work, assemble)
+            if fresh != placed(unit, base, cont):
+                raise ValueError('Master Thru\'s placed engine differs from a fresh assembly at $%x on payload %s' % (base, tag))
+    init = engine.init()
+    if len(regions) != 1 or len(init) != int(region['words'], 16):
+        raise ValueError('Master Thru\'s initial words are not exactly its region (dsp-sites.json)')
+    unit.update(init=init, address=tables, site=entry['index'],
+                sha256=hashlib.sha256(b''.join(w.to_bytes(3, 'big') for w in unit['words'])).hexdigest())
+    return unit
+
+
+def master_thru_price():
+    """Master Thru's price per voice (master_thru_dsp_price.json): measured on a unit (device:price), never modeled."""
+    price = json.loads(MASTER_THRU_PRICE.read_text())
+    kind = price['kind'].removesuffix('-instructions')
+    if kind not in abi9.ENGINE_KINDS or not 0 < price['perVoice'] <= 0xffff:
+        raise ValueError('Master Thru\'s price must be executed or hardware evidence, not %r.' % price['kind'])
+    return price['perVoice'], kind
+
+
+def master_thru_package(data, sdk, work, assemble):
+    """Master Thru's controller package (its frame hook's one leased write, no DSP) as ABI 10, carrying its engine, initial words and
+    price. `sdk` is octabam's root, as for Analog BD; the module's folder is found under the repository's sdk/."""
+    unit = master_thru_engine(Path(sdk).parent, work, assemble)
+    cycles, kind = master_thru_price()
+    return abi9.engine(data, unit['words'], unit['relocations'], unit['site'], 3, unit['exit'],
+                       [('x', abi9.BOTH_CORES, unit['address'], unit['init'])], cycles=cycles, kind=kind)
+
+
+PACKAGES = {'analog-bassdrum': analog_package, 'amiga': amiga_package, 'master-thru': master_thru_package}  # base-bound modules whose packages carry an engine

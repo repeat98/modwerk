@@ -45,7 +45,16 @@ SYMBOLS = (*stock_hook_controllers.LEASE_IMPORTS, stock_hook_controllers.BASE_OW
 # packaged feature, and the functions holding the renderer's Begin call and its End call.
 LEASES = {name: entry['lease'] for name, entry in machine_ports.ports().items() if entry.get('controller')}
 MACHINES = {name: lease['feature'] for name, lease in LEASES.items()}
-MODULES = (*stock_hook_controllers.UNITS, *MACHINES, *cave_runtime.PORTS)
+# Lease holders whose module folder arrives in their own pull request (Master Thru, a draft until the base part is in):
+# their row is encoded once the folder is listed in this checkout (sdk/octatrack/modules/<name>), never before.
+LISTED_LATER = ('master-thru',)
+
+
+def listed(module):
+    return module not in LISTED_LATER or (APP / 'sdk/octatrack/modules' / module).is_dir()
+
+
+MODULES = (*stock_hook_controllers.UNITS, *(m for m in MACHINES if listed(m)), *cave_runtime.PORTS)
 
 
 def _builder():
@@ -128,6 +137,8 @@ def rows(symbols_path, upstream, out):
     symbols = json.loads(Path(symbols_path).read_text())
     builder = _builder()
     for module in MACHINES:
+        if not listed(module):
+            continue
         data, lease = machine(module, {name: symbols[name] for name in SYMBOLS if name in symbols}, upstream,
                               out / (module + '-work'), lease=True)
         found.append(machine_row(module, data, lease, builder))
