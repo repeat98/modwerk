@@ -1,0 +1,68 @@
+{
+  "module": "screen-off",
+  "version": "0.2.0-experimental",
+  "base": "development build a77086df5369dcbc of base 0.8.13 (from RAM), MKII, OS 1.40C",
+  "scene": "an empty pattern B01 of a test project, Part 1",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2027-01-02T04:40:20.891Z",
+  "result": {
+    "id": "screen-off",
+    "version": "0.2.0-experimental",
+    "packageSha256": "6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736",
+    "before": {
+      "frame": 22.3,
+      "frameMax": 31.7,
+      "frames": 67607,
+      "skipped": 0,
+      "cpu": 36.5,
+      "dsp1to4": 40.5,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 41.6,
+      "dsp5to8Peak": 50.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.2,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRest": {
+      "frame": 22.3,
+      "frameMax": 31.7,
+      "frames": 67622,
+      "skipped": 0,
+      "cpu": 36.3,
+      "dsp1to4": 40.5,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 41.6,
+      "dsp5to8Peak": 50.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.2,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": -0.2,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}
