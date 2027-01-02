@@ -1,0 +1,23 @@
+{
+  "moduleVersion": "0.5.2-experimental",
+  "firmware": "1.40C",
+  "base": "0.8.8",
+  "baseIdentity": "7d4db179d8b97a8e",
+  "imageSha256": "bb67fecdec697689edd25dbb949da19be4daaf58acec620b2df0fee43dbc96fc",
+  "packageSha256": "ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab",
+  "capturedOn": "2026-12-20",
+  "method": "hardware",
+  "model": "MKII",
+  "setup": "Octatrack MKII, OS 1.40C, 20 December 2026. Pattern A01, Part 1, MIDI track 1, stopped. Development twin 7d4db179d8b97a8e of base 0.8.8 RAM-booted with Turing Machine alone in a temporary RAM trial (package ab26f21bc9c8232f1a47bcea54c92c3d2d28d2e9f568a0b2cfa2865a1ca184ab, rolled back cleanly afterwards). The png: step of device-send.py read the 256 x 128 monochrome LCD over USB.",
+  "plan": [
+    "NO w200 MIDI w300 T1 w200 FUNC+SRC w400 DOWN w200 YES w400 -> png:turing-chooser.png",
+    "NO w200 T1 w200 FUNC+SRC w400 DOWN w200 YES w400 NO w300 AMP w300 encA+2 w300 encA+2 w300 encB+64 w300 -> png:turing-main.png (MODE ON, LOCK 127, LEN 16, SCAL 64, DENS 64)",
+    "FUNC+AMP w400 encA+1 w300 -> png:turing-scale.png (SCALE MAJ, ROOT C)",
+    "NO w200, end RAM trial (SIGINT rollback), restore Part 1 on A01 (working = saved), verify empty inventory"
+  ],
+  "files": {
+    "turing-chooser.png": "5ae889dcb82d2a8cc4c586cd889a2264014258ab631f147e26c19d3960dcf047",
+    "turing-main.png": "8c406a4da1ce3d8e3ce8d3458b886f51339c9d2e85a440f538a7f4d1eed0c13b",
+    "turing-scale.png": "71073403d3ba7bd8fd9c544411c82e8c417eaf06c84f31089d769cbbc13fecaa"
+  }
+}
