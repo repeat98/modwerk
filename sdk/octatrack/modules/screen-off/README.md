@@ -51,17 +51,17 @@ On a MKII the panel is sent one black frame and then nothing, until the chord. T
 
 Three things light the screen while it is black, and it goes dark again after them: the Modwerk base's BASE UPDATE screen, which asks you to keep the power on, its MODWERK SYNC box, and, for half a second, the STOP the base presses itself before it changes modules while a pattern plays.
 
-Bring the screen back before you remove this module while a pattern plays. In the emulator parts of the page sometimes stayed black after such a removal, until they changed. A power cycle brings everything back. With the pattern stopped, any key brings the page back after a removal.
+You can remove the module while the screen is black. While a pattern plays the whole page comes back by itself; with the pattern stopped, any key brings it back. For this, a picture over USB is black for as long as STOP is held down, and shows the page again when you let go.
 
 On an MKI the frame itself is cleared, as in 0.1.0: a picture over USB is black too, and the backlight may stay on behind a blank glass.
 
 The blank is forgotten when you power off. It is not part of the Part or the project. The stock saver still dims and switches off on its own schedule when this blank is off.
 
-On a MKII the author reports the display completely black, also while a pattern plays, and the whole page back, with this module alone and beside 36 others. An MKI is not tried. What ran, and what did not, is in [TESTING.md](TESTING.md).
+On a MKII the author reports the display completely black, also while a pattern plays, and the whole page back, with this module alone and beside 36 others; part of that was seen with an earlier build of this version. An MKI is not tried. What ran, and what did not, is in [TESTING.md](TESTING.md).
 
 ## Tests and measurements
 
-The host gate, the emulator runs and the unit reports are in [TESTING.md](TESTING.md). The linked image is 1,368 bytes, 16 of them state. On a MKII it adds nothing measurable to the frame interrupt or the CPU meter, with the screen on or black.
+The host gate, the emulator runs and the unit reports are in [TESTING.md](TESTING.md). The linked image is 1,444 bytes, 16 of them state. On a MKII it adds nothing measurable to the frame interrupt or the CPU meter, with the screen on or black.
 
 ## Authorship and licences
 

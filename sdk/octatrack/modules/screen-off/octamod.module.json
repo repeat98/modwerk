@@ -53,7 +53,7 @@
       "OS 1.40C and the Modwerk base, installed over USB. Tested on a MKII, alone and beside 36 other modules.",
       "On a MKII the panel is sent black and then nothing. It is not powered down; neither does the stock saver after its hour.",
       "Three things light the screen while it is black, for as long as they last: the base's BASE UPDATE page, its MODWERK SYNC box, and the STOP it presses before it changes modules while a pattern plays.",
-      "Known issue: if you remove this module while the screen is black and a pattern plays, parts of the page can stay black until they change. Bring the screen back first.",
+      "While STOP is held with the screen black, a picture over USB is black too. It shows the page again when you let go.",
       "On an MKI, not tested, a picture over USB is black too, and the backlight may stay lit behind a blank glass.",
       "Holding UP already moves the highlight in a list by one step before NO blacks the screen. That NO does not disarm and does not answer a question.",
       "The screen is on again after a power cycle. Nothing is saved with the Part or the project."
@@ -63,20 +63,20 @@
     "recorded": "2027-01-02",
     "storage": {
       "label": "ColdFire unit",
-      "display": "1,368 bytes",
-      "value": 1368,
+      "display": "1,444 bytes",
+      "value": 1444,
       "unit": "bytes",
       "method": "static",
-      "conditions": "Package 4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0 (ABI 8): linked image 1,368 bytes, 16 of them state, no bss. At most 64 bytes of stack of its own. No heap, no DSP memory.",
+      "conditions": "Package 6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736 (ABI 8): linked image 1,444 bytes, 16 of them state, no bss. At most 64 bytes of stack of its own. No heap, no DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "ColdFire, per key and per composed frame",
-      "display": "150122 cycles",
-      "value": 150122,
+      "display": "152337 cycles",
+      "value": 152337,
       "unit": "cycles/event",
       "method": "emulator",
-      "conditions": "ot_emu, executed instructions, interrupts included: the tick that turns the screen black, which clears stock's two buffers and the panel once. A composed frame costs 17 with the screen on and 114 while it is black. This is not a chip wall-clock count.",
+      "conditions": "ot_emu, executed instructions, interrupts included: the tick that turns the screen black, which clears stock's two buffers and the panel once. A composed frame costs 18 with the screen on and 121 while it is black. This is not a chip wall-clock count.",
       "source": "evidence/performance.json"
     },
     "impact": {
@@ -84,7 +84,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "On a MKII the frame interrupt read 46.8 to 46.9 % without the module, with it, and with the screen black; the CPU meter 72.0 to 73.5 % in all three. Nothing runs in the audio interrupt.",
+        "rationale": "On a MKII the frame interrupt read 22.3 % without the module and with it, the CPU meter 36.5 and 36.3 %. An earlier build of this version read the same with the screen black as with it on. Nothing runs in the audio interrupt.",
         "source": "TESTING.md"
       },
       "dsp": {
@@ -96,7 +96,7 @@
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "1,368 bytes of linked image, 16 of them state, and at most 64 bytes of stack. No heap and no DSP memory.",
+        "rationale": "1,444 bytes of linked image, 16 of them state, and at most 64 bytes of stack. No heap and no DSP memory.",
         "source": "TESTING.md"
       }
     },
@@ -106,27 +106,27 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price",
       "date": "2027-01-02",
-      "conditions": "Pattern A01 of a test project; base development build a77086df5369dcbc of base 0.8.13 (from RAM), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 46.8 % before, 46.8 % installed with the screen on; CPU meter 73.1 % both.",
+      "conditions": "Pattern B01 of a test project, playing; base development build a77086df5369dcbc of base 0.8.13 (from RAM), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 22.3 % before, 22.3 % installed with the screen on; CPU meter 36.5 and 36.3 %.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.0 on the author's MKII, 1 and 2 January 2027: the author reports the display completely black, also while playing, and the whole page back, alone and beside 36 other modules; each picture over USB showed the page. No measurable processor cost. 48 host checks and the emulator runs pass. An MKI was not tried.",
+    "summary": "0.2.0 on the author's MKII, 2 January 2027: test procedure steps 1 to 4 and 6 to 10 passed, and 2,400 more soak operations with the screen black. Removed while black and playing, the whole page came back 8 of 8 times; the author watched 3. 58 host checks and the emulator runs pass, except step 5. An MKI was not tried.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "c8f59324132b2c11a044193c4fa185adb56eee81",
+    "evidenceRevision": "cc491b7685458ae26cc99503b1f3b4604641814a",
     "gates": [
       "modules/screen-off/verify.py"
     ],
     "qualification": {
       "moduleVersion": "0.2.0-experimental",
       "sourceSha256": "0417f3884c16a486da2a63576dbc4d9755a5e714cec63cc771e88b3addb1e0ef",
-      "imageSha256": "4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0",
+      "imageSha256": "6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 150122,
-          "maxConfiguration": 150122,
+          "worstCase": 152337,
+          "maxConfiguration": 152337,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
@@ -136,7 +136,7 @@
             "parameterModulation": "No LFO, p-lock, MIDI CC or scene reaches this module. The chord is the only control, and the tick after it was the dearest event.",
             "modeSwitching": "Six chords on and off with five pages between them, and 20 more while playing, with STOP, a Part change and PLAY between the two groups of ten.",
             "maxLoad": "One instance. It takes no track, no FX slot and no DSP core. The count is one UI tick, not a sum across tracks.",
-            "inputConditions": "The dearest tick is stock's own clear of its two buffers and the panel, 150,122 instructions with an interrupt inside. A frame that looks like the base's messages is compared row by row: 30,140 at most, interrupts included. Executed instructions, not chip wall-clock cycles."
+            "inputConditions": "The dearest tick is stock's own clear of its two buffers and the panel, 152,337 instructions with an interrupt inside and the DSP cores on. A frame that looks like the base's messages is compared row by row: 30,142 at most, interrupts included. Executed instructions, not chip wall-clock cycles."
           },
           "report": "TESTING.md"
         }
@@ -146,9 +146,9 @@
           {
             "name": "ColdFire code of screen_off.c",
             "space": "cpu-ram",
-            "words": 1310,
+            "words": 1388,
             "wordBits": 8,
-            "bytes": 1310,
+            "bytes": 1388,
             "scope": "shared"
           },
           {
@@ -165,14 +165,6 @@
             "words": 16,
             "wordBits": 8,
             "bytes": 16,
-            "scope": "shared"
-          },
-          {
-            "name": "Alignment before the gate",
-            "space": "cpu-ram",
-            "words": 2,
-            "wordBits": 8,
-            "bytes": 2,
             "scope": "shared"
           },
           {
@@ -201,10 +193,10 @@
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 1432,
+        "sharedBytes": 1508,
         "maxInstances": 1,
-        "totalBytes": 1432,
-        "conditions": "ABI 8 package 4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0, image 1,368 bytes, no bss, one instance. Stack: the deepest of its own pushes, in the key handler around stock's panel routines. Stock's own stack below those calls, its two display buffers and the held-key row are not this module's. No heap, no table, no DSP memory. Hardware canaries were not measured.",
+        "totalBytes": 1508,
+        "conditions": "ABI 8 package 6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736, image 1,444 bytes, no bss, one instance. Stack: the deepest of its own pushes, in the key handler around stock's panel routines. Stock's own stack below those calls, its two display buffers and the held-key row are not this module's. No heap, no table, no DSP memory. Hardware canaries were not measured.",
         "report": "TESTING.md"
       },
       "hardware": {
@@ -213,15 +205,16 @@
         "model": "MKII",
         "testedOn": "2027-01-02",
         "tester": "jonathanwardle1992-beep",
-        "sourceRevision": "c8f59324132b2c11a044193c4fa185adb56eee81",
-        "imageSha256": "4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0",
-        "summary": "MKII, OS 1.40C, this package as a timed test. Alone on a development base from RAM, 1 January 2027: the author reports the display completely black after the chord, and the whole page back after the same chord and after an undo with the screen black; 330 s black without a key passed with the page intact. Beside the other 36 modules on the released base 0.8.13, 2 January 2027: the author reports the display black throughout, also while a pattern played, and the whole page back. Every picture over USB showed the page. Nothing was kept, no SAVE, no flash.",
+        "sourceRevision": "cc491b7685458ae26cc99503b1f3b4604641814a",
+        "imageSha256": "6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736",
+        "summary": "MKII, OS 1.40C, development base a77086df5369dcbc from RAM, this package as timed tests, no other module. test:procedure steps 6 to 10 passed: 12 of 12 Part switches, a soak of 2,400 operations with 307 pattern changes, no measurable cost, the unit as before. A second soak of 2,400 operations with the screen black: 160 looks, each with the saver held and a page to read over USB. Eight removals while black and playing: the author watched three and reports the whole page back at normal brightness each time; for the other five the module's memory shows that it had sent the page. Nothing was kept, no flash.",
         "limitations": [
-          "Black and the way back are the author's reports of the glass. The page over USB was read from pictures.",
+          "The author watched the display in three removals. In the soak with the screen black, black was read from the saver's state and the module, not watched.",
+          "In all eight removals the module had handled the release of the base's STOP and sent the page before it was gone. The case this build corrects, a module gone before that release, was seen in the emulator only.",
+          "The author's reports of a completely black display, 330 s black without a key, and the run beside 36 other modules on the released base are from an earlier build of this version, 4671a42f, which differs only in what it does while STOP is down.",
           "An MKI was not tried.",
           "Keeping 0.2.0 and a power cycle with it kept were not tried on the unit; 0.1.0 did both, and the emulator did with 0.2.0.",
-          "Removal while a pattern plays was not tried on the unit. In the emulator parts of the page stayed black in 9 of 15.",
-          "A base update over USB with the screen black was not tried on the unit.",
+          "A base update over USB and a module sync with the screen black were not tried on the unit.",
           "No audio was measured. This module writes no samples."
         ],
         "report": "TESTING.md"
