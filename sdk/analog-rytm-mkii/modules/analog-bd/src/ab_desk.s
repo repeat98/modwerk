@@ -7,9 +7,9 @@
 | void ab_desk(struct ab_voice *s, int32_t *io, const struct ab_desk_k *k, int32_t *scratch)
 |
 | s: the voice, its crossover's states lb and m2 at 4 and 8.
-| k: gl2, gh (the bands' weights from the block's LOW and HIGH, the low one halved), D_TIN32,
-| KB, KM, KMS2 (KMS halved), D_PAD, KSAT, and the model's output: a shift (with its
-| saturation bounds) and a trim, 0 for none.
+| k: gl2, gh (the bands' weights where the last block ended, the low one halved), D_TIN32,
+| KB, KM, KMS2 (KMS halved), D_PAD, KSAT, the model's output: a shift (with its
+| saturation bounds) and a trim, 0 for none, then dgl2 and dgh, each weight's step a sample.
 | scratch: 64 words, the crossover's low band [0..31] and its high band [32..63].
 |
 | The curve is v - KSAT v^5, worked out: v^2 and KSAT v, then v^4, then v^4 (KSAT v). A
@@ -33,6 +33,8 @@
         .equ    K_TOP, 36                       | and a trim (0: none)
         .equ    K_BOT, 40
         .equ    K_TRIM, 44
+        .equ    K_DGL2, 48
+        .equ    K_DGH, 52
         .equ    FRAMES, 32
 
         .equ    ARGS, 48                        | 11 saved registers and the return address
@@ -153,16 +155,20 @@ ab_desk:
         move.l  %d1, V_LB(%a1)
         move.l  %d2, V_M2(%a1)
 
-| 3. the bands: io[i] = gl2 low + gh high + KMS2 m2, truncated once (half the model's sum;
-|    the curve's input below doubles it)
+| 3. the bands: gl2 += dgl2, gh += dgh, then io[i] = gl2 low + gh high + KMS2 m2, truncated
+|    once (half the model's sum; the curve's input below doubles it). a1 dgl2, a3 dgh.
         move.l  A_IO(%sp), %a2
         move.l  A_SCR(%sp), %a0
         move.l  K_GL2(%a5), %d6
         move.l  K_GH(%a5), %d5
         move.l  K_KMS2(%a5), %d3
+        move.l  K_DGL2(%a5), %a1
+        move.l  K_DGH(%a5), %a3
         lea     FRAMES*4(%a2), %a4
         move.l  %a4, A_SCR(%sp)                 | io's end, in scratch's argument
 3:      move.l  (%a0)+, %d0
+        add.l   %a1, %d6
+        add.l   %a3, %d5
         mac.l   %d6, %d0, %acc0                 | gl2 low
         move.l  FRAMES*4-4(%a0), %d1
         mac.l   %d5, %d1, %acc0                 | gh high

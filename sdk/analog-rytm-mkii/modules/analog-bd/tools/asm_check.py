@@ -135,7 +135,9 @@ def run(emu, image, tmp, top=False):
         return int(''.join(line.split(':', 1)[1] for line in out.splitlines() if ':' in line).replace(' ', ''), 16)
 
     # Format the card, dismiss the three notices, choose BD ANALOG; trigs on 1 and 9, PLAY,
-    # then a tap of B for the 909 (emu_check.py's sequence), and a second of the 909.
+    # then a tap of B for the 909 (emu_check.py's sequence), and a second of the 909. LOW (F)
+    # and HIGH (G) are turned 8 steps at a time while each model plays, so the desk's weights
+    # step through a block.
     boot('--instr', '9G', '--card-save', *press('YES', 3900), *press('NO', 6001), *press('NO', 6503))
     ups = pick(press, top)
     sel = tmp / 'sel.snap'
@@ -143,8 +145,11 @@ def run(emu, image, tmp, top=False):
          '--press', 'FUNC@13201M:300M', *press('SRC', 13301), *ups, *press('YES', 14601), '--save', str(sel))
     seq = [*press('RECORD', 15201), *press('T1', 15301), *press('T9', 15351), *press('RECORD', 15401),
            *press('PLAY', 15501), *press('STOP', 15601), *press('PLAY', 15701)]
+    turns = [x for enc, d, at in ((5, 1, 15851), (6, -1, 15911), (5, -1, 15971), (6, 1, 16031),
+                                  (5, 1, 16301), (6, -1, 16501), (5, -1, 16701), (6, 1, 16901))
+             for x in ('--nudge', f'{enc}:{d}:8@{at}M')]
     end = tmp / 'end.snap'
-    boot('--load', str(sel), '--instr', '18500M', *seq, *press('PUSH_B', 16101), '--save', str(end))
+    boot('--load', str(sel), '--instr', '18500M', *seq, *press('PUSH_B', 16101), *turns, '--save', str(end))
     out = subprocess.run([str(emu / 'dtpeek'), str(end), 'find', MARKER],
                          capture_output=True, text=True, env=env).stdout.split()
     if not out or not re.fullmatch(r'[0-9a-f]+', out[0]):

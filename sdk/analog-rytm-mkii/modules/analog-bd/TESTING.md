@@ -4,6 +4,7 @@
 
 The bases named below are development builds of the Modwerk base with the digital voices (and, for BL01, a USB test link), not published and not rebuildable from this repository; the published base is the send-bus variant of repeat98/modwerk#1447 (3ece243b): this module ran on it in rytm-emu (BA21) and, by hand, on the author's unit (VB01, 12 November 2026: chosen from the BD section and offered on SD and BT only, the 808/909 tap, a kit reload keeping the type, a sound lock changing the type, a project save and power cycle; docs/verification/2026-11-12-rytm-base-digital-voices.md), but not the rig's knob sweeps.
 
+- TSM8 (sha256 3a6c1703…: this change's DSP source, commit 3a13c1096, built as a private 0.2.4-local package beside 10 other modules on the Modwerk base with the digital voices, core 0.7.1, not published): flashed by sn1c on his MKII on 22 December 2026 and played by hand (0.2.4, below). The 0.2.4-experimental package of this pull request has not run on a unit.
 - ER01 (0.2.3-experimental, sha256 178392fc…, set CRC f45fc86b: this module's release source beside 24 others in the author's private combo, on a development base with the digital voices and a USB test link, not published): booted from RAM on the author's MKII on 4 December 2026 and run by the author's rig (below). The module's sources in ER01 are the release's (fingerprint below).
 - BA24 (0.2.3-experimental, sha256 3dd93bd0…, solo on the published voices base 187b5126, which follows dd771eae): capture.json's three plans replay to the committed screens byte for byte.
 - CD02 (0.2.2-experimental, sha256 3ea8d38b…, solo on a development base of the author's with a USB test link and the base's centred-dial fix, not published): flashed on the author's MKII on 21 November 2026 and run by the author's rig (below). This module's source in CD02 is the release's (fingerprint below).
@@ -26,9 +27,23 @@ The bases named below are development builds of the Modwerk base with the digita
 - AB02 (sha256 cebd12bf…): core-ar2 0.7 + analog-bd 0.1.0-experimental, -O2, solo. Its mod-storage layout is its own: don't save over projects you keep while it is on the unit.
 - AB01 (c0e6a87e): withdrawn before any unit test. A guard lost in the debug clean-up let any key's press and release flip 808/909.
 
+## 0.2.4: LOW and HIGH glide (sn1c, 22 to 25 December 2026)
+
+Reported by players (repeat98/modwerk#3177): turning LOW while a hit sounds clicks. The desk's band weights were worked out once a 32-sample block and applied whole at its edge, a step in the low band. 0.2.4 keeps each voice's weights where its last block ended and moves them an eighth of the way to the knobs' a block (the knobs' own once under a step, about 5 ms to settle), stepping every sample. A hit opens on the knobs, so untouched knobs and locks play as 0.2.3.
+
+- Host renders, energy above 2 kHz of (turned - untouched): 808 LOW one step -74.9 to -116.4 dBFS, 8 steps -56.1 to -97.7; 909 LOW one step -68.5 to -102.0, 8 steps -49.7 to -83.2. Untouched knobs and knobs set before the hit: bit for bit 0.2.3's. tools/compare.py: output identical to 0.2.3's.
+- tools/asm_check.py (now turning LOW and HIGH 8 steps at a time while each model plays), voices base 10094e43: every routine saves its registers; desk 134,991, bodies 270,544, click 13,156, noise 31,648 blocks, 0 differences.
+- rytm-emu, TSM8 against the same set with 0.2.3 (TSM7), cold boot: LOW turned 8 up, 8 down and 1 up early in a hit, loudest 5 ms above 2 kHz of (turned - still): 808 -80.5 (0.2.3) to -102.4 dBFS (0.2.4), 909 -67.3 to -102.0; HIGH about -103 dBFS on both; untouched hits sample for sample 0.2.3's.
+- Unit: TSM8 flashed on sn1c's MKII (OS 1.74), 22 December 2026, played by hand: the LOW click gone, the machine otherwise as before. Not measured by a rig; pads, MIDI notes, locks on LOW and HIGH and several BD ANALOG voices were not checked separately.
+- Not tested: this pull request's 0.2.4-experimental package on a unit, alone or on the published base.
+
 ## Source fingerprint, 0.2.0
 
 `evidence.sourceSha256` is the sha256 of `sha256sum build.json src/machine.c src/ab_dsp.c src/ab_desk.s src/ab_body.s src/ab_body808.s src/ab_noise.s src/ab_click.s src/ab_tone808.s src/ab_trig808.s src/ab_dsp.h src/tables.h` (in that order): `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+
+## Source fingerprint, 0.2.4
+
+The same command as for 0.2.1: `79d12b005ef0a6cf83cddf3d39e96603a40e4a70dcd0571b934a04bbe5d63943`. TSM8's 0.2.4-local source gives the same value (its files are the same as this version's; only the manifest's version label differs).
 
 ## Source fingerprint, 0.2.3
 

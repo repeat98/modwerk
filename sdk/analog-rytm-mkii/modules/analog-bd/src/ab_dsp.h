@@ -48,6 +48,7 @@ struct ab_voice {
     } v;
     struct ab_knobs set_k;      /* the knobs the block's settings below were worked out from */
     int32_t set[16];
+    int32_t gl2, gh;            /* the desk's band weights its last block ended on */
     uint8_t model, seeded, set_ok, noise_on, tails_on;
 };
 

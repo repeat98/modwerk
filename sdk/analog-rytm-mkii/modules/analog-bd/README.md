@@ -17,8 +17,8 @@ SYNTH page:
 | C | ATK | Click strength. |
 | D | DEC | Body decay. 909: 15 ms to 600 ms, 80 the recording. |
 | E | SWP | Pitch sweep depth. |
-| F | LOW | Desk low band's weight. 64 is neutral. |
-| G | HI | Desk high band's weight. 64 is neutral. |
+| F | LOW | Desk low band's weight. 64 is neutral. Turned while a hit sounds, it glides to the new weight in about 5 ms. |
+| G | HI | Desk high band's weight. 64 is neutral. Glides like LOW. |
 | H | LEV | Level into the voice. |
 
 - **808 or 909:** tap encoder B on this page. B's label shows which (TON 808, SWT 909). It is saved with the sound, starts at 808, and is not a p-lockable parameter.
@@ -53,7 +53,7 @@ None: BD ANALOG is a machine of its own in the machine list. Choosing another ma
 
 ## Tests and measurements
 
-rytm-emu on OS 1.74, the hand-written assembly against its C, the host engine against repeat98's float models, the author's own unit by hand (0.1.0, 0.2.0 and 0.2.1) and the author's automated rig on a MKII (0.2.0, and 0.2.2's screen): [TESTING.md](TESTING.md).
+rytm-emu on OS 1.74, the hand-written assembly against its C, the host engine against repeat98's float models, the author's own unit by hand (0.1.0, 0.2.0 and 0.2.1) and the author's automated rig on a MKII (0.2.0, and 0.2.2's screen). 0.2.4's LOW/HIGH glide: host renders and rytm-emu, and sn1c's unit by hand with the same source: [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
@@ -61,4 +61,4 @@ Original 808/909 models, fits and coefficients: Jannik Aßfalg (repeat98), MIT, 
 
 ## Screens and audio
 
-Screenshots are rytm-emu captures of build BA23 (0.2.2 on the base's voices variant dd771eae; the machine list the same frame as 0.2.1's) ([media/capture.json](media/capture.json)). No audio preview yet.
+Screenshots are rytm-emu captures of build BA25 (0.2.4 on the base's voices variant 10094e43; each frame the same as 0.2.3's) ([media/capture.json](media/capture.json)). No audio preview yet.
