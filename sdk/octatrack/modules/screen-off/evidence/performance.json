@@ -2,20 +2,20 @@
   "schema": 1,
   "module": "screen-off",
   "version": "0.2.0-experimental",
-  "sourceSha256": "50b4bbe13bb673a91a6b755b96f276e67305acee25f24ac843e4957fcd642572",
+  "sourceSha256": "bca3fb5ea89c0af1af97477a598db3bfd011456c3b1d180ff5fad6e1b3243f58",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 150122,
+    "measured": 152337,
     "budget": 26600000,
-    "method": "ot_emu, executed instructions from a handler's entry to its rts, interrupts included, on development base a77086df5369dcbc (not a unit). Package 4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0. The dearest is the tick that turns the screen black: stock's routine clears both buffers and the panel. 2,296 ticks, 2,313 composed frames and 82 key events were counted, over six chords with five pages between them, the base's update page and 40 STOPs as the base presses them. Dearest tick 150,122; key event 113,775 (that STOP, which sends the page at once); composed frame 30,140 while that page shows, 114 while the screen is black, 17 with the screen on."
+    "method": "ot_emu, executed instructions from a handler's entry to its rts, interrupts included, on development base a77086df5369dcbc (not a unit). Package 6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736. The dearest is the tick that turns the screen black: stock's routine clears both buffers and the panel. 2,296 ticks, 2,310 composed frames and 82 key events were counted, over six chords with five pages between them, the base's update page and 40 STOPs as the base presses them. Dearest tick 152,337, with the DSP cores on; key event 113,821 (that STOP, which sends the page at once); composed frame 30,142 while that page shows."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "ot_emu with the DSP cores, development base a77086df5369dcbc, set OCTABAM, project ONEAUX, internal clock. Package 4671a42f9fdd440ba1404e1f65a5d7c36dfe0fa28b7e4fe3c51387f63be70ad0. Ten UP+NO chords while playing in Part 1, STOP, Part 2, PLAY, ten more chords while playing: the module counted 20, the sequencer played at each, and the base recorded no crash, no stall and no DSP error afterwards."
+    "method": "ot_emu with the DSP cores, development base a77086df5369dcbc, set OCTABAM, project ONEAUX, internal clock. Package 6acbf617868fae19469a7716f402105e7b696326e4515a56ad92ad5d77348736. Ten UP+NO chords while playing in Part 1, STOP, Part 2, PLAY, ten more chords while playing: the module counted 20, the sequencer played at each, and the base recorded no crash, no stall and no DSP error afterwards."
   }
 }
