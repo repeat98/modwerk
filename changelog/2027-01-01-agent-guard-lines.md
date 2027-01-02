@@ -1,0 +1,1 @@
+Developers: the agent guard reads each line of a command on its own, so `tail -2` followed by `rm -f` on the next line is no longer refused as `tail -f`. A `device:price` without a module is now refused when another line follows it too.
