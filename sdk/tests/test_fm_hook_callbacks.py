@@ -25,12 +25,9 @@ class Callbacks(unittest.TestCase):
         cls.m = m
         original = (ROOT / 'sdk/octatrack/modules/synth/upstream/synth/poly.s').read_text()
         adapted = source_variant('poly.s', original, composition=True)
-        stop = adapted.split('fm_hook_transport_stop:\n', 1)[1].split('\n| ---- po_kill:', 1)[0]
         amp = adapted.split('\npo_ampedit:\n', 1)[1].split('        cmpi.l  #11,%d2', 1)[0]
         gates = adapted[adapted.index('\n        .text\n        .balign 4\n        .global fm_hook_midi_chromatic_on_gate'):]
-        fixture = ('.text\n.set S_ON,36\n.set V_STATE,36\n.set ST_STRIDE,128\n.set V_STRIDE,64\n'
-                   '.set AMP_P,0x72000\namp_replay:\n' + amp + '        rts\n'
-                   'fm_hook_transport_stop:\n' + stop + gates + '''
+        fixture = ('.text\n.set AMP_P,0x72000\namp_replay:\n' + amp + '        rts\n' + gates + '''
 po_is_synth:
         move.l fixture_tracks,%d0
         btst %d2,%d0
@@ -41,8 +38,6 @@ po_is_synth:
         rts
 .balign 4
 fixture_tracks: .long 0x55
-sy_state: .space 1024
-po_voices: .space 2048
 ''')
         cls.temp = tempfile.TemporaryDirectory()
         work = Path(cls.temp.name)
@@ -55,7 +50,7 @@ po_voices: .space 2048
             ['m68k-elf-nm', work/'t.elf'], text=True).splitlines() if len(f := line.split()) == 3}
         cls.cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
         cls.cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
-        for at, size in ((0x10000, 0x10000), (0x70000, 0x10000), (0x80000000, 0x1000), (0x46c80000, 0x1000)):
+        for at, size in ((0x10000, 0x10000), (0x70000, 0x10000), (0x80000000, 0x1000)):
             cls.cpu.mem_map(at, size)
         cls.cpu.mem_write(0x10000, (work/'t.bin').read_bytes())
 
@@ -106,21 +101,3 @@ po_voices: .space 2048
                             extra = (256 if active == 0 else 0) if mask & 256 else mask & 0x55
                             expected = 0x80 | (extra if note < 72 or note > 96 else 0)
                             self.assertEqual(struct.unpack('>I', self.cpu.mem_read(0x71004, 4))[0], expected)
-
-    def test_stop_releases_private_voices_without_replaying_stock_clear(self):
-        states, voices = bytearray(1024), bytearray(2048)
-        for track in range(8):
-            states[track * 128 + 36] = track & 1
-            for voice in range(4):
-                voices[(track * 4 + voice) * 64 + 36] = voice
-        self.cpu.mem_write(self.symbols['sy_state'], bytes(states))
-        self.cpu.mem_write(self.symbols['po_voices'], bytes(voices))
-        self.cpu.mem_write(0x46c80350, struct.pack('>I', 0x12345678))
-        self.call('fm_hook_transport_stop')
-        for track in range(8):
-            if track & 1:
-                states[track * 128 + 36] |= 6
-            voices[(track * 4 + 1) * 64 + 36] = 2
-        self.assertEqual(self.cpu.mem_read(self.symbols['sy_state'], 1024), states)
-        self.assertEqual(self.cpu.mem_read(self.symbols['po_voices'], 2048), voices)
-        self.assertEqual(self.cpu.mem_read(0x46c80350, 4), struct.pack('>I', 0x12345678))

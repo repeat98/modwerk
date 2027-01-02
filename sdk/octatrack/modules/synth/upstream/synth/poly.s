@@ -69,9 +69,8 @@
 |     release or the MIDI note-off), the note ends by itself; REL
 |     exponential, tau = 0.295 ms x 2^(v/8.53) floored at 1 ms (po_relk), 127
 |     = 126 (19 Dec 2026: the longest release, about 12 s to silence, so every
-|     released voice ends by itself) -- and after STOP (po_stop: S_ON bit 2)
-|     all REL values take the 1 ms floor. After DSP all-off the next
-|     START is cold, even if it arrives during the fade. A start while the voice still
+|     released voice ends by itself) -- and after STOP (po_end_gates: S_ON
+|     bit 2) all REL values take the 1 ms floor. A start while the voice still
 |     sounds continues it phase-continuously from its level (the START rule);
 |   * PITCH per voice: target = V_ROOT + (PTCH word - the word at the last
 |     start), so a lock or slide or LFO on PTCH moves every voice by the
@@ -114,8 +113,8 @@
 | intervals, po_snap -- works as before; po_rate_fold folds any word into the
 | curve's +-12 semitones by octaves (the mono path shares the paraphonic
 | path's folding now) and RATE never scales a synth voice (po_rate sees
-| 1.0). An LFO on PTCH sweeps ONE SEMITONE per unit of depth on a synth
-| track, five times the sample tracks' 0.2. Sample tracks: untouched.
+| 1.0). An LFO on PTCH keeps the sample tracks' 0.2 semitone per unit of
+| depth (0.1.8, po_lfo_ptch; one semitone before). Sample tracks: untouched.
 |
 | ALSO HERE: po_lfo3 / po_lfo3b (detours at the depth read of the LFO engine's
 | two copies, 0x40003ca4 and 0x4000d03e: LFO 3's depth is read as 0 on a track
@@ -140,7 +139,7 @@
         .global sy_render, po_lfo3, po_lfo3b, po_lfopage
         .global po_mon, po_moff, po_mgate, po_mogate, po_mrec, po_mtrig
         .global po_ampstage, po_ampdraw1, po_ampdraw2, po_ampdraw3, po_ampedit, po_amplane
-        .global po_assign, po_machwin, po_machlist, po_loadsel, po_stop, po_kill
+        .global po_assign, po_machwin, po_machlist, po_loadsel, po_kill
         .global po_retrig
         .set    VOICE_BASE, 0x800049d8
         .set    VOICE_STRIDE, 0xa8
@@ -173,18 +172,26 @@
         .set    CV_HOLD, 13              | flat slot 13 = AMP page slot 1 (HOLD): a sequencer note's gate
         .set    CK_TICKS, 0              | po_clock: ticks seen (monotonic, no pattern wrap)
         .set    CK_TPS, 4                | ticks a step (the largest tick value seen + 1; 0 = not yet)
-        .set    CK_FPS, 8                | frames a step (measured between step changes; 345 until then)
+        .set    CK_FPS, 8                | frames a step, measured between step changes (0: not yet in this PLAY; read it with po_fps)
         .set    CK_FRAMES, 12            | frames seen
         .set    CK_LAST, 16              | the last (step << 8 | tick)
         .set    CK_PING, 20              | (unused)
         .set    CK_STEP, 24              | the last step
         .set    CK_FSTEP, 28             | frames at the last step change
-        .set    FPS_DEFAULT, 345         | 120 BPM, 1x: 60 / 120 / 4 s * 44100 / 16
+        .set    TEMPO24, 0x80001814      | stock's tempo, BPM * 24: the TEMPO page's, a pattern's own, or the MIDI clock's
+        .set    ACT_BANK, 0x800065bd     | the sequencer's bank and pattern (bytes) ...
+        .set    ACT_PAT, 0x800065be
+        .set    PAT_SCALES, 0x400eb034   | ... bank 0, pattern 0: its scale; +1: PER TRACK, where the master's is at -2
+        .set    BANK_STRIDE, 635712
+        .set    SCALE_TICKS, 0x400aba50  | [scale] -> sequencer ticks a step (longs), 2X to 1/8X; 1X is 2
+        .set    TICK_FRAMES, 165375      | a tick is this / TEMPO24 audio frames (six a 1X step: 344.5 at 120 BPM)
         .set    SCALE_AT, 0x400d2ca8     | modules/quantizer/scale.s: `jmp qz_scale_mask` -- d0 := the scale's pitch-class mask, 0 = OFF
         .set    CURVALS, 0x80000810      | the frame builder's per-track current values, 72 B a track, locks applied
         .set    CV_STRIDE, 72
         .set    CV_CHRD, 11              | flat slot 11 = LFO page slot 5 (DEP3): the chord shape
         .set    CV_VOIC, 8               | flat slot 8 = LFO page slot 2 (SPD3): the voice count, 1..4
+        .set    FP_VOIC, 2*CV_VOIC       | ... and their halfwords in the packer's record (a4), value << 8: the lock or the Part's
+        .set    FP_CHRD, 2*CV_CHRD       | byte with the scene morph and the LFOs in it (#883), which the lane has not
         .set    CV_REL, 14               | flat slot 14 = AMP page slot 2 (REL)
         .set    LFO_STATE, 0x80004858    | the LFO engine's per-track state, 8 B a track (a4 in its loop)
         .set    LFO_P, 0x400d37f6        | the stock LFO page descriptor (P form), 0x192 bytes
@@ -209,7 +216,6 @@
         .set    CV_ATK, 12               | flat slot 12 = AMP page slot 0 (ATK)
         .set    CUT_SHIFT, 3             | a stolen voice fades over 8 frames (2.9 ms): T_GMAX / 8 a frame (plan B)
         .set    TRANSPORT, 0x800065b8    | stock long: 1 running, 0 stopped, 2 paused / MIDI Stop
-        .set    GLOBAL_WORD, 0x46c80350  | the sequencer's STOP / restart word the frame builder turns into the DSP all-off (po_stop)
         .set    VOICE_KILL, 0x40006820   | the stock VOICE KILL's entry, (track): sy_mono_frame ends a silent voice there (0.1.6)
         .set    KILL_RET, 0x40006862     | the stock VOICE KILL 0x40006820: after its CF voice-byte clear (po_kill)
 | ---- the per-track record, 128 bytes: the mono voice (0..43, synth.s's layout) and the poly frame
@@ -227,7 +233,6 @@
                                          | reached the frame builder since that START (po_rel; BUILD 27) -- tst.b still
                                          | means "a synth plays": bits 1 / 2 are set only while bit 0 is;
                                          | bit 2: STOPPED, any release takes the 1 ms floor
-                                         | bit 3: DSP all-off, the next start must be cold even during the fade
         .set    S_GPREV, 38              | word: the gain the last rendered call ended at (sy_loop ramps S_GPREV -> S_GAIN across the call; every start clears it with the phases -- BUILD 26)
         .set    S_CUR, 40                | the slewed PTCH word, Q12 (GLIDE)
         .set    T_REF, 44                | paraphonic: the PTCH word at the last voice start
@@ -528,22 +533,21 @@ sy_cmp:
         subq.l  #1,%d3
         bne     sy_cmp
 sy_cold:                                 | a synth starts -- THE START RULE (plan B, 28 Sep 2026): the engine owns
-        move.l  #CV_STRIDE,%d1           | the AMP envelope (the DSP sees ATK 0 / HOLD INF / REL INF: sy_ison), so
-        muls.l  %d2,%d1                  | the only question is whether THIS voice still sounds. S_GPREV != 0 (the
-        lea     CURVALS,%a0              | gain the last call ended at): WARM -- the SAME oscillator continues
-        mvz.b   CV_HOLD(%a0,%d1.l),%d1   | phase-continuously at its current level, the pitch changes, the attack
+        bsr     fm_over                  | the AMP envelope (the DSP sees ATK 0 / HOLD INF / REL INF: sy_ison), so
+        bne     sy_dropped               | the only question is whether THIS voice still sounds. S_GPREV != 0 (the
+        bsr     po_amp_rec               | gain the last call ended at): WARM -- the SAME oscillator continues
+        mvz.b   2(%a0),%d1               | phase-continuously at its current level, the pitch changes, the attack
                                          | re-runs from that level (an analog mono synth's retrigger), and the index
                                          | envelope RAMPS from its level to ENV_ONE over 16 frames (BUILD 38). S_GPREV
                                          | == 0: COLD -- both operators at phase 0, the gain ramps from 0 (the ATK law,
                                          | the 16-frame ramp its floor), the index envelope restarts at once (from
                                          | silence: inaudible). BUILD 27/28's four-condition rule (S_HOLD, S_KEYED,
                                          | the released flag) is gone: the DSP no longer restarts or
-        cmpi.l  #127,%d1                 | releases anything. The HOLD the live lane holds now (the lock, else the
-        beq     sy_cold_nohold           | Part's) arms the mono HOLD timer: 127 = INF (none), else po_hold128 steps
+        cmpi.l  #127,%d1                 | releases anything. The track's HOLD this frame (lock, scene, LFO: #883)
+        beq     sy_cold_nohold           | arms the mono HOLD timer: 127 = INF (none), else po_hold128 steps
         lea     po_hold128(%pc),%a0      | in 1/128 x frames a step (the DSP's own timer runs from the START at that
         mvz.w   (%a0,%d1.l*2),%d1        | length, stage 1: HOLD 32 = 282 ms at 120 BPM, a key held or not), and its
-        lea     po_clock(%pc),%a0        | end starts the release (po_mono_env). (S_HOLD / S_KEYED went with BUILD 38: S_ISTEP has +126.)
-        move.l  CK_FPS(%a0),%d0
+        bsr     po_fps                   | end starts the release (po_mono_env). (S_HOLD / S_KEYED went with BUILD 38: S_ISTEP has +126.)
         mulu.l  %d0,%d1
         lsr.l   #7,%d1
         addq.l  #1,%d1
@@ -552,11 +556,7 @@ sy_cold_nohold:
         moveq   #0,%d1
 sy_cold_hold:
         move.l  %d1,S_HTIM(%a3)
-        btst    #3,S_ON(%a3)             | DSP all-off: even a same-frame restart comes from silence
-        beq.s   1f
-        bsr     po_free
-        bra.s   sy_cold1
-1:      tst.w   S_GPREV(%a3)
+        tst.w   S_GPREV(%a3)
         bne     sy_warm_env              | sounding: continuous
 sy_cold1:
         clr.l   S_PHC(%a3)               | silent: phase 0, the gain from 0
@@ -574,14 +574,12 @@ sy_warm_env:
 sy_warm:                                 | (sy_env_ramp, 5.8 ms), the carrier and the level continuous (BUILD 38)
         move.l  RS_PTR,%a0
         clr.l   4(%a0)                   | the retrig count the packer just latched: no stock retrigs
-        move.l  #CV_STRIDE,%d1           | VOIC (the current value, locks applied) 2..4: this note
-        muls.l  %d2,%d1                  | is paraphonic; 1, or anything outside 1..4: the mono voice
-        lea     CURVALS,%a0
-        mvz.b   CV_VOIC(%a0,%d1.l),%d1
-        subq.l  #2,%d1
-        cmpi.l  #2,%d1
-        sls     %d1
-        move.b  %d1,T_POLY(%a3)
+        mvz.w   FP_VOIC(%a4),%d0         | VOIC (the current value, locks and scenes applied) 2..4: this note
+        bsr     fm_value                 | is paraphonic; 1, or anything outside 1..4: the mono voice
+        subq.l  #2,%d0
+        cmpi.l  #2,%d0
+        sls     %d0
+        move.b  %d0,T_POLY(%a3)
         bne     sy_topoly
         bsr     po_fade                  | a mono note: whatever paraphonic voices the track still had (VOIC 2..4 -> 1
         bsr     po_mring_reset           | across a sounding note) FADE over 8 frames under the mono voice (state 3:
@@ -599,7 +597,17 @@ sy_synth:
         lsl.l   #4,%d1
         move.l  %d1,S_CUR(%a3)
         moveq   #1,%d3
+        tst.b   T_POLY(%a3)
+        bne     sy_set                   | (the voices know their own keys: po_start1)
+        btst    %d2,(fm_fr+FR_LETGO).l
+        beq     sy_set
+        moveq   #3,%d3                   | a late START whose key is up: released, as po_rel would have left it
         bra     sy_set
+sy_dropped:                              | 0.1.8 (#777): a trig a mute module drops starts nothing; what sounds plays on
+        lea     KEYS_AT,%a0              | the key and the MIDI note-ons posted for it are consumed: nothing stale for a
+        clr.b   (%a0,%d2.l)              | later START
+        bsr     po_mring_reset
+        bra     sy_ison
 sy_no:
         bsr     po_free                  | not a synth: nothing of ours may sound on this track
         clr.w   S_GPREV(%a3)             | (the mono voice is silent too)
@@ -627,18 +635,17 @@ sy_ison:
                                          | the lane byte's only reader), the DSP sees 0 there, as a stock Part's TRIG
                                          | byte is; the page-2 editor never writes it into a synth track's lane
                                          | (po_amplane), the frame builder's part refresh does, until the next frame.
-        move.l  PING_AT,%d1              | THE DSP-FACING OVERRIDE (plan B): the DSP voice record of this track
-        andi.l  #1,%d1                   | and the frame builder's ping (0x800000e0, the copier's: sy_render's own
-        lsl.l   #8,%d1                   | 56(sp) is 0x800000e4, another word), 0x80000110 + (ping << 9) + 64 *
-        lsl.l   #1,%d1                   | track, halfwords 0/1/2 (AMP ATK / HOLD / REL, value << 8) := 0 / 0x7f00 / 0x7f00 -- ATK 0, HOLD INF,
-        move.l  %d2,%d0                  | REL INF: the DSP's envelope opens on the START frame's first sample and
-        lsl.l   #6,%d0                   | never moves again (stage 1: no fade 2 s after a note-off, +-0.3 dB across
-        add.l   %d0,%d1                  | re-triggers). Every synth call, after the copier, the scene morph and the
-        lea     DSP_REC,%a0              | LFO stage (all before the render loop) and before the DMA; nothing reads
-        add.l   %d1,%a0                  | these halfwords after the render loop, so nothing is restored, and the
+        bsr     po_amp_rec               | THE DSP-FACING OVERRIDE (plan B): the DSP voice record of this track,
+        lea     po_amp(%pc),%a1          | halfwords 0/1/2 (AMP ATK / HOLD / REL, value << 8) := 0 / 0x7f00 / 0x7f00 -- ATK 0, HOLD INF,
+        lea     (%a1,%d2.l*4),%a1        | REL INF: the DSP's envelope opens on the START frame's first sample and
+        move.b  (%a0),(%a1)+             | never moves again (stage 1: no fade 2 s after a note-off, +-0.3 dB across
+        move.b  2(%a0),(%a1)+            | re-triggers). Every synth call, after the copier, the scene morph and the
+        move.b  4(%a0),(%a1)             | LFO stage (all before the render loop) and before the DMA; nothing reads
+                                         | these halfwords after the render loop, so nothing is restored, and the
         clr.w   (%a0)                    | live lane the UI shows (0x80000810 + 72 t + 12..14) is never touched --
         move.w  #0x7f00,2(%a0)           | the same shape as the PTCH / RATE override of the CF record below. The
-        move.w  #0x7f00,4(%a0)           | engine applies the lane's ATK / HOLD / REL itself (po_mono_env, po_frame).
+        move.w  #0x7f00,4(%a0)           | engine applies ATK / HOLD / REL itself (po_mono_env, po_frame), from the values
+                                         | just kept in po_amp: the lane's with the scenes and the LFOs in them (#883).
         mvz.w   6(%a4),%d5               | the RATE (FINE) halfword, restored for the DSP after the call
         mvz.w   (%a4),%d1
         lsr.l   #8,%d1
@@ -812,6 +819,8 @@ fm_retire:
         move.l  52(%sp),-(%sp)           | track
         jsr     VOICE_KILL
         addq.l  #4,%sp
+        move.l  52(%sp),%d2
+        bsr     po_end_track             | 0.1.8 (#777): a mute module drops a muted track's kill, and it kept its route
         bra     fm_zero
 sy_mf_full:
         .endif
@@ -895,14 +904,64 @@ sy_envdone:
         bsr     po_mono_env              | the mono voice's AMP envelope (plan B): S_GAIN := the level this frame ends at
         bra     sy_check                 | (po_mono_env's body follows: not fall-through)
 
+| ---- po_amp_rec (0.1.8): a0 := track d2's DSP voice record this frame, 0x80000110 + (ping << 9) + 64 * track ----
+| The frame builder's ping is 0x800000e0, the copier's (sy_render's own 56(sp) is 0x800000e4, another word).
+| Halfwords 0/1/2 are AMP ATK / HOLD / REL with the scene morph and the LFOs in them, until sy_ison overrides them:
+| Jan Kolkmeier's finding (Modwerk #883, #884). Clobbers d0, d1.
+po_amp_rec:
+        move.l  PING_AT,%d1
+        andi.l  #1,%d1
+        lsl.l   #8,%d1
+        lsl.l   #1,%d1
+        move.l  %d2,%d0
+        lsl.l   #6,%d0
+        add.l   %d0,%d1
+        lea     DSP_REC,%a0
+        add.l   %d1,%a0
+        rts
+
+| ---- fm_value (0.1.8): d0 = a halfword of the packer's record -> its value, 0..127. Rounded: between two scenes
+| VOIC and CHRD pass through every value, each over an even part of the crossfader. -------------------------------
+fm_value:
+        addi.l  #0x80,%d0
+        lsr.l   #8,%d0
+        cmpi.l  #127,%d0
+        bls.s   1f
+        moveq   #127,%d0
+1:      rts
+
+| ---- fm_over (0.1.8): NE when a START has nothing to start: it comes late (FR_STOPPED) and STOP, a pause or a MIDI STOP
+| came first, or a mute module drops it (fm_muted). Clobbers d0.
+fm_over:
+        btst    %d2,(fm_fr+FR_STOPPED).l
+        beq.s   fm_muted
+        rts
+
+| ---- fm_muted (0.1.8, #777): NE when a mute module drops the trigs of track d2 now -------------------------------
+| This engine starts its notes before stock binds the track's voice, where Mute Modes drops a muted trig
+| (ev_voice_bind), so it asks the base's ev_trig_muted: bit t for track t+1, 0 with no answer. The loader puts the
+| base's entry in the word. Every START asks, whatever posted it. Clobbers d0.
+fm_muted:
+        lea     -12(%sp),%sp
+        movem.l %d1/%a0-%a1,(%sp)
+        moveq   #0,%d0
+        move.l  raise_ev_trig_muted(%pc),%d1
+        beq.s   1f
+        movea.l %d1,%a0
+        jsr     (%a0)
+1:      movem.l (%sp),%d1/%a0-%a1
+        lea     12(%sp),%sp
+        btst    %d2,%d0
+        rts
+
 | ---- po_mono_env: the mono voice's AMP envelope, once a frame (plan B) -----------
 | a3 = the track record, d2 = track. The level S_GAIN (Q15, full 32768; sy_loop
 | ramps S_GPREV -> S_GAIN linearly across the call) follows the live lane's AMP
-| bytes (CURVALS + 72 t + 12 / 13 / 14: locks, scenes and LFOs applied by the frame
-| builder before the render loop) with the DSP's own laws as measured (stage 1):
+| bytes with the scenes and LFOs applied (po_amp, kept by sy_ison this call; until 0.1.7
+| the lane itself, which has the locks only) with the DSP's own laws as measured (stage 1):
 |   RELEASING (S_ON bit 1: po_rel for every note-off path -- the panel key's
 |     release, MIDI note-off, the sequencer's -- or the HOLD timer below, or
-|     po_stop): gain -= gain * k, k = po_relk[REL] (Q16 a frame: tau = 0.295 ms x
+|     STOP): gain -= gain * k, k = po_relk[REL] (Q16 a frame: tau = 0.295 ms x
 |     2^(REL / 8.53), at least 1 ms -- Tim's ~2 ms minimum fade even at REL 0;
 |     127 = 126, the longest; after STOP all values take the floor); a step below 1 still makes progress; at or under 64
 |     (-54 dB) the voice is silent (0; its next START is cold).
@@ -916,10 +975,8 @@ sy_envdone:
 | Clobbers d0, d1, d3, d4, d7, a0, a1.
 po_mono_env:
         move.l  S_GAIN(%a3),%d1
-        move.l  #CV_STRIDE,%d0
-        muls.l  %d2,%d0
-        lea     CURVALS,%a0
-        add.l   %d0,%a0                  | a0 = the track's live lane
+        lea     po_amp-CV_ATK(%pc),%a0
+        lea     (%a0,%d2.l*4),%a0        | CV_ATK / CV_REL(a0) = the track's ATK / REL this frame
         btst    #1,S_ON(%a3)
         bne     po_me_rel
         move.l  S_HTIM(%a3),%d0          | the HOLD timer
@@ -1101,18 +1158,25 @@ sy_done:
         rts
 
 | ---- po_tick: the sequencer clock, once an audio frame -------------------------
-| Called from po_lfo3b for track 0's LFO 3 -- the frame builder's LFO pass runs
-| every frame for every track from boot, voice or no voice (sy_render runs
+| Called from the LFO pass's depth site (po_pass) -- the frame builder's pass runs
+| every frame from boot, voice or no voice (sy_render runs
 | only once a FLEX voice has started, which left the first note of a session
 | untimed). Counts frames and the changes of the sequencer's (step, tick) pair
 | -- a monotonic tick count the live-record note-length hooks read through
 | qz_clock (the pattern's step word wraps, this does not); ticks a step = the
 | largest tick value seen + 1; frames a step measured at each step change
-| (the HOLD gate's unit). Clobbers d1, d3, a0; d0 untouched.
+| (the HOLD gate's unit, po_fps). 0.1.8 (#710): not across a stop or pause -- the
+| first step change of a PLAY spanned the stopped time, and the trig on it took
+| its HOLD from that. Clobbers d1, d3, a0; d0 untouched.
 po_tick:
         lea     po_clock(%pc),%a0
         move.l  %a0,CLOCK_AT             | published for the quantizer
         addq.l  #1,CK_FRAMES(%a0)
+        move.l  TRANSPORT,%d1
+        subq.l  #1,%d1
+        beq.s   1f
+        bsr     po_rebase                | not running: the next step change is no measurement (a0 := po_clock)
+1:
         mvz.w   SEQ_STEP,%d1
         lsl.l   #8,%d1
         mvz.b   SEQ_TICK,%d3
@@ -1140,16 +1204,53 @@ po_tk_step:
 po_tk_done:
         rts
 
-| ---- po_rebase: the frame after a rest (this site held stock's bytes, po_tick missed frames): the step change it
-| would measure across them is dropped (negative: po_tick's plausibility test) and the next whole step measured.
+| ---- po_rebase: the frame after a rest (this site held stock's bytes, po_tick missed frames), and every frame the
+| sequencer does not run (po_tick): the step change it would measure across them is dropped (negative: po_tick's
+| plausibility test) and the next whole step measured. Until then po_fps asks stock's tempo.
 | Clobbers d1, a0.
 po_rebase:
         clr.b   (fm_fr+FR_REBASE).l
         lea     po_clock(%pc),%a0
+        clr.l   CK_FPS(%a0)
         move.l  CK_FRAMES(%a0),%d1
         addi.l  #0x40000000,%d1
         move.l  %d1,CK_FSTEP(%a0)
         rts
+
+| ---- po_fps (0.1.8, #710): d0 = frames a step, the HOLD gate's unit -----------------------------------------------
+| As po_tick measured it in this PLAY. Before the first whole step, and while the sequencer does not run, from stock's
+| tempo and the pattern's scale, read as the sequencer's step function 0x4009da20 reads it: the first note after PLAY
+| follows a tempo, pattern or scale changed while stopped, and so do keys and MIDI notes. Clobbers a0.
+po_fps:
+        move.l  po_clock+CK_FPS(%pc),%d0
+        bne.s   9f
+        move.l  %d1,-(%sp)
+        move.l  #BANK_STRIDE,%d1
+        mvs.b   ACT_BANK,%d0
+        muls.l  %d1,%d0
+        lea     PAT_SCALES,%a0
+        adda.l  %d0,%a0
+        move.l  #PAT_STRIDE,%d1
+        mvs.b   ACT_PAT,%d0
+        muls.l  %d1,%d0
+        adda.l  %d0,%a0
+        tst.b   1(%a0)
+        beq.s   1f
+        subq.l  #2,%a0
+1:      mvz.b   (%a0),%d1
+        cmpi.l  #6,%d1
+        bls.s   1f
+        moveq   #2,%d1                   | no scale of stock's: 1X
+1:      lea     SCALE_TICKS,%a0
+        move.l  (%a0,%d1.l*4),%d0
+        move.l  #TICK_FRAMES,%d1
+        mulu.l  %d1,%d0
+        move.l  TEMPO24,%d1
+        bgt.s   1f
+        move.l  #120*24,%d1              | never divide by 0
+1:      divu.l  %d1,%d0
+        move.l  (%sp)+,%d1
+9:      rts
 
 | ---- po_rate: d0 := C4_INC * rate, the rate as the stock renderer computes it ----
 | (0x4000409e..0x40004104): d6 = the PTCH word (raw << 8, 0x0400..0x7c00), d5 =
@@ -1467,6 +1568,11 @@ po_fr_mgone1:
         bcs     po_fr_nolh
 po_fr_lh:
         clr.b   T_LEGKEY(%a5)
+        move.l  %d7,%d0                  | a key let go since: it was pressed with no chord sounding (its first note was
+        bsr     po_held                  | dropped, or had ended), so nothing took the hand-over, and this chord is a
+        beq     po_fr_nolh               | later note's (0.1.8, #777)
+        bsr     fm_muted                 | a hand-over can start voices too (#777)
+        bne     po_fr_nolh
         bsr     po_handover              | d7 = the identity (clobbers d0, d1, d3, d4, d6, d7, a0, a1, a2, a6)
         move.l  FP_PTR,%a4
 po_fr_nolh:
@@ -1475,6 +1581,8 @@ po_fr_nolh:
         lea     (%a0,%d2.l),%a0
         btst    #4,(%a0)
         beq     po_fr_params
+        bsr     fm_over                  | the START sy_cold dropped (#777): no chord either
+        bne     po_fr_params
         bsr     po_start
 po_fr_params:
 | ---- the track's parameters this frame ----------------------------------------
@@ -1509,10 +1617,8 @@ po_fr_dk:
         mulu.l  %d0,%d1
         lsr.l   #8,%d1
         move.l  %d1,T_I(%a5)
-        move.l  #CV_STRIDE,%d0           | AMP REL -> the release k (po_relk: the DSP's law, plan B)
-        muls.l  %d2,%d0
-        lea     CURVALS,%a0
-        add.l   %d0,%a0
+        lea     po_amp-CV_ATK(%pc),%a0   | AMP REL -> the release k (po_relk: the DSP's law, plan B)
+        lea     (%a0,%d2.l*4),%a0        | CV_ATK / CV_REL(a0) = the track's ATK / REL this frame
         lea     po_relk(%pc),%a1
         moveq   #0,%d0
         btst    #2,S_ON(%a5)
@@ -1978,16 +2084,14 @@ po_st_1a:
 | less than half a step ago adopts that voice (V_KEY := K, no HOLD gate), so
 | the note sustains while the key is held and releases with it. A shape
 | (chord memory), VOIC 1 (the mono path) and every other START: as before.
-        move.l  #CV_STRIDE,%d0
-        muls.l  %d2,%d0
-        lea     CURVALS,%a0
-        mvz.b   CV_CHRD(%a0,%d0.l),%d0
+        mvz.w   FP_CHRD(%a4),%d0
+        bsr     fm_value
         lsr.l   #2,%d0
         bne     po_st_go                 | a shape: chord memory decides
         bsr     po_voices_of             | a6 = the voices, a2 = their end (clobbers d0)
-        lea     po_clock(%pc),%a0
-        move.l  CK_FRAMES(%a0),%d3       | now
-        move.l  CK_FPS(%a0),%d4
+        move.l  po_clock+CK_FRAMES(%pc),%d3 | now
+        bsr     po_fps
+        move.l  %d0,%d4
         lsr.l   #1,%d4                   | half a step
         tst.l   %d7
         beq     po_st_dseq
@@ -2059,17 +2163,17 @@ po_st_chord:
         jsr     SCALE_AT                 | ... its pitch-class mask, 0 = OFF (clobbers d0, a0)
 po_st_ns:
         move.l  %d0,T_SCALE(%a5)
-        move.l  #CV_STRIDE,%d0
-        muls.l  %d2,%d0
-        lea     CURVALS,%a0
-        mvz.b   CV_VOIC(%a0,%d0.l),%d6   | VOIC: the track's voice cap, locks applied (2..4 here:
-        subq.l  #1,%d6                   | the note started paraphonic on this byte; a byte outside
-        cmpi.l  #3,%d6                   | 1..4 reads 1)
+        mvz.w   FP_VOIC(%a4),%d0         | VOIC: the track's voice cap, locks and scenes applied (2..4
+        bsr     fm_value                 | here: the note started paraphonic on this value; one outside
+        move.l  %d0,%d6                  | 1..4 reads 1)
+        subq.l  #1,%d6
+        cmpi.l  #3,%d6
         bls     po_st_v1
         moveq   #0,%d6
 po_st_v1:
         addq.l  #1,%d6
-        mvz.b   CV_CHRD(%a0,%d0.l),%d0   | the chord byte, locks applied: shape << 2 | inversion (26 Sep 2026)
+        mvz.w   FP_CHRD(%a4),%d0         | the chord byte, locks and scenes applied: shape << 2 | inversion (26 Sep 2026)
+        bsr     fm_value
         move.l  %d0,%d3
         lsr.l   #2,%d3                   | the shape, 0..31 (0 = "----")
         beq     po_st_row0
@@ -2166,19 +2270,20 @@ po_st_env:
         lea     po_clock(%pc),%a6
         move.l  CK_FRAMES(%a6),%d0
         move.l  %d0,V_FRAME(%a0)         | when (the dedupe above)
-        move.l  #CV_STRIDE,%d1           | EVERY note is gated for the lane's HOLD (the lock, else the Part's
-        muls.l  %d2,%d1                  | byte): frames = hold * frames a step -- a sequencer note and a live
-        lea     CURVALS,%a4              | key alike (plan B: the DSP's own timer ran from the START whoever
-        mvz.b   CV_HOLD(%a4,%d1.l),%d1   | started it, stage 1; 127 = INF: until the note-off / the next trig)
+        lea     po_amp+CV_HOLD-CV_ATK(%pc),%a4 | EVERY note is gated for the track's HOLD this frame (lock, scene, LFO):
+        mvz.b   (%a4,%d2.l*4),%d1        | frames = hold * frames a step -- a sequencer note and a live
+                                         | key alike (plan B: the DSP's own timer ran from the START whoever
+                                         | started it, stage 1; 127 = INF: until the note-off / the next trig)
         cmpi.l  #127,%d1
         beq     po_st_hinf
         lea     po_hold128(%pc),%a4
         mvz.w   (%a4,%d1.l*2),%d1        | 1/128 steps
-        lea     po_clock(%pc),%a4
-        move.l  CK_FPS(%a4),%d4
-        mulu.l  %d4,%d1
+        movea.l %a0,%a4
+        bsr     po_fps
+        mulu.l  %d0,%d1
         lsr.l   #7,%d1
         addq.l  #1,%d1
+        movea.l %a4,%a0
         move.l  %d1,V_HOLD(%a0)
 po_st_hinf:
         move.l  FP_PTR,%a4               | (a4 = the parameter record again)
@@ -2332,11 +2437,12 @@ po_ho_fold1:
         bne     po_ho_fold
         move.l  T_W(%a5),%d1
         move.l  %d1,T_REF(%a5)           | the targets are the roots from here
-        move.l  #CV_STRIDE,%d0
-        muls.l  %d2,%d0
-        lea     CURVALS,%a0
-        mvz.b   CV_CHRD(%a0,%d0.l),%d3   | the chord byte, locks applied: shape << 2 | inversion
-        mvz.b   CV_VOIC(%a0,%d0.l),%d6   | VOIC 1..4 (as po_st_v1)
+        mvz.w   FP_CHRD(%a4),%d0         | the chord byte, locks and scenes applied: shape << 2 | inversion
+        bsr     fm_value
+        move.l  %d0,%d3
+        mvz.w   FP_VOIC(%a4),%d0         | VOIC 1..4 (as po_st_v1)
+        bsr     fm_value
+        move.l  %d0,%d6
         subq.l  #1,%d6
         cmpi.l  #3,%d6
         bls     po_ho_v1
@@ -2807,11 +2913,12 @@ po_fi_satp:
 po_lfo3:
         bsr     po_lfo3_depth
         jmp     0x40003cac
-| po_lfo3b is the frame builder's copy, the one that runs: 24 calls a frame (eight tracks, three LFOs), whatever
-| the tracks play. Modwerk 0.1.3: a jsr site (it returns to the nop the 8-byte site leaves), and LFO 1 and 2 return
-| within this one line; LFO 3 tests one bit of the frame's line (FR_ON, S_ON's mirror) instead of the track's
-| record. Every line of the module a stock track's frame touches costs a cache miss (owner's MKII, 14 November 2026:
-| this site cost 2.8 points of the frame interrupt with FM Synth on no track).
+| po_lfo3b is the frame builder's copy, the one that runs: a call an LFO, 24 a frame at most (eight tracks, three
+| LFOs), whatever the tracks play. Base 0.8.11 leaves out an LFO at rest (its depth 0), but never track 0's LFO 3.
+| Modwerk 0.1.3: a jsr site (it returns to the nop the 8-byte site leaves), and LFO 1 and 2 return
+| within this line and the next, which LFO 3 needs anyway; LFO 3 tests one bit of the frame's line (FR_ON, S_ON's
+| mirror) instead of the track's record. Every line of the module a stock track's frame touches costs a cache miss
+| (owner's MKII, 14 November 2026: this site cost 2.8 points of the frame interrupt with FM Synth on no track).
         .balign 16
 po_lfo3b:
         mvs.w   0x12(%a2,%d2.l*2),%d0    | displaced: the depth
@@ -2819,30 +2926,65 @@ po_lfo3b:
         moveq   #2,%d1
         cmp.l   %d1,%d2
         beq.s   po_l3b_three
-        rts
-po_l3b_three:
-        move.l  %a4,%d1
-        subi.l  #LFO_STATE,%d1           | 8 * track
-        bne.s   po_l3b_depth
-        tst.b   (fm_fr+FR_REBASE).l      | Modwerk 0.1.5: FM Synth woke from a rest (registration.c fm_in_use)
+        tst.l   %d0                      | an unused LFO (its PMTR is PTCH)
         beq.s   1f
-        bsr     po_rebase
-1:      bsr     po_tick                  | track 0, LFO 3: the clock, once a frame (clobbers d1, d3, a0)
-        bsr     fm_frame                 | ... and the frame's masks (clobbers d1, d3, a0)
-        moveq   #0,%d1                   | track 0
-po_l3b_depth:
-        lsr.l   #3,%d1
+        tst.l   %d4                      | PMTR 0: PTCH
+        beq.s   po_l3b_ptch
+1:      rts
+po_l3b_three:
+        bsr.s   po_pass
+        lsr.l   #3,%d1                   | the track
         btst    %d1,(fm_fr+FR_ON).l      | its playing voice is a synth (po_lfo3_depth's test)?
         bne.s   2f
         btst    %d1,(fm_fr+FR_NAT).l     | 0.1.6: or an FM track between its notes (its voice ends at silence now,
         beq.s   1f                       | and CHRD must not turn into LFO 3's depth there)
 2:      moveq   #0,%d0                   | muted
 1:      rts
+| ---- po_pass (0.1.8): the clock and the frame's masks, once a frame, on the pass's first call that reads the masks. The
+| pass runs track 7 first and each track's LFO 3 first (octabam LFO.md), so a call's place, 8 * track + LFO, falls from
+| one to the next, and one that is not below the last begins a pass. Track 0's LFO 3 (place 2) comes in every pass, with
+| no depth too, so the next one always begins at 2 or above. Up to 0.1.7 they ran there, after the other tracks: the
+| first note after a load on tracks 2-8 still read CHRD as LFO 3's depth, and the chord started, and was put on the
+| scale, at another pitch (#590). In: a4, d2 as at the site. d1 := the place. Clobbers d3, a0.
+po_pass:
+        move.l  %a4,%d1
+        subi.l  #LFO_STATE,%d1           | 8 * track
+        add.l   %d2,%d1
+        mvz.b   (fm_fr+FR_PASS).l,%d3
+        move.b  %d1,(fm_fr+FR_PASS).l
+        cmp.l   %d3,%d1
+        bcs.s   2f                       | the same pass
+        tst.b   (fm_fr+FR_REBASE).l      | Modwerk 0.1.5: FM Synth woke from a rest (registration.c fm_in_use)
+        beq.s   1f
+        bsr     po_rebase
+1:      bsr     po_tick                  | (clobbers d1, d3, a0)
+        bsr     fm_frame                 | (clobbers d1, d3, a0)
+        mvz.b   (fm_fr+FR_PASS).l,%d1
+2:      rts
+po_l3b_ptch:
+        bsr.s   po_pass
+| ---- po_lfo_ptch (0.1.8, #883): LFO 1 or 2 on PTCH. d0 = its depth, a4 = the track's LFO state. An FM track's PTCH
+| unit is a semitone, five of a sample track's (sy_word), so the same depth moved the pitch five times as far. A fifth
+| of it here; full DEP counts as 0x8000 first, as stock's own correction makes it. Clobbers d1.
+po_lfo_ptch:
+        move.l  %a4,%d1
+        subi.l  #LFO_STATE,%d1
+        lsr.l   #3,%d1                   | the track
+        btst    %d1,(fm_fr+FR_NAT).l
+        bne.s   1f
+        btst    %d1,(fm_fr+FR_ON).l      | (a legacy marker's voice)
+        beq.s   3f
+1:      cmpi.l  #0x7f00,%d0
+        bne.s   2f
+        move.l  #0x8000,%d0
+2:      moveq   #5,%d1
+        divs.l  %d1,%d0
+3:      rts
 po_lfo3_depth:
         mvs.w   0x12(%a2,%d2.l*2),%d0    | displaced: the depth
         lea     (%a0,%d4.l*2),%a1        | displaced
         cmpi.l  #2,%d2
-        bne     po_l3_back
+        bne     po_l3_ptch
         move.l  %a4,%d1                  | (whatever VOIC: slot 5 is the chord byte on a synth track,
         subi.l  #LFO_STATE,%d1
         lsr.l   #3,%d1                   | the track
@@ -2852,6 +2994,10 @@ po_lfo3_depth:
         beq     po_l3_back
         moveq   #0,%d0                   | muted
 po_l3_back:
+        rts
+po_l3_ptch:
+        tst.l   %d4
+        beq     po_lfo_ptch
         rts
 
 | ==== po_lfopage: the page resolver's LFO-descriptor load, 0x40031e62 (jmp, 8 B) ==
@@ -4416,6 +4562,7 @@ po_rel:
         btst    #2,%d0                   | a START in the same word (a panel key pressed while one is held,
         bne     po_rel_out               | LEG OFF: 0x4004fbfe posts the note-off and the START together): the
         move.l  %a3,%d2                  | DSP restarts at full this frame, the release never fades -- no flag
+        bset    %d2,(fm_fr+FR_LETGO).l   | (for a START that has not come yet)
         lsl.l   #7,%d2                   | * ST_STRIDE
         lea     sy_state(%pc),%a0
         adda.l  %d2,%a0
@@ -4467,18 +4614,11 @@ po_retrig_out:
         move.b  (%a0,%a1.l),%d0          | displaced, including original flags
         jmp     0x4000c63c
 
-| The base calls this on DSP all-off (STOP or restart). fm_frame also
-| catches a transport stop without all-off. Both drop all gates, even INF.
-po_stop:
-        clr.l   GLOBAL_WORD              | displaced
-        lea     -16(%sp),%sp
-        movem.l %d1/%d2/%a0/%a1,(%sp)
-        moveq   #15,%d0                  | include DSP all-off
-        bsr     po_end_gates
-        movem.l (%sp),%d1/%d2/%a0/%a1
-        lea     16(%sp),%sp
-        jmp     0x4000b2ce
-
+| ---- po_end_gates: STOP, a pause or a MIDI STOP (fm_frame's transport edge) drops every gate, even INF, and the
+| voices take the 1 ms release. Clobbers d1, d2, a0, a1.
+| Up to 0.1.7 this also ran from a hook at 0x4000b2c8 (po_stop), taken for a STOP: the word cleared there,
+| 0x46c80350, is the metronome's click. Stock writes it on every beat, only with the metronome on, so every beat
+| ended every sounding note (#3213). No kind of stop comes through it, and nothing of this module runs there now.
 po_end_gates:
         lea     sy_state(%pc),%a0
         lea     po_voices(%pc),%a1
@@ -4486,9 +4626,7 @@ po_end_gates:
 po_stop_t:
         btst    #0,S_ON(%a0)
         beq.s   po_stop_skip
-        btst    #3,S_ON(%a0)             | an edge in the same frame must not undo all-off
-        bne.s   po_stop_skip
-        move.b  %d0,S_ON(%a0)            | on, releasing, stopped, optionally DSP all-off
+        move.b  #7,S_ON(%a0)             | on, releasing, stopped
         clr.l   S_HTIM(%a0)
         clr.b   T_LEGKEY(%a0)            | no deferred hand-over can reopen this chord
         moveq   #4,%d2
@@ -4525,9 +4663,7 @@ po_stop_next:
 | synth playing), the four paraphonic voices freed (po_free: state 0, V_GAIN /
 | V_GPREV 0) with V_KEY / V_HOLD := 0. The next START is cold (sy_cold:
 | S_GPREV == 0 -> phase 0 from 0). A sample track's record is zeroed the same
-| way (S_ON was 0 already). po_stop (0x4000b2c8) stays as belt-and-braces for a
-| STOP that posts the global word without a kill: on a killed track it finds
-| S_ON 0 and does nothing. d0 / a0 are dead here (reloaded at 0x40006862 /
+| way (S_ON was 0 already). d0 / a0 are dead here (reloaded at 0x40006862 /
 | 0x40006866), a2 is set at 0x40006868; d1 / d2 / a1 preserved.
 po_kill:
         clr.b   %d0                      | displaced
@@ -4535,7 +4671,13 @@ po_kill:
         lea     -8(%sp),%sp
         movem.l %d2/%a1,(%sp)
         move.l  %d1,%d2                  | d2 = the track (po_free's argument)
-        move.l  %d1,%d0
+        bsr     po_end_track
+        movem.l (%sp),%d2/%a1
+        lea     8(%sp),%sp
+        jmp     KILL_RET
+
+po_end_track:                            | the engine's part, d2 = the track. Clobbers d0, a0
+        move.l  %d2,%d0
         lsl.l   #7,%d0                   | * ST_STRIDE
         lea     sy_state(%pc),%a0
         add.l   %d0,%a0
@@ -4558,9 +4700,7 @@ po_kill_v:
         bne     po_kill_v
         lea     fm_fr(%pc),%a0
         bclr    %d2,FR_ON(%a0)           | S_ON is 0: its mirror too
-        movem.l (%sp),%d2/%a1
-        lea     8(%sp),%sp
-        jmp     KILL_RET
+        rts
 
 | ---- po_mgate: 0x4000e452, the octave switch `movel %d6,%d0; subql #2,%d0; moveq
 | #5,%d2; cmpl %d0,%d2` (8 bytes; the bcs at 0x4000e45a follows). d6 = the octave
@@ -5600,6 +5740,11 @@ sy_tab:
         .align  4
 sy_state:                                | 8 tracks x 128 bytes
         .fill   8 * ST_STRIDE, 1, 0
+po_amp:                                  | (0.1.8) 8 tracks x 4 bytes: AMP ATK, HOLD, REL this frame (sy_ison)
+        .fill   8 * 4, 1, 0
+        .global raise_ev_trig_muted
+raise_ev_trig_muted:                     | (0.1.8) the base's entry, written by the loader (fm_muted)
+        .long   0
 po_voices:                               | 8 tracks x 4 voices x 64 bytes
         .fill   8 * 4 * V_STRIDE, 1, 0
 po_seq:                                  | the allocation stamp
@@ -5617,7 +5762,7 @@ po_mhead:                                | the ring's head (the engine's) ...
 po_mtail:                                | ... and tail (the note-on's), per track
         .fill   8, 1, 0
 po_clock:                                | the sequencer clock (po_tick), read by the quantizer through qz_clock
-        .long   0, 0, FPS_DEFAULT, 0, -1, -1, -1, 0
+        .long   0, 0, 0, 0, -1, -1, -1, 0
 fm_rates:                                | exact pitch word and its Q32 increment
         .rept   32
         .long   0x7fffffff, 0            | impossible note, including octave folds
@@ -5680,7 +5825,7 @@ fm_is_native:
 | 2.8, sy_render's fast path 2.3, the slot copy 2.2). So FM Synth declares no RENDER_FLEX, and fm_frame works out once
 | a frame, for all eight tracks, which of them the engine must render; the slot copy (fm_source_dispatch) and the LFO
 | depth site (po_lfo3b) test one bit of this one line inline, and every other track's frame never enters FM Synth.
-| fm_frame runs from the LFO pass's track 0, LFO 3, every frame before the packer (nothing jumps into 0x4000cf40 ..
+| fm_frame runs once in every LFO pass (po_pass), every frame before the packer (nothing jumps into 0x4000cf40 ..
 | 0x4000d3fc from outside it: the pass always precedes the slot copies and renders). The Part index and GLIDE are in
 | battery RAM, about half a microsecond a read, and the bank's bytes are uncached (docs/MODULE_PERFORMANCE.md):
 | they are read here once a frame. Nothing below the frame interrupt runs inside it, so they hold for the frame. The
@@ -5692,15 +5837,20 @@ fm_is_native:
         .set    FR_GLIDE, 6              | the GLIDE byte
         .set    FR_STALE, 7              | bit t: stock rendered track t alone since S_CUR was last set
         .set    FR_ON, 8                 | bit t: S_ON of track t is nonzero (written where S_ON is: sy_set, po_kill)
-        .set    FR_PENDING, 9            | routed STARTs this frame (fm_frame; 0.1.5 keeps #1928's faster fm_frame)
+        .set    FR_PASS, 9               | the place of the last call in the LFO pass (po_pass)
         .set    FR_IDLE, 10              | nonzero: fm_in_use answered 0 (FM Synth may rest)
-        .set    FR_REBASE, 11            | nonzero: fm_in_use woke it, po_l3b_three drops the clock's next step
+        .set    FR_REBASE, 11            | nonzero: fm_in_use woke it, po_pass drops the clock's next step
         .set    FR_TRANSPORT, 12         | long: last stock transport state, in the unused end of fm_fr
+| Base 0.8.11's CPU guard no longer loses a START it has no time for: the START comes again with the track's next render
+| (0.1.8). fm_frame has not seen it in that frame, so these two say what happened since it did. Read at a START only.
+        .set    FR_STOPPED, 16           | bit t: the transport stopped since track t's last START came
+        .set    FR_LETGO, 17             | bit t: ... its last key or MIDI note was let go since then
         .global fm_fr                    | registration.c fm_in_use writes FR_IDLE and FR_REBASE
         .balign 16
 fm_fr:
         .long   0
         .byte   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        .byte   0, 0, 0, 0
 
 | fm_frame: the frame's masks. Track t goes to the engine this frame (FR_ROUTE) when it is an FM track (FR_NAT), or a
 | sample track while GLIDE is on (its pitch may slide: sy_sample), while a voice of ours still plays on it
@@ -5721,8 +5871,8 @@ fm_fr:
         .balign 16
 fm_frame:
         lea     fm_fr(%pc),%a0
-| A pause / MIDI Stop can leave the position intact without the DSP all-off.
-| Catch the edge once. A key played while stopped must still be able to sustain.
+| STOP, a pause or a MIDI STOP: end what sounds. Catch the edge once. A key played while stopped must still be
+| able to sustain.
         move.l  TRANSPORT,%d1
         cmp.l   FR_TRANSPORT(%a0),%d1
         beq.s   .ff_clocked
@@ -5732,14 +5882,15 @@ fm_frame:
         bne.s   .ff_clocked
         cmpi.l  #2,%d1
         bhi.s   .ff_clocked
+        move.b  #-1,FR_STOPPED(%a0)
+        move.b  #-1,FR_LETGO(%a0)
         tst.b   FR_ON(%a0)
         beq.s   .ff_clocked
-        lea     -16(%sp),%sp
-        movem.l %d0/%d2/%a0/%a1,(%sp)
-        moveq   #7,%d0                   | ordinary stop edge, the fade can still be heard
-        bsr     po_end_gates
-        movem.l (%sp),%d0/%d2/%a0/%a1
-        lea     16(%sp),%sp
+        lea     -12(%sp),%sp
+        movem.l %d2/%a0/%a1,(%sp)
+        bsr     po_end_gates             | the fade can still be heard
+        movem.l (%sp),%d2/%a0/%a1
+        lea     12(%sp),%sp
 .ff_clocked:
         mvz.b   GLIDE_AT,%d1
         move.b  %d1,FR_GLIDE(%a0)
@@ -5754,7 +5905,6 @@ fm_frame:
         tst.b   FR_ON(%a0)
         bne.s   .ff_active_no_start
         clr.b   FR_ROUTE(%a0)
-        clr.b   FR_PENDING(%a0)
         move.b  #-1,FR_STALE(%a0)
         rts
 .ff_has_starts:
@@ -5774,6 +5924,14 @@ fm_frame:
         mulu.l  %d2,%d0
         lsr.l   %d4,%d0
         or.l    %d0,%d3
+        move.l  %d3,%d1
+        not.l   %d1
+        mvz.b   FR_STOPPED(%a0),%d0
+        and.l   %d1,%d0
+        move.b  %d0,FR_STOPPED(%a0)
+        mvz.b   FR_LETGO(%a0),%d0
+        and.l   %d1,%d0
+        move.b  %d0,FR_LETGO(%a0)
         bra.s   .ff_started
 .ff_active_no_start:
         lea     -24(%sp),%sp
@@ -5860,9 +6018,6 @@ fm_frame:
         and.l   %d3,%d1
         or.l    %d2,%d1
         move.b  %d1,FR_ROUTE(%a0)
-        move.b  (%sp),%d0                | a first FLEX trigger can carry a legacy sample lock
-        and.l   %d1,%d0
-        move.b  %d0,FR_PENDING(%a0)
         not.l   %d1
         mvz.b   FR_STALE(%a0),%d0
         or.l    %d1,%d0
@@ -5936,8 +6091,13 @@ fm_source_dispatch:
         lea     sy_render,%a0
         bra.s   .fsd_out
 
-| Dedicated FM START callback. No resource or sample settings are consulted.
-| The native supplier owns its samples; 0x100 requests the DSP's cold start.
+| Dedicated FM START callback. No resource or sample settings are consulted: the native supplier owns its samples.
+| The answer goes into the track's START word. 0x100 requests the DSP's cold start: it holds the last sample it played
+| and fades it out under the new sound, about 130 samples long, which hides the cut where the old sound ends. An FM note
+| that still sounds does not end: the stream goes on through the START (sy_warm, po_fade for a chord). Requested there,
+| the held sample came on top of it and the wave jumped by its own value in one sample, a click at every trig, key or
+| MIDI note over a sounding one (#2958). Stock answers 0 for a sample that goes on where it was; so does this for an FM
+| note. With nothing of ours sounding it stays 0x100: a sample may have played on the track until now.
 | Ordinary FLEX retains the complete stock callback and ABI.
         .global fm_start
 fm_start:
@@ -5952,8 +6112,18 @@ fm_start:
         add.l %d0,%a0
         move.b #0xff,(%a0)             | stock transport/kill owns this active voice
         move.b #1,20(%a0)              | FLEX source kind
+        move.l %d2,%d0
+        lsl.l #7,%d0                   | * ST_STRIDE
+        lea sy_state(%pc),%a0
+        adda.l %d0,%a0
+        tst.w S_GPREV(%a0)             | the mono voice still sounds,
+        bne.s 2f
+        bsr po_any                     | or a voice of a chord: it goes on (clobbers d0, d1, a0)
+        bne.s 2f
         move.l #0x100,%d0
-        movem.l (%sp),%d2/%a0
+        bra.s 3f
+2:      moveq #0,%d0
+3:      movem.l (%sp),%d2/%a0
         lea 8(%sp),%sp
         rts
 1:      movem.l (%sp),%d2/%a0

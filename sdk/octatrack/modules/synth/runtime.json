@@ -1,5 +1,6 @@
 {
  "schema": 1,
+ "raise": ["ev_trig_muted"],
  "subscribe": [
   {"event": "ev_in_use", "fn": "fm_in_use", "order": 40}
  ]

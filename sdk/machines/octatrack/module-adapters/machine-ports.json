@@ -232,9 +232,9 @@
     "sdk/octabam/modules/synth/upstream/quantizer/manifest.py": "e637e3718e4b65320b847ef0758e0d46800f8be6b8020290f89192c798c535ef",
     "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s": "d1737168a1750f540b3dfbefdd2a64b11084013b9f7b71b31aa4f189d33a24c5",
     "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
-    "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
+    "sdk/octabam/modules/synth/upstream/synth/manifest.py": "18762fdc4ea73403c26ad1039fb57b5f7a783fe95fd7fdf5abdb25e031d25d0e",
     "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "784f3d7e706e4c18ddd4ff505d0a4a06a9b113a916747d61335ecdde44c7d064"
+    "sdk/octabam/modules/synth/upstream/synth/poly.s": "6061a6ce3874c977bf775dd7807ce886b71c256ef7984e6d1edab43c14334049"
    },
    "subscribe": [
     {
@@ -380,12 +380,6 @@
      "fn": "mw_take_fm_amp_release",
      "order": 40,
      "replaces": "po_rel"
-    },
-    {
-     "event": "ev_fm_transport_stop",
-     "fn": "mw_fm_transport_stop",
-     "order": 40,
-     "replaces": "po_stop"
     },
     {
      "event": "ev_fm_sequencer_retrig",
@@ -748,7 +742,6 @@
    ],
    "why": "FM's fm_* chooser hooks are unreachable in the package; FM keeps its bundled quantizer complete and reaches every shared quantizer site through take events at order 40, before standalone Scale Quantizer",
    "callbacks": {
-    "mw_fm_transport_stop": "fm_hook_transport_stop",
     "mw_midi_chromatic_on_gate": "fm_hook_midi_chromatic_on_gate",
     "mw_midi_chromatic_off_gate": "fm_hook_midi_chromatic_off_gate"
    }

@@ -110,7 +110,7 @@ class InUse(unittest.TestCase):
         self.assertEqual(flags(), [1, 0])
         self.cpu.mem_write(GLIDE, b"\x10")
         self.assertEqual(self.call("fm_in_use"), 1)
-        self.assertEqual(flags(), [0, 1])  # awake again: po_l3b_three drops one step measurement
+        self.assertEqual(flags(), [0, 1])  # awake again: po_pass drops one step measurement
         self.cpu.mem_write(FR + 11, b"\0")  # po_rebase clears it
         self.assertEqual(self.call("fm_in_use"), 1)
         self.assertEqual(flags(), [0, 0])  # awake to awake: no rebase
