@@ -248,6 +248,84 @@ class SourceTests(unittest.TestCase):
         self.assertEqual([tick(left, 2 * lost) for left in (6, 1)], [6, 1])  # not yet at its end: as stock
         self.assertEqual({tick(0, lost // 2, byte_at=step) for step in range(20)}, {1})
 
+    @unittest.skipUnless(BINUTILS and importlib.util.find_spec('unicorn'), 'no ColdFire binutils or Unicorn')
+    def test_a_write_that_lost_a_burst_is_sent_whole(self):
+        """card_write.s: a burst lost before the command is set up again, one lost later goes through stock's repeat, the
+        few bytes an MKII leaves in the queue count as sent, and every try ends."""
+        from unicorn import Uc, UC_ARCH_M68K, UC_HOOK_MEM_WRITE, UC_MODE_BIG_ENDIAN, m68k_const as m
+        sites = {value: (a, op) for a, _, op, value in FIX.STABILITY}
+        self.assertEqual([sites[n] for n in ('mw_card_start', 'mw_card_end')], [(0x40014f16, 'jmp'), (0x4001541e, 'jmp')])
+        with tempfile.TemporaryDirectory() as tmp:
+            obj, elf, out = (Path(tmp) / name for name in ('card.o', 'card.elf', 'card.bin'))
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', str(FIXES / 'card_write.s'), '-o', str(obj)], check=True)
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-Tdata=0x11000', '-e', '0x10000', '-o', str(elf), str(obj)],
+                           check=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.text', str(elf), str(out)], check=True)
+            symbols = {line.split()[2]: int(line.split()[0], 16) for line in
+                       subprocess.run(['m68k-elf-nm', str(elf)], check=True, capture_output=True, text=True).stdout.splitlines()}
+            code = out.read_bytes()
+        command, again, done, other = 0x40014f1c, 0x40015390, 0x400155ee, 0x400155f4
+        saddr, serq, fill, buffer, stack = 0xfc0451e0, 0xfc044018, 0x90000020, 0x4ecdb000, 0x20700
+        cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+        for page in (0x10000, 0x11000, 0x20000, 0x40014000, 0x40015000, 0x46c86000, 0xfc044000, 0xfc045000, 0x90000000):
+            cpu.mem_map(page, 0x1000)
+        cpu.mem_write(0x10000, code)
+        write = lambda at, value, n=4: cpu.mem_write(at, (value & 0xffffffff).to_bytes(n, 'big'))
+        count = lambda name: int.from_bytes(cpu.mem_read(symbols['mw_card_' + name], 4), 'big')
+        losses = []                                             # what each new setup loses
+
+        def queue(taken, lost, halfwords=16):
+            write(fill, halfwords, 1)
+            write(saddr, buffer + taken + 2 * halfwords + lost)
+        cpu.hook_add(UC_HOOK_MEM_WRITE, lambda uc, kind, at, n, value, _: at == serq and queue(0, losses.pop(0)))
+
+        def run(entry, stops, zero=True, error=0):
+            cpu.reg_write(m.UC_M68K_REG_SR, 0x2004 if zero else 0x2000)
+            cpu.reg_write(m.UC_M68K_REG_A7, stack)
+            for i, value in enumerate((2, 3, 0x40010000, 0x1234, 64, buffer, 0)):      # d2, d3, return, LBA, count, buffer
+                write(stack + 4 * i, value)
+            cpu.reg_write(m.UC_M68K_REG_D4, error)
+            at = symbols[entry]
+            for _ in range(60000):
+                if at in stops:
+                    self.assertEqual(cpu.reg_read(m.UC_M68K_REG_A7), stack)
+                    return at
+                cpu.emu_start(at, 0, count=1)
+                at = cpu.reg_read(m.UC_M68K_REG_PC)
+            self.fail(entry + ' never came back')
+
+        # Before the command: whole, then one and two bursts lost, then lost in every setup.
+        queue(0, 0)
+        self.assertEqual((run('mw_card_start', {command}), count('writes'), count('lost_start')), (command, 1, 0))
+        self.assertEqual(cpu.reg_read(m.UC_M68K_REG_SR) & 0x700, 0x700)            # stock's mask, as at the site
+        queue(0, 32)
+        losses[:] = [64, 0]
+        self.assertEqual((run('mw_card_start', {command}), count('lost_start'), count('last'), losses), (command, 2, 64, []))
+        queue(0, 32)
+        losses[:] = [32] * 8
+        self.assertEqual((run('mw_card_start', {command}), count('gave_up'), losses), (command, 1, []))
+        queue(0, 0, halfwords=3)                                                    # never full enough to judge: as stock
+        self.assertEqual((run('mw_card_start', {command}), count('unsure')), (command, 1))
+
+        # Where the write ends, 64 sectors taken: what an MKII leaves over is sent, 32 bytes are not.
+        write(0x46c8656c, 64, 1)
+        write(0x46c8656e, buffer)
+        for left in (0, 8, 30):
+            queue(0x8000, left)
+            self.assertEqual(run('mw_card_end', {again, done, other}), done, left)
+            self.assertEqual(int.from_bytes(cpu.mem_read(symbols['mw_card_left'] + 2 * left, 4), 'big'), 1)
+        queue(0x8000, 32)
+        self.assertEqual([run('mw_card_end', {again, done, other}) for _ in range(4)], [again] * 3 + [done])
+        self.assertEqual((run('mw_card_end', {again, done, other}), count('gave_up')), (again, 2))   # the next write tries anew
+        self.assertEqual(run('mw_card_end', {again, done, other}, error=1), done)   # an error, and any other command: stock's
+        self.assertEqual(run('mw_card_end', {again, done, other}, zero=False), other)
+        write(0x46c8656c, 0, 1)                                                     # the card takes 0 sectors as 256
+        queue(0x20000, 8)
+        self.assertEqual((run('mw_card_end', {again, done, other}), count('lost_end')), (done, 5))
+        queue(0x20000, 32)
+        self.assertEqual(run('mw_card_end', {again, done, other}), again)
+
     def test_only_waves_that_read_the_phase_alone_may_rest(self):
         """EXP (6), iEXP (7), RND (10) and a module's wave (19-31) keep state a skipped call would leave stale."""
         text = (FIXES / 'lfo_rest.s').read_text(encoding='utf-8')
