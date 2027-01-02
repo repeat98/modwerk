@@ -16,7 +16,7 @@
    enable before PLACE, a second PLACE, and an unplace while enabled.
 3. Sidechain across the two cores (resident_dsp.REVIEWED). Two interpreters, their shared windows one memory, run
    the engine's hooks call by call in the dispatcher's order: the key is two blocks late whatever the cores' enable
-   offset and skew, never read from the slot being written; upstream's text and a reader of the writer's counter
+   offset and skew and after a missed frame, never read from the slot being written; upstream's text and a reader of the writer's counter
    show what the change fixes and why it was not that. MON ends with its COMPRESSOR. The changed instructions are
    read back by the vendored disassembler.
 
@@ -66,7 +66,7 @@ ACTIVE = {resident_dsp.SIDECHAIN: ('X 1056 3', 'X %d %d' % (0x628d, 0x30000), 'Y
 # Each on-demand unit's words. Sidechain 0.2.0's 710 before the key bus split: its detector, MON commit, init and table
 # now, and the one-pass tap (with #640's phase rule) as the key bus's own unit.
 # Analog BD's engine is 1,004 words since 0.1.7 (#1413; 1,009 in 0.1.6).
-UNIT_WORDS = {1: 609, 2: 675, 4: 1004, 8: 97}  # 609 + 97 = 706: no word added or lost by the split
+UNIT_WORDS = {1: 609, 2: 675, 4: 1004, 8: 104}  # 609 + 104 = 713: no word added or lost by the split
 
 
 def read(name, path):
@@ -563,10 +563,10 @@ class ResidentEngines(unittest.TestCase):
         self.assertEqual(next(f['hardware'] for f in reg['features'] if f['name'] == 'keybus'), 43)
         self.assertEqual(dsp_sites.check(reg), [])
 
-    def sc_run(self, variant, enable, skew, frames, removed=None, keys=None):
+    def sc_run(self, variant, enable, skew, frames, removed=None, keys=None, missed=()):
         """One two-core run of `variant`: {(hook, track, n): (frame, source track) or None}."""
         engines = self.sc_engines(variant)
-        steps, dumps, calls = sc_script(engines, enable, skew, frames, removed, keys or SC_KEYS)
+        steps, dumps, calls = sc_script(engines, enable, skew, frames, removed, keys or SC_KEYS, missed)
         path = Path(self.work.name) / 'sc-script.txt'
         path.write_text('\n'.join(steps) + '\n')
         result = subprocess.run([str(self.harness()), str(path)], capture_output=True, text=True, timeout=600)
@@ -640,6 +640,21 @@ class ResidentEngines(unittest.TestCase):
                         for track in SC_KEYS:
                             self.assertEqual(set(delays[track]), {2}, (track, every[track]))
                             self.assertLessEqual(set(every[track]), {1, 2, 3}, (track, every[track]))
+        # A frame missed by one core or both: the key is two blocks late again within three frames.
+        for variant in ('resident', 'split'):
+            for cores in ((0,), (1,), (0, 1)):
+                for gone in (12, 13):
+                    with self.subTest(variant=variant, missed=cores, frame=gone):
+                        every, delays = self.sc_delays(self.sc_run(variant, (3, 4), lambda n: 0.5, gone + 12,
+                                                                   missed={(core, gone) for core in cores}), gone + 4)
+                        for track in SC_KEYS:
+                            self.assertEqual(set(delays[track]), {2}, (track, every[track]))
+        # Without the marker's check a start is a frame out for good when the other core has yet to advance: so the
+        # skews and the missed frames above do test it.
+        _, delays = self.sc_delays(self.sc_run('unchecked', (4, 3), lambda n: 2.5, 16), 8)
+        self.assertNotEqual(set(delays[4]) | set(delays[0]), {2})
+        _, delays = self.sc_delays(self.sc_run('unchecked', (3, 4), lambda n: 0.5, 24, missed={(0, 12)}), 16)
+        self.assertNotEqual(set(delays[4]) | set(delays[0]), {2})
         # A key on the reader's own core reads the local bus: this block's audio when the dispatcher runs the key track
         # first (T7 <- T5: 0 blocks, 0 samples), the last block's when after (T2 <- T4: 1 block, 16 samples), on every
         # enable offset, resident and split alike.
@@ -694,18 +709,21 @@ class ResidentEngines(unittest.TestCase):
         """The changed instructions, read back by the vendored disassembler: no silent re-encoding (octabam's
         assembler traps), each core's own and other window words, and every form one the upstream file already uses."""
         self.__class__.sc_cache = getattr(self.__class__, 'sc_cache', {})
-        for tag, (own, other, base, middle) in (('A', (0x33dfe, 0x3bdfe, 4, 6)), ('B', (0x3bdfe, 0x33dfe, 0, 2))):
+        for tag, (own, other, base) in (('A', (0x33dfe, 0x3bdfe, 4)), ('B', (0x3bdfe, 0x33dfe, 0))):
             words, labels = self.sc_engines('resident')[tag]
-            at = {name: 'func_%06x' % labels[name] for name in ('kph1', 'kph2', 'kph3', 'zz29', 'zz30')}
+            at = {name: 'func_%06x' % labels[name] for name in ('kph1', 'kph2', 'kph3', 'kph4', 'zz30')}
             expected = {
-                'sctap': ['move x:>$420,a', 'cmp #>$%x,a' % base, 'beq ' + at['kph1'], 'cmp #>$%x,a' % middle,
-                         'bne ' + at['zz30'], 'move #>$%x,r1' % own, 'move y:(r1),b', 'cmp #>$10000,b',
-                         'beq ' + at['zz30'], 'bsr ' + at['kph2'], 'move #$1,b', 'move #>$%x,r1' % own,
-                         'move b,y:(r1)', 'bra ' + at['zz30'], 'move #>$%x,r1' % own, 'move y:(r1),b',
-                         'cmp #>$10000,b', 'beq ' + at['zz29'], 'bsr ' + at['kph2'], 'bra ' + at['zz30']],
+                'sctap': ['move x:>$420,a', 'cmp #>$%x,a' % base, 'bne ' + at['zz30'], 'move #>$%x,r1' % own,
+                          'move y:(r1),b', 'cmp #>$10000,b', 'bne ' + at['kph1'], 'move #>$%x,r1' % (own + 1),
+                          'move y:(r1),b', 'add #>$1,b', 'and #>$3,b', 'move b1,a', 'move a,y:(r1)',
+                          'bsr ' + at['kph4'], 'beq ' + at['zz30'], 'bsr ' + at['kph2'], 'bsr ' + at['kph4'],
+                          'move y:(r1),b', 'add a,b', 'and #>$3,b', 'move b1,a', 'move a,y:(r1)', 'move #$1,b',
+                          'move #>$%x,r1' % own, 'move b,y:(r1)'],
                 'kph2': ['clr a', 'move #>$%x,r1' % other, 'move y:(r1),b', 'cmp #>$10000,b', 'bne ' + at['kph3'],
                          'move #>$%x,r1' % (other + 1), 'move y:(r1),b', 'and #>$3,b', 'move b1,a',
-                         'move #>$%x,r1' % (own + 1), 'move a,y:(r1)', 'rts']}
+                         'move #>$%x,r1' % (own + 1), 'move a,y:(r1)', 'rts'],
+                'kph4': ['move #>$%x,r1' % (own + 1), 'move y:(r1),b', 'move x:>$207,a', 'asr #$e,a,a', 'add a,b',
+                         'move b1,a', 'and #>$1,a', 'tst a', 'rts']}
             steps = ['P %d %d' % (SC_ORIGIN + i, w) for i, w in enumerate(words)]
             steps += ['DIS %d %d' % (labels[name], labels[name] + 2 * len(lines)) for name, lines in expected.items()]
             path = Path(self.work.name) / 'sc-dis.txt'
@@ -714,7 +732,7 @@ class ResidentEngines(unittest.TestCase):
             seen = [line.split(' ', 3) for line in out.stdout.split('\n') if line.startswith('I ')]
             for name, lines in expected.items():
                 with self.subTest(tag=tag, at=name):
-                    start = next(i for i, row in enumerate(seen) if int(row[1]) == labels[name])
+                    start = max(i for i, row in enumerate(seen) if int(row[1]) == labels[name])  # its own DIS, not a run-on
                     self.assertEqual([' '.join(row[3].split()) for row in seen[start:start + len(lines)]], lines)
             # Every instruction form (operands' numbers and branch targets aside) is one upstream's own code uses.
             forms = {}
@@ -745,7 +763,7 @@ SC_MIXED = 'mixed'
 SC_SPLIT = 0x1800                               # the key bus unit, placed apart from Sidechain's
 SC_WINDOWS = ((0x33dfe, 0x34000), (0x3bdfe, 0x3c000))
 SC_OFFSETS = range(-5, 6)                       # core 1 enabled this many frames after core 0 (negative: before)
-SC_SKEWS = (-1.5, -0.5, 0, 0.5, 1.5)
+SC_SKEWS = (-3.5, -2.5, -1.5, -0.5, 0, 0.5, 1.5, 2.5, 3.5)   # light tracks put the cores over two slots apart (#3314)
 SC_WALK = (-1.5, -0.5, 0.5, 1.5, 0.5, -0.5)     # a skew that moves by a slot per frame
 SC_READ = ("""        move    #>@GCNT@,r1
         move    y:(r1),b
@@ -787,17 +805,27 @@ def sc_reviewed(entries):
 
 
 def sc_variants():
-    """The engine texts compared: the resident change, upstream as pinned, and a reader of the writer's counter."""
-    pinned, _, _, _ = resident_dsp.REVIEWED['sidechain-compressor']
+    """The engine texts compared: the resident change, the same with its marker check never finding a fault
+    ('unchecked'), upstream as pinned, and a reader of the writer's counter."""
+    pinned, changes, _, markers = resident_dsp.REVIEWED['sidechain-compressor']
     text = (ROOT / 'sdk/octabam' / next(p for p in resident_dsp.SOURCES if p.endswith('patch_sc_dsp3.asm'))).read_text()
     reader = text.replace(*SC_READ)
+    (start, check) = changes[1]
+    blind = check.replace('and     #>1,a', 'and     #>0,a')
+    assert blind != check
+    blind = (changes[0], (start, blind))
+    unchecked = text
+    for old, new in blind:
+        unchecked = unchecked.replace(old, new)
     return {'resident': resident_dsp.REVIEWED, 'upstream': {},
+            'unchecked': {'sidechain-compressor': (pinned, blind, hashlib.sha256(unchecked.encode()).hexdigest(), markers)},
             'reader': {'sidechain-compressor': (pinned, (SC_READ,), hashlib.sha256(reader.encode()).hexdigest(),
                                                 {'A': {'@FGCNT@': '$3bdff'}, 'B': {'@FGCNT@': '$33dff'}})}}
 
 
-def sc_script(engines, enable, skew, frames, removed=None, keys=SC_KEYS):
-    """Steps for one run, and what each DUMP is: core c's hooks run from frame enable[c]."""
+def sc_script(engines, enable, skew, frames, removed=None, keys=SC_KEYS, missed=()):
+    """Steps for one run, and what each DUMP is: core c's hooks run from frame enable[c], but for the (c, frame) pairs
+    `missed`. X:$207 is what stock writes at the head of each core's frame: the host bank's half, in turn."""
     steps, lanes = [], []
     for core, tag in enumerate('AB'):
         words, _, *apart = engines[tag]
@@ -812,6 +840,8 @@ def sc_script(engines, enable, skew, frames, removed=None, keys=SC_KEYS):
                           'Y %d %d' % (SC_MONB + 2 * track + 1, 16)]                       # MON faded in
         lane = []
         for n in range(enable[core], frames):
+            if (core, n) in missed:
+                continue
             at = 4 * n + (skew(n) if core else 0)
             for local, track in enumerate(SC_TRACKS[tag]):
                 lane.append((at + local, core, 'sctap', track, n))
@@ -829,7 +859,7 @@ def sc_script(engines, enable, skew, frames, removed=None, keys=SC_KEYS):
         if core != current:
             steps.append('CORE %d' % core)
             current = core
-        steps.append('X %d %d' % (0x420, track))
+        steps += ['X %d %d' % (0x420, track), 'X %d %d' % (0x207, 0x2000 << (n & 1))]
         if hook == 'scdet':
             steps += ['R r 6 %d' % SC_PARAMS, 'R r 7 %d' % SC_BLOCK, 'R r 0 0']
         else:

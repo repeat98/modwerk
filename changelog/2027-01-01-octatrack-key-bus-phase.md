@@ -1,0 +1,1 @@
+Fix: on the Octatrack base, a key from a track on the other half (T1-T4 to T5-T8, or back) always reaches Sidechain Compressor and RINGMOD SC 0.7 ms late. With some track layouts, such as T1 ducking T8 with little on T5-T7, it came 0.36 ms early or late instead.
