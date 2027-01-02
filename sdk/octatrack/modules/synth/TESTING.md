@@ -22,9 +22,22 @@ recorded MAIN over USB and measured the recordings. The crossfader was moved by 
 | LFO 1 on PTCH, DEP 10 | 2.0 semitones each way |
 | STOP, STOP twice, PLAY as a pause, with HOLD INF notes on both tracks | silent 0.7 s after each |
 
-**Clicks.** The recordings have them only where a note starts over one that still sounds, 15 to 32 dB under the take's level: T1 with REL modulated by the LFO, with REL 76, and with HOLD notes that reach the next trig. That is what #2958 describes. The package named here had them, and so has 0.1.7 in ot_emu. They are cured since: see the next section.
+**Clicks.** The recordings have them only where a note starts over one that still sounds, 15 to 32 dB under the take's level: T1 with REL modulated by the LFO, with REL 76, and with HOLD notes that reach the next trig. That is what #2958 describes. That is the cold start of #2958, which the package named here still asked for at every START; 0.1.7 does too, in ot_emu. It is cured since: see below.
 
 **After a power off and on** the released base brought FM Synth and the project back, both tracks still FM SYNTH. With 90 BPM set before the first PLAY, the first chord was as short as the second and had the same notes, by ear.
+
+**With the click of #2958 cured, 1 January 2027.** Package `f8f82d0189764455d9ac2676cb7723202a3639d3528201feb77c2b18fabecf8f` on the same unit, base, project and script. It differs from the one above in the answer of `fm_start` alone (next section).
+All checks of the table ran again but the two with scenes, with the same results. The recordings were searched for clicks with nothing left out:
+
+| Recording | `2c3c51bf` | `f8f82d01` |
+| --- | --- | --- |
+| LFO 1 on REL, DEP 60 | 4 clicks | 0 |
+| T1 with REL 76 and a chord on T3, a mute and an unmute, in DT-T and in OTFX-T | 4 each | 0 |
+| LFO 1 on PTCH, HOLD INF | 7 | 0 |
+| HOLD INF notes on both tracks, STOP, STOP twice, a pause | 4 | 0 |
+| The five others | 0 | 0 |
+
+No render was left out, and the longest frame read 73 to 80 %.
 
 **Not run on this unit:** a third FM track, LFOs on track 8, a project saved with 0.1.7, another pattern scale, an external MIDI clock and a MIDI STOP, LEG POLY, LFOs on HOLD and ATK, OTFX-T with a delay in EFFECT 2 or with HOLD INF,
 a full project's CPU reading, and a long run. No MKII was used.
