@@ -32,7 +32,8 @@ export const LOCKSTEP_DEFAULT = process.platform === 'darwin'
 export function emulatorArgs({ image, bench, dsp = false, mki = false, card, set, project, lockstep = LOCKSTEP_DEFAULT }) {
   return ['--interactive', '--image', image, '--usb-host', bench, '--max', '400000000000', ...(mki ? [] : ['--mkii']),
     ...(dsp ? ['--dsp', ...(lockstep ? [] : ['--dsp-rt']), '--frame'] : []),
-    ...(card ? ['--card', card, '--set', set, '--project', project] : [])]
+    // --card alone exposes the sectors to the base. The project is loaded only with --mount.
+    ...(card ? ['--mount', '--card', card, '--set', set, '--project', project] : [])]
 }
 
 /** The sockets of a session in DIR, and the environment the unit's tools need to use it. */
