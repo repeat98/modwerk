@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 3,
+  "id": "phaser-lite",
+  "name": "Phaser Lite",
+  "version": "0.3.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "solinas3000",
+    "credits": [
+      "solinas3000",
+      "stigmagit"
+    ]
+  },
+  "maintainers": [
+    "solinas3000"
+  ],
+  "presentation": {
+    "label": "PHASER LT",
+    "family": "Send effects",
+    "summary": "A small phaser for the Rytm's send bus: FREQ, RES, RATE and DEPTH with a sine LFO, a 2/4-pole switch, WIDTH and a send into the reverb.",
+    "overview": "PHASER LT is one effect in the Modwerk base's send-effect list: one chain of 2 or 4 first-order all-pass stages (the 4POLE switch), its centre FREQ swept by a sine LFO (RATE, DEPTH), RES feeding the output back, the send and the chain mixed half and half for one or two notches. WIDTH spreads the two sides by turning the right's wet part to the left's opposite, and REV sends the phased sound into the Rytm's reverb, as the DELAY page's REV does. It runs at 24 kHz and costs about 35 % less than PHASER at its default STG 4 with REV at 0, about 5 % less with REV up.",
+    "highlights": [
+      "Four knobs, a switch, a width and a reverb send: FREQ, RES, RATE, DEPTH, 4POLE, WIDTH, REV.",
+      "About 1,640 instructions a block at 4 poles and 1,180 at 2 (2,410 and 1,940 with REV up), against PHASER's 2,550 at STG 4 and CHORUS's 2,570, counted the same way.",
+      "No crack with sends near full scale, and silence when the send stops."
+    ],
+    "usage": [
+      "Install the module with the Modwerk base; the base carries the send bus, its pages and the effect list.",
+      "On a sound track, press AMP twice to open SEND and turn A to send the track.",
+      "Select the FX track and press DELAY twice to open SEND FX; hold FUNC and turn A to choose PHASER LT.",
+      "Turn A to D to shape it, E for 4 or 2 poles, F for the width and G to send it into the reverb; hold FUNC and turn E for the return level LEV, and hold FUNC to read the CPU."
+    ]
+  },
+  "access": {
+    "location": "SEND FX page of the FX track (Modwerk base).",
+    "steps": [
+      "Install the module with the Modwerk base; the base carries the send bus, its pages and the effect list.",
+      "On a sound track, press AMP twice to open SEND and turn A to send the track.",
+      "Select the FX track and press DELAY twice to open SEND FX; hold FUNC and turn A to choose PHASER LT.",
+      "Turn A to D to shape it, E for 4 or 2 poles, F for the width and G to send it into the reverb; hold FUNC and turn E for the return level LEV, and hold FUNC to read the CPU."
+    ],
+    "screenshots": [
+      "media/send-page.png",
+      "media/send-fx-phaser-lite.png",
+      "media/send-fx-2-poles.png",
+      "media/send-fx-rev.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "FREQ",
+      "default": 80,
+      "doc": "Centre frequency of the stages, 20 Hz to 10 kHz (80: about 1 kHz).",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 64,
+      "doc": "Resonance: the output fed back, 0 to 0.85.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 50,
+      "doc": "Sine LFO speed, 0.01 to 5 Hz.",
+      "labels": null
+    },
+    {
+      "name": "DEPTH",
+      "default": 80,
+      "doc": "Sweep range around FREQ, up to 4 octaves either way.",
+      "labels": null
+    },
+    {
+      "name": "4POLE",
+      "default": 1,
+      "doc": "ON: 4 stages, two notches; OFF: 2 stages, one notch. Switching fades over 2.7 ms.",
+      "labels": null
+    },
+    {
+      "name": "WIDTH",
+      "default": 0,
+      "doc": "The right side's wet part: 0 (MONO) the left's, 127 (INV) its opposite; summed to mono, 127 hears no phasing.",
+      "labels": null
+    },
+    {
+      "name": "REV",
+      "default": 0,
+      "doc": "Sends the phased sound into the Rytm's reverb, as the DELAY page's REV does: 0 off, 127 at half the level of the tracks' sends (90 about -6 dB from there). The reverb's own page sets how it sounds.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Needs the Modwerk Analog Rytm MKII base with the send bus (the FX list mw_fx) and its delay and reverb sends' hook (ev_fx_sends).",
+      "One send effect plays at a time: the one chosen on SEND FX.",
+      "WIDTH trades mono for width: summed to mono, its phasing fades as it rises.",
+      "With REV up the Rytm's reverb runs whenever PHASER LT plays: in a project that does not use the reverb otherwise, that adds the reverb's own CPU, not measured yet.",
+      "The send bus's own CPU stays: the reading on SEND FX falls by the effect's share only."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_fx_sends"
+    ],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 4181,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured on a unit",
+      "method": "unmeasured",
+      "conditions": "Once per audio block (16 samples at 24 kHz) and the reverb handler once a block; no work area. qemu-m68k cfv4e, GCC 15.2, instructions a 48 kHz block, defaults: 1,644 at 4 poles and 1,176 at 2 with REV at 0, 2,413 and 1,944 with REV up; PHASER 2,547 at STG 4 and 4,083 at STG 8, CHORUS 2,570 at its defaults (2,997 at its dearest). With REV up the stock reverb also runs, which this does not count. To measure on a unit: the base's CPU reading on SEND FX, every track sending, the pattern playing, against PHASER on the same project, REV at 0 and up, with and without the reverb used by the tracks."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.3.0-experimental",
+    "sourceSha256": "696b2a969de5cce3a42c4e4432607e4a63e75d8666d1a4639d8d5cae326332f9",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: PHASER's chain within 38 of 65535 at 2 and 4 stages; 300,000 blocks of random settings, REV and its handler included, under the sanitizer with no overflow; silence after the send stops; the switch's fade; WIDTH 0 the same as 0.2, WIDTH 127 mono-summing to the send; REV 0 adds nothing, REV 127 adds the return << 16 exactly, saturating beside stock's words, nothing once PHASER LT stops, a one-block fade when REV jumps. qemu-m68k cfv4e: 1,644 instructions a block at 4 poles, 1,176 at 2 (2,413 and 1,944 with REV up), against PHASER's 2,547 (STG 4) and CHORUS's 2,570. Not run on a unit.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Install the module with the Modwerk base; the base carries the send bus, its pages and the effect list.",
+          "On a sound track, press AMP twice to open SEND and turn A to send the track.",
+          "Select the FX track and press DELAY twice to open SEND FX; hold FUNC and turn A to choose PHASER LT.",
+          "Turn A to D to shape it, E for 4 or 2 poles, F for the width and G to send it into the reverb; hold FUNC and turn E for the return level LEV, and hold FUNC to read the CPU."
+        ]
+      },
+      "screenshots": [
+        "media/send-page.png",
+        "media/send-fx-phaser-lite.png",
+        "media/send-fx-2-poles.png",
+        "media/send-fx-rev.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Derived from PHASER by stigmagit (its all-pass table and stage arithmetic), under GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "PHASER LT on the send bus",
+      "alt": "A small phaser for the Rytm's send bus: FREQ, RES, RATE and DEPTH with a sine LFO, a 2/4-pole switch, WIDTH and a send into the reverb.",
+      "credit": "solinas3000",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/send-page.png",
+      "kind": "screenshot",
+      "caption": "On a sound track press AMP twice and turn SND up to send it into the phaser.",
+      "alt": "SEND FX BD page with one SND knob, and BD LEV at the bottom.",
+      "credit": "solinas3000 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "44c8008cd464fb67a27a7cd34408bf82601351041334a8dddec8294e4dc5833e",
+        "setup": "Headless rytm-emu (dtboot) running PL02: the Modwerk base's send-bus variant and this folder's PHASER LT 0.3.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/send-fx-phaser-lite.png",
+      "kind": "screenshot",
+      "caption": "On the FX track press DELAY twice, hold FUNC and turn A to PHASER LT; try DEPTH 80 with a low RATE for a slow sweep.",
+      "alt": "SEND FX page titled 05 PHASER LT, with SND 0, knobs FREQ, RES, RATE, DEPTH, LEV, a 4POLE switch at ON, WIDTH and REV.",
+      "credit": "solinas3000 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "44c8008cd464fb67a27a7cd34408bf82601351041334a8dddec8294e4dc5833e",
+        "setup": "Headless rytm-emu (dtboot) running PL02: the Modwerk base's send-bus variant and this folder's PHASER LT 0.3.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/send-fx-2-poles.png",
+      "kind": "screenshot",
+      "caption": "Turn E down to switch 4POLE off: two stages and one notch in place of four stages and two, for less CPU.",
+      "alt": "The same page with the 4POLE switch at OFF and 2P shown under it while E turns.",
+      "credit": "solinas3000 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "44c8008cd464fb67a27a7cd34408bf82601351041334a8dddec8294e4dc5833e",
+        "setup": "Headless rytm-emu (dtboot) running PL02: the Modwerk base's send-bus variant and this folder's PHASER LT 0.3.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/send-fx-rev.png",
+      "kind": "screenshot",
+      "caption": "Turn G up to send the phased sound into the Rytm's reverb, so its tail carries the phasing too.",
+      "alt": "The same page with 4POLE OFF, WIDTH drawn as two circles, and 39 shown under the REV knob while G turns.",
+      "credit": "solinas3000 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.3.0-experimental",
+        "imageSha256": "44c8008cd464fb67a27a7cd34408bf82601351041334a8dddec8294e4dc5833e",
+        "setup": "Headless rytm-emu (dtboot) running PL02: the Modwerk base's send-bus variant and this folder's PHASER LT 0.3.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+      }
+    }
+  ]
+}

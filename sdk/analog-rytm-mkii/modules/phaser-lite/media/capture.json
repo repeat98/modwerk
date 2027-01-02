@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "phaser-lite",
+  "moduleVersion": "0.3.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-14T21:15:00Z",
+  "imageSha256": "44c8008cd464fb67a27a7cd34408bf82601351041334a8dddec8294e4dc5833e",
+  "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk base's send-bus variant (9e3a63be, sdk/machines/analog-rytm-mkii/base-binding.json) + this folder's PHASER LT 0.3.0-experimental package (860b0500), against the owner's stock OS 1.74, --version PL02",
+  "emulator": {
+    "name": "rytm-emu",
+    "repository": "https://github.com/trigcondition/rytm-emu",
+    "revision": "2ac0f1f",
+    "binary": "dtboot (cargo build --release --bin dtboot)",
+    "settings": "no card, JIT on"
+  },
+  "conditions": "Cold boot, two runs. Run 1: dtboot PL02.syx --instr 7500M --every 1000M --press NO@2003M:12M --press NO@2303M:12M --press NO@2603M:12M --press NO@2903M:12M --press AMP@4003M:12M --press AMP@4603M:12M --press FX@5503M:12M --press SRC@6103M:12M --press SRC@6703M:12M, with DTBOOT_STEPS=1 and DTBOOT_PNG_DIR. Run 2: dtboot PL02.syx --instr 13000M --every 1000M --press NO@2003M:12M --press NO@2303M:12M --press NO@2603M:12M --press NO@2903M:12M --press AMP@4003M:12M --press AMP@4603M:12M --press FX@5503M:12M --press SRC@6103M:12M --turn 4:-6@7003Mx6/20M --turn 5:6@8003Mx25/20M --turn 6:6@10003Mx14/20M, with DTBOOT_STEPS=1, DTBOOT_PNG_DIR and DTBOOT_TURN_PNG (frames turn09 to turn53 are the 45 turns). On the FX track the SRC key opens DELAY, and each press there switches between DELAY and SEND FX; PHASER LT is the build's only send effect, so SEND FX opens on it. While a knob turns, the base shows its value in place of its label. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/send-page.png",
+      "frame": "run 1 step06_AMP.png",
+      "plan": "BD selected: AMP, AMP",
+      "sha256": "1339d3beec27a2d11e915671aa399feea891aabdce1a9925c84004647d2c332a"
+    },
+    {
+      "path": "media/send-fx-phaser-lite.png",
+      "frame": "run 1 step08_SRC.png",
+      "plan": "FX, then SRC",
+      "sha256": "e7a1d0d542edad640499c9ae5a6a7a5976f6dbfd1aec3cebd6c7915642c0a770"
+    },
+    {
+      "path": "media/send-fx-2-poles.png",
+      "frame": "run 2 turn14.png",
+      "plan": "FX, SRC, then E turned down six times",
+      "sha256": "455435a13f08bae767d3212bd1d91db3e653cbb87f74147b980816ed1ff32b6a"
+    },
+    {
+      "path": "media/send-fx-rev.png",
+      "frame": "run 2 turn53.png",
+      "plan": "FX, SRC, E down, F up 25 times, then G up 14 times",
+      "sha256": "362f7e2fef21157e8df8a605fd38b4d72b8b4c12d2b67146003fa08388f5464b"
+    }
+  ]
+}

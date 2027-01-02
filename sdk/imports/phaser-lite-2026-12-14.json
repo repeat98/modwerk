@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/phaser-lite",
+  "version": "0.3.0-experimental",
+  "date": "2026-12-14",
+  "changes": [
+    "First library release for Analog Rytm MKII OS 1.74, on the Modwerk base's send-bus variant: a small phaser on the send bus, with a 2/4-pole switch, WIDTH and REV, a send into the stock reverb."
+  ],
+  "runtimeSourceSha256": "696b2a969de5cce3a42c4e4432607e4a63e75d8666d1a4639d8d5cae326332f9",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/phaser-lite/phaser-lite-0.3.0-experimental-os1.74.elemod",
+      "sha256": "860b05002559ef9ec402b8c4c6fb45baa44bd6e6f729ae5202ecafb4bfd33e77"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/phaser-lite/TESTING.md",
+  "requires": []
+}
