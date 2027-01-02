@@ -36,6 +36,29 @@ CLAIMS = {
     'pm_claim_audio': ('the current track is a POLY track outside MIDI mode (mr_octkey/mr_octnum\'s MR_TRACK)',
                        'tst.l   0x80000012\n        bne.s   1f\n        move.l  4(%sp),%d0\n        jmp     poly_is_track\n'
                        '1:      moveq   #0,%d0\n        rts\n'),
+    # BlackPyramids: ot_track_is(track) is C (the argument on the stack); the stock octave word 0x460d16fc runs 0..3
+    # on its tracks and 0/1 elsewhere (control.c ot_chrom_oct, ot_chrom_sanitize).
+    'bp_claim_track': ('a BlackPyramids track (the argument is the track)',
+                       'jmp     ot_track_is\n'),
+    'bp_claim_current': ('the current track is a BlackPyramids track',
+                         'mvz.b   0x100b14cc,%d0\n        move.l  %d0,-(%sp)\n        jsr     ot_track_is\n'
+                         '        addq.l  #4,%sp\n        rts\n'),
+    'bp_claim_octave': ('a BlackPyramids track (the argument is the track); another track declines, its octave 2 or 3 '
+                        'first made 1 so stock\'s toggle lands on 0, as ot_chrom_oct leaves it',
+                        'move.l  4(%sp),-(%sp)\n        jsr     ot_track_is\n        addq.l  #4,%sp\n'
+                        '        tst.l   %d0\n        bne.s   1f\n        moveq   #1,%d1\n'
+                        '        cmp.l   0x460d16fc,%d1\n        bcc.s   1f\n        move.l  %d1,0x460d16fc\n'
+                        '1:      rts\n'),
+    'bp_claim_chromatic_index': ('declines every call: on another track a BlackPyramids octave (2 or 3) goes back to '
+                                 'stock\'s 0 first (ot_chrom_sanitize), and the next record or stock runs',
+                                 'jsr     ot_chrom_sanitize\n        moveq   #0,%d0\n        rts\n'),
+}
+# Descriptor functions adapted to struct modwerk_machine from a module's own exports (C convention).
+ADAPTERS = {
+    'bp_assign': ('assign(part, track, on): ot_assign (void) signs or unsigns the track in both Part copies, parking '
+                  'and restoring the knobs; the track stays FLEX, the type the registry stores',
+                  'move.l  12(%sp),-(%sp)\n        move.l  12(%sp),-(%sp)\n        move.l  12(%sp),-(%sp)\n'
+                  '        jsr     ot_assign\n        lea     12(%sp),%sp\n        moveq   #1,%d0\n        rts\n'),
 }
 
 
@@ -98,8 +121,9 @@ def declaration(name, folder=None, path=PORTS, *, effect=False):
 
 def ported(module, registry=None, path=PORTS):
     """The module as its package installs it: replaced detours, pokes and references gone, tables a table
-    replaces gone, retargeted detours and guards, explicit padTo span overrides, dropped units and stock copies, every unit in
-    DRAM (the runtime ports place pinned units). Unchanged for a module without a declaration."""
+    replaces gone, retargeted detours and guards, explicit padTo span overrides, dropped units, stock copies and
+    detours (a dropped detour must meet a site the base owns, whose own code does its job), every unit in DRAM (the
+    runtime ports place pinned units). Unchanged for a module without a declaration."""
     builder = _builder()
     reg = registry or builder.site_events()
     declared = declaration(module.name, path=path, effect=bool(module.dsp and module.menu and not module.menu.stock_dsp))
@@ -107,8 +131,14 @@ def ported(module, registry=None, path=PORTS):
         return module
     entry = port(module.name, path) or {}
     from remix.stock_guard import stock_guard
+    drops = entry.get('dropDetours', {})
+    covered = [(s['site'], s['length']) for s in reg['owned']] + [(e['site'], e['length']) for e in reg['events'] if e['site']]
     detours = []
     for d in module.detours:
+        if d.symbol in drops:  # the base's own code at a site this detour meets does what it did (its `why` says how)
+            if not any(at < d.site + (d.pad_to or 6) and d.site < at + n for at, n in covered):
+                raise ValueError('%s: dropped detour %s at %#x meets no site the base owns' % (module.name, d.symbol, d.site))
+            continue
         r = entry.get('retarget', {}).get(d.symbol)
         detours.append(replace(d, unit=r['unit'], symbol=r['symbol'], pad_to=r.get('padTo', d.pad_to),
                                 expect=stock_guard(d.site, r['guardLength'], r['guardSha256'])) if r else d)
@@ -139,6 +169,9 @@ def glue(name, entry):
         what, code = CLAIMS[claim]
         out.append('| %s\n        .global %s\n%s:\n        %s' % (what, claim, claim, code))
         out.append('        .balign 4\n')
+    for adapter in entry.get('adapters', ()):
+        what, code = ADAPTERS[adapter]
+        out.append('| %s\n        .global %s\n%s:\n        %s        .balign 4\n' % (what, adapter, adapter, code))
     for label, (claims, entry_symbol) in sorted(entry.get('records', {}).items()):
         out.append('        .global %s\n%s:\n        .long   %s, %s\n' % (label, label, claims or 0, entry_symbol or 0))
     for label, target in sorted(entry.get('callbacks', {}).items()):
