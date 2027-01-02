@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.9.1",
+    "date": "2026-12-04",
+    "changes": [
+      "A short trig's tail now rings for as long as the AMP envelope lets it: STRING no longer stops when the filter envelope has released.",
+      "A string the AMP has already silenced stops computing sooner, which saves processor time.",
+      "BOW still bows for as long as the note is held."
+    ]
+  },
+  {
     "version": "0.9.0",
     "date": "2026-10-28",
     "changes": [

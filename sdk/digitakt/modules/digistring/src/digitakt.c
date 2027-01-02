@@ -20,17 +20,22 @@ extern volatile uint8_t core_track_machine[TRACKS];
 #define NOTE(t) (*(volatile const int32_t *)(unsigned long)(0x80001f28u + 4u * (uint32_t)(t)))
 #define VEL(t) (*(volatile const int16_t *)(unsigned long)(0x80001f18u + 2u * (uint32_t)(t)))
 #define TRIG_BITS (*(volatile const uint32_t *)(unsigned long)0x80001228u)
+/* GATE_AT: the FILTER envelope, 12 bytes a track; its phase is nonzero
+ * while the note is held (BOW). AMP_AT: the AMP envelope, 8 bytes a track,
+ * phase at +0 (2 attack, 1 hold, 0 decay) and level at +4. Hard-coded, as
+ * the base STRING may build on does not export them. */
 #ifdef DIGISTRING_OS154
-#define AMP_LEVEL_AT 0x4199ef58u
-#define AMP_PHASE_AT 0x4199ef54u
+#define GATE_AT 0x4199ef54u
+#define AMP_AT 0x4199ed64u
 #define PITCH_TAB_AT 0x4019b4c0u
 #else
-#define AMP_LEVEL_AT 0x4199df58u
-#define AMP_PHASE_AT 0x4199df54u
+#define GATE_AT 0x4199df54u
+#define AMP_AT 0x4199dd64u
 #define PITCH_TAB_AT 0x4019b1c0u
 #endif
-#define AMP_LEVEL(t) (*(volatile const int32_t *)(unsigned long)(AMP_LEVEL_AT + 12u * (uint32_t)(t)))
-#define AMP_PHASE(t) (*(volatile const int32_t *)(unsigned long)(AMP_PHASE_AT + 12u * (uint32_t)(t)))
+#define GATE(t) (*(volatile const int32_t *)(unsigned long)(GATE_AT + 12u * (uint32_t)(t)))
+#define AMP_PHASE(t) (*(volatile const int32_t *)(unsigned long)(AMP_AT + 8u * (uint32_t)(t)))
+#define AMP_LEVEL(t) (*(volatile const int32_t *)(unsigned long)(AMP_AT + 4u + 8u * (uint32_t)(t)))
 #define PITCH_TAB ((const uint32_t *)(unsigned long)PITCH_TAB_AT)
 
 /* SRC slots A..H (byte offsets into VP). The machine stores its values in
@@ -157,7 +162,7 @@ void digistring_render(int32_t *blocks)
             continue;
         }
         trigger = (triggers & (1u << track)) != 0;
-        digistring_voice_gate(v, AMP_LEVEL(track), AMP_PHASE(track));
+        digistring_voice_gate(v, GATE(track), AMP_PHASE(track), AMP_LEVEL(track));
         if (!trigger && (!v->active || v->sleeping)) {
             ks_zero_block(block);
             continue;

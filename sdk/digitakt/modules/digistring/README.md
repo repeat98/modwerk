@@ -6,7 +6,7 @@ STRING is a Karplus-Strong plucked string SRC machine for the original Digitakt,
 
 Choose an exciter (BOW, HIT, NOISE or PLUCK), then shape the string with stiffness, pluck position, softness, damping and a decay time. Machine Pages draws its SRC page with STRING's own names, ranges and defaults. STRING stores its values in SLICE's eight parameter slots, so they are saved with the project, can be locked per step, are LFO destinations and are reachable by MIDI CC and NRPN like any stock parameter.
 
-Version **0.9.0**, imported unchanged from [Alez22/digistring](https://github.com/Alez22/digistring) at commit `69ab748`. A demo you can listen to is on the [project website](https://alez22.github.io/digistring/).
+Version **0.9.1**: the author's source from [Alez22/digistring](https://github.com/Alez22/digistring) at commit `69ab748`, with Modwerk's fix to how STRING tells that a note has gone quiet (it now reads the AMP envelope, not the filter envelope). A demo you can listen to is on the [project website](https://alez22.github.io/digistring/).
 
 ## Controls
 

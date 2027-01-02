@@ -74,8 +74,8 @@ struct ks_voice {
 
 void digistring_voice_init(struct ks_voice *voice);
 void digistring_voice_stop(struct ks_voice *voice);
-void digistring_voice_gate(struct ks_voice *voice, int32_t amp_level,
-                   int32_t amp_phase);
+void digistring_voice_gate(struct ks_voice *voice, int32_t gate,
+                   int32_t amp_phase, int32_t amp_level);
 void digistring_voice_render(struct ks_voice *voice, const struct ks_params *params,
                      int trigger, int32_t *output, uint32_t size);
 
