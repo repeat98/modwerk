@@ -58,24 +58,51 @@ def put(frame, x0, y0, x1, y1, on=1):
             frame[at] = frame[at] | mask if on else frame[at] & ~mask & 0xff
 
 
-def update_page(step):
-    """status.c update_screen: the inverted title band, then the steps' rule (row 43) or the verdict's (row 39)."""
-    f = bytearray(FRAME)
-    put(f, 0, 0, 127, 8)
-    put(f, 44, 2, 84, 6, 0)  # the title's letters, somewhere in the middle
-    put(f, 20, 13, 100, 17)
-    put(f, 0, 43, 127, 43) if step else put(f, 10, 39, 117, 39)
-    return bytes(f)
+# The base's own drawing of its two messages: status.c, compiled with the stubs of the base's host test. Text comes from
+# stock on the unit, so the host gets a block for each letter, which the title band inverts as it does stock's letters.
+BASE = HERE.parents[3] / 'sdk/machines/octatrack/elekloader'
+FRAMES_C = r'''
+#define main base_status_test_main
+#include "test_status.c"
+#undef main
+static const int screens[] = {T_WAIT, T_RECEIVE, T_SAVE, T_RESTART, T_SAVED, T_FAILED, T_SYNC, T_SYNC_START};
+const char *base_frame(unsigned screen, unsigned permille, unsigned char *frame)
+{
+    if (screen >= sizeof screens / sizeof *screens) return 0;
+    transfer = screens[screen], transfer_permille = permille;
+    said[0] = 0, drawn_count = 0, memset(drawn, 0, sizeof drawn);
+    modwerk_status_draw(frame);
+    for (unsigned i = 0; i < drawn_count; ++i)
+        for (unsigned x = 0; x < 5u * strlen(drawn[i].text); ++x)
+            for (unsigned y = 0; x % 5u < 4u && y < 5u; ++y) {
+                unsigned at = (unsigned)drawn[i].x + x, bit = 63u - ((unsigned)drawn[i].top + y);
+                if (at < 128u && bit < 64u) frame[at * 8u + (bit >> 3)] ^= (unsigned char)(0x80u >> (bit & 7u));
+            }
+    return said;
+}
+'''
+UPDATE, SYNC = ('waiting', 'receiving', 'saving', 'restarting', 'saved', 'not saved'), ('receiving', 'starting')
 
 
-def sync_box(under):
-    """status.c sync_box over a page."""
-    f = bytearray(under)
-    put(f, 14, 12, 113, 51, 0)
-    for edge in ((14, 12, 113, 12), (14, 51, 113, 51), (14, 12, 14, 51), (113, 12, 113, 51), (14, 22, 113, 22)):
-        put(f, *edge)
-    put(f, 40, 15, 87, 19), put(f, 30, 27, 97, 31), put(f, 20, 36, 85, 44)
-    return bytes(f)
+def base_library(tmp, env):
+    """Fails here, or at the titles below, when the base's screens or their fixture change shape."""
+    source, out = pathlib.Path(tmp) / 'base_frames.c', pathlib.Path(tmp) / 'base_frames.dll'
+    source.write_text(FRAMES_C)
+    repo = HERE.parents[3]
+    subprocess.run([compiler(), '-O1', '-shared', '-fPIC', '-w', '-DMODWERK_HOST', '-DMODWERK_DSP_ALLOWANCE0=3120',
+                    '-DMODWERK_DSP_ALLOWANCE1=3565', '-DMODWERK_DSP_RESERVE=342', '-I', str(BASE),
+                    '-I', str(repo / 'sdk/octabam/platform/dsp-dynload-transport'), '-I', str(repo / 'sdk/runtime/upload'),
+                    '-I', str(repo / 'sdk/runtime/loader'), '-o', str(out), str(source)], check=True, env=env)
+    lib = ctypes.CDLL(str(out))
+    lib.base_frame.argtypes, lib.base_frame.restype = [ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p], ctypes.c_char_p
+    return lib
+
+
+def base_frame(lib, screen, permille, under):
+    """What the base puts on the screen over the page `under`, and the words it draws."""
+    frame = (ctypes.c_ubyte * FRAME)(*under)
+    words = lib.base_frame(screen, permille, frame)
+    return bytes(frame), (words or b'').decode()
 
 
 class Unit:
@@ -306,39 +333,38 @@ with tempfile.TemporaryDirectory() as tmp:
         check('removed between the base\'s press and its release%s: the whole page, without a key' % (', a page later' if drawn else ''),
               u.shown() == page(6) == u.usb() and u.word('so_saver_state').value == 0 and u.level == 255)
 
-    # BASE UPDATE
-    u = Unit(lib)
-    u.tick(3), u.chord(), u.tick(3)
-    for step, what in ((1, 'a step'), (0, 'the verdict')):
-        u.show(update_page(step))
-        check('BASE UPDATE lights the panel while black: ' + what, u.shown() == update_page(step) == u.usb())
-    u.show(7)
-    u.tick(2)
-    check('and it is black again after it', u.shown() == BLACK and u.usb() == page(7))
-    near = bytearray(update_page(1))
-    put(near, 0, 43, 3, 43, 0)
-    u.show(bytes(near))
-    check('a page that only resembles it stays dark', u.shown() == BLACK)
+    # BASE UPDATE and MODWERK SYNC, as the base's status.c draws them
+    base = base_library(tmp, env)
+    lit = bytearray([255] * FRAME)
+    put(lit, 0, 0, 0, 0, 0)  # a page whose whole top row is lit would be taken for BASE UPDATE's band: stock has none
+    for first, titles, name in ((0, UPDATE, 'BASE UPDATE'), (len(UPDATE), SYNC, 'MODWERK SYNC')):
+        for n, what in enumerate(titles):
+            lights = True
+            for permille in (0, 250, 1000):
+                for under in (BLACK, page(3), bytes(lit)):
+                    frame, words = base_frame(base, first + n, permille, under)
+                    u = Unit(lib)
+                    u.tick(3), u.chord(), u.tick(3), u.show(frame)
+                    lights &= words.startswith(name + '|') and u.shown() == frame == u.usb()
+            check('%s lights the panel while black: %s' % (name, what), lights)
+        u.show(7), u.tick(2)
+        check('and it is black again after it', u.shown() == BLACK and u.usb() == page(7))
+    update, sync = base_frame(base, 1, 250, page(3))[0], base_frame(base, len(UPDATE), 250, page(3))[0]
+    for frame, x0, y, x1, on, what in ((update, 0, 43, 3, 0, 'BASE UPDATE'), (sync, 60, 13, 60, 1, 'MODWERK SYNC')):
+        near = bytearray(frame)
+        put(near, x0, y, x1, y, on)
+        u = Unit(lib)
+        u.tick(3), u.chord(), u.tick(3), u.show(bytes(near))
+        check('a page that only resembles %s stays dark' % what, bytes(near) != frame and u.shown() == BLACK)
 
-    # MODWERK SYNC, and a removal under it, with a playing pattern's event before the saver's next tick
+    # A removal under the sync box, with a playing pattern's event before the saver's next tick
     u = Unit(lib)
-    u.tick(3), u.chord(), u.tick(3)
-    u.show(sync_box(page(3)))
-    check('MODWERK SYNC lights the panel while black', u.shown() == sync_box(page(3)) == u.usb())
-    u.show(3)
-    u.tick(2)
-    check('and it is black again after it', u.shown() == BLACK and u.usb() == page(3))
-    u.show(sync_box(page(3)))
+    u.tick(3), u.chord(), u.tick(3), u.show(sync)
     u.installed = False
     u.word('so_saver_count').value = 0
     u.show(3)
     u.tick(5)
     check('removed under the box: the whole page, without a key', u.shown() == page(3) and u.word('so_saver_state').value == 0)
-    near = bytearray(sync_box(page(3)))
-    put(near, 60, 13, 60, 13)
-    u = Unit(lib)
-    u.tick(3), u.chord(), u.tick(3), u.show(bytes(near))
-    check('a box that only resembles it stays dark', u.shown() == BLACK)
 
     # MKI
     u = Unit(lib, mkii=0)
@@ -356,7 +382,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     if sys.platform == 'win32':
         import _ctypes
-        _ctypes.FreeLibrary(lib._handle)
+        _ctypes.FreeLibrary(lib._handle), _ctypes.FreeLibrary(base._handle)
 
 print('%d passed, %d failed' % (len(passed), len(failed)))
 sys.exit(1 if failed else 0)
