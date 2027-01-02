@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_draw", "fn": "mc_draw"},
+    {"event": "module_key", "fn": "mc_key"},
+    {"event": "module_enc", "fn": "mc_enc"},
+    {"event": "module_tick", "fn": "mc_tick"}
+  ]
+}

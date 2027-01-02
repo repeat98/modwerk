@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 2,
+  "id": "macros",
+  "key": "MACROS",
+  "name": "Macros",
+  "version": "0.1.0-experimental",
+  "category": "scenes",
+  "author": {
+    "github": "aleksanderfourfloor",
+    "name": "Aleksander (Vibseek)",
+    "credits": [
+      "Developed by Aleksander (github.com/aleksanderfourfloor), Vibseek: idea, design and code."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "MACROS",
+    "family": "Macros",
+    "summary": "Turn one parameter on several tracks at once, twelve of them on two pages.",
+    "overview": "Macros adds a page on which knobs A-F each control a parameter you choose, on the audio tracks you choose. One knob can move the filter of T1-T4 while the next moves the volume of T5, without changing track or page. Tracks keep their differences: each moves by the same amount from where it is.",
+    "highlights": [
+      "Twelve macros on two pages (LEFT, RIGHT): any SRC, LFO, AMP, FX1 or FX2 parameter",
+      "Each macro moves any of the eight audio tracks",
+      "The assignments are remembered through a power cycle"
+    ],
+    "usage": [
+      "On a parameter page, click LEVEL to open the page. NO or another click closes it.",
+      "Click a knob to select it, turn it to choose its parameter and press T1-T8 to add, invert or remove tracks. Click it again when done.",
+      "Let go and turn the knob: the parameter moves on every chosen track."
+    ]
+  },
+  "controls": [
+    {
+      "name": "A-F",
+      "default": 0,
+      "count": 128,
+      "doc": "On the Macros page: turn to change the parameter on every chosen track. Click to select the knob, then turn to choose the parameter and press T1-T8 to choose tracks; click again when done.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:LEVEL@TRACK PARAMETERS",
+      "key:A@MACROS",
+      "key:B@MACROS",
+      "key:C@MACROS",
+      "key:D@MACROS",
+      "key:E@MACROS",
+      "key:F@MACROS",
+      "key:PUSHA@MACROS",
+      "key:PUSHB@MACROS",
+      "key:PUSHC@MACROS",
+      "key:PUSHD@MACROS",
+      "key:PUSHE@MACROS",
+      "key:PUSHF@MACROS",
+      "key:LEFT@MACROS",
+      "key:RIGHT@MACROS",
+      "key:YES@MACROS",
+      "key:NO@MACROS",
+      "screen:MACROS"
+    ],
+    "limitations": [
+      "OS 1.40C, MKII only: the page is opened and set up by pressing knobs, and the MKI has no knob presses.",
+      "Tried on one MKII, alone and beside 16 modules, Track Solo and Butter Fingers among them.",
+      "With Track Solo: when a knob is selected, tap T1-T8 briefly. Holding one for half a second may start a solo as well.",
+      "Audio tracks only. SETUP page parameters are not included.",
+      "The assignments are shared by every project and Part. The values they change belong to the Part, as with stock knobs.",
+      "A macro names a knob position: on tracks with different machines or effects the same position can be a different parameter.",
+      "A track that reaches the end of its range stops there, so its distance to the others changes.",
+      "The page makes no parameter or scene locks: with a scene key held, or a trig held in TRACKS mode, a turn does nothing. In live recording, macro turns are not recorded."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "The release package is not built yet, so its size is not recorded.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "The longest single event is not measured yet. The CPU price is resources.cpuPrice, with the page closed. TESTING.md has the readings with the page open and a macro turning.",
+      "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "One copy with its page open, turning a macro on all eight audio tracks. Measured in one run each on an MKII; see TESTING.md.",
+      "cpu": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "Runs in the panel's own task, on keys, turns, screen draws and a light tick, never in the audio frame interrupt. One turn writes at most eight values and redraws once. On an MKII the frame interrupt's share rose by about 2 points while a macro was turned without a pause.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code, tables, buffers or effect slots.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "About 8 KB of ColdFire memory for code and data, and 50 bytes of battery RAM for the assignments. No sample memory or card file.",
+        "source": "TESTING.md"
+      }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-22",
+      "conditions": "A05: 4 trigs on each of T1-T6, no other module, Macros page closed; base development twin 429af519 of a private base 0.8.703, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 44.4 % before, 44.3 % installed and used nowhere; CPU meter 63.8 % before, 63.6 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host test passes. Timed tests on one MKII on development bases, alone and beside 16 other modules; the assignments survived a power cycle. See TESTING.md for the builds and what is not tested.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "7429868d31f1bdac0d4046b00bb551e1ac8e1909",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original source by Aleksander (@aleksanderfourfloor), Vibseek. Stock code is referenced by address only. No firmware, extracted routine or table is included."
+  },
+  "media": [],
+  "access": {
+    "location": "Any SRC, LFO, AMP, FX1 or FX2 page of an audio track",
+    "steps": [
+      "Click LEVEL: the Macros page opens.",
+      "Click a knob, press T1-T8 to choose its tracks and turn it to choose its parameter; click it again.",
+      "Turn the knob. NO or another click of LEVEL closes the page."
+    ],
+    "screenshots": []
+  }
+}
