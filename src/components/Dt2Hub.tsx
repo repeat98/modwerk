@@ -27,7 +27,7 @@ import { OctatrackSidebarStatus } from './OctatrackStatus'
 import { LoadChart, Meter } from './OctatrackLoad'
 import { DT2_DSP_BLOCK_CYCLES, type McLoad } from '../engine/elektron/mc-link'
 import { LoadWidget } from './LoadWidget'
-import { hasBetaAccess } from '../community/beta-access'
+import { hasBetaUi } from '../community/beta-access'
 import { useCommunity } from '../community/context'
 import { DT2_SYNC, dt2AdditionTrialTarget } from './sync-machine'
 import './octatrack-load.css'
@@ -168,7 +168,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
     : cycles == null ? 'Waiting for the sound chip.' : kilocycles(cycles) + ' of ' + kilocycles(DT2_DSP_BLOCK_CYCLES) + ' cycles ' + what
   const offCell = <p className="hub-empty">{status === 'stock' ? 'It runs Elektron’s OS. Install the base to sync modules.' : 'Connect your Digitakt II to read it.'}</p>
   const review = canSync && inventory && selected ? DT2_SYNC.review(selected, inventory, identity) : undefined
-  const trialTarget = hasBetaAccess(useCommunity().session) && selected && kept && review?.problem && !needsBase && !unconfirmed && !unsaved
+  const trialTarget = hasBetaUi(useCommunity().session) && selected && kept && review?.problem && !needsBase && !unconfirmed && !unsaved
     ? dt2AdditionTrialTarget(selected, kept, identity) : undefined
 
   return <HubShell device={DEVICES_BY_ID['digitakt-ii']} model="Digitakt II" header={header} led={led} line={line} hint={hint} action={action}
@@ -272,9 +272,9 @@ export function Dt2Sync({ link, set, trialOnly = false, onClose, onEdit, onInsta
   const { identity } = useOctatrackLink(link)
   const kept = link.kept(), inventory = kept && dt2Inventory(kept, identity?.dt2Build)
   const target = set ? { name: set.name, moduleIds: set.moduleIds } : dt2InstalledTarget(inventory ?? dt2Inventory([]))
-  const betaAccess = hasBetaAccess(useCommunity().session)
-  const trialTarget = betaAccess && trialOnly && kept && dt2AdditionTrialTarget(target, kept, identity)
-  return <LoadDialog link={link} machine={DT2_SYNC} trialLink={link} prepareTrial={betaAccess && (!trialOnly || trialTarget) ? prepareDt2Trial : undefined}
+  const trialAvailable = hasBetaUi(useCommunity().session)
+  const trialTarget = trialAvailable && trialOnly && kept && dt2AdditionTrialTarget(target, kept, identity)
+  return <LoadDialog link={link} machine={DT2_SYNC} trialLink={link} prepareTrial={trialAvailable && (!trialOnly || trialTarget) ? prepareDt2Trial : undefined}
     set={trialTarget || target} trialOnly={trialOnly} installedOnly={!set} inventory={inventory}
     prepareUpdate={trialOnly ? undefined : (target, signal) => prepareDt2Set(target, inventory ?? dt2Inventory([]), undefined, signal)}
     onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />

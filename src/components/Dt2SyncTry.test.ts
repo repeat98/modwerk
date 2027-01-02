@@ -10,6 +10,11 @@ import { dt2TrialTester, simulatedDt2Trial, trialIds, trialPackage } from '../en
 import { DT2_SYNC } from './sync-machine'
 import { LoadDialog } from './LoadDialog'
 
+const betaUi = vi.hoisted(() => ({ dev: false }))
+vi.mock('../community/beta-access', async importOriginal => {
+  const original = await importOriginal<typeof import('../community/beta-access')>()
+  return { ...original, hasBetaUi: (session: Parameters<typeof original.hasBetaUi>[0]) => original.hasBetaUi(session, betaUi.dev) }
+})
 
 function asMember(child: ReactNode, session = dt2TrialTester) {
   return h(CommunityContext.Provider, { value: {
@@ -18,6 +23,7 @@ function asMember(child: ReactNode, session = dt2TrialTester) {
 }
 
 beforeEach(() => {
+  betaUi.dev = false
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close ??= function () { this.removeAttribute('open') }
@@ -245,6 +251,23 @@ it('gates starting a trial by the verified beta session while leaving ordinary S
     await act(async () => ui.button('Sync to Digitakt II')!.click())
     expect(ui.uploads.filter(command => command === UploadCommand.accept)).toHaveLength(2)
     expect(ui.link.kept()?.map(dt2ModuleId)).toEqual(trialIds)
+  } finally { await ui.close() }
+})
+
+it('runs Try and Undo for a signed-out developer without saving the trial', async () => {
+  betaUi.dev = true
+  const ui = trialDialog()
+  try {
+    await ui.link.connect()
+    await ui.render(emptySession)
+    expect(ui.button('Try Chord Arp')).toBeDefined()
+    await act(async () => ui.button('Try Chord Arp')!.click())
+    expect(ui.container.textContent).toContain('On trial')
+    expect(ui.button('Keep')).toBeUndefined()
+    await act(async () => ui.button('Undo')!.click())
+    expect(ui.container.textContent).toContain('Previous set restored.')
+    expect(ui.uploads).not.toContain(UploadCommand.accept)
+    expect(ui.saved.size).toBe(0)
   } finally { await ui.close() }
 })
 

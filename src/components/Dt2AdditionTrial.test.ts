@@ -12,6 +12,12 @@ import { dt2TrialTester, simulatedDt2Trial } from '../engine/test-fixtures/dt2-m
 import { Dt2Hub, Dt2Sync } from './Dt2Hub'
 import { dt2AdditionTrialTarget } from './sync-machine'
 
+const betaUi = vi.hoisted(() => ({ dev: false }))
+vi.mock('../community/beta-access', async importOriginal => {
+  const original = await importOriginal<typeof import('../community/beta-access')>()
+  return { ...original, hasBetaUi: (session: Parameters<typeof original.hasBetaUi>[0]) => original.hasBetaUi(session, betaUi.dev) }
+})
+
 const local = '0123abcd', sha = 'bd'.repeat(32)
 const track = DT2_PACKAGES.find(row => row.id === 'track-names')!
 const set = () => newConfiguration('My set', ['track-names', 'mute-latch'], true, undefined, 'digitakt-ii')
@@ -29,13 +35,15 @@ function asMember(child: ReactNode, session = dt2TrialTester) {
 }
 
 beforeEach(() => {
+  betaUi.dev = false
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close ??= function () { this.removeAttribute('open') }
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-it('offers a separate trial on the set page while keeping ordinary Sync blocked', async () => {
+it.each(['production', 'development'] as const)('offers a separate trial on the set page in %s while keeping ordinary Sync blocked', async mode => {
+  betaUi.dev = mode === 'development'
   const { link, uploads } = fixture()
   await link.connect()
   vi.spyOn(link, 'start').mockReturnValue(() => {})
@@ -48,8 +56,10 @@ it('offers a separate trial on the set page while keeping ordinary Sync blocked'
       onSelect() {}, onInstall() {}, onNew() {}, onSetAction() {},
     })
     await act(async () => root.render(asMember(hub, emptySession)))
-    expect(container.textContent).not.toContain('Try a module')
-    await act(async () => root.render(asMember(hub)))
+    if (mode === 'production') {
+      expect(container.textContent).not.toContain('Try a module')
+      await act(async () => root.render(asMember(hub)))
+    }
     const buttons = Array.from(container.querySelectorAll('button'))
     expect(buttons.find(button => button.textContent?.trim() === 'Sync to Digitakt II')?.disabled).toBe(true)
     buttons.find(button => button.textContent?.trim() === 'Try a module')!.click()
@@ -81,6 +91,7 @@ it('only preserves confirmed, switched-off computer-installed packages for one n
 })
 
 it.each(['clean', 'before', 'after', 'changed'] as const)('preserves the off row through Try and Undo (%s rollback reply)', async mode => {
+  betaUi.dev = mode === 'clean'
   vi.useFakeTimers()
   const { link, uploads, saved, attach, expire, seedSaved } = fixture(mode === 'clean' ? undefined : mode === 'changed' ? 'after' : mode)
   await link.connect()
@@ -97,7 +108,7 @@ it.each(['clean', 'before', 'after', 'changed'] as const)('preserves the off row
   try {
     await act(async () => root.render(asMember(h(Dt2Sync, {
       link, set: set(), trialOnly: true, onClose() {}, onEdit() {}, onInstallBase() {},
-    }))))
+    }), mode === 'clean' ? emptySession : dt2TrialTester)))
     expect(button('Sync to Digitakt II')).toBeUndefined()
     await act(async () => button('Try Mute Latch')!.click())
     expect(container.textContent).toContain('On trial')

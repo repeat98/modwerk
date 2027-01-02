@@ -18,7 +18,7 @@ import { SetCpuNotice } from './OctatrackCpu'
 import { isModuleAvailable } from '../catalog/availability'
 import { usbLagNote } from '../catalog/usb-only'
 import { limitedCount, overLimitMessage, SET_MODULE_LIMIT } from '../catalog/set-limit'
-import { hasBetaAccess } from '../community/beta-access'
+import { hasBetaAccess, hasBetaUi } from '../community/beta-access'
 import { useCommunity } from '../community/context'
 import { trackModuleDownloads } from '../community/usage'
 import { noteSupportInstall } from '../community/support-prompt'
@@ -65,8 +65,9 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const list = (ids: string[], type: 'conjunction' | 'disjunction' = 'conjunction', names: Record<string, string> = {}) => new Intl.ListFormat('en', { type }).format(ids.map(id => moduleName(id) ?? names[id] ?? id))
   const { session, preview } = useCommunity()
   const betaAccess = hasBetaAccess(session)
-  const trialAccess = useRef(betaAccess)
-  useLayoutEffect(() => { trialAccess.current = betaAccess }, [betaAccess])
+  const trialAvailable = hasBetaUi(session)
+  const trialAccess = useRef(trialAvailable)
+  useLayoutEffect(() => { trialAccess.current = trialAvailable }, [trialAvailable])
   const state = useOctatrackLink(link), { status, progress = 0 } = state
   // Unplugging after a confirmed save clears the link notice. Keep the advice until the player acknowledges it.
   const [savedStudio, setSavedStudio] = useState<{ ids: string[]; off: string[]; notice: typeof state.notice }>()
@@ -325,7 +326,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
                 {label !== 'Removes' && label !== 'Base' && usbLagNote(id) && <small>{usbLagNote(id)}</small>}
               </span>
               <StateChip state={state}>{label}</StateChip>
-              {betaAccess && trialLink && prepareTrial && (label === 'Adds' || !trialOnly && label === 'Updates') && !blocked &&
+              {trialAvailable && trialLink && prepareTrial && (label === 'Adds' || !trialOnly && label === 'Updates') && !blocked &&
                 <button type="button" className="button button-quiet load-try" aria-label={'Try ' + (module ?? id)} onClick={() => void tryModule(id)}>Try</button>}
             </li>
           }))}</ul>
