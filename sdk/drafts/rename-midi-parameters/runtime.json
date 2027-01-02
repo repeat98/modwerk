@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_key", "fn": "rmp_key"},
+    {"event": "module_enc", "fn": "rmp_enc"},
+    {"event": "module_tick", "fn": "rmp_tick"},
+    {"event": "ev_banks_load", "fn": "rmp_banks_load", "order": 55},
+    {"event": "ev_banks_loaded", "fn": "rmp_banks_loaded", "order": 55},
+    {"event": "ev_bank_load", "fn": "rmp_bank_load", "order": 55},
+    {"event": "ev_project_new", "fn": "rmp_project_new", "order": 55},
+    {"event": "ev_bank_written", "fn": "rmp_bank_written", "order": 55},
+    {"event": "ev_project_stored", "fn": "rmp_project_stored", "order": 55},
+    {"event": "ev_project_reloaded", "fn": "rmp_project_reloaded", "order": 55},
+    {"event": "ev_modules_ready", "fn": "rmp_modules_ready", "order": 55}
+  ]
+}

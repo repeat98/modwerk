@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 2,
+  "id": "rename-midi-parameters",
+  "key": "RENAME MIDI PARAMETERS",
+  "name": "Rename MIDI Parameters",
+  "version": "0.1.0-experimental",
+  "category": "midi-usb",
+  "author": {
+    "github": "GnocchiBalboa",
+    "credits": [
+      "GnocchiBalboa: idea, design and testing",
+      "Jannik Aßfalg: project-file handling adapted from Pattern Mute, MIT"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "MIDI KNOB NAMES",
+    "family": "MIDI track control",
+    "summary": "Give CC1 to CC10 on the MIDI tracks your own names.",
+    "overview": "MIDI CONTROL 1 and 2 label their knobs CC1 to CC10. This module lets you name each of them after what it moves on your synth, such as CUTF or RESO. Every MIDI track has its own ten names, and they hold for the whole project.",
+    "highlights": [
+      "Stock's own name editor, up to four characters.",
+      "Ten names per MIDI track, 80 per project.",
+      "Copying a MIDI track copies its names.",
+      "A name stays with its knob, whatever CC number the knob sends."
+    ],
+    "usage": [
+      "On a MIDI track, press FX1 or FX2 for MIDI CONTROL 1 or 2.",
+      "Hold CUE and click the knob you want to name.",
+      "Enter up to four characters. YES keeps the name, NO cancels. An empty name brings CC1 to CC10 back."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "MIDI tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:CUE+PUSHC@MIDI CONTROL 1",
+      "key:CUE+PUSHD@MIDI CONTROL 1",
+      "key:CUE+PUSHE@MIDI CONTROL 1",
+      "key:CUE+PUSHF@MIDI CONTROL 1",
+      "key:CUE+PUSHA@MIDI CONTROL 2",
+      "key:CUE+PUSHB@MIDI CONTROL 2",
+      "key:CUE+PUSHC@MIDI CONTROL 2",
+      "key:CUE+PUSHD@MIDI CONTROL 2",
+      "key:CUE+PUSHE@MIDI CONTROL 2",
+      "key:CUE+PUSHF@MIDI CONTROL 2"
+    ],
+    "limitations": [
+      "Experimental: tried on one Octatrack MKI so far, not on an MKII.",
+      "Names are saved as soon as they are given; RELOAD PROJECT brings back those of the last SAVE PROJECT.",
+      "PB and AT on MIDI CONTROL 1 cannot be renamed.",
+      "The SETUP pages keep the stock names.",
+      "Cannot run beside the Midi Mode 2 draft, which changes the same labels."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "The host test (verify.py) passes. Tried by its author on one Octatrack MKI beside 25 other modules (TESTING.md); not qualified.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by GnocchiBalboa, with project-file handling adapted from Pattern Mute by Jannik Aßfalg (MIT). No Elektron firmware, code or tables are included."
+  },
+  "media": [],
+  "access": {
+    "location": "MIDI track, MIDI CONTROL 1 or 2, CUE + knob click",
+    "steps": [
+      "Select a MIDI track and press FX1 (MIDI CONTROL 1) or FX2 (MIDI CONTROL 2).",
+      "Hold CUE and click a knob."
+    ],
+    "screenshots": []
+  }
+}
