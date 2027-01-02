@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { installMatches, resetProblem, staleNote } from './lane.mjs'
+import { checkout, installMatches, resetProblem, staleNote } from './lane.mjs'
 
 const lane = fileURLToPath(new URL('./lane.mjs', import.meta.url))
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
@@ -49,6 +49,34 @@ describe('lanes', () => {
     run('prune', '--yes')
     expect(existsSync(at('pushed'))).toBe(false)
     expect(existsSync(at('dirty')) && existsSync(at('local'))).toBe(true)
+    rmSync(top, { recursive: true, force: true })
+  })
+
+  it('reopens a branch this clone already has where it stands, and never moves it', () => {
+    const top = mkdtempSync(join(tmpdir(), 'lanes-')), remote = join(top, 'remote.git'), clone = join(top, 'clone')
+    git(top, 'init', '--quiet', '--bare', '-b', 'main', remote)
+    git(top, 'clone', '--quiet', remote, clone)
+    const commit = (cwd, file) => { writeFileSync(join(cwd, file), file); git(cwd, 'add', file); git(cwd, 'commit', '--quiet', '-m', file) }
+    commit(clone, 'a'); git(clone, 'push', '--quiet', 'origin', 'main')
+    const at = name => join(clone, '.claude', 'worktrees', name), target = 'origin/main', head = (cwd, ref = 'HEAD') => git(cwd, 'rev-parse', ref).trim()
+    expect(checkout(clone, at('one'), { branch: 'work', target })).toBe('is at origin/main on work')
+    commit(at('one'), 'b'); git(at('one'), 'push', '--quiet', 'origin', 'work')
+    const work = head(at('one'))
+    git(clone, 'worktree', 'remove', at('one')) // as tidy does on a low disk
+    commit(clone, 'c'); git(clone, 'push', '--quiet', 'origin', 'main')
+    expect(() => checkout(clone, at('one'), { branch: 'work', base: target, target })).toThrow(/Leave out --base/)
+    expect(existsSync(at('one'))).toBe(false)
+    expect(checkout(clone, at('one'), { branch: 'work', target })).toMatch(/your branch work as you left it/)
+    expect([head(at('one')), head(clone, 'work'), git(at('one'), 'branch', '--show-current').trim()]).toEqual([work, work, 'work'])
+    // A clean lane on something else changes to it; one with uncommitted work is left alone, and so is a branch open elsewhere.
+    expect(checkout(clone, at('two'), { target })).toBe('is at origin/main')
+    expect(() => checkout(clone, at('two'), { branch: 'work', target })).toThrow()
+    git(clone, 'worktree', 'remove', at('one'))
+    writeFileSync(join(at('two'), 'd'), 'uncommitted')
+    expect(() => checkout(clone, at('two'), { branch: 'work', target })).toThrow(/uncommitted/)
+    rmSync(join(at('two'), 'd'))
+    checkout(clone, at('two'), { branch: 'work', target })
+    expect(head(at('two'))).toBe(work)
     rmSync(top, { recursive: true, force: true })
   })
 

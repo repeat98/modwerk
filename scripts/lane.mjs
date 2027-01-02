@@ -1,6 +1,7 @@
 // Lanes: a few worktrees you keep and reuse, instead of a new worktree with its own npm ci for every task.
 //
-//   npm run lane -- <name> [--branch <new-branch>] [--base <ref>]   # make the lane, or reset a clean one to current main
+//   npm run lane -- <name> [--branch <branch>] [--base <ref>]       # make the lane, or reset a clean one to current main
+//                                                                   # --branch of a branch you already have reopens it as it is
 //   npm run lane -- list [--all]                                    # lanes (--all: every worktree of this clone)
 //   npm run lane -- prune [--all] [--yes]                           # remove clean lanes whose work is all pushed
 //   npm run lane -- tidy                                            # when the disk runs low, prune --all --yes the ones idle for a day;
@@ -110,6 +111,22 @@ async function modules(lane, all) {
   return 'npm ci'
 }
 
+/** Check the lane's files out: on a new branch (or detached) at target, or on a branch this clone already has, where it
+ * stands. Returns what it did, for the message. An existing branch is never moved. */
+export function checkout(root, path, { branch, base, target }) {
+  const reopen = Boolean(branch) && git(root, 'for-each-ref', '--format=%(refname)', `refs/heads/${branch}`).split('\n').includes(`refs/heads/${branch}`)
+  if (reopen && base) throw new Error(`Branch ${branch} exists already, and --base would move it. Leave out --base to reopen it as it is, or name a new branch.`)
+  const name = path.split(sep).pop()
+  if (existsSync(path)) {
+    const problem = resetProblem(state(path, target))
+    if (problem) throw new Error(`Lane ${name} was left as it is: ${problem}.`)
+    git(path, 'switch', '--quiet', ...(reopen ? [branch] : [...(branch ? ['-c', branch] : ['--detach']), target]))
+  } else {
+    git(root, 'worktree', 'add', '--quiet', ...(reopen ? [path, branch] : [...(branch ? ['-b', branch] : ['--detach']), path, target]))
+  }
+  return reopen ? `is on your branch ${branch} as you left it, at ${git(path, 'rev-parse', '--short', 'HEAD')}` : `is at ${target}${branch ? ` on ${branch}` : ''}`
+}
+
 async function lane(root, name, { branch, base }) {
   if (!/^[a-z0-9][a-z0-9._-]*$/i.test(name)) throw new Error('Name a lane with letters, digits, dots, dashes or underscores.')
   tidy(root)
@@ -120,16 +137,10 @@ async function lane(root, name, { branch, base }) {
   const target = base ?? ref
   git(root, 'fetch', '--quiet', remote, 'main')
   const path = join(root, '.claude', 'worktrees', name)
-  if (existsSync(path)) {
-    const problem = resetProblem(state(path, target))
-    if (problem) throw new Error(`Lane ${name} was left as it is: ${problem}.`)
-    git(path, 'switch', '--quiet', ...(branch ? ['-c', branch] : ['--detach']), target)
-  } else {
-    git(root, 'worktree', 'add', '--quiet', ...(branch ? ['-b', branch] : ['--detach']), path, target)
-  }
+  const where = checkout(root, path, { branch, base, target })
   const how = await modules(path, worktrees(root))
   npm(path, ['run', 'prepare'])
-  console.log(`Lane ${name} is at ${target}${branch ? ` on ${branch}` : ''}: ${path} (node_modules: ${how}).`)
+  console.log(`Lane ${name} ${where}: ${path} (node_modules: ${how}).`)
 }
 
 const cloneRoot = cwd => dirname(resolve(cwd, git(cwd, 'rev-parse', '--git-common-dir')))
@@ -165,7 +176,7 @@ function prune(root, { all, yes, idle = 0, quiet = false }) {
 export function tidy(root = cloneRoot(process.cwd())) {
   const below = Number(process.env.MODWERK_TIDY_BELOW_GB ?? 30)
   if (freeGb(root) >= below) return
-  console.log(`Only ${freeGb(root).toFixed(1)} GB free: removing the worktrees that are clean, pushed and unused for 24 h.`)
+  console.log(`Only ${freeGb(root).toFixed(1)} GB free: removing the worktrees that are clean, pushed and unused for 24 h. Their branches stay: npm run lane -- <name> --branch <its branch> reopens one.`)
   prune(root, { all: true, yes: true, idle: 24, quiet: true })
   const free = freeGb(root)
   if (free < below) console.log(`Still only ${free.toFixed(1)} GB free. Tell the developer, and show them the worktrees with uncommitted or unpushed work: npm run lane -- list --all`)
