@@ -611,7 +611,7 @@ int main(void)
     accept(3, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574201u);
     accept(4, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u);
     HOLD(PROJ); boot(); modwerk_test_bounds = 0x4d574203u; modwerk_modset_service(); LET_GO(); CHECK(modwerk_test_bounds == 0x4d574203u);
-    modwerk_test_bounds = 0; boot(); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574203u); /* the restore reads the card's */
+    modwerk_test_bounds = 0, modwerk_test_narrowed = 0; boot(); modwerk_modset_service(); CHECK(modwerk_test_narrowed == 1u && modwerk_test_bounds == 0x4d574203u); /* the restore reads the card's */
     /* No file of the card reads: the unit says so, and the word stays, for the next start may read the set again. */
     card_unread[0] = card_unread[1] = 1; boot(); modwerk_test_said = 0;
     for (unsigned i = 0; i < RESTORE_REREADS; ++i) { CHECK(!restored); modwerk_modset_service(); modwerk_test_ticks += RESTORE_RETRY; }
@@ -619,6 +619,11 @@ int main(void)
     CHECK(restored && modwerk_modset_result == DAMAGED && said("MODULES NOT LOADED") && modwerk_test_bounds == 0x4d574203u);
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED);
     make(3, 0x50ec7151u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574202u); /* Trig Mute removed */
+    make(4, 0xd1a58510u, 1); accept(4, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574200u);
+    make(3, 0x2b06a392u, 0); accept(3, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574204u); /* lfo-sidechain */
+    make(3, 0x2b06a392u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574200u);
+    make(3, 0xcd8a0e36u, 0); accept(3, 48); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574208u); /* slow-lfo */
+    make(3, 0xcd8a0e36u, 1); accept(3, 36); modwerk_modset_service(); CHECK(modwerk_test_bounds == 0x4d574200u);
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "
          "a Keep joined only as the trial's identity and reported unsaved until saved, a start that crashed or stopped while restoring guarded, "

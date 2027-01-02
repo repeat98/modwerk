@@ -1,0 +1,1 @@
+With the LFO Sidechain module installed, an LFO set to TR1 to TR8 keeps that setting when the Octatrack is switched off and on, in every bank. Before, the base turned it into SYNC HALF, and a bank with more than 64 of them started empty.

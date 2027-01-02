@@ -58,6 +58,8 @@ const char *modwerk_test_said; /* the last notice */
 int modwerk_test_settling;
 #define SAY(text) (modwerk_test_said = (text))
 #define SETTLING() (modwerk_test_settling)
+unsigned modwerk_test_narrowed;
+#define NARROW() (++modwerk_test_narrowed)
 int modwerk_test_dialog;
 #define DIALOG() (modwerk_test_dialog)
 int modwerk_test_playing, modwerk_test_paused, modwerk_test_host_busy; /* playing 2: a track by itself, the transport at rest */
@@ -85,6 +87,8 @@ extern volatile uint32_t modwerk_runtime_ticks;
 #define SAY(text) ((void (*)(const char *, unsigned))0x4005a2b8u)(text, 0xa0)
 __attribute__((weak)) int modwerk_controller_settling(void) { return 0; } /* controller_board.c, on a resident base */
 #define SETTLING() modwerk_controller_settling()
+void modwerk_boot_narrow(void); /* diag.c: stock's Part check back, which the power-up left widened for the bank files */
+#define NARROW() modwerk_boot_narrow()
 __attribute__((weak)) int modwerk_status_dialog(void) { return 0; } /* status.c: one of its dialogs shows */
 #define DIALOG() modwerk_status_dialog()
 #define STOPPED() modwerk_machine_stopped()
@@ -719,18 +723,19 @@ static void restore_pass(void)
     modwerk_diag_set(); /* diag.c: the set this boot runs, in the unit's log */
 }
 /* Which of stock's checks a module of the card's set widens while installed, under "MWB": 1 Trig Mute (a muted trig's
- * condition, 65-127), 2 RLEN PLEN (RLEN 65). diag.c's power-up restore runs those checks widened the same way, seconds
+ * condition, 65-127), 2 RLEN PLEN (RLEN 65), 4 LFO Sidechain (LFO TRIG 8-15), 8 Slow LFO (LFO MULT 7-9). diag.c's power-up restore runs those checks widened the same way, seconds
  * before the set is back, so its fixes do not undo them; stock's checks run unchanged for everyone else. */
 static void bounds(void)
 {
     uint32_t b = 0x4d574200u;
     for (uint32_t at = HEADER, n = used(); at < n; at += 8u + ((be32(set + at + 4) + 3u) & ~3u))
-        b |= be32(set + at) == 0x50ec7151u ? 1u : be32(set + at) == 0xd1a58510u ? 2u : 0u; /* trig-mute, rlen-plen */
+        b |= be32(set + at) == 0x50ec7151u ? 1u : be32(set + at) == 0xd1a58510u ? 2u : be32(set + at) == 0x2b06a392u ? 4u : be32(set + at) == 0xcd8a0e36u ? 8u : 0u; /* trig-mute, rlen-plen, lfo-sidechain, slow-lfo */
     BOUNDS = b;
 }
 /* After a boot: the newest whole set, each package installed as a USB install would be. */
 static void restore(void)
 {
+    NARROW(); /* the modules' own pokes expect stock's bytes */
     restored = 1, restore_count = 0;
     unsigned held = SKIP_HELD;
     int a = load(0), wa = whole(a);

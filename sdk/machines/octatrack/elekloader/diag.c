@@ -285,17 +285,23 @@ static void add_usb_gone(volatile struct diag_log *l)
 static struct { uint32_t fixes, settings, parts, patterns, first; int32_t result; } restore; /* .bss, cleared at boot */
 static uint32_t fixed(int32_t n) { return n > 0 ? (uint32_t)n : 0; }
 static uint16_t sixteen(uint32_t n) { return (uint16_t)(n < 65535u ? n : 65535u); }
-/* A muted trig's condition 65-127 (Trig Mute) and RLEN 65 (RLEN PLEN) are values stock's checks fix; each module
+/* A muted trig's condition 65-127 (Trig Mute), RLEN 65 (RLEN PLEN), LFO TRIG 8-15 (LFO Sidechain: the count the
+ * Part check reads, 8 to 16) and LFO MULT 7-9 (Slow LFO: the audio and MIDI counts, 7 to 10) are values stock's checks fix; each module
  * widens its check while installed. When the card's set holds one (modset.c's bounds()), the restore runs with that
- * check widened as the module widens it, and a second call puts stock's bytes back: no module is installed yet. */
+ * check widened as the module widens it, and modwerk_boot_narrow() puts stock's bytes back when modset.c's restore() is
+ * about to install the set: no module is installed yet. Until then the checks stay widened, because stock reads the other 15
+ * banks from the card in between, through the same checks, and they lost these values (muted trigs and MULT on an MKII, 1 January 2027). */
 static const struct { uint32_t at; uint8_t flip, bit; } widened[] = {{0x4009a859u, 0x40u ^ 0x7fu, 1u}, {0x40002c73u, 0x40u ^ 0x41u, 2u},
-                                                                   {0x40002c79u, 0x40u ^ 0x41u, 2u}}; /* trig-mute's and rlen-plen's pokes */
+                                                                   {0x40002c79u, 0x40u ^ 0x41u, 2u}, {0x400d38b7u, 8u ^ 16u, 4u},
+                                                                   {0x400d38b3u, 7u ^ 10u, 8u}, {0x400d421fu, 7u ^ 10u, 8u}}; /* trig-mute's, rlen-plen's, lfo-sidechain's and slow-lfo's pokes */
 static void widen(uint32_t b)
 {
-    for (unsigned k = 0; k < 3u; ++k)
+    for (unsigned k = 0; k < sizeof widened / sizeof *widened; ++k)
         if (b & widened[k].bit) FLUSH(widened[k].at), *CODE(widened[k].at) ^= widened[k].flip;
     INVALIDATE();
 }
+static uint32_t kept; /* the bits still widened after the power-up's restore */
+void modwerk_boot_narrow(void) { if (kept) widen(kept), kept = 0; }
 int32_t modwerk_boot_restore(void)
 {
     uint32_t settings = 0, parts = 0, patterns = 0, first = 0, n, b = BOUNDS;
@@ -312,7 +318,7 @@ int32_t modwerk_boot_restore(void)
     if (settings) /* main took the UI state before the checks ran: take it again, fixed, as the restore reads the bank there */
         for (unsigned i = 0; i < 0x16u; ++i) UI_STATE[i] = UI_SAVED[i];
     int32_t result = fixes > RESTORE_TRUSTED ? -1 : STOCK_RESTORE();
-    widen(b);
+    kept = b & 0xffu;
     restore.fixes = fixes, restore.settings = settings, restore.parts = parts, restore.patterns = patterns, restore.first = first;
     restore.result = result;
     return result;
