@@ -21,4 +21,5 @@ void core_project_clear_kitdata(void)
             }
         }
     }
+    core_perform_clear();
 }

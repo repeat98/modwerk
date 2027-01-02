@@ -1,0 +1,1 @@
+Digitakt II — Switching on Perform Kit keeps the module effects on your tracks and sends, with their settings. Changes made while performing are dropped when you switch it off, as stock does with the rest of the kit (#3098).

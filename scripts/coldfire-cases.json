@@ -30,6 +30,7 @@
   "sdk/tests/test_dram_rom_symbols.py::test_dram_rom_symbols.DramRomSymbols.test_without_the_rule_ld_refuses_the_open_reference",
   "sdk/tests/test_dt2_build_package.py::test_dt2_build_package.BuildPackage.test_the_library_s_modules_build",
   "sdk/tests/test_dt2_build_package.py::test_dt2_build_package.BuildPackage.test_the_site_s_packages_are_what_their_sources_build",
+  "sdk/tests/test_dt2_led_frame.py::test_dt2_led_frame.LedFrame.test_usb_subscription",
   "sdk/tests/test_dt2_machine_packages.py::test_dt2_machine_packages.MachinePackages.test_both_slots_with_the_real_loader",
   "sdk/tests/test_dt2_runtime_bindings.py::test_dt2_runtime_bindings.Dt2RuntimeBindingsBuild.test_compiler_targets_the_instruments_cpu",
   "sdk/tests/test_dt2_runtime_bindings.py::test_dt2_runtime_bindings.Dt2RuntimeBindingsBuild.test_they_meet_the_loaders_machine_contract",

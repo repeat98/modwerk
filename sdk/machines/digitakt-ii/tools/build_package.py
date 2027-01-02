@@ -10,7 +10,7 @@ release's (--os, 1.17 by default). The base passes ev_draw (bmp, ctrl), ev_key a
 stock arguments (runtime.c). For ev_tick the loader passes only its API, so the adapter gets the view controller
 from the OS; the private machine preview's dispatcher passes the controller itself. The base's tables
 (sdk/machines/digitakt-ii/events.json) take a module's
-function or record as the flashed build does: ev_settings, ev_seq_note and ev_seq_audio_phrase, and a contribution
+function or record as the flashed build does: ev_settings, ev_seq_note, ev_seq_audio_phrase and ev_led_frame, and a contribution
 to core_project_archive or core_kitdata. What the module reaches in the base comes with the package (SUPPORT): its own
 copy of the project generation, which the base keeps current; core_kit_on; memset; core_additem through the base's
 raised entry; and stock's functions by the base's and its core's bindings (modwerk/fw-bindings.s, core-dt2/fw.s). A module that patches stock sites, claims
@@ -56,7 +56,7 @@ DT2 = ROOT / 'sdk/machines/digitakt-ii'
 _spec = importlib.util.spec_from_file_location('dt2_events', DT2 / 'events.py')
 events = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(events)
-TABLES = ('ev_settings', 'ev_seq_note', 'ev_seq_audio_phrase')  # the base calls these with the linked handlers' arguments
+TABLES = ('ev_settings', 'ev_seq_note', 'ev_seq_audio_phrase', 'ev_led_frame')  # the base calls these with the linked handlers' arguments
 RECORDS = ('core_project_archive', 'core_kitdata')               # a contribution: the record's address
 DEFINE = re.compile(r'-D([A-Za-z_]\w*)(?:=(.*))?$')
 GENERATION = re.compile(r'\bcore_project(?:_kitdata)?_generation\b')

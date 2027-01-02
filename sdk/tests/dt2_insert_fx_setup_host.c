@@ -126,7 +126,13 @@ int fw_textf(void *bmp, const void *font, int x, int y, unsigned int flags, cons
 }
 
 static int kit_on;
+#ifndef DT2_REAL_STORE                                   // dt2_perform_kit_host.c links the core's own store
 int core_kit_on(void) { return kit_on; }
+int core_kit_performing(void) { return 0; }
+volatile uint32_t core_perform_changes;
+int core_perform_load(const core_kitdata_t *data, uint8_t *block) { (void)data; (void)block; return 0; }
+void core_perform_save(const core_kitdata_t *data, const uint8_t *block) { (void)data; (void)block; }
+#endif
 static unsigned int loaded_track = 99, loaded_number = 99;
 void core_fx_load_main(unsigned int track, unsigned int number) { loaded_track = track, loaded_number = number; }
 uint8_t core_fx_insert[16];
@@ -543,10 +549,12 @@ int main(void)
     CHECK(inverted() == 0 && !strcmp(header(), "") && label_count("RATE") == 0);
     CHECK(turn(1, 5) == 0 && core_fx_send_values[0][0] == 0);
 
-    // YES again on Reverb: the list on ALPHA, the knobs its setup values (MODE a choice, one detent a step); NO goes
-    // back without loading anything.
+    // YES again on Reverb: the list on ALPHA, the knobs its setup values (MODE a choice, two detents from the end of its
+    // short list to the next); NO goes back without loading anything.
     send_group_stub.index = 1;
     CHECK(tap(FXK_YES) == 1 && sends && cursor == E_ALPHA);
+    CHECK(turn(2, 1) == 1 && core_fx_send_values[1][6] * 3 / 128 == 0);
+    CHECK(turn(2, 1) == 1 && core_fx_send_values[1][6] * 3 / 128 == 1);
     CHECK(turn(2, 1) == 1 && core_fx_send_values[1][6] == 64);
     CHECK(turn(3, -9) == 1 && core_fx_send_values[1][7] == 90);
     CHECK(tap(FXK_DOWN) == 1 && cursor == E_BETA);
@@ -687,15 +695,15 @@ int main(void)
     }
     save();
     choose(6, E_BETA);
-    CHECK(core_fx_choice[6] == 0 && refusal == 0 && refused_ticks);
+    CHECK(core_fx_choice[6] == 0 && refusal == 7 && refused_ticks);
     open = 1, sends = 0;
     draw();
-    CHECK(!strcmp(header(), "Max 4 FX, 8 slots"));
+    CHECK(!strcmp(header(), "Max 8 FX slots"));   // two effects only: the slots are what ran out
     open = 0, refused_ticks = 0;
     // A send's pick past the room is refused the same way.
     for (int k = 0; k < 1; ++k) {
         refused_ticks = 0;
-        CHECK(!choose_send(0, E_BETA) && core_fx_send[0] == 0 && refusal == 0 && refused_ticks);
+        CHECK(!choose_send(0, E_BETA) && core_fx_send[0] == 0 && refusal == 7 && refused_ticks);
     }
     // Four different effects, no fifth: a kit's tags.
     choose(5, 0);
@@ -706,6 +714,23 @@ int main(void)
     CHECK(core_fx_choice[4] == E_DELTA && core_fx_choice[5] == E_ECHO);
     choose(6, E_BIG);
     CHECK(core_fx_choice[6] == 0 && refusal == 0);
+    open = 1, sends = 0;
+    draw();
+    CHECK(!strcmp(header(), "Max 4 FX, 8 slots"));   // a fifth effect and a ninth slot: both ran out
+    // Two slots free: only the fifth effect is one too many, on a track and on a send.
+    choose(2, 0);
+    choose(3, 0);
+    choose(6, E_BIG);
+    CHECK(core_fx_choice[6] == 0 && refusal == 6);
+    draw();
+    CHECK(!strcmp(header(), "Max 4 FX types"));
+    CHECK(!choose_send(0, E_BIG) && core_fx_send[0] == 0 && refusal == 6);
+    // One slot free: a send needs two, a track still fits.
+    choose(2, E_ALPHA);
+    CHECK(core_fx_choice[2] == E_ALPHA && !choose_send(0, E_BETA) && refusal == 7);
+    choose(3, E_BETA);
+    CHECK(core_fx_choice[3] == E_BETA);
+    open = 0, refused_ticks = 0;
     // Round trip: every value back as it was, through the seven-bit packing.
     uint8_t setup_was[TRACKS][SETUP_VALUES], send_was[SENDS][12], choice_was[TRACKS], send_choice_was[SENDS];
     memcpy(setup_was, core_fx_setup, sizeof setup_was), memcpy(send_was, core_fx_send_values, sizeof send_was);

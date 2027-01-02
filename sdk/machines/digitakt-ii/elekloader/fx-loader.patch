@@ -85,22 +85,6 @@ index 7fcee5ad8..69fd8b43a 100644
  /* The core's hooks, in the UI task, in position order: the first key or encoder hook that returns nonzero takes the
   * event. Reads each position once: memory a hook still runs in is not reclaimed while this task holds an address
   * inside it. */
-diff --git a/modwerk/machine-frame.c b/modwerk/machine-frame.c
-index 38a25dc88..b39d13365 100644
---- a/modwerk/machine-frame.c
-+++ b/modwerk/machine-frame.c
-@@ -63,7 +63,10 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int
- {
-     (void)data;
-     (void)reply;
--    if (data_bytes != 0x802 || frame_bytes != 0xabc || !core_machines[0]) {
-+    extern uint8_t core_fx_insert[16], core_fx_send[3];
-+    int needed = core_machines[0] != 0;
-+    for (unsigned i = 0; !needed && i < 16; ++i) needed = core_fx_insert[i] != 0;
-+    if (data_bytes != 0x802 || frame_bytes != 0xabc || !(needed || core_fx_send[0] || core_fx_send[1] || core_fx_send[2])) {
-         return;
-     }
-     const uintptr_t pattern = STOCK_WORD(CURRENT_PATTERN);
 diff --git a/core-dt2/store.c b/core-dt2/store.c
 --- a/core-dt2/store.c
 +++ b/core-dt2/store.c

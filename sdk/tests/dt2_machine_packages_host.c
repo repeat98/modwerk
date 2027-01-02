@@ -6,10 +6,12 @@
 #define MODWERK_MACHINE_PACKAGES
 #include "../machines/digitakt-ii/elekloader/base/fx-packages.c"
 #include "../machines/digitakt-ii/elekloader/base/machine-packages.c"
+#include "../machines/digitakt-ii/elekloader/modwerk/machine-frame.c"
 const struct dt2_fx *const core_fx[DT2_FX_COUNT] = {0};
 const uint32_t dt2_fx_ids[DT2_FX_SLOTS] = {0};
 const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT] = {0};
-volatile uint32_t core_machine_sample_views;
+uint8_t core_fx_insert[16], core_fx_send[3];
+unsigned int core_voice_lead(unsigned int track) { return track; }
 void core_machine_forget_knobs(uint32_t type) { assert(type == 8 || type == 9); }
 uint32_t modwerk_machine_mask(void) { return 0; }
 void modwerk_machine_unmask(uint32_t s) { (void)s; }
@@ -53,6 +55,18 @@ int main(int argc, char **argv)
     const uint8_t *engine = image + length - n - 24;
     uint16_t h[8] = {0};
     uint32_t p[16], retry[16];
+    /* Release bases have no linked test machine. Only an assigned effect
+     * or a player acknowledged by the sound chip should start the wire. */
+    assert(!machine_wire_needed());
+    dt2_fx_ready = 1u << (DT2_FX_SLOTS - 1);
+    assert(!machine_wire_needed());
+    core_fx_insert[15] = 1;
+    assert(machine_wire_needed());
+    core_fx_insert[15] = 0;
+    core_fx_send[2] = 1;
+    assert(machine_wire_needed());
+    core_fx_send[2] = 0;
+    dt2_fx_ready = 0;
     /* Older loaders check the feature before installing a controller. */
     assert(bytes[76] == 0x40 && !bytes[77]);
     assert(loader->enter(0));
@@ -69,6 +83,7 @@ int main(int argc, char **argv)
     assert(loader->publish(0) == MU_APPLIED && loader->retire(0) && loader->leave(0));
     assert(modwerk_runtime_active() == 1 && images[index] && images[index] != engine);
     assert(!dt2_player_enabled(word(bytes + 28)));
+    assert(!machine_wire_needed());
     assert(dt2_player_wire_type(type) == 0 && dt2_player_wire_type(7) == 7);
     assert(dt2_fx_packet(h, p) && !p[3] && p[2] == start);
     ack(h, p);
@@ -84,6 +99,7 @@ int main(int argc, char **argv)
         ack(h, p);
     }
     assert(!dt2_fx_packet(h, p) && dt2_player_enabled(word(bytes + 28)));
+    assert(machine_wire_needed());
     assert(dt2_player_wire_type(type) == type);
     assert(dt2_player_wire_type(type == 8 ? 9 : 8) == 0);
     const struct dt2_machine *record = dt2_player_record(type);
@@ -93,12 +109,14 @@ int main(int argc, char **argv)
     /* Undo during transfer invalidates the token, player and engine pointer. */
     assert(loader->enter(0) && loader->prepare(0, bytes, size));
     assert(loader->publish(0) == MU_APPLIED && dt2_fx_packet(h, p));
+    assert(!machine_wire_needed());
     ack(h, p);
     uint32_t old = p[1];
     assert(loader->restore(0) && loader->discard(0) && loader->leave(0));
     assert(dt2_fx_packet(h, p) && p[1] != old && !p[3]);
     for (unsigned i = 1; i < RETRIES; ++i) assert(dt2_fx_packet(h, p));
     assert(!dt2_fx_packet(h, p) && failed && !images[index] && !dt2_fx_ready);
+    assert(!machine_wire_needed());
     assert(dt2_fx_status() & 0x0fffffffu);
     struct runtime_dsp none = {0};
     const struct runtime_module *m = modwerk_runtime_module(0);
@@ -110,5 +128,6 @@ int main(int argc, char **argv)
     assert(!strcmp(name, (const char *)engine - sizeof(struct labels)));
     assert(!resident[slot].frame && !resident[slot].views);
     assert(dt2_player_wire_type(type) == 0 && dt2_player_record(type) != record);
+    assert(!machine_wire_needed());
     puts("ok");
 }

@@ -12,6 +12,7 @@ enum {
     MW_ROW_PROJECT_ARCHIVE = 7,
     MW_ROW_KITDATA = 8,
     MW_ROW_GENERATION_MIRROR = 10,
+    MW_ROW_LED_FRAME = 11,
 };
 const uintptr_t volatile *mw_runtime_row(unsigned index);
 #endif
