@@ -2,7 +2,7 @@
 
 Another track's trigs start an LFO. Put a kick on track 1, set an LFO on a track 2 bass to TR1, and every kick moves the bass's filter, volume or any other LFO destination for one cycle.
 
-**Experimental draft, tested in the emulator.** Another developer installed it on an MKII and its settings survived a restart ([#3319](https://github.com/repeat98/modwerk/pull/3319#issuecomment-8290674995)), but it has not been played on a unit. On today's Modwerk base the new values do not survive a power cycle (see Limits).
+**Experimental draft.** Tested in the emulator. Another developer also played it on an MKII: TR1 moved another track's volume on every kick, also with the kick muted ([#3319](https://github.com/repeat98/modwerk/pull/3319#issuecomment-8294396565)). TR2 to TR8 have not been played on a unit. On today's Modwerk base the new values do not survive a power cycle (see Limits).
 
 ## Tutorial
 
@@ -43,4 +43,4 @@ TRIG is stored where stock stores it, in the Part: 0 to 7 are stock's modes, 8 t
 
 ## Cost
 
-While no audio LFO in the project uses TR1 to TR8, the LFO code is stock's own. Not yet measured on a unit.
+While no audio LFO in the project uses TR1 to TR8, the LFO code is stock's own. On another developer's MKII it added nothing measurable then, and about 0.4 points of the frame interrupt with one LFO on TR1. More LFOs on TR have not been measured.

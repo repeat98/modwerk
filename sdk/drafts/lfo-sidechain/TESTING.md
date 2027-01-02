@@ -1,6 +1,6 @@
 # LFO Sidechain testing
 
-Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) from 30 December 2026, except one run on an Octatrack reported by another developer (next section). **The author has not run it on a unit, and it has not been played on one.** Version 0.1.0-experimental, package 264 bytes of code and data, module `2b06a392`.
+Everything here ran in the emulator (`ot_emu`, MKII, OS 1.40C) from 30 December 2026, except two runs on an Octatrack reported by another developer (next section). **The author has not run it on a unit.** Version 0.1.0-experimental, package 264 bytes of code and data, module `2b06a392`.
 
 ## On an Octatrack, reported by @jonathanwardle1992-beep
 
@@ -11,7 +11,25 @@ Their MKII, OS 1.40C, 1 January 2027, this module at `b418e330c` with Trig Mute,
 | Install | installed; TR1 to TR8 show on LFO SETUP |
 | TR1 to TR8 saved on T1, spread over A01, B01 and P01, then one restart by RAM boot with A01 open | all kept, read from memory; the base put the module back by itself |
 
-It was not a power cycle, which returns to the flashed base. Nothing was played.
+It was not a power cycle, which returns to the flashed base.
+
+**Played on 2 January 2027,** reported in [#3319](https://github.com/repeat98/modwerk/pull/3319#issuecomment-8294396565): this module at `89a5065e7`, loaded as a test on the same base by RAM boot, 124 BPM. Kick on T1 at steps 1, 5, 9 and 13, a steady tone on T4, T4's LFO 1 on AMP VOL, MULT 16X, SPD 64, DEP 100. T1's AMP VOL was at its lowest.
+
+| T4 LFO 1 TRIG | T1 | LFO starts at steps, two bars each |
+|---|---|---|
+| ONE, for comparison | on | 1 |
+| TR1 | on | 1, 5, 9, 13 |
+| TR1 | muted | 1, 5, 9, 13 |
+
+They heard the tone's volume move once on every kick, and a recording of T4 showed one swell a bar with ONE and four with TR1, muted or not.
+
+| Processor cost, playing | Frame interrupt |
+|---|---|
+| `device:price`, three 8-second readings, LFO on ONE | +0 points; CPU -0.1 |
+| Module loaded, LFO on ONE | 28.0 % |
+| Module loaded, one LFO on TR1, read separately in the same way | 28.4 % |
+
+No frames were skipped.
 
 ## The LFO, on the stock OS with this module's code in place (no DSP cores)
 
@@ -112,4 +130,13 @@ One second of PLAY with eight neighbouring values on the eight tracks' LFO 3, co
 
 ## Not tested
 
-On an Octatrack: a trig starting an LFO, a power cycle, CPU cost and an MKI. Anywhere: anything judged by ear, a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, and long use.
+On an Octatrack:
+
+- TR2 to TR8 as the source, and LFO 2 and 3.
+- Cost with many LFOs on TR at once, up to 24.
+- Trig conditions, micro timing, trig counts and trigs played by hand on the source.
+- Pattern, Part and bank changes while playing.
+- A real power cycle, which needs a flashed base with #3309 or #3319. Only a RAM-boot restart has been done.
+- An MKI.
+
+Anywhere: a STATIC sample's sound, a pattern or bank change on the base itself, LFO View's display in use, Deja Vu and other modules beside it, and long use.
