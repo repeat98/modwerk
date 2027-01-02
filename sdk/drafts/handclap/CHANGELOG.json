@@ -1,0 +1,19 @@
+[
+  {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-28",
+    "changes": [
+      "Simplify playback and clear silent frames in groups while preserving the sound of saved patches.",
+      "Reserve 6% of a frame per track so more claps can fit in a busy Part."
+    ]
+  },
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-28",
+    "changes": [
+      "Build a handclap from one to four strikes and shape its tone, spacing and tail.",
+      "Save all six SRC SETUP settings separately for each track in a Part.",
+      "The player skips unused controls between strikes and while silent."
+    ]
+  }
+]

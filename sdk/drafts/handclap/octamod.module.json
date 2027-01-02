@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 2,
+  "id": "handclap",
+  "key": "HANDCLAP",
+  "name": "Handclap",
+  "version": "0.1.2-experimental",
+  "category": "machines",
+  "author": {
+    "github": "jason-timm",
+    "credits": [
+      "jason-timm"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "HANDCLAP",
+    "family": "Percussion",
+    "summary": "A cluster of hand strikes with a tunable noisy tail.",
+    "overview": "Spread the strikes for a crowd or tighten them into a single crack. Shape the resonant body and the air above it separately.",
+    "highlights": [
+      "One to four strikes per trig",
+      "Repeatable or varied hits"
+    ],
+    "usage": [
+      "Double-tap the audio track key, scroll to HANDCLAP and press YES.",
+      "Press SRC for the six performance controls. Press FUNC + SRC for SRC SETUP."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TONE",
+      "default": 74,
+      "count": 121,
+      "doc": "SRC A. Brightness, stored from 4 to 124 in the FLEX pitch slot. All four textures are available.",
+      "labels": null
+    },
+    {
+      "name": "CLPS",
+      "default": 2,
+      "count": 4,
+      "doc": "SRC B. Number of strikes per trig.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "name": "SPRD",
+      "default": 46,
+      "count": 128,
+      "doc": "SRC C. Spacing between strikes.",
+      "labels": null
+    },
+    {
+      "name": "SNAP",
+      "default": 92,
+      "count": 128,
+      "doc": "SRC D. Initial attack strength.",
+      "labels": null
+    },
+    {
+      "name": "BODY",
+      "default": 76,
+      "count": 128,
+      "doc": "SRC E. Amount of resonant body.",
+      "labels": null
+    },
+    {
+      "name": "DEC",
+      "default": 55,
+      "count": 128,
+      "doc": "SRC F. Length of the noise decay.",
+      "labels": null
+    },
+    {
+      "name": "PITC",
+      "default": 56,
+      "count": 128,
+      "doc": "SRC SETUP A. Centre frequency of the body.",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 69,
+      "count": 128,
+      "doc": "SRC SETUP B. Narrowness of the resonance.",
+      "labels": null
+    },
+    {
+      "name": "RAND",
+      "default": 32,
+      "count": 128,
+      "doc": "SRC SETUP C. Variation in strike spacing.",
+      "labels": null
+    },
+    {
+      "name": "AIR",
+      "default": 53,
+      "count": 128,
+      "doc": "SRC SETUP D. High frequency noise.",
+      "labels": null
+    },
+    {
+      "name": "TAIL",
+      "default": 72,
+      "count": 128,
+      "doc": "SRC SETUP E. Noise level after the cluster.",
+      "labels": null
+    },
+    {
+      "name": "FIXD",
+      "default": 0,
+      "count": 2,
+      "doc": "SRC SETUP F. Repeat the same timing and noise on every trig.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Needs a base with ot_machine_starts. This draft has no measured CPU price.",
+      "SRC SETUP follows the Part. Older drafts did not save these six controls and open at defaults.",
+      "TONE selects four textures. BODY, RES and AIR each select two levels."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-29",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "36700 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "USB package 499ddcac contains 36216 bytes of ColdFire code and data plus 484 bytes of BSS.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 6,
+      "unit": "percent-of-frame",
+      "measure": "machine-render",
+      "tool": "npm run device -- do (guard)",
+      "date": "2026-12-29",
+      "conditions": "Octatrack MKII OS 1.40C, RAM base 9033676518a812d9, MODTEST A01 at 120 BPM. T1 four strikes at maximum decay against STATIC on identical trigs, three 6 s windows each after 2.5 s warm-up.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Octatrack MKII OS 1.40C, RAM base 9033676518a812d9, package 499ddcac. All five automated unit steps passed. Five tracks admitted on MODTEST A01. See TESTING.md for limits.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "c1ffcd230b8ebd1da5f364a36481f1067f726c32",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original synthesis and controls by jason-timm. No third-party recordings or firmware."
+  },
+  "media": [],
+  "access": {
+    "location": "Track machine chooser and SRC SETUP",
+    "steps": [
+      "Double-tap the audio track key, scroll to HANDCLAP and press YES.",
+      "Press SRC for the six performance controls. Press FUNC + SRC for SRC SETUP."
+    ],
+    "screenshots": []
+  }
+}

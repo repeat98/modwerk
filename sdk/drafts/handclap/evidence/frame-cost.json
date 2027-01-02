@@ -1,0 +1,57 @@
+{
+  "module": "handclap",
+  "version": "0.1.2-experimental",
+  "base": "Development base 9033676518a812d9, 7f99423d821d, MKII OS 1.40C",
+  "scene": "MODTEST A01 Part 1",
+  "seconds": 8,
+  "measuredAt": "2026-12-29T14:13:11.157Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 5.6,
+  "each": 3.7,
+  "points": [
+    70.1,
+    75.3,
+    79.4,
+    83.1,
+    83.5
+  ],
+  "adds": [
+    5.2,
+    9.3,
+    13,
+    13.4
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 38.8,
+      "frame": 27.6,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 74.8,
+      "frame": 33.7,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": [
+    "the Part's CPU allowance at 400 % for the curve's picks, back to 45 % for the admission runs"
+  ]
+}
